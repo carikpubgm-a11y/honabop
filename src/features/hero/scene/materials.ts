@@ -1,4 +1,5 @@
-import { Color, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, type Texture, type WebGLProgramParametersWithUniforms } from "three";
+import { Color, MeshStandardMaterial, ShaderChunk, ShaderMaterial, Vector2, Vector3, type Texture, type WebGLProgramParametersWithUniforms } from "three";
+import { CONTACT_AREA } from "./surface";
 import { FABRICS, INK, OAK, PAPER, srgb } from "./palette";
 
 /** Direction towards the sun behind the window on the left. */
@@ -52,8 +53,34 @@ const shared = /* glsl */ `
   }
 `;
 
-const sofaFragment = /* glsl */ `
+/** The furniture as a hatched pencil drawing on paper. */
+const sketchFragment = /* glsl */ `
   varying float vAo;
+
+  // Strokes of a soft pencil across the shaded sides.
+  float hatch( vec3 p, vec3 n, float dark ) {
+    vec3 a = abs( n );
+    vec2 q = a.y > a.x && a.y > a.z ? p.xz : a.x > a.z ? p.zy : p.xy;
+    float along = q.x + q.y;
+    float across = ( q.x - q.y ) * 46.0 + ( cloud( q * 0.9 ) - 0.5 ) * 2.2;
+    float line = abs( fract( across ) - 0.5 ) * 2.0;
+    float soft = fwidth( across ) * 1.4;
+    float width = clamp( dark, 0.0, 1.0 ) * 0.62;
+    float grain = 0.55 + 0.75 * cloud( vec2( along * 0.7, floor( across ) * 0.37 ) );
+    return smoothstep( 1.0 - width - soft, 1.0 - width + soft, line ) * step( 0.02, width ) * grain;
+  }
+
+  vec3 sketch( vec3 facing ) {
+    if ( uVolume <= 0.0 ) return uPaper;
+    float lit = 0.5 + 0.5 * dot( facing, normalize( vec3( -0.45, 0.8, 0.5 ) ) );
+    float tone = uVolume * clamp( 1.05 - lit, 0.0, 1.0 ) * ( 1.0 + 0.6 * ( 1.0 - vAo ) );
+    float shade = tone * mix( 0.42, 0.16, uDetail );
+    float pencil = uDetail * ( hatch( vPlace, facing, tone * 1.15 - 0.12 ) * 0.42 + hatch( vPlace.zyx * vec3( 1.0, -1.0, 1.0 ), facing.zyx, tone * 1.1 - 0.5 ) * 0.4 );
+    return mix( uPaper, uInk, clamp( shade + pencil * uVolume + uVolume * uDetail * ( 1.0 - vAo ) * 0.18, 0.0, 0.85 ) );
+  }
+`;
+
+const sofaFragment = /* glsl */ `
   uniform vec3 uFabricA;
   uniform vec3 uFabricB;
   uniform vec3 uFabricC;
@@ -76,18 +103,6 @@ const sofaFragment = /* glsl */ `
     return normalize( abs( det ) * n - grad );
   }
 
-  // Strokes of a soft pencil across the shaded sides.
-  float hatch( vec3 p, vec3 n, float dark ) {
-    vec3 a = abs( n );
-    vec2 q = a.y > a.x && a.y > a.z ? p.xz : a.x > a.z ? p.zy : p.xy;
-    float along = q.x + q.y;
-    float across = ( q.x - q.y ) * 46.0 + ( cloud( q * 0.9 ) - 0.5 ) * 2.2;
-    float line = abs( fract( across ) - 0.5 ) * 2.0;
-    float soft = fwidth( across ) * 1.4;
-    float width = clamp( dark, 0.0, 1.0 ) * 0.62;
-    float grain = 0.55 + 0.75 * cloud( vec2( along * 0.7, floor( across ) * 0.37 ) );
-    return smoothstep( 1.0 - width - soft, 1.0 - width + soft, line ) * step( 0.02, width ) * grain;
-  }
 `;
 
 type Shader = WebGLProgramParametersWithUniforms;
@@ -109,6 +124,25 @@ function patch(shader: Shader, uniforms: Record<string, { value: unknown }>, ver
     .replace("#include <lights_fragment_begin>", `float windowShare = mix( 1.0, throughWindow( vPlace ), uDetail * smoothstep( 0.0, 0.8, uRoom ) );\n${lights}`);
 }
 
+/** The bare sketch, all that the first two scenes need: no lights, no shadows, a fraction of the shader. */
+export function createSketchMaterial(uniforms: SceneUniforms): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms,
+    vertexShader: /* glsl */ `
+      attribute float aAo;
+      varying float vAo;
+      varying vec3 vPlace;
+      varying vec3 vFacing;
+      void main() {
+        vAo = aAo;
+        vPlace = position;
+        vFacing = normal;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+      }`,
+    fragmentShader: `${shared}\n${sketchFragment}\nvoid main() { gl_FragColor = vec4( sketch( normalize( vFacing ) ), 1.0 ); }`,
+  });
+}
+
 /** Paper sketch that turns into fabric (or oak for the legs) from the floor up. */
 export function createSofaMaterial(uniforms: SceneUniforms, surface: "fabric" | "wood", fine: boolean): MeshStandardMaterial {
   const wood = surface === "wood";
@@ -123,7 +157,7 @@ export function createSofaMaterial(uniforms: SceneUniforms, surface: "fabric" | 
   material.onBeforeCompile = (shader) => {
     patch(shader, { ...uniforms, ...own }, { declare: "attribute float aAo;\nvarying float vAo;", run: "vAo = aAo;" });
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${shared}\n${sofaFragment}`)
+      .replace("#include <common>", `#include <common>\n${shared}\n${sketchFragment}\n${sofaFragment}`)
       .replace(
         "#include <map_fragment>",
         /* glsl */ `
@@ -169,24 +203,19 @@ export function createSofaMaterial(uniforms: SceneUniforms, surface: "fabric" | 
         float level = uReveal * ( uSofa.y + 0.1 ) - 0.04;
         float line = vPlace.y - level + ( cloud( vPlace.xz * 0.7 + vPlace.y * 0.3 ) - 0.5 ) * 0.07 * uDetail;
         float dressed = 1.0 - smoothstep( -0.004, 0.004, line );
-        float lit = 0.5 + 0.5 * dot( facing, normalize( vec3( -0.45, 0.8, 0.5 ) ) );
-        float tone = uVolume * clamp( 1.05 - lit, 0.0, 1.0 ) * ( 1.0 + 0.6 * ( 1.0 - vAo ) );
-        float shade = tone * mix( 0.42, 0.16, uDetail );
-        float pencil = uDetail * ( hatch( vPlace, facing, tone * 1.15 - 0.12 ) * 0.42 + hatch( vPlace.zyx * vec3( 1.0, -1.0, 1.0 ), facing.zyx, tone * 1.1 - 0.5 ) * 0.4 );
-        vec3 sketch = mix( uPaper, uInk, clamp( shade + pencil * uVolume + uVolume * uDetail * ( 1.0 - vAo ) * 0.18, 0.0, 0.85 ) );
-        gl_FragColor.rgb = mix( sketch, gl_FragColor.rgb, dressed );`,
+        gl_FragColor.rgb = mix( sketch( facing ), gl_FragColor.rgb, dressed );`,
       );
   };
   return material;
 }
 
 /** Floor and wall: bare paper that the room soaks into like a watercolour. */
-export function createRoomMaterial(uniforms: SceneUniforms, kind: "floor" | "wall" | "skirting", contact: Texture, area: { width: number; height: number }): MeshStandardMaterial {
+export function createRoomMaterial(uniforms: SceneUniforms, kind: "floor" | "wall" | "skirting", contact: Texture): MeshStandardMaterial {
   const colors = { floor: "#b98a5a", wall: "#e4ae9a", skirting: "#e3bda9" };
   const material = new MeshStandardMaterial({ color: colors[kind], roughness: kind === "floor" ? 0.62 : 0.95 });
   material.customProgramCacheKey = () => `hero-${kind}`;
   material.onBeforeCompile = (shader) => {
-    patch(shader, { ...uniforms, uContact: { value: contact }, uArea: { value: new Vector2(area.width, area.height) } }, { declare: "", run: "" });
+    patch(shader, { ...uniforms, uContact: { value: contact }, uArea: { value: new Vector2(CONTACT_AREA.width, CONTACT_AREA.height) } }, { declare: "", run: "" });
     const floor = kind === "floor";
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${shared}\nuniform sampler2D uContact;\nuniform vec2 uArea;`)

@@ -1,8 +1,8 @@
-import { BoxGeometry, Group, Mesh } from "three";
+import { BoxGeometry, Group, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { bounds, proceduralModel } from "./model/geometry";
 import { heroModel } from "./model/hero-model.config";
-import { glbModel } from "./model/load-model";
+import { glbModel } from "./model/load-glb";
+import { bounds, proceduralModel } from "./model/mesh-data";
 import { createStoryState } from "./story/shots";
 import { buildTimeline } from "./story/timeline";
 
@@ -16,16 +16,34 @@ describe("hero model", () => {
   it.each([true, false])("procedural sofa measures exactly the configured size (blockout: %s)", (blockout) => {
     const model = proceduralModel({ blockout, inner: 4, corner: 2, tube: 4 });
     const { min, max } = bounds([model.fabric, model.legs]);
-    expect([max.x - min.x, max.y - min.y, max.z - min.z].map((m) => Math.round(m * 1000))).toEqual([2200, 820, 950]);
-    expect(min.y).toBeCloseTo(0);
+    expect(max.map((v, i) => v - min[i]!).map((m) => Math.round(m * 1000))).toEqual([2200, 820, 950]);
+    expect(min[1]).toBeCloseTo(0);
+  });
+
+  it.each([true, false])("turns its surface outwards, so nothing visible is culled (blockout: %s)", (blockout) => {
+    const model = proceduralModel({ blockout, inner: 4, corner: 2, tube: 5 });
+    for (const { position, normal, index } of [model.fabric, model.legs]) {
+      const at = (array: Float32Array, i: number) => new Vector3().fromArray(array, i * 3);
+      let inwards = 0;
+      let total = 0;
+      for (let i = 0; i < index.length; i += 3) {
+        const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!];
+        const face = at(position, b).sub(at(position, a)).cross(at(position, c).sub(at(position, a)));
+        const side = at(normal, a).add(at(normal, b)).add(at(normal, c));
+        total += face.length();
+        if (face.dot(side) < 0) inwards += face.length();
+      }
+      // Piping folds a little on the hidden side of tight corners.
+      expect(inwards / total).toBeLessThan(0.001);
+    }
   });
 
   it("puts a GLB on the floor at the configured width", () => {
     const root = new Group().add(boxMesh("Frame"), boxMesh("Fabric"), boxMesh("Legs"));
     const { min, max } = bounds([glbModel(root, heroModel, "test.glb").fabric]);
-    expect(max.x - min.x).toBeCloseTo(2.2);
-    expect(min.y).toBeCloseTo(0);
-    expect(min.x + max.x).toBeCloseTo(0);
+    expect(max[0] - min[0]).toBeCloseTo(2.2);
+    expect(min[1]).toBeCloseTo(0);
+    expect(min[0] + max[0]).toBeCloseTo(0);
   });
 
   it("names the mesh that is missing from a GLB", () => {

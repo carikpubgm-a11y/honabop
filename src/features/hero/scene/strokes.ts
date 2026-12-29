@@ -2,11 +2,8 @@ import { InstancedBufferAttribute, MinEquation, CustomBlending, OneFactor, Vecto
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
-import type { Stroke, StrokeKind } from "../model/sofa";
+import type { LineData } from "./bake";
 import { INK, MEASURE, PAPER, srgb } from "./palette";
-
-export type LineStroke = Omit<Stroke, "kind"> & { kind: StrokeKind | "dimension" };
-const KINDS = { guide: 0, contour: 1, edge: 2, dimension: 3 } as const;
 
 export const strokeUniforms = () => ({
   /** Drawn share and strength of guides, contours, edges and dimension lines. */
@@ -18,23 +15,14 @@ export const strokeUniforms = () => ({
   uWobblePhase: { value: 0 },
 });
 
+/** One number per kind of line: guide, contour, edge, dimension. */
+const PICK = "float pick( vec4 v, float kind ) { return kind < 0.5 ? v.x : kind < 1.5 ? v.y : kind < 2.5 ? v.z : v.w; }";
+
 /** All pencil and dimension lines in one draw call. */
-export function createStrokes(strokes: LineStroke[], uniforms: ReturnType<typeof strokeUniforms>) {
-  const positions: number[] = [];
-  const timing: number[] = [];
-  const style: number[] = [];
-  strokes.forEach((stroke, id) => {
-    const count = stroke.points.length - 1;
-    for (let i = 0; i < count; i++) {
-      positions.push(...stroke.points[i]!, ...stroke.points[i + 1]!);
-      const at = (k: number) => stroke.from + ((stroke.to - stroke.from) * k) / count;
-      timing.push(at(i), at(i + 1), i / count, (i + 1) / count);
-      style.push(KINDS[stroke.kind], stroke.weight, id * 0.618);
-    }
-  });
-  const geometry = new LineSegmentsGeometry().setPositions(positions);
-  geometry.setAttribute("aTiming", new InstancedBufferAttribute(new Float32Array(timing), 4));
-  geometry.setAttribute("aStyle", new InstancedBufferAttribute(new Float32Array(style), 3));
+export function createStrokes(lines: LineData, uniforms: ReturnType<typeof strokeUniforms>) {
+  const geometry = new LineSegmentsGeometry().setPositions(lines.positions);
+  geometry.setAttribute("aTiming", new InstancedBufferAttribute(lines.timing, 4));
+  geometry.setAttribute("aStyle", new InstancedBufferAttribute(lines.style, 3));
 
   const material = new LineMaterial({
     linewidth: 1.7,
@@ -58,6 +46,8 @@ export function createStrokes(strokes: LineStroke[], uniforms: ReturnType<typeof
         /* glsl */ `
         attribute vec4 aTiming;
         attribute vec3 aStyle;
+        uniform vec4 uDrawn;
+        uniform vec4 uStrength;
         uniform float uWobble;
         uniform float uWobblePhase;
         varying vec2 vDraw;
@@ -71,7 +61,13 @@ export function createStrokes(strokes: LineStroke[], uniforms: ReturnType<typeof
         }
         // Towards the camera, so a line on a surface is not swallowed by it.
         vec4 lift( vec4 p ) { return vec4( p.xyz * ( 1.0 - 0.014 / length( p.xyz ) ), 1.0 ); }
+        ${PICK}
         void main() {
+          // Segments that are not drawn yet or already gone cost no pixels.
+          if ( aTiming.x >= pick( uDrawn, aStyle.x ) || pick( uStrength, aStyle.x ) <= 0.003 ) {
+            gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
+            return;
+          }
           float atEnd = step( 0.5, position.y );
           vDraw = mix( aTiming.xz, aTiming.yw, atEnd );
           vStyle = aStyle;
@@ -92,9 +88,7 @@ export function createStrokes(strokes: LineStroke[], uniforms: ReturnType<typeof
         varying vec2 vDraw;
         varying vec3 vStyle;
         varying float vHeight;
-        float pick( vec4 v, float kind ) {
-          return kind < 0.5 ? v.x : kind < 1.5 ? v.y : kind < 2.5 ? v.z : v.w;
-        }
+        ${PICK}
         void main() {
           float strength = pick( uStrength, vStyle.x ) * vStyle.y;
           float drawn = pick( uDrawn, vStyle.x );
@@ -123,10 +117,6 @@ export function createStrokes(strokes: LineStroke[], uniforms: ReturnType<typeof
     /** In CSS pixels; three keeps the resolution uniform in step by itself. */
     setWidth(pixels: number) {
       material.linewidth = pixels;
-    },
-    dispose() {
-      geometry.dispose();
-      material.dispose();
     },
   };
 }

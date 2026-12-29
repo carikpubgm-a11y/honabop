@@ -15,7 +15,7 @@ export function Header() {
           <Link href="/demo" className={link}>
             {t.hero.nav.customer}
           </Link>
-          <Link href="/usta" className={link}>
+          <Link href="/usta" prefetch={false} className={link}>
             {t.hero.nav.maker}
           </Link>
         </nav>

@@ -1,5 +1,4 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, RGBAFormat } from "three";
-import { occlusionAt } from "../model/geometry";
+import { occlusionAt } from "../model/mesh-data";
 import type { SofaPart, Vec3 } from "../model/sofa";
 
 const TAU = Math.PI * 2;
@@ -42,7 +41,7 @@ function pebbles(u: number, v: number, cells: number, seed: number): number {
  * Height maps in one tileable texture: R ribbed cord, G plain weave,
  * B looped boucle, A soft clouds for paper edges, plaster and wood.
  */
-export function createSurfaceTexture(size: number): DataTexture {
+export function surfaceMap(size: number): Uint8Array<ArrayBuffer> {
   const data = new Uint8Array(size * size * 4);
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
@@ -57,19 +56,17 @@ export function createSurfaceTexture(size: number): DataTexture {
       data.set([cord, weave, boucle, cloud].map((c) => Math.round(Math.max(0, Math.min(1, c)) * 255)), (j * size + i) * 4);
     }
   }
-  const texture = new DataTexture(data, size, size, RGBAFormat);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.anisotropy = 8;
-  texture.needsUpdate = true;
-  return texture;
+  return data;
 }
 
+/** Metres of floor or wall covered by a contact map, and its pixels. */
+export const CONTACT_AREA = { width: 4.8, height: 3 } as const;
+export const CONTACT_MAP = { width: 128, height: 80 } as const;
+
 /** Baked contact shadow of the model on the floor or on the wall. */
-export function createContactTexture(blockers: SofaPart[], kind: "floor" | "wall", wallZ: number, area: { width: number; height: number }) {
-  const [w, h] = [128, 80];
+export function contactMap(blockers: SofaPart[], kind: "floor" | "wall", wallZ: number): Uint8Array<ArrayBuffer> {
+  const { width: w, height: h } = CONTACT_MAP;
+  const area = CONTACT_AREA;
   const data = new Uint8Array(w * h);
   const normal: Vec3 = kind === "floor" ? [0, 1, 0] : [0, 0, 1];
   for (let j = 0; j < h; j++) {
@@ -81,8 +78,5 @@ export function createContactTexture(blockers: SofaPart[], kind: "floor" | "wall
       data[j * w + i] = border ? 255 : Math.round(255 * occlusionAt(p, normal, blockers, false));
     }
   }
-  const texture = new DataTexture(data, w, h, RedFormat);
-  texture.magFilter = texture.minFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
+  return data;
 }

@@ -56,7 +56,7 @@ export function Makers() {
         <div>
           <h2 className={heading}>{text.makers.title}</h2>
           <p className="mt-5 max-w-[34ch] text-xl leading-snug">{text.makers.text}</p>
-          <ButtonLink href="/usta" className="mt-8 min-h-13 px-7 text-lg focus-visible:outline-paper">
+          <ButtonLink href="/usta" prefetch={false} className="mt-8 min-h-13 px-7 text-lg focus-visible:outline-paper">
             {text.makers.cta}
           </ButtonLink>
           <p className="mt-3 max-w-[34ch]">{text.makers.ctaNote}</p>
@@ -129,7 +129,7 @@ export function Footer() {
         <Link href="/demo" className={link}>
           {text.nav.customer}
         </Link>
-        <Link href="/usta" className={link}>
+        <Link href="/usta" prefetch={false} className={link}>
           {text.nav.maker}
         </Link>
       </nav>

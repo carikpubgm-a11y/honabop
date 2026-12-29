@@ -1,21 +1,10 @@
 import { BufferGeometry, EdgesGeometry, Float32BufferAttribute, Mesh, type Object3D } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { bounds, proceduralModel, type Detail } from "./geometry";
-import { heroModel, type HeroModelConfig } from "./hero-model.config";
-import { guideStrokes, schedule, type SofaPart, type Stroke, type Vec3 } from "./sofa";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { HeroModelConfig } from "./hero-model.config";
+import { bounds, mergeMeshes, transform, type HeroModel, type MeshData } from "./mesh-data";
+import { guideStrokes, schedule, type Stroke, type Vec3 } from "./sofa";
 
-export interface HeroModel {
-  fabric: BufferGeometry;
-  legs: BufferGeometry;
-  strokes: Stroke[];
-  /** Rough boxes that darken the floor and the wall around the model. */
-  blockers: SofaPart[];
-}
-
-export async function loadHeroModel(detail: Detail, phone: boolean, config: HeroModelConfig = heroModel): Promise<HeroModel> {
-  if (config.source === "procedural") return proceduralModel(detail);
-  const url = phone ? config.glb.mobile : config.glb.desktop;
-  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+export async function loadGlb(url: string, config: HeroModelConfig): Promise<HeroModel> {
   const gltf = await new GLTFLoader().loadAsync(url);
   return glbModel(gltf.scene, config, url);
 }
@@ -36,14 +25,11 @@ export function glbModel(root: Object3D, config: HeroModelConfig, url: string): 
     );
   }
 
-  const fabric = mergeGeometries([...parts.frame, ...parts.fabric]);
-  const legs = mergeGeometries(parts.legs);
-  const box = bounds([fabric, legs]);
-  const scale = config.sizeMm.width / 1000 / (box.max.x - box.min.x);
-  for (const geometry of [fabric, legs]) {
-    geometry.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
-    geometry.scale(scale, scale, scale);
-  }
+  const fabric = mergeMeshes([...parts.frame, ...parts.fabric]);
+  const legs = mergeMeshes(parts.legs);
+  const raw = bounds([fabric, legs]);
+  const scale = config.sizeMm.width / 1000 / (raw.max[0] - raw.min[0]);
+  transform([fabric, legs], [-(raw.min[0] + raw.max[0]) / 2, -raw.min[1], -(raw.min[2] + raw.max[2]) / 2], [scale, scale, scale]);
   const { min, max } = bounds([fabric, legs]);
   return {
     fabric,
@@ -52,8 +38,8 @@ export function glbModel(root: Object3D, config: HeroModelConfig, url: string): 
     blockers: [
       {
         kind: "frame",
-        center: [0, (max.y + min.y) / 2 + 0.06, 0],
-        size: [max.x - min.x, max.y - min.y - 0.12, max.z - min.z],
+        center: [0, (max[1] + min[1]) / 2 + 0.06, 0],
+        size: [max[0] - min[0], max[1] - min[1] - 0.12, max[2] - min[2]],
         radius: 0.05,
         crown: [0, 0, 0],
         tilt: 0,
@@ -62,24 +48,39 @@ export function glbModel(root: Object3D, config: HeroModelConfig, url: string): 
   };
 }
 
-/** Every mesh at or under the named node, with only the attributes the hero material needs. */
-function collect(root: Object3D, name: string): BufferGeometry[] {
-  const found: BufferGeometry[] = [];
+/** Every mesh at or under the named node, with only the data the hero material needs. */
+function collect(root: Object3D, name: string): MeshData[] {
+  const found: MeshData[] = [];
   root.getObjectByName(name)?.traverse((node) => {
     if (!(node instanceof Mesh)) return;
-    const source = (node.geometry as BufferGeometry).index ? node.geometry.toNonIndexed() : node.geometry.clone();
+    const source = node.geometry as BufferGeometry;
     const geometry = new BufferGeometry();
+    geometry.setIndex(source.index);
     geometry.setAttribute("position", source.getAttribute("position").clone());
     if (source.getAttribute("normal")) geometry.setAttribute("normal", source.getAttribute("normal").clone());
     else geometry.computeVertexNormals();
     geometry.applyMatrix4(node.matrixWorld);
-    geometry.setAttribute("aAo", new Float32BufferAttribute(new Float32Array(geometry.getAttribute("position").count).fill(1), 1));
-    found.push(geometry);
+    const position = geometry.getAttribute("position");
+    const normal = geometry.getAttribute("normal");
+    const read = (from: typeof position) => {
+      const out = new Float32Array(from.count * 3);
+      for (let i = 0; i < from.count; i++) out.set([from.getX(i), from.getY(i), from.getZ(i)], i * 3);
+      return out;
+    };
+    found.push({
+      position: read(position),
+      normal: read(normal),
+      ao: new Float32Array(position.count).fill(1),
+      index: source.index ? Uint32Array.from(source.index.array) : Uint32Array.from({ length: position.count }, (_, i) => i),
+    });
   });
   return found;
 }
 
-function edgeStrokes(geometry: BufferGeometry, kind: "contour" | "edge"): Stroke[] {
+function edgeStrokes(mesh: MeshData, kind: "contour" | "edge"): Stroke[] {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(mesh.position, 3));
+  geometry.setIndex([...mesh.index]);
   const edges = new EdgesGeometry(geometry, 28);
   const position = edges.getAttribute("position");
   const strokes: Omit<Stroke, "from" | "to">[] = [];
@@ -87,6 +88,5 @@ function edgeStrokes(geometry: BufferGeometry, kind: "contour" | "edge"): Stroke
     const at = (k: number): Vec3 => [position.getX(k), position.getY(k), position.getZ(k)];
     strokes.push({ points: [at(i), at(i + 1)], kind, weight: 1 });
   }
-  edges.dispose();
   return schedule(strokes.sort((a, b) => a.points[0]![0] - b.points[0]![0]), 0.5);
 }

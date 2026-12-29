@@ -34,6 +34,11 @@ const onIdle = (run: () => void) => {
   return requestIdleCallback(run, { timeout: 1500 });
 };
 
+/** First signs that the visitor is about to scroll: 3D starts loading at once. */
+const SIGNS = ["scroll", "wheel", "touchstart", "pointermove", "pointerdown", "keydown"] as const;
+/** Without any sign it starts by itself after this many milliseconds. */
+const PATIENCE = 2500;
+
 /** What has been loaded so far; "static" means pictures instead of 3D. */
 type Phase = "html" | "timeline" | "canvas" | "static";
 
@@ -49,22 +54,27 @@ export function HeroStory({ sketch }: { sketch: ReactNode }) {
   useEffect(() => {
     if (reduced !== false) return;
     let active = true;
-    const step = (next: Phase) => () => {
-      if (active) setPhase(next);
+    let timer: ReturnType<typeof setTimeout>;
+    const load3d = () => {
+      clearTimeout(timer);
+      if (active) setPhase("canvas");
     };
     const start = () => {
       if (!active) return;
       if (!hasWebGL()) return setPhase("static");
-      setPhase("timeline");
-      onIdle(step("canvas"));
+      setPhase((phase) => (phase === "html" ? "timeline" : phase));
+      SIGNS.forEach((sign) => window.addEventListener(sign, load3d, { once: true, passive: true }));
+      timer = setTimeout(() => onIdle(load3d), window.scrollY > 0 ? 0 : PATIENCE);
     };
-    // Text and sketch are already on screen; 3D waits until the page has settled.
+    // Text and sketch are already on screen; the rest waits until the page has settled.
     const afterLoad = () => onIdle(start);
     if (document.readyState === "complete") afterLoad();
     else window.addEventListener("load", afterLoad, { once: true });
     return () => {
       active = false;
+      clearTimeout(timer);
       window.removeEventListener("load", afterLoad);
+      SIGNS.forEach((sign) => window.removeEventListener(sign, load3d));
     };
   }, [reduced]);
 
@@ -76,6 +86,9 @@ export function HeroStory({ sketch }: { sketch: ReactNode }) {
       label.style.opacity = String(opacity);
       label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
     });
+  }, []);
+  const drawable = useCallback((draw: (() => void) | null) => {
+    redraw.current = draw;
   }, []);
   const ready = useCallback(() => setCanvas("ready"), []);
   const lost = useCallback(() => setCanvas("lost"), []);
@@ -93,7 +106,7 @@ export function HeroStory({ sketch }: { sketch: ReactNode }) {
         {sketch}
         <div aria-hidden className={styles.canvas}>
           {moving && phase === "canvas" ? (
-            <HeroCanvas story={story} redraw={redraw} onLabels={showLabels} onReady={ready} onLost={lost} />
+            <HeroCanvas story={story} onDrawable={drawable} onLabels={showLabels} onReady={ready} onLost={lost} />
           ) : null}
         </div>
         <div aria-hidden ref={labels} className={styles.labels}>

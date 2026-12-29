@@ -2,14 +2,15 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, type RefObject } from "react";
 import { NeutralToneMapping, type PerspectiveCamera } from "three";
-import { loadHeroModel } from "../model/load-model";
 import type { StoryState } from "../story/shots";
+import { PAPER } from "./palette";
+import { prepareScene } from "./prepare";
 import { createWorld, type DimensionLabel, type World } from "./world";
 
 export interface HeroCanvasProps {
   story: RefObject<StoryState>;
-  /** Set here, called by the timeline after every scroll step. */
-  redraw: RefObject<(() => void) | null>;
+  /** Hands over the function that the timeline calls after every scroll step, null when it is gone. */
+  onDrawable: (draw: (() => void) | null) => void;
   onLabels: (labels: DimensionLabel[]) => void;
   onReady: () => void;
   onLost: () => void;
@@ -17,6 +18,13 @@ export interface HeroCanvasProps {
 
 const isPhone = () => Math.min(window.innerWidth, window.innerHeight) < 600;
 const isBlockout = () => new URLSearchParams(window.location.search).get("hero") === "blockout";
+
+/** Gives the main thread back to scrolling and input between two pieces of work. */
+const pause = (idle: boolean) =>
+  new Promise<void>((resolve) => {
+    if (idle && "requestIdleCallback" in window) requestIdleCallback(() => resolve(), { timeout: 1000 });
+    else setTimeout(resolve, 0);
+  });
 
 export default function HeroCanvas(props: HeroCanvasProps) {
   const phone = isPhone();
@@ -35,9 +43,11 @@ export default function HeroCanvas(props: HeroCanvasProps) {
   );
 }
 
-function HeroWorld({ story, redraw, onLabels, onReady, onLost, phone, blockout }: HeroCanvasProps & { phone: boolean; blockout: boolean }) {
+function HeroWorld({ story, onDrawable, onLabels, onReady, onLost, phone, blockout }: HeroCanvasProps & { phone: boolean; blockout: boolean }) {
   const get = useThree((s) => s.get);
   const world = useRef<World | null>(null);
+  /** Nothing is drawn before the first frame can be complete. */
+  const open = useRef(false);
   const announced = useRef(false);
 
   useEffect(() => {
@@ -46,8 +56,9 @@ function HeroWorld({ story, redraw, onLabels, onReady, onLost, phone, blockout }
     let active = true;
     let onScreen = true;
 
-    // The light and the sofa never move, only the camera does: one shadow pass is enough.
     gl.shadowMap.autoUpdate = false;
+    // Opaque paper from the first frame: the lines darken what is behind them, and the SVG sketch must not shine through.
+    gl.setClearColor(PAPER, 1);
 
     const draw = () => {
       if (onScreen && !document.hidden) invalidate();
@@ -57,7 +68,7 @@ function HeroWorld({ story, redraw, onLabels, onReady, onLost, phone, blockout }
       onLost();
     };
     const restored = () => {
-      gl.shadowMap.needsUpdate = true;
+      world.current?.forgetShadow();
       draw();
     };
     const observer = new IntersectionObserver(([entry]) => {
@@ -65,23 +76,31 @@ function HeroWorld({ story, redraw, onLabels, onReady, onLost, phone, blockout }
       draw();
     });
 
-    loadHeroModel(blockout ? { blockout, inner: 2, corner: 0, tube: 3 } : { blockout, inner: phone ? 8 : 14, corner: phone ? 4 : 6, tube: phone ? 5 : 8 }, phone)
-      .then((model) => {
-        if (!active) {
-          model.fabric.dispose();
-          model.legs.dispose();
-          return;
-        }
-        world.current = createWorld(model, { blockout, phone });
-        scene.add(world.current.root);
-        gl.shadowMap.needsUpdate = true;
-        redraw.current = draw;
-        draw();
-      })
-      .catch((error: unknown) => {
-        console.error(error);
-        if (active) onLost();
-      });
+    const soon = () => pause(false).then(() => active);
+    const whenIdle = () => pause(true).then(() => active);
+    const load = async () => {
+      const data = await prepareScene(blockout, phone);
+      if (!(await soon())) return;
+      const next = createWorld(data, { blockout, phone });
+      const camera = get().camera as PerspectiveCamera;
+      for (const part of next.sketchParts) {
+        await gl.compileAsync(part, camera, scene);
+        if (!(await soon())) return next.dispose();
+      }
+      world.current = next;
+      scene.add(next.root);
+      // Someone who has scrolled past the sketch needs the fabric at once.
+      if (story.current.reveal > 0) await next.prepareDressed(gl, camera, scene, soon);
+      if (!active) return;
+      onDrawable(draw);
+      open.current = true;
+      draw();
+      await next.prepareDressed(gl, camera, scene, whenIdle);
+    };
+    load().catch((error: unknown) => {
+      console.error(error);
+      if (active) onLost();
+    });
 
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
@@ -89,7 +108,8 @@ function HeroWorld({ story, redraw, onLabels, onReady, onLost, phone, blockout }
     observer.observe(canvas);
     return () => {
       active = false;
-      redraw.current = null;
+      open.current = false;
+      onDrawable(null);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restored);
       document.removeEventListener("visibilitychange", draw);
@@ -100,11 +120,11 @@ function HeroWorld({ story, redraw, onLabels, onReady, onLost, phone, blockout }
         world.current = null;
       }
     };
-  }, [get, redraw, onLost, phone, blockout]);
+  }, [get, story, onDrawable, onLost, phone, blockout]);
 
   useFrame(({ camera, size, gl }) => {
-    if (!world.current || gl.getContext().isContextLost()) return;
-    onLabels(world.current.update(story.current, camera as PerspectiveCamera, size.width, size.height));
+    if (!world.current || !open.current || gl.getContext().isContextLost()) return;
+    onLabels(world.current.update(story.current, gl, camera as PerspectiveCamera, size.width, size.height));
     if (!announced.current) {
       announced.current = true;
       onReady();
