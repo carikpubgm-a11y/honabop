@@ -2,7 +2,7 @@ import { z } from "zod";
 import { DataError, makerSchema, orderSchema, type Maker, type Order, type Repository } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
 import { DEMO_MAKER_SLUG } from "@/lib/site";
-import { samplePriceList } from "./engine-fixture";
+import { samplePriceList } from "@/lib/engine";
 import { newId, newToken } from "./random";
 import { applyMakerPatch, moveStatus, parseDraft, priceOrder, remeasure, toPublicMaker, toPublicOrder } from "./rules";
 
