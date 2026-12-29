@@ -1,5 +1,6 @@
 import {
   DEFAULT_SHEET,
+  DRAWER_HANDLE_SPACE_MM,
   LIMITS,
   MAX_SECTION_MM,
   wardrobeSpecSchema,
@@ -35,6 +36,10 @@ const DRAWER_BOX_HEIGHT = 140;
 /** Slides need this much on each side of the drawer box. */
 const SLIDE_SPACE = 13;
 const MIN_DRAWER_LENGTH = 250;
+/** Air behind the drawer box. */
+const DRAWER_BACK_SPACE = 24;
+/** Hinge plate and arm reach this far back from the front edge of the side. Drawer liners start behind them. */
+const HINGE_ZONE = 70;
 /** A wider section gets two doors. */
 const MAX_DOOR_WIDTH = 600;
 const FRONT_EDGE = 2;
@@ -208,13 +213,34 @@ export function buildWardrobe(spec: WardrobeSpec): BuildResult {
 
     if (kind === "drawers") {
       const drawers = Math.max(1, Math.min(4, Math.floor((innerHeight - 200) / DRAWER_STEP)));
-      const boxWidth = w - 2 * SLIDE_SPACE;
-      const boxLength = Math.floor((shelfDepth - 40) / 50) * 50;
-      const frontZ = BACK + shelfDepth - BOARD;
+      const cover = floorY + drawers * DRAWER_STEP + 2;
+      // Behind hinged doors the drawers run between two liners, clear of the hinges.
+      const liner = doors ? BOARD : 0;
+      const openingX = x + liner;
+      const opening = w - 2 * liner;
+      const boxWidth = opening - 2 * SLIDE_SPACE;
+      const frontZ = (doors ? depth - BOARD - DRAWER_HANDLE_SPACE_MM : BACK + shelfDepth) - BOARD;
+      const boxLength = Math.floor((frontZ - BACK - DRAWER_BACK_SPACE) / 50) * 50;
       const boxZ = frontZ - boxLength;
+      if (opening < MIN_SECTION) {
+        if (!errors.some((e) => e.code === "section-too-narrow")) {
+          const needed = MIN_SECTION + 2 * liner;
+          errors.push({
+            code: "section-too-narrow",
+            field: "sections",
+            section,
+            message: text.drawerTooNarrow.message(section + 1, formatMm(w), formatMm(needed)),
+            fix: text.drawerTooNarrow.fix(
+              Math.floor((width - BOARD) / (needed + BOARD)),
+              formatMm(count * needed + (count + 1) * BOARD),
+            ),
+          });
+        }
+        return;
+      }
       if (boxLength < MIN_DRAWER_LENGTH) {
         if (!errors.some((e) => e.code === "drawer-depth")) {
-          const minDepth = MIN_DRAWER_LENGTH + 40 + depth - shelfDepth;
+          const minDepth = depth + BACK + DRAWER_BACK_SPACE + MIN_DRAWER_LENGTH - frontZ;
           errors.push({
             code: "drawer-depth",
             field: "depth",
@@ -225,20 +251,24 @@ export function buildWardrobe(spec: WardrobeSpec): BuildResult {
         }
         return;
       }
+      if (doors) {
+        const size: [number, number, number] = [BOARD, cover - floorY, bodyFront - HINGE_ZONE - BACK];
+        add("drawer-liner", "body", [x, floorY, BACK], size, { section });
+        add("drawer-liner", "body", [x + w - BOARD, floorY, BACK], size, { section });
+      }
       for (let drawer = 0; drawer < drawers; drawer++) {
         const y = floorY + drawer * DRAWER_STEP + 2;
-        const boxX = x + SLIDE_SPACE;
+        const boxX = openingX + SLIDE_SPACE;
         const boxY = y + 20;
         const cross = boxWidth - 2 * BOARD;
         const extra = { section, drawer };
-        add("drawer-front", "front", [x + 2, y, frontZ], [w - 4, DRAWER_STEP - 4, BOARD], extra);
+        add("drawer-front", "front", [openingX + 2, y, frontZ], [opening - 4, DRAWER_STEP - 4, BOARD], extra);
         add("drawer-side", "body", [boxX, boxY, boxZ], [BOARD, DRAWER_BOX_HEIGHT, boxLength], extra);
         add("drawer-side", "body", [boxX + boxWidth - BOARD, boxY, boxZ], [BOARD, DRAWER_BOX_HEIGHT, boxLength], extra);
         add("drawer-inner-front", "body", [boxX + BOARD, boxY, frontZ - BOARD], [cross, DRAWER_BOX_HEIGHT, BOARD], extra);
         add("drawer-back", "body", [boxX + BOARD, boxY, boxZ], [cross, DRAWER_BOX_HEIGHT, BOARD], extra);
         add("drawer-bottom", "back", [boxX, boxY - BACK, boxZ], [boxWidth, BACK, boxLength], extra);
       }
-      const cover = floorY + drawers * DRAWER_STEP + 2;
       shelf(cover);
       const rest = ceilingY - cover - BOARD;
       if (rest > 500) shelvesBetween(cover + BOARD, ceilingY, Math.max(1, Math.round(rest / SHELF_STEP) - 1));
@@ -337,6 +367,7 @@ function grainAxis(role: PartRole, w: number, h: number, d: number): Axis {
 const VISIBLE_EDGE: Partial<Record<PartName, Axis>> = {
   side: "y",
   divider: "y",
+  "drawer-liner": "y",
   "drawer-side": "z",
 };
 

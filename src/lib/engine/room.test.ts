@@ -17,7 +17,7 @@ const codes = (r: RoomInput, spec: WardrobeSpec) => checkFit(r, spec).errors.map
 describe("fitToRoom", () => {
   it("takes the smallest reading and keeps 20 mm free on both sides", () => {
     expect(fitToRoom(room)).toMatchObject({ width: 1800, depth: 600, sections: ["rail", "shelves"], doors: true });
-    expect(fitToRoom({ ...room, mount: "wall-to-wall" })).toMatchObject({ width: 1840, height: 2590 });
+    expect(fitToRoom({ ...room, mount: "wall-to-wall" })).toMatchObject({ width: 1830, height: 2590 });
   });
 
   it("freestanding: sqrt(H² + D²) stays strictly below the ceiling, 1 mm more would not", () => {
@@ -113,6 +113,18 @@ describe("checkFit", () => {
     expect(codes({ ...room, widths: [1800.5, 1, 1800] }, spec)).toEqual(["not-integer"]);
     expect(codes({ ...room, ceiling: 50 }, spec)).toEqual(["height-range"]);
     expect(codes({ ...room, depth: NaN }, spec)).toEqual(["not-integer"]);
+  });
+
+  it("wall-to-wall: warns when the wardrobe cannot be pushed in, refuses only what is wider than the place", () => {
+    const wall: RoomInput = { ...room, mount: "wall-to-wall" };
+    const at = (width: number) => {
+      const { errors, warnings } = checkFit(wall, { ...fitToRoom(wall), width });
+      return [errors.map((e) => e.code), warnings.map((w) => w.code)];
+    };
+    expect(at(1830)).toEqual([[], ["preliminary"]]);
+    expect(at(1831)).toEqual([[], ["exceeds-room", "preliminary"]]);
+    expect(at(1840)).toEqual([[], ["exceeds-room", "preliminary"]]);
+    expect(at(1841)).toEqual([["exceeds-room"], ["preliminary"]]);
   });
 
   it("wall-to-wall is preliminary and need not be tilted", () => {

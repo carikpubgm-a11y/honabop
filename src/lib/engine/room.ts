@@ -1,6 +1,7 @@
 import {
   LIMITS,
   SIDE_CLEARANCE_MM,
+  WALL_FIT_GAP_MM,
   roomInputSchema,
   sectionKindSchema,
   type Issue,
@@ -59,7 +60,7 @@ export function fitToRoom(room: RoomInput): WardrobeSpec {
     .filter((kind) => sectionKindSchema.safeParse(kind).success)
     .slice(0, LIMITS.sections.max);
   return {
-    width: clamp(max.width, LIMITS.width),
+    width: clamp(max.width - (mount === "wall-to-wall" ? WALL_FIT_GAP_MM : 0), LIMITS.width),
     height: clamp(max.height, LIMITS.height),
     depth,
     sections: sections.length > 0 ? sections : ["shelves"],
@@ -85,7 +86,21 @@ export function checkFit(room: RoomInput, spec: WardrobeSpec): { errors: Issue[]
     );
   }
 
-  const warnings: Issue[] = spec.mount === "wall-to-wall" ? [{ code: "preliminary", ...text.preliminary }] : [];
+  const warnings: Issue[] = [];
+  if (spec.mount === "wall-to-wall") {
+    if (spec.width <= max.width && spec.width > max.width - WALL_FIT_GAP_MM) {
+      warnings.push({
+        code: "exceeds-room",
+        field: "width",
+        message: text.wallGap.message(formatMm(WALL_FIT_GAP_MM)),
+        fix:
+          max.width - WALL_FIT_GAP_MM >= LIMITS.width.min
+            ? text.exceedsRoom.fix(names.width, formatMm(max.width - WALL_FIT_GAP_MM))
+            : text.placeTooSmall.fix,
+      });
+    }
+    warnings.push({ code: "preliminary", ...text.preliminary });
+  }
   return { errors, warnings };
 }
 

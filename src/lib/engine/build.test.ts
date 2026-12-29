@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SHEET, MAX_SECTION_MM, type BuildResult, type Engine, type Part, type WardrobeSpec } from "@/lib/contracts";
+import { DEFAULT_SHEET, DRAWER_HANDLE_SPACE_MM, MAX_SECTION_MM, type BuildResult, type Engine, type Part, type WardrobeSpec } from "@/lib/contracts";
 import * as engine from "./index";
 import { buildWardrobe } from "./index";
 import { anySpec, seeded } from "./testing";
@@ -54,6 +54,35 @@ function defect({ spec, parts, cutList, sectionWidths }: BuildResult): string | 
   return null;
 }
 
+/** Hinge plate on a side panel or divider: 11 mm thick, up to 70 mm behind the panel's front edge. */
+function drawerDefect({ spec, parts }: BuildResult): string | null {
+  const doorBack = spec.depth - 16;
+  const panels = parts.filter((p) => p.name === "side" || p.name === "divider");
+  for (const front of parts.filter((p) => p.name === "drawer-front")) {
+    const own = (name: Part["name"]) => parts.filter((p) => p.name === name && p.section === front.section);
+    const left = Math.max(...panels.map((p) => p.x + p.w).filter((x) => x <= front.x));
+    const right = Math.min(...panels.map((p) => p.x).filter((x) => x >= front.x + front.w));
+    const liners = own("drawer-liner");
+    const side = spec.doors ? 16 : 0;
+    if (front.x - left !== side + 2 || right - front.x - front.w !== side + 2) return `gap beside ${front.id}`;
+    const boxes = own("drawer-side").filter((p) => p.drawer === front.drawer);
+    if (Math.min(...boxes.map((p) => p.x)) - left !== side + 13) return `slide space ${front.id}`;
+    if (right - Math.max(...boxes.map((p) => p.x + p.w)) !== side + 13) return `slide space ${front.id}`;
+    if (!spec.doors) {
+      if (liners.length > 0) return "liner without doors";
+      continue;
+    }
+    if (doorBack - (front.z + front.d) !== DRAWER_HANDLE_SPACE_MM) return `handle space ${front.id}`;
+    if (liners.length !== 2 || liners[0]!.x !== left || liners[1]!.x + 16 !== right) return "liners not on the sides";
+    for (const liner of liners) {
+      if (panels[0]!.z + panels[0]!.d - (liner.z + liner.d) < 70) return `${liner.id} is in the hinge zone`;
+      if (front.y < liner.y || front.y + front.h > liner.y + liner.h) return `${liner.id} is lower than the drawers`;
+      if (liner.d < boxes[0]!.d) return `${liner.id} is shorter than the slides`;
+    }
+  }
+  return null;
+}
+
 describe("buildWardrobe", () => {
   it("10 000 random orders: no overlaps, exact outer size, no part bigger than a sheet, all integers", () => {
     const random = seeded(7);
@@ -68,11 +97,11 @@ describe("buildWardrobe", () => {
         continue;
       }
       accepted++;
-      const found = defect(build);
+      const found = defect(build) ?? drawerDefect(build);
       if (found) defects.push({ spec, found });
     }
     expect(defects).toEqual([]);
-    expect(accepted).toBeGreaterThan(6500);
+    expect(accepted).toBeGreaterThan(6000);
   });
 
   it("spreads leftover millimetres over sections and doors", () => {
@@ -88,7 +117,7 @@ describe("buildWardrobe", () => {
     const door = cutList.find((c) => c.name === "door")!;
     expect(door).toMatchObject({ a: 2216, cutA: 2212, edges: { a1: 2, a2: 2, b1: 2, b2: 2 } });
     expect(door.b - door.cutB).toBe(4);
-    expect(cutList.find((c) => c.name === "drawer-front")).toMatchObject({ a: 196, b: 775, cutA: 192, cutB: 771 });
+    expect(cutList.find((c) => c.name === "drawer-front")).toMatchObject({ a: 196, b: 743, cutA: 192, cutB: 739 });
     expect(cutList.find((c) => c.name === "side")).toMatchObject({
       a: 2300, b: 579, cutA: 2300, cutB: 579, edges: { a1: 0.4, a2: 0, b1: 0, b2: 0 },
     });
@@ -100,6 +129,25 @@ describe("buildWardrobe", () => {
     expect(cutList.find((c) => c.name === "shelf")).toMatchObject({
       a: 559, b: 368, edges: { a1: 0, a2: 0, b1: 0.4, b2: 0 },
     });
+  });
+
+  it("drawers behind doors run between liners, open wardrobes stay as they were", () => {
+    const section = (spec: WardrobeSpec) => {
+      const { parts, cutList } = buildWardrobe(spec);
+      const get = (name: string) => parts.find((p) => p.name === name);
+      return { front: get("drawer-front")!, box: get("drawer-side")!, liner: get("drawer-liner"), cutList };
+    };
+    const closed = section(base);
+    expect(closed.liner).toMatchObject({ x: 811, y: 96, z: 3, w: 16, h: 802, d: 509 });
+    expect(closed.front).toMatchObject({ x: 829, w: 743, z: 528 });
+    expect(closed.box.d).toBe(500);
+    expect(closed.cutList.find((c) => c.name === "drawer-liner")).toMatchObject({
+      a: 802, b: 509, qty: 2, edges: { a1: 0.4, a2: 0, b1: 0, b2: 0 },
+    });
+    const open = section({ ...base, doors: false });
+    expect(open.liner).toBeUndefined();
+    expect(open.front).toMatchObject({ x: 813, w: 775, z: 564 });
+    expect(open.box.d).toBe(500);
   });
 
   it.each([
@@ -139,8 +187,16 @@ describe("buildWardrobe", () => {
     expect(codes({ width: 1233, sections: ["rail"] })).toEqual(["section-too-wide"]);
     expect(codes({ width: 1233, sections: ["rail"], doors: false })).toEqual(["section-too-wide"]);
     expect(codes({ width: 1232, sections: ["rail"] })).toEqual([]);
-    expect(codes({ depth: 330 })).toEqual(["drawer-depth"]);
-    expect(codes({ depth: 331 })).toEqual([]);
+    expect(codes({ depth: 348 })).toEqual(["drawer-depth"]);
+    expect(codes({ depth: 349 })).toEqual([]);
+    expect(codes({ depth: 312, doors: false })).toEqual(["drawer-depth"]);
+    expect(codes({ depth: 313, doors: false })).toEqual([]);
+    const narrow = { sections: ["rail", "drawers", "drawers"] };
+    expect(codes({ ...narrow, width: 759 })).toEqual(["section-too-narrow"]);
+    expect(codes({ ...narrow, width: 760 })).toEqual([]);
+    expect(codes({ ...narrow, width: 759, doors: false })).toEqual([]);
+    expect(buildWardrobe({ ...base, depth: 340 }).errors[0]!.fix).toContain("349");
+    expect(buildWardrobe({ ...base, width: 700 }).errors[0]!.fix).toContain("760");
     expect(buildWardrobe(undefined as unknown as WardrobeSpec).ok).toBe(false);
   });
 

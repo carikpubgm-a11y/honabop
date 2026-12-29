@@ -11,6 +11,7 @@ export const engine = {
     divider: "Oraliq devor",
     shelf: "Tokcha",
     rail: "Kiyim ilgich shtangasi",
+    "drawer-liner": "Tortma yon taxtasi",
     "drawer-front": "Tortma oldi",
     "drawer-side": "Tortma yoni",
     "drawer-inner-front": "Tortma ichki oldi",
@@ -68,6 +69,12 @@ export const engine = {
         `Bitta boʻlim ichi ${width} chiqyapti. ${max} dan keng boʻlsa, eshik osilib qoladi, tokcha va shtanga egiladi`,
       fix: (minSections: number, width: string) => `Eni ${width} shkafga kamida ${minSections} ta boʻlim qiling`,
     },
+    drawerTooNarrow: {
+      message: (section: number, width: string, min: string) =>
+        `${section}-boʻlim tortma uchun tor: ichi ${width}, eshik ortidagi tortmaga kamida ${min} kerak`,
+      fix: (maxSections: number, minWidth: string) =>
+        `Boʻlimlar sonini ${maxSections} tagacha kamaytiring, enini kamida ${minWidth} qiling yoki tortma oʻrniga tokcha tanlang`,
+    },
     drawerDepth: {
       message: "Tortma uchun chuqurlik yetmaydi",
       fix: (depth: string) => `Chuqurligini kamida ${depth} qiling yoki tortma oʻrniga tokcha tanlang`,
@@ -87,6 +94,9 @@ export const engine = {
       messageClearance: (max: string, clearance: string) =>
         `Shkaf joyga sigʻmaydi: eni ${max} dan oshmasligi kerak, ikki yondan ${clearance} boʻsh joy qoladi`,
       fix: (size: string, max: string) => `${size}ni ${max} yoki undan kichik qiling`,
+    },
+    wallGap: {
+      message: (gap: string) => `Shkaf ikki devor orasiga kirmay qolishi mumkin, eniga jami ${gap} boʻsh joy kerak`,
     },
     cannotTilt: {
       message: "Shkaf yotqizib yigʻiladi, tik turgʻizishda shiftga tegib qoladi",
