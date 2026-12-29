@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
 import { downloadFile } from "./csv";
 import { formatPhone } from "./describe";
-import { Section } from "./pieces";
+import { PageHeading, Section } from "./pieces";
 import { useCabinet } from "./shell";
 import { useAction } from "./use-data";
 
@@ -28,8 +28,7 @@ export function MakerShare() {
   return (
     <div className="grid gap-10">
       <div className="print:hidden">
-        <h1 className="text-3xl sm:text-4xl">{text.title}</h1>
-        <p className="mt-3 text-lg">{repo.mode === "demo" ? text.demoIntro : text.intro}</p>
+        <PageHeading title={text.title} intro={repo.mode === "demo" ? text.demoIntro : text.intro} />
         {repo.mode === "demo" ? (
           <Message tone="warning" className="mt-5 max-w-3xl">
             {text.demoOnly}

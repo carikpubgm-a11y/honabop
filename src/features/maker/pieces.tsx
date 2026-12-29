@@ -29,6 +29,15 @@ export function MaterialName({ material }: { material: MaterialId }) {
   );
 }
 
+export function PageHeading({ title, intro }: { title: string; intro: string }) {
+  return (
+    <>
+      <h1 className="text-3xl sm:text-4xl">{title}</h1>
+      <p className="mt-3 text-lg">{intro}</p>
+    </>
+  );
+}
+
 export function Section({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cx("border-t border-line pt-6 print:border-0 print:pt-0", className)}>

@@ -8,7 +8,7 @@ import { buildWardrobe, quote } from "@/lib/engine";
 import { formatDate, formatNumber, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { sizeText, variantName } from "./describe";
-import { MaterialName, Price, Section } from "./pieces";
+import { MaterialName, PageHeading, Price, Section } from "./pieces";
 import {
   applyDraft,
   confirmPrices,
@@ -65,14 +65,13 @@ export function MakerPrices() {
 
   return (
     <form onSubmit={submit}>
-      <h1 className="text-3xl sm:text-4xl">{text.title}</h1>
-      <p className="mt-3 text-lg">{text.intro}</p>
+      <PageHeading title={text.title} intro={text.intro} />
 
       <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_20rem] lg:items-start lg:gap-14">
         <aside className="grid gap-8 lg:sticky lg:top-6 lg:order-last">
           <ConfirmSwitch
             confirmed={list.confirmed}
-            disabled={state === "saving" || invalid}
+            disabled={invalid}
             onChange={(on) => save((saved) => (on ? confirmPrices(saved, today) : { ...saved, confirmed: false }))}
           />
           <SampleCost priceList={list} queueDays={queueDays} />

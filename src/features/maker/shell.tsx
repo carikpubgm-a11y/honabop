@@ -11,6 +11,7 @@ import { dataMode } from "@/lib/data/mode";
 import { hasDamagedPrices, signIn, signOut } from "@/lib/data/supabase";
 import { t } from "@/lib/i18n";
 import { usePriceSaving, type PriceSaving } from "./price-saving";
+import { PageHeading } from "./pieces";
 import { useAction, useData } from "./use-data";
 import "./print.css";
 
@@ -39,6 +40,12 @@ const NAV = [
   { href: "/usta/havola", label: text.nav.share },
 ];
 
+/** Headings that do not depend on the maker's data, so they can come with the first HTML. */
+const OPENINGS: Record<string, { title: string; intro: string } | undefined> = {
+  "/usta/narxlar": { title: t.maker.prices.title, intro: t.maker.prices.intro },
+  "/usta/havola": { title: t.maker.share.title, intro: dataMode === "demo" ? t.maker.share.demoIntro : t.maker.share.intro },
+};
+
 const isCurrent = (path: string, href: string) =>
   href === "/usta" ? path === "/usta" || path.startsWith("/usta/buyurtma") : path === href;
 
@@ -50,6 +57,7 @@ const loadMaker = async () => {
 export function MakerShell({ children }: { children: ReactNode }) {
   const { data, error, reload, setData } = useData(loadMaker);
   const maker = data?.maker ?? null;
+  const opening = OPENINGS[usePathname()];
   const setMaker = useCallback((next: Maker) => setData({ maker: next, damagedPrices: hasDamagedPrices() }), [setData]);
 
   return (
@@ -76,7 +84,10 @@ export function MakerShell({ children }: { children: ReactNode }) {
         ) : data ? (
           <SignIn onDone={reload} />
         ) : (
-          <Loading />
+          <>
+            {opening ? <PageHeading {...opening} /> : null}
+            <Loading />
+          </>
         )}
       </main>
     </>
