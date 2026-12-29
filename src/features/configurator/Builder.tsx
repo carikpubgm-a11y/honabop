@@ -1,0 +1,291 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Button, Message } from "@/components/ui";
+import { DataError, TIERS, VARIANTS, type ImageRef, type PublicMaker, type Quote, type TierSelection } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
+import { getRepository } from "@/lib/data";
+import { buildWardrobe, quote as priceOf, specForSelection } from "@/lib/engine";
+import { t } from "@/lib/i18n";
+import { DEMO_MAKER_SLUG } from "@/lib/site";
+import { checkCustomer, type CustomerErrors } from "./logic/customer";
+import { parseDraft, parseLastOrder, parsePhotos, readStore, writeStore, type Draft } from "./logic/draft";
+import { makePlan } from "./logic/plan";
+import { Stage, weakDevice } from "./Stage";
+import { BudgetStep } from "./steps/BudgetStep";
+import { ConfirmStep } from "./steps/ConfirmStep";
+import { InsideStep } from "./steps/InsideStep";
+import { OrderStep } from "./steps/OrderStep";
+import { SizeStep } from "./steps/SizeStep";
+
+const text = t.configurator;
+const LAST = text.steps.names.length - 1;
+/** A change in any of these makes an earlier "I checked the sizes" worthless. */
+const SPEC_KEYS: (keyof Draft)[] = ["mount", "widths", "heights", "depth", "ceiling", "sections", "selection"];
+
+export type Patch = (change: Partial<Draft>) => void;
+export const selectionKey = ({ tier, variant }: TierSelection) => `${tier}-${variant}`;
+
+/** Rendered only in the browser, after the maker has loaded, so storage can be read right away. */
+export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
+  const router = useRouter();
+  const [draft, setDraft] = useState<Draft>(() => parseDraft(readStore("draft", slug)));
+  const [photos, setPhotos] = useState<ImageRef[]>(() => parsePhotos(readStore("photos", slug)));
+  const [lastOrder] = useState(() => parseLastOrder(readStore("last-order", slug)));
+  const [stored, setStored] = useState({ draft: true, photos: true });
+  const [doorsOpen, setDoorsOpen] = useState(draft.step === 1);
+  const [section, setSection] = useState(0);
+  const [attempted, setAttempted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const inFlight = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+
+  const { step, selection } = draft;
+  const plan = useMemo(
+    () => makePlan({ widths: draft.widths, heights: draft.heights, depth: draft.depth, ceiling: draft.ceiling, mount: draft.mount, sections: draft.sections }),
+    [draft.widths, draft.heights, draft.depth, draft.ceiling, draft.mount, draft.sections],
+  );
+  const valid = plan.errors.length === 0 && plan.build.ok;
+  const [lastValid, setLastValid] = useState(() => (valid ? plan : makePlan(parseDraft(null))));
+  if (valid && lastValid !== plan) setLastValid(plan);
+
+  const shown = valid ? plan : lastValid;
+  const quotes = useMemo(() => {
+    const all: Record<string, Quote> = {};
+    for (const tier of TIERS)
+      for (const variant of [1, 2, 3] as const)
+        all[selectionKey({ tier, variant })] = priceOf(shown.build, maker.priceList, { tier, variant }, maker.queueDays);
+    return all;
+  }, [shown.build, maker]);
+  const build = useMemo(
+    () => (VARIANTS[selection.tier][selection.variant].door === null ? buildWardrobe(specForSelection(shown.spec, selection)) : shown.build),
+    [shown, selection],
+  );
+  const quote = quotes[selectionKey(selection)]!;
+  const customer: { value: ReturnType<typeof checkCustomer>["value"]; errors: CustomerErrors } = checkCustomer(draft, quote.leadDays);
+
+  const patch: Patch = (change) =>
+    setDraft((old) => ({ ...old, ...(SPEC_KEYS.some((key) => key in change) ? { confirmed: false } : null), ...change }));
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      // After a successful order the draft is gone for good.
+      if (inFlight.current) return;
+      const ok = writeStore("draft", slug, draft);
+      setStored((s) => (s.draft === ok ? s : { ...s, draft: ok }));
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [slug, draft]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (inFlight.current) return;
+      const ok = writeStore("photos", slug, photos.length > 0 ? photos : null);
+      setStored((s) => (s.photos === ok ? s : { ...s, photos: ok }));
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [slug, photos]);
+
+  // The phone's back button walks through the steps instead of leaving the page.
+  // Next.js keeps its own data in history.state, so it is extended, not replaced.
+  const show = (next: number) => {
+    setDraft((old) => ({ ...old, step: next }));
+    setDoorsOpen(next === 1);
+    setAttempted(false);
+    setSendError(null);
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0 });
+      heading.current?.focus({ preventScroll: true });
+    });
+  };
+  const goTo = (next: number) => {
+    window.history.replaceState({ ...window.history.state, step }, "");
+    window.history.pushState({ ...window.history.state, step: next }, "");
+    show(next);
+  };
+  useEffect(() => {
+    const back = (event: PopStateEvent) => {
+      const target = (event.state as { step?: unknown } | null)?.step;
+      if (typeof target === "number") show(Math.min(LAST, Math.max(0, target)));
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+
+  const sizeErrors = plan.errors.some((e) => e.section === undefined && e.field !== "sections" && e.field !== "doors");
+  /** An untouched example may be looked through, but not ordered. */
+  const passable = [
+    !sizeErrors && (plan.complete || plan.untouched),
+    valid,
+    valid,
+    valid && plan.complete && draft.confirmed,
+    customer.value !== null,
+  ];
+  const firstBlocked = passable.indexOf(false);
+  const reachable = firstBlocked === -1 ? LAST : firstBlocked;
+  const canLeave = step === 0 ? plan.complete && !sizeErrors : passable[step]!;
+
+  const refuse = () => {
+    setAttempted(true);
+    requestAnimationFrame(() => {
+      const first = form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]') ?? form.current?.querySelector<HTMLElement>('[role="alert"]');
+      if (first?.matches("input, select, textarea")) first.focus();
+      else first?.scrollIntoView({ block: "center" });
+    });
+  };
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!canLeave) return refuse();
+    if (step < LAST) return goTo(step + 1);
+    // The ref also stops the second of two taps that arrive before a render.
+    if (inFlight.current || customer.value === null) return;
+    inFlight.current = true;
+    setSending(true);
+    setSendError(null);
+    try {
+      const order = await getRepository().createOrder({
+        makerSlug: slug,
+        room: plan.room,
+        spec: specForSelection(plan.spec, selection),
+        selection,
+        customer: customer.value,
+        images: photos,
+        measurementsConfirmed: true,
+        idempotencyKey: draft.idempotencyKey,
+      });
+      writeStore("last-order", slug, { token: order.token, number: order.number });
+      writeStore("draft", slug, null);
+      writeStore("photos", slug, null);
+      router.push(`/b/${order.token}`);
+    } catch (error) {
+      inFlight.current = false;
+      setSending(false);
+      setSendError(error instanceof DataError ? error.message : text.order.failed);
+    }
+  }
+
+  const common = { draft, patch, plan };
+
+  return (
+    <main
+      id="main"
+      className="lg:grid lg:min-h-svh lg:grid-cols-[minmax(0,1fr)_minmax(27rem,34rem)] lg:grid-rows-[auto_1fr]"
+    >
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3 lg:col-start-2 lg:px-8 lg:pt-6">
+        <h1 className="text-xl">{maker.name}</h1>
+        <p className="text-sm text-graphite-soft">{slug === DEMO_MAKER_SLUG ? t.common.onlyWardrobes : text.title}</p>
+      </header>
+
+      <Stage
+        className="lg:col-start-1 lg:row-span-2 lg:row-start-1"
+        build={build}
+        selection={selection}
+        doorsOpen={doorsOpen}
+        onDoorsOpen={setDoorsOpen}
+        section={step === 1 ? Math.min(section, plan.spec.sections.length - 1) : null}
+        onSection={step === 1 ? setSection : undefined}
+        note={!valid ? text.viewer.lastValid : plan.untouched ? text.viewer.sample : null}
+        lite={draft.lite ?? weakDevice()}
+        showPerson={step !== 1}
+      />
+
+      <div className="px-4 pb-10 lg:col-start-2 lg:px-8">
+        <Steps current={step} reachable={reachable} onGo={goTo} />
+        {!stored.draft ? <Message tone="warning" className="mb-4">{text.storageOff}</Message> : null}
+        {step === 0 && plan.untouched && lastOrder ? (
+          <p className="mb-4 text-sm">
+            {text.lastOrder(lastOrder.number)}.{" "}
+            <Link href={`/b/${lastOrder.token}`} className="inline-block py-2 font-semibold underline underline-offset-4">
+              {text.openLastOrder}
+            </Link>
+          </p>
+        ) : null}
+
+        <form ref={form} noValidate onSubmit={submit} className="grid gap-7">
+          <h2 ref={heading} tabIndex={-1} className="text-2xl outline-none sm:text-3xl">
+            {[text.size.title, text.inside.title, text.budget.title, text.confirm.title, text.order.title][step]}
+          </h2>
+          {step === 0 ? <SizeStep {...common} attempted={attempted} /> : null}
+          {step === 1 ? (
+            <InsideStep
+              {...common}
+              section={Math.min(section, plan.spec.sections.length - 1)}
+              onSection={setSection}
+              photos={photos}
+              onPhotos={setPhotos}
+              photosStored={stored.photos}
+            />
+          ) : null}
+          {step === 2 ? <BudgetStep {...common} quotes={quotes} /> : null}
+          {step === 3 ? <ConfirmStep {...common} quote={quote} attempted={attempted} onEditSize={() => goTo(0)} /> : null}
+          {step === 4 ? (
+            <OrderStep {...common} quote={quote} makerName={maker.name} errors={attempted ? customer.errors : {}} />
+          ) : null}
+
+          <div className="grid gap-3">
+            {sendError ? <Message tone="error">{sendError}</Message> : null}
+            {/* With example sizes the confirm step only offers to type real ones. */}
+            {step === 3 && !plan.complete ? null : (
+              <Button type="submit" aria-disabled={sending} className="min-h-13 w-full text-lg">
+                {step < LAST ? text.steps.next[step] : sending ? text.order.sending : text.order.submit}
+              </Button>
+            )}
+            {step === 0 && plan.untouched ? (
+              <Button tone="quiet" onClick={() => goTo(1)}>
+                {text.size.continueSample}
+              </Button>
+            ) : null}
+            {step > 0 ? (
+              <Button tone="quiet" onClick={() => goTo(step - 1)} disabled={sending}>
+                {text.steps.back[step]}
+              </Button>
+            ) : null}
+          </div>
+        </form>
+
+        <label className="mt-8 flex min-h-11 items-center gap-3 border-t border-line pt-4 text-sm text-graphite-soft">
+          <input
+            type="checkbox"
+            className="size-5 accent-graphite"
+            checked={draft.lite ?? weakDevice()}
+            onChange={(e) => patch({ lite: e.target.checked })}
+          />
+          {text.viewer.lite}
+        </label>
+      </div>
+    </main>
+  );
+}
+
+function Steps({ current, reachable, onGo }: { current: number; reachable: number; onGo: (step: number) => void }) {
+  const names = text.steps.names;
+  return (
+    <nav aria-label={text.steps.label} className="mb-5 mt-2 lg:mt-0">
+      <ol className="grid grid-cols-5 gap-1.5">
+        {names.map((name, i) => (
+          <li key={name}>
+            <button
+              type="button"
+              disabled={i !== current && i > reachable}
+              aria-current={i === current ? "step" : undefined}
+              aria-label={`${i + 1}. ${name}`}
+              onClick={() => (i === current ? undefined : onGo(i))}
+              className={cx(
+                "flex min-h-11 w-full flex-col justify-end gap-1.5 text-left text-xs sm:text-sm",
+                i === current ? "font-semibold text-graphite" : "text-graphite-soft",
+                "disabled:cursor-default",
+              )}
+            >
+              <span className="truncate">{name}</span>
+              <span className={cx("h-1 w-full rounded-full", i <= current ? "bg-graphite" : "bg-line")} />
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
