@@ -253,7 +253,16 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
           </p>
         ) : null}
 
-        <form ref={form} noValidate onSubmit={submit} className="grid gap-7">
+        <form
+          ref={form}
+          noValidate
+          onSubmit={submit}
+          onFocus={({ target }) => {
+            // For a textarea browsers only bring the caret into view and ignore its scroll margin.
+            if (target instanceof HTMLTextAreaElement) requestAnimationFrame(() => target.scrollIntoView({ block: "nearest" }));
+          }}
+          className="grid gap-7"
+        >
           <h2 ref={heading} tabIndex={-1} className="text-2xl outline-none sm:text-3xl">
             {[text.size.title, text.inside.title, text.budget.title, text.confirm.title, text.order.title][step]}
           </h2>
