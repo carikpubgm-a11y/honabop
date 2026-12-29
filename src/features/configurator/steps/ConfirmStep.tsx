@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Button, Message, SamplePriceTag } from "@/components/ui";
-import type { PublicQuote } from "@/lib/contracts";
+import { WALL_FIT_GAP_MM, type PublicQuote } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { addWorkingDays } from "@/lib/engine";
 import { formatDate, formatMm, formatSom, todayIso } from "@/lib/format";
@@ -47,6 +47,9 @@ export function ConfirmStep({ draft, patch, plan, quote, attempted, sampleOnly, 
         <Fact name={text.depth} strong>{formatMm(spec.depth)}</Fact>
         <Fact name={text.sections}>{spec.sections.map((kind) => inside[kind].title).join(", ")}</Fact>
       </Facts>
+      {spec.mount === "wall-to-wall" ? (
+        <p className="-mt-4 text-sm text-graphite-soft">{t.configurator.size.wallGap(formatMm(WALL_FIT_GAP_MM))}</p>
+      ) : null}
 
       {plan.complete ? (
         <Facts title={text.measured}>

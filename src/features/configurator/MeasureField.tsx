@@ -52,8 +52,9 @@ export function MeasureField(props: MeasureFieldProps) {
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className="grid gap-1.5">
-      <div className="grid grid-cols-[6.25rem_8.5rem_minmax(0,1fr)] items-center gap-x-3 max-[374px]:grid-cols-[5.5rem_7.5rem_minmax(0,1fr)] max-[374px]:gap-x-2">
+    <div className="@container grid gap-1.5">
+      {/* Measured in rem of the field's own width, so that large text gets the narrow layout too. */}
+      <div className="grid grid-cols-[minmax(0,6.25rem)_minmax(0,1fr)] items-center gap-x-2 @min-[20rem]:grid-cols-[5.5rem_7.5rem_minmax(0,1fr)] @min-[22rem]:grid-cols-[6.25rem_8.5rem_minmax(0,1fr)] @min-[22rem]:gap-x-3">
         <label htmlFor={id} className="flex items-center gap-2 font-medium leading-tight">
           {point === undefined ? null : (
             <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-graphite text-sm font-semibold text-paper">
@@ -92,7 +93,7 @@ export function MeasureField(props: MeasureFieldProps) {
             </span>
           ) : null}
         </div>
-        <output htmlFor={id} className="text-sm leading-tight tabular-nums text-graphite-soft">
+        <output htmlFor={id} className="col-start-2 text-sm leading-tight tabular-nums text-graphite-soft @min-[20rem]:col-start-auto">
           {reading.state !== "ok" ? "" : reading.rounded ? text.rounded(formatMm(reading.mm)) : sayMeasure(reading.mm)}
         </output>
       </div>

@@ -140,6 +140,13 @@ describe("plan", () => {
     expect(explainSize(plan)).toHaveLength(2);
   });
 
+  it("explains the gap between two walls instead of a wrong limit", () => {
+    const plan = makePlan({ ...typed, mount: "wall-to-wall" });
+    expect(plan.spec.width).toBe(2390);
+    expect(explainSize(plan).join(" ")).toMatch(/joydan 10\smm tor/);
+    expect(explainSize(plan).join(" ")).not.toContain("koʻpi bilan");
+  });
+
   it("does not mix the example into sizes already typed", () => {
     expect(makePlan({ ...typed, widths: ["1500", "", ""] }).spec.width).toBe(1460);
     expect(makePlan({ ...typed, heights: ["2650", "", ""], ceiling: "" }).spec.height).toBe(2650);

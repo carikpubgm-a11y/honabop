@@ -1,4 +1,4 @@
-import { LIMITS, SIDE_CLEARANCE_MM, type BuildResult, type Issue, type RoomInput, type SectionKind, type WardrobeSpec } from "@/lib/contracts";
+import { LIMITS, SIDE_CLEARANCE_MM, WALL_FIT_GAP_MM, type BuildResult, type Issue, type RoomInput, type SectionKind, type WardrobeSpec } from "@/lib/contracts";
 import { buildWardrobe, checkFit, fitToRoom } from "@/lib/engine";
 import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -121,8 +121,9 @@ export function explainSize({ room, spec }: Pick<Plan, "room" | "spec">): string
   const clearance = spec.mount === "freestanding" ? SIDE_CLEARANCE_MM : 0;
   const notes: string[] = [];
   if (new Set(room.widths).size > 1 || new Set(room.heights).size > 1) notes.push(text.smallest(formatMm(width), formatMm(height)));
-  if (width - 2 * clearance > spec.width) notes.push(text.cappedWidth(formatMm(spec.width)));
-  else if (clearance > 0) notes.push(text.clearance(formatMm(clearance)));
+  const taken = clearance > 0 ? 2 * clearance : WALL_FIT_GAP_MM;
+  if (width - taken > spec.width) notes.push(text.cappedWidth(formatMm(spec.width)));
+  else notes.push(clearance > 0 ? text.clearance(formatMm(clearance)) : text.wallGap(formatMm(WALL_FIT_GAP_MM)));
   if (spec.height < height) notes.push(spec.height === LIMITS.height.max ? text.cappedHeight(formatMm(spec.height)) : text.tilted);
   if (spec.depth < room.depth) notes.push(text.cappedDepth(formatMm(spec.depth)));
   return notes;

@@ -71,7 +71,10 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
         setDoorsOpen(saved.step === 1);
       }
       setPhotos(parsePhotos(readStore("photos", slug)));
-      setLastOrder(parseLastOrder(readStore("last-order", slug)));
+      const sent = parseLastOrder(readStore("last-order", slug));
+      setLastOrder(sent);
+      // Coming back from the order, the browser would scroll to where its button was, past the link to it.
+      if (raw === null && sent) requestAnimationFrame(() => window.scrollTo({ top: 0 }));
       setWeak(weakDevice());
       setRestored(true);
     });
@@ -147,18 +150,20 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
     });
   };
   const goTo = (next: number) => {
-    window.history.replaceState({ ...window.history.state, step }, "");
-    window.history.pushState({ ...window.history.state, step: next }, "");
+    window.history.replaceState({ ...window.history.state, step, draft: draft.id }, "");
+    window.history.pushState({ ...window.history.state, step: next, draft: draft.id }, "");
     show(next);
   };
   useEffect(() => {
     const back = (event: PopStateEvent) => {
-      const target = (event.state as { step?: unknown } | null)?.step;
-      if (typeof target === "number") show(Math.min(LAST, Math.max(0, target)));
+      const target = event.state as { step?: unknown; draft?: unknown } | null;
+      if (typeof target?.step !== "number") return;
+      // Steps of an order that is already sent lead to the start of a new one.
+      show(target.draft === draft.id ? Math.min(LAST, Math.max(0, target.step)) : 0);
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
-  }, []);
+  }, [draft.id]);
 
   const canLeave = step === 0 ? plan.complete && !sizeErrors : step === LAST ? customer.value !== null : passable[step]!;
 
@@ -244,7 +249,7 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
         <Steps current={step} reachable={reachable} onGo={goTo} />
         {!stored.draft ? <Message tone="warning" className="mb-4">{text.storageOff}</Message> : null}
         {sampleOnly ? <Message tone="info" className="mb-5">{text.sampleOnly}</Message> : null}
-        {step === 0 && plan.untouched && lastOrder ? (
+        {lastOrder ? (
           <p className="mb-4 text-sm">
             {text.lastOrder(lastOrder.number)}.{" "}
             <Link href={`/b/${lastOrder.token}`} className="inline-block py-2 font-semibold underline underline-offset-4">

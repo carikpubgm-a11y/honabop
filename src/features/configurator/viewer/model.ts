@@ -78,8 +78,7 @@ export function buildModel(build: BuildResult, selection: TierSelection): Wardro
         z: part.z + part.d,
         w: length,
         h: 12,
-        // Behind a door there is only about 20 mm of room.
-        d: doorsParts.length > 0 ? 14 : 24,
+        d: 24,
       });
     }
     // Slides: one rail on the drawer, one on the cabinet, in the 13 mm gap.

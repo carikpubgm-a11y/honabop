@@ -79,6 +79,7 @@ export const configurator = {
     result: "Sizga chiqadigan shkaf",
     smallest: (width: string, height: string) => `Hisobga eng kichik oʻlchov olindi: eni ${width}, boʻyi ${height}.`,
     clearance: (mm: string) => `Shkaf bemalol joylashishi uchun ikki yondan ${mm} joy qoldirildi.`,
+    wallGap: (mm: string) => `Devorlar notekis boʻlsa ham joyiga kirishi uchun shkaf joydan ${mm} tor qilinadi.`,
     tilted: "Shkaf yotqizib yigʻiladi. Tik turgʻizganda shiftga tegmasligi uchun boʻyi biroz pasaytirildi.",
     cappedWidth: (max: string) => `Shkafning eni koʻpi bilan ${max} boʻladi, joyning qolgani boʻsh qoladi.`,
     cappedHeight: (max: string) => `Shkafning boʻyi koʻpi bilan ${max} boʻladi, tepasi ochiq qoladi.`,
