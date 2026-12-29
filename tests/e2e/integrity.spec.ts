@@ -31,7 +31,7 @@ test("example sizes cannot be ordered", async ({ page }) => {
 
 test("an order from a second tab is not swallowed by the first one", async ({ page, context }) => {
   await fillUntilSubmit(page);
-  await page.waitForTimeout(500);
+  await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain("12-xonadon");
   const second = await context.newPage();
   await second.goto("/demo");
   await stepTab(second, "Oʻlcham").click();
