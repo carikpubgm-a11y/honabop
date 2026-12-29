@@ -8,6 +8,15 @@ export const LIMITS = {
   sections: { min: 1, max: 6 },
 } as const;
 
+/**
+ * Wall to wall the wardrobe is made this much narrower than the smallest
+ * reading, both sides together: at the exact width it cannot be pushed in.
+ */
+export const WALL_FIT_GAP_MM = 10;
+
+/** Space between a closed door and the drawer front behind it, for the handle. */
+export const DRAWER_HANDLE_SPACE_MM = 40;
+
 /** Widest inner section. Wider ones need a divider: doors sag, rails bend. */
 export const MAX_SECTION_MM = 1200;
 
@@ -95,6 +104,8 @@ export type PartName =
   | "divider"
   | "shelf"
   | "rail"
+  /** Second side panel behind hinged doors: carries the slides clear of the hinges. */
+  | "drawer-liner"
   | "drawer-front"
   | "drawer-side"
   | "drawer-inner-front"
