@@ -8,6 +8,9 @@ export const LIMITS = {
   sections: { min: 1, max: 6 },
 } as const;
 
+/** Widest inner section. Wider ones need a divider: doors sag, rails bend. */
+export const MAX_SECTION_MM = 1200;
+
 /** Clearance kept free on each side of a freestanding wardrobe. */
 export const SIDE_CLEARANCE_MM = 20;
 
@@ -61,6 +64,8 @@ export type IssueCode =
   | "sections-range"
   | "not-integer"
   | "section-too-narrow"
+  /** Inner width over MAX_SECTION_MM: doors and the hanging rail would not hold. */
+  | "section-too-wide"
   | "back-panel-too-big"
   | "drawer-depth"
   | "part-too-big"

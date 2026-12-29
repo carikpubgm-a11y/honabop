@@ -17,9 +17,9 @@ export function SamplePriceTag({ className }: { className?: string }) {
 /** Must be visible on every configurator and maker page in demo mode. */
 export function DemoBanner() {
   return (
-    <p data-testid="demo-banner" className="bg-graphite px-4 py-2 text-center text-sm text-paper print:hidden">
+    <aside aria-label={t.common.demoLabel} data-testid="demo-banner" className="bg-graphite px-4 py-2 text-center text-sm text-paper print:hidden">
       {t.common.demoMode}
-    </p>
+    </aside>
   );
 }
 

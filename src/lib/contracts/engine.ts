@@ -21,6 +21,12 @@ export interface Engine {
   checkFit(room: RoomInput, spec: WardrobeSpec): { errors: Issue[]; warnings: Issue[] };
   /** Applies what a variant dictates (economy 3 has no doors). */
   specForSelection(spec: WardrobeSpec, selection: TierSelection): WardrobeSpec;
+  /**
+   * What is really made for one variant. Mirror and glass doors are ordered to
+   * size: cutA/cutB equal a/b and they have no edge banding. Quote, cutting
+   * plan, tables and CSV all use this, never `build.cutList` directly.
+   */
+  materialCutList(build: BuildResult, selection: TierSelection): { cutList: CutItem[]; edgeMm: BuildResult["edgeMm"] };
   /** Groups the cut list by material and nests everything sold in sheets. */
   planCutting(
     items: { orderRef?: string; cutList: CutItem[]; selection: TierSelection }[],

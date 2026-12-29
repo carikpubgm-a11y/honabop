@@ -23,6 +23,17 @@ const onestCyrillic = localFont({
   declarations: [{ prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" }],
 });
 
+// Ғ Қ Ҳ
+const onestCyrillicExt = localFont({
+  src: "../fonts/onest-cyrillic-ext.woff2",
+  weight: "100 900",
+  variable: "--font-onest-cyrillic-ext",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0492-0493, U+049A-049B, U+04B2-04B3" }],
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: { default: t.common.metaTitle, template: `%s | ${t.common.brand}` },
@@ -34,7 +45,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="uz" className={`${onest.variable} ${onestCyrillic.variable}`}>
+    <html lang="uz" className={`${onest.variable} ${onestCyrillic.variable} ${onestCyrillicExt.variable}`}>
       <body>
         <a
           href="#main"

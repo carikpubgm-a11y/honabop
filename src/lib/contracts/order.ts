@@ -1,19 +1,23 @@
 import { z } from "zod";
 import { roomInputSchema, wardrobeSpecSchema } from "./wardrobe";
 import { tierSelectionSchema } from "./materials";
-import { priceListSchema, quoteSchema } from "./pricing";
+import { priceListSchema, quoteSchema, type Quote } from "./pricing";
 
 export const orderStatusSchema = z.enum(["new", "accepted", "cut", "assembled", "delivering", "installed"]);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 /** In the order they happen. */
 export const ORDER_STATUSES = orderStatusSchema.options;
 
-/** Stored as +998XXXXXXXXX. */
+/**
+ * Stored as +998XXXXXXXXX. Nine digits are a local number. A number typed with
+ * "+" must be complete and Uzbek: guessing would save a wrong contact.
+ * No Uzbek area or operator code starts with 0 or 1.
+ */
 export const phoneSchema = z
   .string()
-  .transform((v) => v.replace(/[\s()-]/g, ""))
+  .transform((v) => v.replace(/[\s().-]/g, ""))
   .transform((v) => (/^\d{9}$/.test(v) ? `+998${v}` : /^998\d{9}$/.test(v) ? `+${v}` : v))
-  .pipe(z.string().regex(/^\+998\d{9}$/));
+  .pipe(z.string().regex(/^\+998[2-9]\d{8}$/));
 
 export const customerSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -42,7 +46,7 @@ export const imageRefSchema = z.object({
 });
 export type ImageRef = z.infer<typeof imageRefSchema>;
 
-/** What the customer sends. No price: it is always recalculated on receipt. */
+/** What the customer sends. The price is always recalculated on receipt. */
 export const orderDraftSchema = z.object({
   makerSlug: z.string().min(1).max(60),
   room: roomInputSchema,
@@ -51,7 +55,15 @@ export const orderDraftSchema = z.object({
   customer: customerSchema,
   images: z.array(imageRefSchema).max(IMAGE_LIMITS.maxCount),
   measurementsConfirmed: z.literal(true),
-  /** Same key, same order: a double tap must not create two. */
+  /**
+   * The total the customer agreed to. Never stored: if the recalculated total
+   * differs, the order is refused with "price-changed" and nothing is saved.
+   */
+  expectedTotal: z.number().int().min(0),
+  /**
+   * Same key, same content: the order that already exists, so a double tap does
+   * not create two. Same key, other content: "conflict".
+   */
   idempotencyKey: z.uuid(),
 });
 export type OrderDraft = z.infer<typeof orderDraftSchema>;
@@ -92,8 +104,10 @@ export const makerSchema = z.object({
   priceList: priceListSchema,
 });
 export type Maker = z.infer<typeof makerSchema>;
-/** What a customer may see: price list included, it is needed for live quotes. */
-export type PublicMaker = Omit<Maker, "phone">;
+/** What a customer may see. Purchase prices and labour percent stay with the maker. */
+export type PublicMaker = Pick<Maker, "id" | "slug" | "name" | "city">;
+/** Without the lines: they would reveal what the maker pays and earns. */
+export type PublicQuote = Pick<Quote, "selection" | "total" | "leadDays" | "isSample">;
 
 /** What the customer sees through the secret link. */
-export type PublicOrder = Omit<Order, "makerId" | "images"> & { makerName: string };
+export type PublicOrder = Omit<Order, "makerId" | "images" | "quote"> & { makerName: string; quote: PublicQuote };

@@ -22,7 +22,7 @@
   --color-oak-pale: #f2e8da;
   --color-danger: #a8321f;
 
-  --font-sans: var(--font-onest), var(--font-onest-cyrillic), system-ui, sans-serif;
+  --font-sans: var(--font-onest), var(--font-onest-cyrillic), var(--font-onest-cyrillic-ext), system-ui, sans-serif;
   --radius-*: initial;
   --radius-sm: 4px;
   --radius-md: 8px;

@@ -15,6 +15,7 @@ describe("format", () => {
   it("normalises phone numbers", () => {
     expect(phoneSchema.parse("90 123-45-67")).toBe("+998901234567");
     expect(phoneSchema.parse("+998 (90) 123 45 67")).toBe("+998901234567");
-    expect(phoneSchema.safeParse("12345").success).toBe(false);
+    for (const wrong of ["12345", "+998 90 12 34", "+7 912 345 67", "000000000", "+7 912 345 67 89"])
+      expect(phoneSchema.safeParse(wrong).success, wrong).toBe(false);
   });
 });

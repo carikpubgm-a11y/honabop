@@ -1,4 +1,4 @@
-import type { Maker, Order, OrderDraft, OrderStatus, PublicMaker, PublicOrder } from "./order";
+import type { Maker, Order, OrderDraft, OrderStatus, PublicMaker, PublicOrder, PublicQuote } from "./order";
 import type { RoomInput, WardrobeSpec } from "./wardrobe";
 
 export type DataMode = "demo" | "supabase";
@@ -6,7 +6,16 @@ export type DataMode = "demo" | "supabase";
 /** Thrown by repositories. `message` is Uzbek and can be shown as is. */
 export class DataError extends Error {
   constructor(
-    public readonly code: "not-found" | "invalid" | "unauthorized" | "rate-limited" | "storage-full" | "network",
+    public readonly code: "not-found"
+      | "invalid"
+      | "unauthorized"
+      | "rate-limited"
+      | "storage-full"
+      | "network"
+      /** The maker changed prices since the customer saw them. */
+      | "price-changed"
+      /** This idempotency key already belongs to a different order. */
+      | "conflict",
     message: string,
   ) {
     super(message);
@@ -23,6 +32,11 @@ export interface Repository {
 
   /* Customer side */
   getPublicMaker(slug: string): Promise<PublicMaker | null>;
+  /**
+   * All nine variants at this maker's prices, in the order of TIERS, then 1-3.
+   * With Supabase it is calculated on the server, so prices never leave it.
+   */
+  getQuotes(slug: string, spec: WardrobeSpec): Promise<PublicQuote[]>;
   /** Validates the draft, rebuilds and re-prices it, then saves. */
   createOrder(draft: OrderDraft): Promise<PublicOrder>;
   getOrderByToken(token: string): Promise<PublicOrder | null>;

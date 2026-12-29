@@ -7,6 +7,13 @@ export const common = {
     "Xonangiz oʻlchamini kiriting, shkafni 3D koʻring, byudjetingizga mos variantni tanlang va ustaga buyurtma bering.",
   samplePrice: "namuna narx",
   demoMode: "Demo rejim: buyurtmalar faqat shu qurilmada",
+  demoLabel: "Demo rejim",
+  titles: {
+    demo: "Shkaf oʻlchamini kiritish",
+    maker: "Shkafga buyurtma berish",
+    order: "Buyurtma holati",
+    cabinet: "Usta kabineti",
+  },
   onlyWardrobes: "Hozircha shkaflar",
   order: "Buyurtma berish",
   enterSize: "Oʻlcham kiritish",

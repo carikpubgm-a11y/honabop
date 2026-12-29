@@ -17,7 +17,7 @@ export interface WardrobeViewerProps {
   showDimensions?: boolean;
   /** 1700 mm silhouette for scale. */
   showPerson?: boolean;
-  /** Light mode for weak phones: no shadows, DPR 1. */
+  /** Light mode for weak phones: no shadows, lower resolution. */
   lite?: boolean;
   /** Accessible description of what is drawn. */
   label: string;
