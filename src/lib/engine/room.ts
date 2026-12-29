@@ -27,37 +27,40 @@ function tiltHeight(ceiling: number, depth: number): number {
 }
 
 /** What the place leaves for the wardrobe, before the production limits. */
-function available(room: RoomInput, mount: WardrobeSpec["mount"]) {
-  const clearance = mount === "freestanding" ? 2 * SIDE_CLEARANCE_MM : 0;
+function available(room: RoomInput, { mount, depth }: Pick<WardrobeSpec, "mount" | "depth">) {
+  const freestanding = mount === "freestanding";
+  const clearance = freestanding ? 2 * SIDE_CLEARANCE_MM : 0;
+  const place = Math.min(...room.heights);
+  const tilt = freestanding ? tiltHeight(room.ceiling, depth) : Infinity;
+  const height = Math.min(place, room.ceiling, tilt);
   return {
     width: Math.min(...room.widths) - clearance,
-    height: Math.min(...room.heights, room.ceiling),
+    height,
     depth: room.depth,
     clearance,
-  };
+    heightLimitedBy: height === place ? "place" : height === tilt ? "tilt" : "ceiling",
+  } as const;
 }
 
 export function fitToRoom(room: RoomInput): WardrobeSpec {
   const mount = room?.mount === "wall-to-wall" ? "wall-to-wall" : "freestanding";
   const numbers = (values: unknown) => (Array.isArray(values) ? values.map(Number) : [NaN]);
+  const depth = clamp(Number(room?.depth), LIMITS.depth);
   const max = available(
     {
       ...room,
       widths: numbers(room?.widths) as RoomInput["widths"],
       heights: numbers(room?.heights) as RoomInput["heights"],
-      depth: Number(room?.depth),
       ceiling: Number(room?.ceiling),
     },
-    mount,
+    { mount, depth },
   );
-  const depth = clamp(max.depth, LIMITS.depth);
-  const height = mount === "freestanding" ? Math.min(max.height, tiltHeight(Number(room?.ceiling), depth)) : max.height;
   const sections = (Array.isArray(room?.sections) ? room.sections : [])
     .filter((kind) => sectionKindSchema.safeParse(kind).success)
     .slice(0, LIMITS.sections.max);
   return {
     width: clamp(max.width, LIMITS.width),
-    height: clamp(height, LIMITS.height),
+    height: clamp(max.height, LIMITS.height),
     depth,
     sections: sections.length > 0 ? sections : ["shelves"],
     doors: room?.doors !== false,
@@ -70,43 +73,56 @@ export function checkFit(room: RoomInput, spec: WardrobeSpec): { errors: Issue[]
   if (errors.length > 0) return { errors, warnings: [] };
   if (!spec) return { errors: [{ code: "not-integer", ...text.invalidSpec }], warnings: [] };
 
-  const max = available(room, spec.mount);
+  const max = available(room, spec);
   for (const field of ["width", "height", "depth"] satisfies SizeField[]) {
-    const smallest = LIMITS[field].min;
-    if (max[field] < smallest) {
-      const needed = formatMm(smallest + (field === "width" ? max.clearance : 0));
-      errors.push({
-        code: "exceeds-room",
-        field,
-        message: text.placeTooSmall.message(names[field], needed),
-        fix: field === "width" && max.width + max.clearance >= smallest ? text.placeTooSmall.fixWidth : text.placeTooSmall.fix,
-      });
-    } else if (!(spec[field] <= max[field])) {
-      const limit = formatMm(max[field]);
-      errors.push({
-        code: "exceeds-room",
-        field,
-        message:
-          field === "width" && max.clearance > 0
-            ? text.exceedsRoom.messageClearance(limit, formatMm(SIDE_CLEARANCE_MM))
-            : text.exceedsRoom.message(names[field], limit),
-        fix: text.exceedsRoom.fix(names[field], limit),
-      });
-    }
-  }
-
-  if (spec.mount === "freestanding" && !(spec.height ** 2 + spec.depth ** 2 < room.ceiling ** 2)) {
-    const height = Math.min(tiltHeight(room.ceiling, spec.depth), LIMITS.height.max);
-    errors.push({
-      code: "cannot-tilt",
-      field: "height",
-      message: text.cannotTilt.message,
-      fix: height >= LIMITS.height.min ? text.cannotTilt.fix(formatMm(height)) : text.cannotTilt.fixDepth,
-    });
+    if (spec[field] <= max[field] && max[field] >= LIMITS[field].min) continue;
+    errors.push(
+      field === "height" && max.heightLimitedBy === "tilt"
+        ? tiltIssue(max.height)
+        : max[field] < LIMITS[field].min
+          ? tooSmallIssue(field, max)
+          : tooBigIssue(field, max),
+    );
   }
 
   const warnings: Issue[] = spec.mount === "wall-to-wall" ? [{ code: "preliminary", ...text.preliminary }] : [];
   return { errors, warnings };
+}
+
+function tiltIssue(height: number): Issue {
+  return {
+    code: "cannot-tilt",
+    field: "height",
+    message: text.cannotTilt.message,
+    fix: height >= LIMITS.height.min ? text.cannotTilt.fix(formatMm(height)) : text.cannotTilt.fixDepth,
+  };
+}
+
+function tooSmallIssue(size: SizeField, max: ReturnType<typeof available>): Issue {
+  const smallest = LIMITS[size].min;
+  const field = size === "height" && max.heightLimitedBy === "ceiling" ? "ceiling" : size;
+  const needed = smallest + (size === "width" ? max.clearance : 0);
+  return {
+    code: "exceeds-room",
+    field,
+    message: text.placeTooSmall.message(names[field], formatMm(needed)),
+    fix: size === "width" && max.width + max.clearance >= smallest ? text.placeTooSmall.fixWidth : text.placeTooSmall.fix,
+  };
+}
+
+function tooBigIssue(field: SizeField, max: ReturnType<typeof available>): Issue {
+  const limit = formatMm(max[field]);
+  return {
+    code: "exceeds-room",
+    field,
+    message:
+      field === "height" && max.heightLimitedBy === "ceiling"
+        ? text.exceedsRoom.messageCeiling(limit)
+        : field === "width" && max.clearance > 0
+          ? text.exceedsRoom.messageClearance(limit, formatMm(SIDE_CLEARANCE_MM))
+          : text.exceedsRoom.message(names[field], limit),
+    fix: text.exceedsRoom.fix(names[field], limit),
+  };
 }
 
 const MEASURED = { min: 100, max: 10_000 };

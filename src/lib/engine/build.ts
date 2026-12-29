@@ -1,6 +1,7 @@
 import {
   DEFAULT_SHEET,
   LIMITS,
+  MAX_SECTION_MM,
   wardrobeSpecSchema,
   type BuildResult,
   type CutItem,
@@ -34,6 +35,7 @@ const DRAWER_BOX_HEIGHT = 140;
 /** Slides need this much on each side of the drawer box. */
 const SLIDE_SPACE = 13;
 const MIN_DRAWER_LENGTH = 250;
+/** A wider section gets two doors. */
 const MAX_DOOR_WIDTH = 600;
 const FRONT_EDGE = 2;
 const BODY_EDGE = 0.4;
@@ -106,6 +108,17 @@ export function buildWardrobe(spec: WardrobeSpec): BuildResult {
       field: "sections",
       message: text.sectionTooNarrow.message(formatMm(Math.floor(inner / count)), formatMm(MIN_SECTION)),
       fix: text.sectionTooNarrow.fix(maxSections, formatMm(minWidth)),
+    });
+    return rejected(spec, errors);
+  }
+
+  if (inner > count * MAX_SECTION_MM) {
+    const minSections = Math.ceil((width - BOARD) / (MAX_SECTION_MM + BOARD));
+    errors.push({
+      code: "section-too-wide",
+      field: "sections",
+      message: text.sectionTooWide.message(formatMm(Math.ceil(inner / count)), formatMm(MAX_SECTION_MM)),
+      fix: text.sectionTooWide.fix(minSections, formatMm(width)),
     });
     return rejected(spec, errors);
   }
@@ -254,31 +267,19 @@ export function buildWardrobe(spec: WardrobeSpec): BuildResult {
       x += w + DOOR_GAP;
     });
     hinges = doorCount * hingesPerDoor(doorHeight);
-    const heaviest = Math.max(...doorWidths);
-    if (heaviest > MAX_DOOR_WIDTH) {
-      warnings.push({
-        code: "door-heavy",
-        field: "doors",
-        message: text.doorHeavy.message(formatMm(heaviest)),
-        fix: text.doorHeavy.fix,
-      });
-    }
   }
 
   const cutList = toCutList(parts);
+  // The section limits already rule this out; a wrong saw list is too costly to trust that.
   for (const item of cutList) {
     const { name, role, a, b, cutA, cutB } = item;
     if (role === "back" ? fitsRotated(cutA, cutB) : cutA <= USABLE_LENGTH && cutB <= USABLE_WIDTH) continue;
-    if (name === "back") {
-      errors.push({ code: "back-panel-too-big", field: "sections", ...text.backPanelTooBig });
-    } else {
-      errors.push({
-        code: "part-too-big",
-        field: "sections",
-        message: text.partTooBig.message(t.engine.parts[name], formatMm(a), formatMm(b)),
-        fix: text.partTooBig.fix,
-      });
-    }
+    errors.push({
+      code: "part-too-big",
+      field: "sections",
+      message: text.partTooBig.message(t.engine.parts[name], formatMm(a), formatMm(b)),
+      fix: text.partTooBig.fix,
+    });
   }
   if (errors.length > 0) return rejected(spec, errors);
 

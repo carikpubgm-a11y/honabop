@@ -69,9 +69,29 @@ describe("checkFit", () => {
     expect(codes(room, { ...spec, width: 1801 })).toEqual(["exceeds-room"]);
     expect(codes(room, { ...spec, depth: 601 })).toEqual(["exceeds-room"]);
     expect(codes(room, { ...spec, height: spec.height + 1 })).toEqual(["cannot-tilt"]);
-    expect(codes(room, { ...spec, height: 2600 })).toEqual(["exceeds-room", "cannot-tilt"]);
+    expect(codes(room, { ...spec, height: 2600 })).toEqual(["cannot-tilt"]);
     expect(codes(room, { ...spec, width: NaN })).toEqual(["exceeds-room"]);
     expect(codes(room, undefined as unknown as WardrobeSpec)).toEqual(["not-integer"]);
+  });
+
+  it("names the real reason for the height limit", () => {
+    const check = (mount: RoomInput["mount"], place: number, ceiling: number) => {
+      const r: RoomInput = { ...room, heights: [place, place, place], ceiling, mount };
+      expect(codes(r, fitToRoom(r))).toEqual([]);
+      const { errors } = checkFit(r, { ...fitToRoom(r), height: 2650 });
+      expect(errors).toHaveLength(1);
+      return [errors[0]!.code, errors[0]!.message.includes("shift balandligi"), fitToRoom(r).height];
+    };
+    expect(check("wall-to-wall", 2600, 2400)).toEqual(["exceeds-room", true, 2400]);
+    expect(check("wall-to-wall", 2400, 2600)).toEqual(["exceeds-room", false, 2400]);
+    expect(check("freestanding", 2600, 2600)).toEqual(["cannot-tilt", false, 2529]);
+    expect(check("freestanding", 2400, 2600)).toEqual(["exceeds-room", false, 2400]);
+  });
+
+  it("points at the ceiling when it is too low for any wardrobe", () => {
+    const low: RoomInput = { ...room, ceiling: 500, mount: "wall-to-wall" };
+    expect(checkFit(low, fitToRoom(low)).errors.map((e) => [e.code, e.field])).toEqual([["exceeds-room", "ceiling"]]);
+    expect(codes({ ...low, mount: "freestanding" }, spec)).toEqual(["cannot-tilt"]);
   });
 
   it("tells the height that can be tilted up", () => {

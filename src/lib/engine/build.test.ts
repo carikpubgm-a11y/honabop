@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SHEET, type BuildResult, type Engine, type Part, type WardrobeSpec } from "@/lib/contracts";
+import { DEFAULT_SHEET, MAX_SECTION_MM, type BuildResult, type Engine, type Part, type WardrobeSpec } from "@/lib/contracts";
 import * as engine from "./index";
 import { buildWardrobe } from "./index";
 import { anySpec, seeded } from "./testing";
@@ -45,6 +45,9 @@ function defect({ spec, parts, cutList, sectionWidths }: BuildResult): string | 
     const [a, b] = c.role === "back" ? [Math.max(c.cutA, c.cutB), Math.min(c.cutA, c.cutB)] : [c.cutA, c.cutB];
     if (a > length || b > width) return `bigger than a sheet: ${c.name}`;
   }
+  if (Math.max(...sectionWidths) > MAX_SECTION_MM) return "section too wide";
+  // Two doors on a 1200 mm section between two 16 mm sides.
+  if (parts.some((p) => p.name === "door" && p.w > 612)) return "door too wide";
   const panels = (spec.sections.length + 1) * 16;
   if (sectionWidths.reduce((s, w) => s + w, 0) + panels !== spec.width) return "section widths";
   if (Math.max(...sectionWidths) - Math.min(...sectionWidths) > 1) return "uneven sections";
@@ -69,7 +72,7 @@ describe("buildWardrobe", () => {
       if (found) defects.push({ spec, found });
     }
     expect(defects).toEqual([]);
-    expect(accepted).toBeGreaterThan(7000);
+    expect(accepted).toBeGreaterThan(6500);
   });
 
   it("spreads leftover millimetres over sections and doors", () => {
@@ -133,19 +136,30 @@ describe("buildWardrobe", () => {
     expect(codes({ sections: ["oven"] })).toEqual(["sections-range"]);
     expect(codes({ sections: undefined, doors: undefined })).toEqual(["sections-range", "not-integer"]);
     expect(codes({ width: 600 })).toEqual(["section-too-narrow"]);
-    expect(codes({ width: 2000, sections: ["rail"] })).toEqual(["back-panel-too-big"]);
-    expect(codes({ width: 2740, height: 1800, sections: ["rail"] })).toEqual(["back-panel-too-big"]);
-    expect(codes({ width: 1900, height: 1800, sections: ["drawers"] })).toEqual(["part-too-big"]);
+    expect(codes({ width: 1233, sections: ["rail"] })).toEqual(["section-too-wide"]);
+    expect(codes({ width: 1233, sections: ["rail"], doors: false })).toEqual(["section-too-wide"]);
+    expect(codes({ width: 1232, sections: ["rail"] })).toEqual([]);
     expect(codes({ depth: 330 })).toEqual(["drawer-depth"]);
     expect(codes({ depth: 331 })).toEqual([]);
     expect(buildWardrobe(undefined as unknown as WardrobeSpec).ok).toBe(false);
   });
 
-  it("warns about long shelves, heavy doors and shallow rails", () => {
-    const { ok, warnings } = buildWardrobe({ ...base, width: 1800, depth: 500, sections: ["rail"] });
+  it("tells how many sections a wide wardrobe needs", () => {
+    for (let width = 1233; width <= 2740; width++) {
+      const { errors } = buildWardrobe({ ...base, width, sections: ["rail"] });
+      const needed = Number(/kamida (\d) ta/.exec(errors[0]!.fix!)![1]);
+      const codes = (count: number) =>
+        buildWardrobe({ ...base, width, sections: Array(count).fill("rail") }).errors.map((e) => e.code);
+      expect(codes(needed)).toEqual([]);
+      expect(codes(needed - 1)).toEqual(["section-too-wide"]);
+    }
+  });
+
+  it("warns about long shelves and shallow rails", () => {
+    const { ok, warnings } = buildWardrobe({ ...base, width: 1200, depth: 500, sections: ["rail"] });
     expect(ok).toBe(true);
-    expect(warnings.map((w) => w.code)).toEqual(["rail-depth", "door-heavy"]);
+    expect(warnings.map((w) => w.code)).toEqual(["rail-depth"]);
     expect(buildWardrobe({ ...base, depth: 501 }).warnings).toEqual([]);
-    expect(buildWardrobe({ ...base, width: 1700, sections: ["shelves"] }).warnings[0]!.code).toBe("shelf-span");
+    expect(buildWardrobe({ ...base, width: 1200, sections: ["shelves"] }).warnings.map((w) => w.code)).toEqual(["shelf-span"]);
   });
 });

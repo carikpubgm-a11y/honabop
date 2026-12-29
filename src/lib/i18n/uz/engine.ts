@@ -4,9 +4,9 @@ import type { MaterialId, PartName, QuoteLineKey } from "@/lib/contracts";
 export const engine = {
   parts: {
     side: "Yon devor",
-    top: "Tepa",
-    bottom: "Past",
-    plinth: "Sokol",
+    top: "Tepasi",
+    bottom: "Tagi",
+    plinth: "Tsokol",
     back: "Orqa devor",
     divider: "Oraliq devor",
     shelf: "Tokcha",
@@ -63,9 +63,10 @@ export const engine = {
       fix: (maxSections: number, minWidth: string) =>
         `Boʻlimlar sonini ${maxSections} tagacha kamaytiring yoki enini kamida ${minWidth} qiling`,
     },
-    backPanelTooBig: {
-      message: "Orqa devor bitta listga sigʻmaydi",
-      fix: "Kamida 2 ta boʻlim qiling, shunda orqa devor boʻlinadi",
+    sectionTooWide: {
+      message: (width: string, max: string) =>
+        `Bitta boʻlim ichi ${width} chiqyapti. ${max} dan keng boʻlsa, eshik osilib qoladi, tokcha va shtanga egiladi`,
+      fix: (minSections: number, width: string) => `Eni ${width} shkafga kamida ${minSections} ta boʻlim qiling`,
     },
     drawerDepth: {
       message: "Tortma uchun chuqurlik yetmaydi",
@@ -82,6 +83,7 @@ export const engine = {
     },
     exceedsRoom: {
       message: (size: string, max: string) => `Shkaf joyga sigʻmaydi: ${size.toLowerCase()} ${max} dan oshmasligi kerak`,
+      messageCeiling: (max: string) => `Shkaf shiftdan baland: shift balandligi ${max}, shkaf bundan oshmasligi kerak`,
       messageClearance: (max: string, clearance: string) =>
         `Shkaf joyga sigʻmaydi: eni ${max} dan oshmasligi kerak, ikki yondan ${clearance} boʻsh joy qoladi`,
       fix: (size: string, max: string) => `${size}ni ${max} yoki undan kichik qiling`,
@@ -98,10 +100,6 @@ export const engine = {
     shelfSpan: {
       message: (width: string, max: string) => `Tokcha uzunligi ${width}, ${max} dan uzuni vaqt oʻtib egiladi`,
       fix: "Boʻlim qoʻshing",
-    },
-    doorHeavy: {
-      message: (width: string) => `Eshik eni ${width}, ogʻir boʻladi`,
-      fix: "Boʻlim qoʻshing, shunda eshiklar torayadi",
     },
     preliminary: {
       message: "Bu dastlabki oʻlcham. Usta joyida oʻlchamaguncha kesish boshlanmaydi",
