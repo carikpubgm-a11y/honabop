@@ -15,10 +15,14 @@ Sessiya qayta boshlansa, shu fayldan davom et. Ish branch'i: `claude/project-thr
 - `node reference/nest.js`: bitta buyurtma atxoti 33,8%, 5 tasi birga 15,9%, joylash xatosi 0.
 
 ## Tayyor
-- 0-to'lqin: lint, typecheck, test, build o'tdi.
+- 0-to'lqin: asos, shartnomalar.
+- 1-to'lqin: dvigatel, bosh sahifa, konstruktor, usta kabineti, saqlash, AI adapter.
+- T2: `/?hero=blockout` 9 nuqtada 5-bo'lim jadvaliga mos (`docs/screenshots/hero-blockout-*.png`).
+- 2-to'lqin: material va yorug'lik, buyurtma boshidan oxirigacha yuradi.
+- 1-aylana: mustaqil sinov 1 jiddiy, 8 katta va bir qancha mayda xato topdi, tuzatildi. Test: 265 unit, 40 brauzer (2 tasi telefonda ataylab o'tkazib yuborilgan).
 
 ## Jarayonda
-- 1-to'lqin.
+- 2-aylana: yangi mustaqil sinov.
 
 ## Keyingi qadam
-- T2 tekshiruvi.
+- Topilganlarni tuzatish, Lighthouse, skrinshotlar, `docs/HISOBOT.md`.

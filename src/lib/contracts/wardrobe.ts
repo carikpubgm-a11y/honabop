@@ -66,14 +66,12 @@ export type IssueCode =
   | "section-too-narrow"
   /** Inner width over MAX_SECTION_MM: doors and the hanging rail would not hold. */
   | "section-too-wide"
-  | "back-panel-too-big"
   | "drawer-depth"
   | "part-too-big"
   | "cannot-tilt"
   | "exceeds-room"
   | "rail-depth"
   | "shelf-span"
-  | "door-heavy"
   | "preliminary";
 
 export interface Issue {
