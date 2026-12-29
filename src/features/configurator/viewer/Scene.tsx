@@ -27,6 +27,7 @@ const MEASURE = "#2b59e0";
 const GRAPHITE = "#23262a";
 const SELECTED = "#c9785c";
 const START_YAW = 0.5;
+const OPEN_TURN = 0.36;
 const MAX_YAW = 1.25;
 const PITCH = 0.09;
 const FOV = 26;
@@ -181,7 +182,8 @@ function Wardrobe(props: WardrobeProps) {
     });
 
     // Move back just enough for every corner to fit, at any angle and aspect ratio.
-    const angle = yaw.current;
+    // Open doors stand in front of the inside, so the view turns towards the front.
+    const angle = yaw.current - OPEN_TURN * open.current;
     if (angle > 0.06 !== right && Math.abs(angle - 0.06) > 0.04) setRight(angle > 0.06);
     const { corner, side, up, back, target } = work;
     back.set(Math.sin(angle) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(angle) * Math.cos(PITCH));
@@ -192,7 +194,7 @@ function Wardrobe(props: WardrobeProps) {
     const tanV = Math.tan((FOV * Math.PI) / 360) * 0.94;
     const tanH = tanV * (size.width / Math.max(1, size.height));
     target.set((box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2, D / 2);
-    // Two passes: the first centres the picture, the second finds the distance.
+    // The first passes centre the picture, the last one finds the distance.
     let distance = 0;
     for (let pass = 0; pass < 3; pass++) {
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
