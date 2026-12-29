@@ -1,0 +1,151 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_SHEET, type BuildResult, type Engine, type Part, type WardrobeSpec } from "@/lib/contracts";
+import * as engine from "./index";
+import { buildWardrobe } from "./index";
+import { anySpec, seeded } from "./testing";
+
+const _surface: Engine = engine;
+
+const base: WardrobeSpec = {
+  width: 2400,
+  height: 2300,
+  depth: 600,
+  doors: true,
+  sections: ["rail", "drawers", "shelves"],
+  mount: "freestanding",
+};
+
+const overlap = (p: Part, q: Part) =>
+  p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h && p.z < q.z + q.d && q.z < p.z + p.d;
+
+/** First violated rule, or null. Plain checks: expect() 10 000 times per part is slow. */
+function defect({ spec, parts, cutList, sectionWidths }: BuildResult): string | null {
+  for (const p of parts) {
+    if (![p.x, p.y, p.z, p.w, p.h, p.d].every(Number.isInteger)) return `not integer: ${p.id}`;
+    if (p.w <= 0 || p.h <= 0 || p.d <= 0) return `empty: ${p.id}`;
+  }
+  for (const [from, size, outer] of [["x", "w", spec.width], ["y", "h", spec.height], ["z", "d", spec.depth]] as const) {
+    if (Math.min(...parts.map((p) => p[from])) !== 0) return `${from} does not start at 0`;
+    if (Math.max(...parts.map((p) => p[from] + p[size])) !== outer) return `${from} is not ${outer}`;
+  }
+  for (let i = 0; i < parts.length; i++) {
+    for (let j = i + 1; j < parts.length; j++) {
+      if (overlap(parts[i]!, parts[j]!)) return `overlap: ${parts[i]!.id} ${parts[j]!.id}`;
+    }
+  }
+  if (new Set(parts.map((p) => p.id)).size !== parts.length) return "duplicate id";
+  const listed = cutList.flatMap((c) => c.partIds).sort();
+  const cut = parts.filter((p) => p.role !== "metal").map((p) => p.id).sort();
+  if (listed.join() !== cut.join()) return "cut list differs from parts";
+  const length = DEFAULT_SHEET.length - 2 * DEFAULT_SHEET.trim;
+  const width = DEFAULT_SHEET.width - 2 * DEFAULT_SHEET.trim;
+  for (const c of cutList) {
+    if (![c.a, c.b, c.cutA, c.cutB].every(Number.isInteger)) return `not integer: ${c.name}`;
+    if (c.qty !== c.partIds.length) return `quantity: ${c.name}`;
+    const [a, b] = c.role === "back" ? [Math.max(c.cutA, c.cutB), Math.min(c.cutA, c.cutB)] : [c.cutA, c.cutB];
+    if (a > length || b > width) return `bigger than a sheet: ${c.name}`;
+  }
+  const panels = (spec.sections.length + 1) * 16;
+  if (sectionWidths.reduce((s, w) => s + w, 0) + panels !== spec.width) return "section widths";
+  if (Math.max(...sectionWidths) - Math.min(...sectionWidths) > 1) return "uneven sections";
+  return null;
+}
+
+describe("buildWardrobe", () => {
+  it("10 000 random orders: no overlaps, exact outer size, no part bigger than a sheet, all integers", () => {
+    const random = seeded(7);
+    let accepted = 0;
+    const defects: unknown[] = [];
+    for (let i = 0; i < 10_000; i++) {
+      const spec = anySpec(random);
+      const build = buildWardrobe(spec);
+      if (!build.ok) {
+        if (build.errors.length === 0 || build.parts.length > 0) defects.push({ spec, found: "bad rejection" });
+        if (build.errors.some((e) => !e.message || !e.fix)) defects.push({ spec, found: "unexplained" });
+        continue;
+      }
+      accepted++;
+      const found = defect(build);
+      if (found) defects.push({ spec, found });
+    }
+    expect(defects).toEqual([]);
+    expect(accepted).toBeGreaterThan(7000);
+  });
+
+  it("spreads leftover millimetres over sections and doors", () => {
+    const { parts, sectionWidths } = buildWardrobe(base);
+    expect(sectionWidths).toEqual([779, 779, 778]);
+    const doors = parts.filter((p) => p.name === "door");
+    expect(doors.map((d) => d.w).reduce((s, w) => s + w, 0) + 7 * 3).toBe(2400);
+    expect(doors.map((d) => d.hinge)).toEqual(["left", "right", "left", "right", "left", "right"]);
+  });
+
+  it("subtracts 2 mm banding from doors and drawer fronts only, grain runs vertically", () => {
+    const { cutList } = buildWardrobe(base);
+    const door = cutList.find((c) => c.name === "door")!;
+    expect(door).toMatchObject({ a: 2216, cutA: 2212, edges: { a1: 2, a2: 2, b1: 2, b2: 2 } });
+    expect(door.b - door.cutB).toBe(4);
+    expect(cutList.find((c) => c.name === "drawer-front")).toMatchObject({ a: 196, b: 775, cutA: 192, cutB: 771 });
+    expect(cutList.find((c) => c.name === "side")).toMatchObject({
+      a: 2300, b: 579, cutA: 2300, cutB: 579, edges: { a1: 0.4, a2: 0, b1: 0, b2: 0 },
+    });
+    expect(cutList.find((c) => c.name === "back")!.edges).toEqual({ a1: 0, a2: 0, b1: 0, b2: 0 });
+  });
+
+  it("bands the front edge of a shelf that is deeper than it is wide", () => {
+    const { cutList } = buildWardrobe({ ...base, width: 400, sections: ["shelves"] });
+    expect(cutList.find((c) => c.name === "shelf")).toMatchObject({
+      a: 559, b: 368, edges: { a1: 0, a2: 0, b1: 0.4, b2: 0 },
+    });
+  });
+
+  it.each([
+    [984, 2],
+    [985, 3],
+    [1684, 3],
+    [1685, 4],
+    [2084, 4],
+    [2085, 5],
+  ])("height %i gives %i hinges per door", (height, hinges) => {
+    const build = buildWardrobe({ ...base, height });
+    expect(build.hardware.hinges).toBe(hinges * 6);
+  });
+
+  it("counts hardware and banding", () => {
+    expect(buildWardrobe(base).hardware).toEqual({ hinges: 30, slides: 4, handles: 10, rails: 1 });
+    const { cutList, edgeMm } = buildWardrobe(base);
+    const fronts = cutList.filter((c) => c.role === "front" || c.role === "door");
+    expect(edgeMm.front).toBe(fronts.reduce((s, c) => s + 2 * (c.a + c.b) * c.qty, 0));
+    const open = buildWardrobe({ ...base, doors: false });
+    expect(open.hardware).toMatchObject({ hinges: 0, slides: 4, handles: 4 });
+  });
+
+  it("explains impossible orders instead of throwing", () => {
+    const codes = (patch: object) => buildWardrobe({ ...base, ...patch } as WardrobeSpec).errors.map((e) => e.code);
+    expect(codes({ width: 399 })).toEqual(["width-range"]);
+    expect(codes({ height: 2701 })).toEqual(["height-range"]);
+    expect(codes({ depth: 299 })).toEqual(["depth-range"]);
+    expect(codes({ width: NaN })).toEqual(["not-integer"]);
+    expect(codes({ width: Infinity })).toEqual(["not-integer"]);
+    expect(codes({ width: 1800.5 })).toEqual(["not-integer"]);
+    expect(codes({ width: "1800" })).toEqual(["not-integer"]);
+    expect(codes({ sections: [] })).toEqual(["sections-range"]);
+    expect(codes({ sections: ["oven"] })).toEqual(["sections-range"]);
+    expect(codes({ sections: undefined, doors: undefined })).toEqual(["sections-range", "not-integer"]);
+    expect(codes({ width: 600 })).toEqual(["section-too-narrow"]);
+    expect(codes({ width: 2000, sections: ["rail"] })).toEqual(["back-panel-too-big"]);
+    expect(codes({ width: 2740, height: 1800, sections: ["rail"] })).toEqual(["back-panel-too-big"]);
+    expect(codes({ width: 1900, height: 1800, sections: ["drawers"] })).toEqual(["part-too-big"]);
+    expect(codes({ depth: 330 })).toEqual(["drawer-depth"]);
+    expect(codes({ depth: 331 })).toEqual([]);
+    expect(buildWardrobe(undefined as unknown as WardrobeSpec).ok).toBe(false);
+  });
+
+  it("warns about long shelves, heavy doors and shallow rails", () => {
+    const { ok, warnings } = buildWardrobe({ ...base, width: 1800, depth: 500, sections: ["rail"] });
+    expect(ok).toBe(true);
+    expect(warnings.map((w) => w.code)).toEqual(["rail-depth", "door-heavy"]);
+    expect(buildWardrobe({ ...base, depth: 501 }).warnings).toEqual([]);
+    expect(buildWardrobe({ ...base, width: 1700, sections: ["shelves"] }).warnings[0]!.code).toBe("shelf-span");
+  });
+});
