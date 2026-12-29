@@ -1,11 +1,15 @@
-import { MATERIALS, type BuildResult, type MaterialId, type TierSelection } from "@/lib/contracts";
+import { DRAWER_HANDLE_SPACE_MM, MATERIALS, type BuildResult, type MaterialId, type TierSelection } from "@/lib/contracts";
 import { materialCutList } from "@/lib/engine";
+import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { formatDecimal } from "./describe";
 import { edgeText, grainText, pairText, type PartRow } from "./parts";
 import { MaterialName } from "./pieces";
 
 const text = t.maker.parts;
+
+/** Leaves a little air between the handle and the closed door. */
+const MAX_HANDLE_DEPTH_MM = DRAWER_HANDLE_SPACE_MM - 5;
 
 export function PartsLegend() {
   return <p className="mb-4 max-w-3xl text-graphite-soft print:text-black">{text.legend}</p>;
@@ -102,7 +106,8 @@ function NotOnPlan({ material }: { material: MaterialId }) {
 }
 
 export function HardwareList({ build, selection }: { build: BuildResult; selection: TierSelection }) {
-  const { edgeMm } = materialCutList(build, selection);
+  const { cutList, edgeMm } = materialCutList(build, selection);
+  const drawersBehindDoors = cutList.some((item) => item.name === "drawer-liner");
   const items = [
     ...(["hinges", "slides", "handles", "rails"] as const)
       .filter((key) => build.hardware[key] > 0)
@@ -127,6 +132,7 @@ export function HardwareList({ build, selection }: { build: BuildResult; selecti
           </div>
         ))}
       </dl>
+      {drawersBehindDoors ? <p className="mt-3 print:mt-1">{text.handleDepth(formatMm(MAX_HANDLE_DEPTH_MM))}</p> : null}
     </div>
   );
 }

@@ -84,7 +84,12 @@ export const maker = {
     leadDays: (days: number) => `Muddat: ${days} ish kuni`,
     lineSheets: (material: string) => `List: ${material}`,
     units: { sheet: "list", m2: "m²", m: "m", piece: "dona", percent: "%", job: "" },
-    cannotBuild: "Bu buyurtmaning detallarini hisoblab boʻlmadi.",
+    cannotBuild:
+      "Bu buyurtma eski hisob bilan olingan, hozirgi hisobda detallari chiqmaydi. Sababi yuqorida yozilgan. Oʻlchamni mijoz bilan kelishib, yangi buyurtma oling.",
+    rulesChanged:
+      "Bu buyurtma olingandan keyin detallar hisobi yangilandi. Roʻyxat va kesish sxemasi yangi hisobda, narx esa mijoz rozi boʻlganicha qoldi. Material sarfi narx hisobidagidan farq qiladi.",
+    rulesChangedCut:
+      "Bu buyurtma olingandan keyin detallar hisobi yangilandi. Quyidagi roʻyxat va sxema shu shkaf kesilganda ishlatilganidan farq qilishi mumkin. Narx mijoz rozi boʻlganicha qoldi.",
   },
   measure: {
     title: "Joyida oʻlchash",
@@ -98,7 +103,8 @@ export const maker = {
     ceiling: "Shift balandligi",
     customerSaid: (value: string) => `Mijoz: ${value}`,
     finalTitle: "Shkafning yakuniy oʻlchami",
-    finalText: "Eng kichik oʻlchamdan hisoblandi. Kerak boʻlsa, kamaytiring.",
+    finalText: (gap: string) =>
+      `Eng kichik oʻlchamdan hisoblandi. Shkaf devorlar orasiga kirishi uchun eni joydan kamida ${gap} tor olindi. Kerak boʻlsa, oʻzgartiring.`,
     fillAll: "Hamma oʻlchamni butun millimetrda yozing, shunda yakuniy oʻlcham hisoblanadi.",
     newPrice: "Shu oʻlchamdagi narx",
     save: "Yakuniy oʻlchamni saqlash",
@@ -129,6 +135,8 @@ export const maker = {
     orderedToSize: "Oʻlchamga buyurtma qilinadi, oʻzingiz kesmaysiz",
     cutApart: "Alohida kesiladi yoki oʻlchamga buyurtma qilinadi",
     hardwareTitle: "Furnitura",
+    handleDepth: (depth: string) =>
+      `Eshik ortidagi tortmalarga ${depth} dan koʻp chiqib turmaydigan tutqich qoʻying, aks holda eshik yopilmaydi.`,
     hardware: { hinges: "Petlya", slides: "Tortma relsi, juft", handles: "Tutqich", rails: "Kiyim ilgich shtangasi" },
     edgeBody: "Korpus kromkasi",
     edgeFront: "Old tomon kromkasi",
@@ -176,6 +184,7 @@ export const maker = {
     selectGroup: "Hammasini tanlash",
     clearGroup: "Tanlovni olish",
     locked: "Avval joyida oʻlchash kerak",
+    cannotBuild: "Detallari hisoblanmaydi, buyurtmani ochib koʻring",
     chosen: (count: number) => `${count} ta buyurtma tanlandi`,
     chooseMore: "Tejashni koʻrish uchun kamida 2 ta buyurtma tanlang.",
     resultTitle: "Natija",

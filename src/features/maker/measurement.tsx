@@ -2,10 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { Button, Message, TextField } from "@/components/ui";
-import { roomInputSchema, type Order, type RoomInput, type WardrobeSpec } from "@/lib/contracts";
-import { priceOrder } from "@/lib/data/rules";
-import { fitToRoom } from "@/lib/engine";
-import { formatNumber } from "@/lib/format";
+import { WALL_FIT_GAP_MM, roomInputSchema, type Issue, type Order, type RoomInput, type WardrobeSpec } from "@/lib/contracts";
+import { issueText, priceOrder } from "@/lib/data/rules";
+import { checkFit, fitToRoom } from "@/lib/engine";
+import { formatMm, formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { Price, Section } from "./pieces";
 import { useCabinet } from "./shell";
@@ -68,13 +68,13 @@ function MeasurementForm({ order, onSaved }: MeasurementProps) {
     depth: toNumber(depth),
     ceiling: toNumber(ceiling),
   });
-  const result = measured.success ? finalSpec(measured.data, order.spec, final) : null;
+  const result = measured.success ? finalSpec(measured.data, order, final) : null;
 
-  let check: { spec: WardrobeSpec; total: number; sample: boolean } | { problem: string } | null = null;
+  let check: { spec: WardrobeSpec; total: number; sample: boolean; warnings: Issue[] } | { problem: string } | null = null;
   if (measured.success && result) {
     try {
       const { spec, quote } = priceOrder(measured.data, result, order.selection, maker);
-      check = { spec, total: quote.total, sample: quote.isSample };
+      check = { spec, total: quote.total, sample: quote.isSample, warnings: checkFit(measured.data, spec).warnings };
     } catch (caught) {
       check = { problem: errorText(caught) };
     }
@@ -140,7 +140,7 @@ function MeasurementForm({ order, onSaved }: MeasurementProps) {
       {result ? (
         <fieldset className="min-w-0 rounded-md border border-graphite p-4">
           <legend className="px-1 font-semibold">{text.finalTitle}</legend>
-          <p className="mb-3 text-graphite-soft">{text.finalText}</p>
+          <p className="mb-3 text-graphite-soft">{text.finalText(formatMm(WALL_FIT_GAP_MM))}</p>
           <div className="grid grid-cols-3 gap-3">
             {(["width", "height", "depth"] as const).map((field) => (
               <TextField
@@ -153,6 +153,15 @@ function MeasurementForm({ order, onSaved }: MeasurementProps) {
               />
             ))}
           </div>
+          {check && "warnings" in check
+            ? check.warnings
+                .filter(({ code }) => code === "exceeds-room")
+                .map((issue) => (
+                  <Message key={issue.message} tone="warning" className="mt-4">
+                    {issueText(issue)}
+                  </Message>
+                ))
+            : null}
           {check && "total" in check ? (
             <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
               {text.newPrice}: <Price amount={check.total} sample={check.sample} className="font-semibold" />
@@ -173,14 +182,16 @@ function MeasurementForm({ order, onSaved }: MeasurementProps) {
   );
 }
 
-/** Fills the width between the walls, never higher or deeper than ordered. */
-function finalSpec(room: RoomInput, ordered: WardrobeSpec, typed: Partial<Record<SizeField, string>>): WardrobeSpec {
+const measuredSizes = ({ widths, heights, depth, ceiling }: RoomInput) => [...widths, ...heights, depth, ceiling].join();
+
+/** Fills the width between the walls, never higher or deeper than ordered. Sizes the maker already chose stay. */
+function finalSpec(room: RoomInput, order: Order, typed: Partial<Record<SizeField, string>>): WardrobeSpec {
+  const ordered = order.spec;
   const fit = fitToRoom(room);
-  const suggested = {
-    width: fit.width,
-    height: Math.min(fit.height, ordered.height),
-    depth: Math.min(fit.depth, ordered.depth),
-  };
+  const suggested =
+    order.siteMeasured && measuredSizes(room) === measuredSizes(order.room)
+      ? ordered
+      : { width: fit.width, height: Math.min(fit.height, ordered.height), depth: Math.min(fit.depth, ordered.depth) };
   const size = (field: SizeField) => (typed[field] === undefined ? suggested[field] : toNumber(typed[field]));
   return { ...ordered, width: size("width"), height: size("height"), depth: size("depth") };
 }

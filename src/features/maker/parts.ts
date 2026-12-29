@@ -1,5 +1,5 @@
-import { MATERIALS, type BuildResult, type CutItem, type Edges, type MaterialId, type TierSelection } from "@/lib/contracts";
-import { materialCutList } from "@/lib/engine";
+import { MATERIALS, type BuildResult, type CutItem, type Edges, type MaterialId, type Order, type Quote, type TierSelection } from "@/lib/contracts";
+import { materialCutList, quote, samplePriceList } from "@/lib/engine";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { toCsv } from "./csv";
@@ -28,6 +28,21 @@ export function partRows(build: BuildResult, selection: TierSelection): PartRow[
   );
   return materials.flatMap((material) => rows.filter((row) => row.material === material)).map((row, i) => ({ no: i + 1, ...row }));
 }
+
+/** How much of everything was counted. Prices and the labour percent change without the wardrobe changing. */
+const quantities = ({ lines }: Quote) =>
+  lines
+    .filter((line) => line.key !== "labor")
+    .map(({ key, material, qty }) => `${key}/${material}/${qty}`)
+    .sort()
+    .join();
+
+/**
+ * Parts are always built by today's rules, the price is the one agreed on. True
+ * when an older order was priced from a different set of parts.
+ */
+export const builtDifferently = ({ quote: agreed, selection }: Pick<Order, "quote" | "selection">, build: BuildResult) =>
+  quantities(agreed) !== quantities(quote(build, samplePriceList(), selection));
 
 /** Part id to its number in the table. */
 export const numbersByPart = (rows: PartRow[]) =>

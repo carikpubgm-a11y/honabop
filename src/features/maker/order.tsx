@@ -7,7 +7,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Button, ButtonLink, Message, SamplePriceTag } from "@/components/ui";
 import { ORDER_STATUSES, type Order, type QuoteLine } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { nextStatus, previousStatus } from "@/lib/data/rules";
+import { issueText, nextStatus, previousStatus } from "@/lib/data/rules";
 import { buildWardrobe, materialCutList, planCutting } from "@/lib/engine";
 import { formatDate, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -15,7 +15,7 @@ import { downloadCsv } from "./csv";
 import { CuttingPlan } from "./cutting-plan";
 import { formatDecimal, formatPhone, selectionName, sizeText, variantName } from "./describe";
 import { Measurement } from "./measurement";
-import { numbersByPart, partRows, partsCsv } from "./parts";
+import { builtDifferently, numbersByPart, partRows, partsCsv } from "./parts";
 import { HardwareList, PartsLegend, PartsTable } from "./parts-table";
 import { Price, Section } from "./pieces";
 import { Loading, useCabinet } from "./shell";
@@ -56,6 +56,7 @@ function OrderPage({ order, onChange }: { order: Order; onChange: (order: Order)
     };
   }, [spec, selection, siteMeasured]);
   const numbers = useMemo(() => numbersByPart(rows), [rows]);
+  const isCut = ORDER_STATUSES.indexOf(order.status) >= ORDER_STATUSES.indexOf("cut");
   const pieces = rows.reduce((sum, row) => sum + row.item.qty, 0);
 
   return (
@@ -107,6 +108,11 @@ function OrderPage({ order, onChange }: { order: Order; onChange: (order: Order)
                 {t.maker.parts.preliminary}
               </Message>
             )}
+            {builtDifferently(order, build) ? (
+              <Message tone="warning" className="mb-5">
+                {isCut ? text.rulesChangedCut : text.rulesChanged}
+              </Message>
+            ) : null}
             <PartsLegend />
             <PartsTable rows={rows} />
             <HardwareList build={build} selection={selection} />
@@ -212,7 +218,7 @@ function Wardrobe({ order, build }: { order: Order; build: ReturnType<typeof bui
       </dl>
       {[...build.errors, ...build.warnings].map((issue) => (
         <Message key={`${issue.code}-${issue.section}`} tone="warning" className="mt-4">
-          {issue.message}
+          {issueText(issue)}
         </Message>
       ))}
     </section>
