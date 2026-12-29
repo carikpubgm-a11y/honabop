@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { VARIANTS, type TierSelection, type WardrobeSpec } from "@/lib/contracts";
-import { buildWardrobe, planCutting, specForSelection } from "@/lib/engine";
+import { buildWardrobe, materialCutList, planCutting, specForSelection } from "@/lib/engine";
 import { toCsv } from "./csv";
 import { edgeText, numbersByPart, partRows, partsCsv } from "./parts";
 
@@ -30,7 +30,7 @@ describe("part numbers", () => {
     const build = buildWardrobe(specForSelection(spec, selection));
     const rows = partRows(build, selection);
     const numbers = numbersByPart(rows);
-    const plans = planCutting([{ cutList: build.cutList, selection }]);
+    const plans = planCutting([{ cutList: materialCutList(build, selection).cutList, selection }]);
     const onPlan = new Map<number, number>();
     for (const { material, nest } of plans)
       for (const sheet of nest.sheets)
@@ -43,6 +43,16 @@ describe("part numbers", () => {
         }
     expect([...onPlan].sort((a, b) => a[0] - b[0])).toEqual(rows.filter((r) => r.onPlan).map((r) => [r.no, r.item.qty]));
     expect(rows.some((r) => r.item.name === "door")).toBe(VARIANTS[selection.tier][selection.variant].door !== null);
+  });
+
+  it.each([
+    { tier: "medium", variant: 3 },
+    { tier: "premium", variant: 3 },
+  ] satisfies TierSelection[])("mirror and glass doors are ordered at the finished size, $tier", (selection) => {
+    const door = partRows(buildWardrobe(spec), selection).find((row) => row.item.name === "door")!;
+    expect(door.onPlan).toBe(false);
+    expect([door.item.cutA, door.item.cutB]).toEqual([door.item.a, door.item.b]);
+    expect(edgeText(door.item.edges)).toBe("yoʻq");
   });
 
   it("writes one CSV line per row", () => {

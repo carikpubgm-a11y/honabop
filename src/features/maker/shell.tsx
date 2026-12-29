@@ -8,8 +8,9 @@ import type { Maker, Repository } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { getRepository } from "@/lib/data";
 import { dataMode } from "@/lib/data/mode";
-import { signIn, signOut } from "@/lib/data/supabase";
+import { hasDamagedPrices, signIn, signOut } from "@/lib/data/supabase";
 import { t } from "@/lib/i18n";
+import { usePriceSaving, type PriceSaving } from "./price-saving";
 import { useAction, useData } from "./use-data";
 import "./print.css";
 
@@ -19,6 +20,7 @@ interface Cabinet {
   repo: Repository;
   maker: Maker;
   setMaker: (maker: Maker) => void;
+  prices: PriceSaving;
 }
 
 const CabinetContext = createContext<Cabinet | null>(null);
@@ -40,21 +42,30 @@ const NAV = [
 const isCurrent = (path: string, href: string) =>
   href === "/usta" ? path === "/usta" || path.startsWith("/usta/buyurtma") : path === href;
 
-const loadMaker = async () => ({ maker: await getRepository().getCurrentMaker() });
+const loadMaker = async () => {
+  const maker = await getRepository().getCurrentMaker();
+  return { maker, damagedPrices: hasDamagedPrices() };
+};
 
 export function MakerShell({ children }: { children: ReactNode }) {
   const { data, error, reload, setData } = useData(loadMaker);
   const maker = data?.maker ?? null;
-  const setMaker = useCallback((next: Maker) => setData({ maker: next }), [setData]);
-  const cabinet = useMemo(() => (maker ? { repo: getRepository(), maker, setMaker } : null), [maker, setMaker]);
+  const setMaker = useCallback((next: Maker) => setData({ maker: next, damagedPrices: hasDamagedPrices() }), [setData]);
 
   return (
     <>
       {dataMode === "demo" ? <DemoBanner /> : null}
       <Header name={maker?.name} onSignOut={dataMode === "supabase" && maker ? () => void signOut().then(reload) : undefined} />
       <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-20 pt-6 sm:px-6 print:max-w-none print:p-0">
-        {cabinet ? (
-          <CabinetContext value={cabinet}>{children}</CabinetContext>
+        {maker ? (
+          <CabinetProvider key={maker.id} maker={maker} setMaker={setMaker}>
+            {data?.damagedPrices ? (
+              <Message tone="error" className="mb-6 print:hidden">
+                {t.maker.prices.damaged}
+              </Message>
+            ) : null}
+            {children}
+          </CabinetProvider>
         ) : error ? (
           <Message tone="error">
             <p>{error}</p>
@@ -70,6 +81,13 @@ export function MakerShell({ children }: { children: ReactNode }) {
       </main>
     </>
   );
+}
+
+function CabinetProvider({ maker, setMaker, children }: Pick<Cabinet, "maker" | "setMaker"> & { children: ReactNode }) {
+  const repo = getRepository();
+  const prices = usePriceSaving(repo, setMaker);
+  const cabinet = useMemo(() => ({ repo, maker, setMaker, prices }), [repo, maker, setMaker, prices]);
+  return <CabinetContext value={cabinet}>{children}</CabinetContext>;
 }
 
 function Header({ name, onSignOut }: { name?: string; onSignOut?: () => void }) {

@@ -29,7 +29,7 @@ export function MakerShare() {
     <div className="grid gap-10">
       <div className="print:hidden">
         <h1 className="text-3xl sm:text-4xl">{text.title}</h1>
-        <p className="mt-3 text-lg">{text.intro}</p>
+        <p className="mt-3 text-lg">{repo.mode === "demo" ? text.demoIntro : text.intro}</p>
         {repo.mode === "demo" ? (
           <Message tone="warning" className="mt-5 max-w-3xl">
             {text.demoOnly}

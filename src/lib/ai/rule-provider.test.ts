@@ -77,14 +77,45 @@ describe("sections", () => {
     expect((await parse("uchta boʻlim", current)).patch.sections).toEqual(["shelves", "rail", "shelves"]);
     expect((await parse("3 bo'lim: tokcha, tokcha, kiyim ilgich")).patch.sections).toEqual(["shelves", "shelves", "rail"]);
   });
+  it.each([
+    ["3 bo'lim, ilgich va tokcha, tortma kerak emas", ["rail", "shelves", "shelves"]],
+    ["3 boʻlim: kiyim ilgich, polkasiz", ["rail", "rail", "rail"]],
+    ["2 bo'lim tokchasiz, tortmasiz", ["rail", "rail"]],
+    ["2 bo'lim, tortma o'rniga tokcha", ["shelves", "shelves"]],
+    ["2 bo'lim: ilgich. Tortma va polka kerak emas", ["rail", "rail"]],
+    ["2 bo'lim: ilgich, tokchalar bo'lmasin", ["rail", "rail"]],
+  ])("does not add what is not wanted: %s", async (text, sections) => {
+    expect((await parse(text)).patch.sections).toEqual(sections);
+  });
+  it("replaces an unwanted section and asks what goes there", async () => {
+    const drawers: WardrobeSpec = { ...current, sections: ["rail", "drawers"] };
+    const { patch, questions } = await parse("tortma kerak emas", drawers);
+    expect(patch.sections).toEqual(["rail", "shelves"]);
+    expect(questions).toHaveLength(1);
+    expect(await parse("tortma kerak emas", current)).toMatchObject({ patch: {}, questions: [] });
+  });
+  it.each(["7 boʻlim", "7 ta bo'lim", "yetti bo'limli shkaf"])("%s: says that 6 is the most", async (text) => {
+    const { patch, questions } = await parse(text, current);
+    expect(patch.sections).toBeUndefined();
+    expect(questions).toEqual([expect.stringMatching(/7 ta.*koʻpi bilan 6 ta/)]);
+  });
   it("asks when there are too many", async () => {
     const { patch, questions } = await parse("12 boʻlim", current);
     expect(patch.sections).toBeUndefined();
     expect(questions).toHaveLength(1);
   });
-  it("reads no doors", async () => {
-    expect((await parse("eshiksiz", current)).patch.doors).toBe(false);
-    expect((await parse("eshigi kerak emas", current)).patch.doors).toBe(false);
+  it.each([
+    ["eshiksiz", false],
+    ["eshigi kerak emas", false],
+    ["eshik bo'lmasin", false],
+    ["ochiq shkaf", false],
+    ["ochiq bo'lsin", false],
+    ["eshik ochiq turmasin", true],
+    ["eshigi ochiq qolmasin", true],
+    ["ochiq bo'lmasin", true],
+    ["ochiq kulrang rangda", undefined],
+  ])("doors: %s", async (text, doors) => {
+    expect((await parse(text, current)).patch.doors).toBe(doors);
   });
 });
 

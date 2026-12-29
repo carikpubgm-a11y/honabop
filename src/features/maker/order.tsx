@@ -4,11 +4,11 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { Button, ButtonLink, Message } from "@/components/ui";
+import { Button, ButtonLink, Message, SamplePriceTag } from "@/components/ui";
 import { ORDER_STATUSES, type Order, type QuoteLine } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { nextStatus, previousStatus } from "@/lib/data/rules";
-import { buildWardrobe, planCutting } from "@/lib/engine";
+import { buildWardrobe, materialCutList, planCutting } from "@/lib/engine";
 import { formatDate, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { downloadCsv } from "./csv";
@@ -52,7 +52,7 @@ function OrderPage({ order, onChange }: { order: Order; onChange: (order: Order)
     return {
       build,
       rows: partRows(build, selection),
-      plans: siteMeasured ? planCutting([{ cutList: build.cutList, selection }]) : [],
+      plans: siteMeasured ? planCutting([{ cutList: materialCutList(build, selection).cutList, selection }]) : [],
     };
   }, [spec, selection, siteMeasured]);
   const numbers = useMemo(() => numbersByPart(rows), [rows]);
@@ -109,7 +109,7 @@ function OrderPage({ order, onChange }: { order: Order; onChange: (order: Order)
             )}
             <PartsLegend />
             <PartsTable rows={rows} />
-            <HardwareList build={build} />
+            <HardwareList build={build} selection={selection} />
           </Section>
           <Section title={t.maker.plan.title} className="print:break-before-page">
             {siteMeasured ? (
@@ -280,7 +280,12 @@ const lineName = (line: QuoteLine) =>
 
 function PriceLines({ order: { quote } }: { order: Order }) {
   return (
-    <Section title={text.priceTitle} aside={<span>{text.leadDays(quote.leadDays)}</span>} className="print:hidden">
+    <Section title={text.priceTitle} aside={
+        <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          {quote.isSample ? <SamplePriceTag /> : null}
+          {text.leadDays(quote.leadDays)}
+        </span>
+      } className="print:hidden">
       <table className="w-full max-w-2xl tabular-nums">
         <tbody>
           {quote.lines.map((line) => (

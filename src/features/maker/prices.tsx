@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, type FormEvent } from "react";
 import { Button, Message, SamplePriceTag, TextField } from "@/components/ui";
 import { TIERS, type PriceList, type WardrobeSpec } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
@@ -12,21 +12,18 @@ import { MaterialName, Price, Section } from "./pieces";
 import {
   applyDraft,
   confirmPrices,
-  EMPTY_DRAFT,
   getEntry,
+  isEmptyDraft,
   parseWhole,
   PRICE_GROUPS,
   PRICE_PATHS,
   staleDays,
   type PriceDraft,
   type PriceField,
-  type PricePath,
 } from "./price-fields";
 import { useCabinet } from "./shell";
-import { useAction } from "./use-data";
 
 const text = t.maker.prices;
-const MAX_QUEUE_DAYS = 120;
 
 const SAMPLE: WardrobeSpec = {
   width: 1800, height: 2300, depth: 600, sections: ["shelves", "rail", "drawers"], doors: true, mount: "freestanding",
@@ -35,46 +32,36 @@ const sampleBuild = buildWardrobe(SAMPLE);
 
 /** Typed numbers become readable once the person leaves the field. */
 const tidy = (value: string) => {
-  const number = parseWhole(value, Number.MAX_SAFE_INTEGER);
+  const number = parseWhole(value);
   return number === null ? value : formatNumber(number);
 };
 
 export function MakerPrices() {
-  const { repo, maker, setMaker } = useCabinet();
-  const [draft, setDraft] = useState<PriceDraft>(EMPTY_DRAFT);
-  const [queue, setQueue] = useState<string | undefined>();
-  const [saved, setSaved] = useState(false);
-  const { busy, error, run } = useAction();
+  const { maker, prices } = useCabinet();
+  const { draft, edit, save, state, error } = prices;
   const today = todayIso();
 
-  const { list, errors } = useMemo(() => applyDraft(maker.priceList, draft, today), [maker.priceList, draft, today]);
-  const queueDays = queue === undefined ? maker.queueDays : parseWhole(queue, MAX_QUEUE_DAYS);
-  const invalid = queueDays === null || Object.keys(errors).length > 0;
-  const changed = list !== maker.priceList || (queueDays !== null && queueDays !== maker.queueDays) || invalid;
+  const { priceList: list, queueDays, errors } = useMemo(() => applyDraft(maker, draft, today), [maker, draft, today]);
+  const invalid = Object.keys(errors).length > 0;
   const staleCount = PRICE_PATHS.filter((path) => staleDays(getEntry(list, path), today) !== null).length;
-
-  useEffect(() => {
-    if (!changed) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [changed]);
-
-  const edit = (change: Partial<PriceDraft>) => {
-    setSaved(false);
-    setDraft((old) => ({ ...old, ...change }));
+  const saveIfTyped = () => {
+    if (!isEmptyDraft(draft)) save();
   };
-  const save = (priceList: PriceList) =>
-    void run(async () => {
-      setMaker(await repo.saveMaker({ priceList, queueDays: queueDays ?? undefined }));
-      setDraft(EMPTY_DRAFT);
-      setQueue(undefined);
-      setSaved(true);
-    });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (changed && !invalid) save(list);
+    save();
   };
+  const status =
+    error ??
+    (invalid
+      ? text.hasErrors
+      : state === "saving"
+        ? text.saving
+        : !isEmptyDraft(draft)
+          ? text.unsaved
+          : state === "saved"
+            ? text.saved
+            : "");
 
   return (
     <form onSubmit={submit}>
@@ -85,10 +72,10 @@ export function MakerPrices() {
         <aside className="grid gap-8 lg:sticky lg:top-6 lg:order-last">
           <ConfirmSwitch
             confirmed={list.confirmed}
-            disabled={busy || invalid}
-            onChange={(on) => save(on ? confirmPrices(list, today) : { ...list, confirmed: false })}
+            disabled={state === "saving" || invalid}
+            onChange={(on) => save((saved) => (on ? confirmPrices(saved, today) : { ...saved, confirmed: false }))}
           />
-          <SampleCost priceList={list} queueDays={queueDays ?? maker.queueDays} />
+          <SampleCost priceList={list} queueDays={queueDays} />
         </aside>
 
         <div className="grid min-w-0 gap-10">
@@ -105,6 +92,8 @@ export function MakerPrices() {
                     draft={draft}
                     error={errors[field.path]}
                     onEdit={edit}
+                    onLeave={saveIfTyped}
+                    onSave={save}
                   />
                 ))}
               </ul>
@@ -121,19 +110,18 @@ export function MakerPrices() {
                 suffix="%"
                 value={draft.laborPercent ?? String(list.laborPercent)}
                 onChange={(event) => edit({ laborPercent: event.target.value })}
+                onBlur={saveIfTyped}
               />
               <TextField
                 label={text.queueDays}
                 hint={text.queueHint}
-                error={queueDays === null ? text.badDays : null}
+                error={errors.queueDays}
                 inputMode="numeric"
                 autoComplete="off"
                 suffix={text.days}
-                value={queue ?? String(maker.queueDays)}
-                onChange={(event) => {
-                  setSaved(false);
-                  setQueue(event.target.value);
-                }}
+                value={draft.queueDays ?? String(maker.queueDays)}
+                onChange={(event) => edit({ queueDays: event.target.value })}
+                onBlur={saveIfTyped}
               />
             </div>
           </Section>
@@ -143,9 +131,8 @@ export function MakerPrices() {
       <SaveBar
         total={quote(sampleBuild, list, { tier: "medium", variant: 1 }).total}
         sample={!list.confirmed}
-        status={error ?? (invalid ? text.hasErrors : changed ? text.unsaved : saved ? text.saved : "")}
+        status={status}
         isError={Boolean(error) || invalid}
-        disabled={busy || !changed || invalid}
       />
     </form>
   );
@@ -158,9 +145,12 @@ interface PriceRowProps {
   draft: PriceDraft;
   error?: string;
   onEdit: (change: Partial<PriceDraft>) => void;
+  /** Leaving a field saves it if something was typed. */
+  onLeave: () => void;
+  onSave: () => void;
 }
 
-function PriceRow({ field: { path, label, per, material }, list, today, draft, error, onEdit }: PriceRowProps) {
+function PriceRow({ field: { path, label, per, material }, list, today, draft, error, onEdit, onLeave, onSave }: PriceRowProps) {
   const entry = getEntry(list, path);
   const stale = staleDays(entry, today);
   const typed = draft.amounts[path];
@@ -183,7 +173,10 @@ function PriceRow({ field: { path, label, per, material }, list, today, draft, e
           suffix={t.common.som}
           value={typed ?? formatNumber(entry.amount)}
           onChange={(event) => setAmount(event.target.value)}
-          onBlur={() => typed !== undefined && setAmount(tidy(typed))}
+          onBlur={() => {
+            if (typed !== undefined) setAmount(tidy(typed));
+            onLeave();
+          }}
         />
         <TextField
           label={text.supplier}
@@ -192,6 +185,7 @@ function PriceRow({ field: { path, label, per, material }, list, today, draft, e
           maxLength={80}
           value={draft.suppliers[path] ?? entry.supplier}
           onChange={(event) => onEdit({ suppliers: { ...draft.suppliers, [path]: event.target.value } })}
+          onBlur={onLeave}
         />
       </div>
       <div className="mt-1 flex min-h-11 flex-wrap items-center gap-x-4">
@@ -199,7 +193,10 @@ function PriceRow({ field: { path, label, per, material }, list, today, draft, e
           {dateText(entry.updatedAt, stale, today)}
         </span>
         {(stale || neverChecked) && !checked ? (
-          <Button tone="quiet" className="-ml-5 text-sm" onClick={() => onEdit({ checked: [...draft.checked, path as PricePath] })}>
+          <Button tone="quiet" className="-ml-5 text-sm" onClick={() => {
+              onEdit({ checked: [...draft.checked, path] });
+              onSave();
+            }}>
             {text.unchanged}
           </Button>
         ) : null}
@@ -273,7 +270,7 @@ function SampleCost({ priceList, queueDays }: { priceList: PriceList; queueDays:
 }
 
 /** Always in reach on a phone, with the sample cost changing while typing. */
-function SaveBar({ total, sample, status, isError, disabled }: { total: number; sample: boolean; status: string; isError: boolean; disabled: boolean }) {
+function SaveBar({ total, sample, status, isError }: { total: number; sample: boolean; status: string; isError: boolean }) {
   return (
     <div className="sticky bottom-0 -mx-4 mt-10 border-t border-graphite bg-paper px-4 py-3 sm:-mx-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -285,7 +282,7 @@ function SaveBar({ total, sample, status, isError, disabled }: { total: number; 
           <span role="status" className={cx("text-sm", isError ? "font-medium text-danger" : "text-graphite-soft")}>
             {status}
           </span>
-          <Button type="submit" disabled={disabled}>
+          <Button type="submit">
             {text.save}
           </Button>
         </div>

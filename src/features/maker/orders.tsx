@@ -104,17 +104,25 @@ function OrderRow({ order }: { order: Order }) {
 
 function NoOrders() {
   const { repo, maker } = useCabinet();
-  const testHref = repo.mode === "demo" ? "/demo" : `/m/${maker.slug}`;
+  const demo = repo.mode === "demo";
+  const share = {
+    text: demo ? text.emptyDemoShareText : text.emptyShareText,
+    action: (
+      <ButtonLink tone={demo ? "secondary" : "primary"} href="/usta/havola">
+        {demo ? text.emptyDemoShare : text.emptyShare}
+      </ButtonLink>
+    ),
+  };
+  const test = {
+    text: text.emptyTestText,
+    action: (
+      <ButtonLink tone={demo ? "primary" : "secondary"} href={demo ? "/demo" : `/m/${maker.slug}`}>
+        {text.emptyTest}
+      </ButtonLink>
+    ),
+  };
   const steps = [
-    { text: text.emptyShareText, action: <ButtonLink href="/usta/havola">{text.emptyShare}</ButtonLink> },
-    {
-      text: text.emptyTestText,
-      action: (
-        <ButtonLink tone="secondary" href={testHref}>
-          {text.emptyTest}
-        </ButtonLink>
-      ),
-    },
+    ...(demo ? [test, share] : [share, test]),
     ...(maker.priceList.confirmed
       ? []
       : [
@@ -131,7 +139,7 @@ function NoOrders() {
   return (
     <div className="max-w-2xl py-4">
       <h1 className="text-3xl sm:text-4xl">{text.emptyTitle}</h1>
-      <p className="mt-4 text-lg">{text.emptyText}</p>
+      <p className="mt-4 text-lg">{demo ? text.emptyDemoText : text.emptyText}</p>
       <ul className="mt-8 border-b border-line">
         {steps.map((step) => (
           <li key={step.text} className="grid gap-3 border-t border-line py-5 sm:grid-cols-[1fr_16rem] sm:items-center">

@@ -1,4 +1,5 @@
-import { MATERIALS, type BuildResult } from "@/lib/contracts";
+import { MATERIALS, type BuildResult, type MaterialId, type TierSelection } from "@/lib/contracts";
+import { materialCutList } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { formatDecimal } from "./describe";
 import { edgeText, grainText, pairText, type PartRow } from "./parts";
@@ -30,9 +31,7 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
             <tr className="print:break-after-avoid">
               <th scope="colgroup" colSpan={columns.length} className="pb-2 pt-5 font-semibold print:pb-1 print:pt-3">
                 <MaterialName material={material} />
-                {rows.some((row) => row.material === material && !row.onPlan) ? (
-                  <span className="font-normal text-graphite-soft print:text-black">. {text.orderedToSize}</span>
-                ) : null}
+                <NotOnPlan material={material} />
               </th>
             </tr>
             {rows
@@ -59,6 +58,7 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
           <div key={material}>
             <h3 className="mb-2">
               <MaterialName material={material} />
+              <NotOnPlan material={material} />
             </h3>
             <ul className="border-b border-line">
               {rows
@@ -92,20 +92,36 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
   );
 }
 
-export function HardwareList({ build }: { build: BuildResult }) {
+function NotOnPlan({ material }: { material: MaterialId }) {
+  if (MATERIALS[material].unit === "sheet") return null;
+  return (
+    <span className="block text-base font-normal text-graphite-soft print:text-[10pt] print:text-black">
+      {material === "hdf" ? text.cutApart : text.orderedToSize}
+    </span>
+  );
+}
+
+export function HardwareList({ build, selection }: { build: BuildResult; selection: TierSelection }) {
+  const { edgeMm } = materialCutList(build, selection);
   const items = [
     ...(["hinges", "slides", "handles", "rails"] as const)
       .filter((key) => build.hardware[key] > 0)
       .map((key) => [text.hardware[key], text.pieces(build.hardware[key])]),
-    [text.edgeBody, text.metres(formatDecimal(build.edgeMm.body / 1000))],
-    [text.edgeFront, text.metres(formatDecimal(build.edgeMm.front / 1000))],
+    ...(
+      [
+        [text.edgeBody, edgeMm.body],
+        [text.edgeFront, edgeMm.front],
+      ] as const
+    )
+      .filter(([, mm]) => mm > 0)
+      .map(([name, mm]) => [name, text.metres(formatDecimal(mm / 1000))]),
   ];
   return (
-    <div className="mt-8 max-w-md print:mt-4 print:break-inside-avoid">
-      <h3 className="mb-2 text-lg">{text.hardwareTitle}</h3>
-      <dl className="border-b border-line tabular-nums print:border-graphite-soft">
+    <div className="mt-8 max-w-md print:mt-3 print:max-w-none print:break-inside-avoid">
+      <h3 className="mb-2 text-lg print:mb-1">{text.hardwareTitle}</h3>
+      <dl className="border-b border-line tabular-nums print:grid print:grid-cols-2 print:gap-x-8 print:border-0">
         {items.map(([name, value]) => (
-          <div key={name} className="flex justify-between gap-4 border-t border-line py-2 print:border-graphite-soft print:py-1">
+          <div key={name} className="flex justify-between gap-4 border-t border-line py-2 print:border-graphite-soft print:py-0.5">
             <dt>{name}</dt>
             <dd className="font-semibold">{value}</dd>
           </div>

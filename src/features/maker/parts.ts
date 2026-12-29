@@ -1,4 +1,5 @@
 import { MATERIALS, type BuildResult, type CutItem, type Edges, type MaterialId, type TierSelection } from "@/lib/contracts";
+import { materialCutList } from "@/lib/engine";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { toCsv } from "./csv";
@@ -12,13 +13,13 @@ export interface PartRow {
   item: CutItem;
   name: string;
   material: MaterialId;
-  /** false: ordered to size (mirror, glass) or cut from HDF, not on the plan. */
+  /** false: mirror, glass and HDF are not on the plan. */
   onPlan: boolean;
 }
 
 /** Rows of one material stay together: this is the order they are sawn in. */
 export function partRows(build: BuildResult, selection: TierSelection): PartRow[] {
-  const rows = build.cutList.map((item) => {
+  const rows = materialCutList(build, selection).cutList.map((item) => {
     const material = materialOf(item.role, selection);
     return { item, name: t.engine.parts[item.name], material, onPlan: MATERIALS[material].unit === "sheet" };
   });

@@ -16,7 +16,7 @@ const WORDS: Record<Dimension, string> = {
 
 const COUNT_WORDS: Record<string, number> = {
   bir: 1, bitta: 1, ikki: 2, ikkita: 2, uch: 3, uchta: 3, "to'rt": 4, tort: 4, "to'rtta": 4, tortta: 4,
-  besh: 5, beshta: 5, olti: 6, oltita: 6,
+  besh: 5, beshta: 5, olti: 6, oltita: 6, yetti: 7, yettita: 7, sakkiz: 8, sakkizta: 8,
 };
 
 /** One spelling for every apostrophe people type in oʻ, gʻ, toʻrt. */
@@ -66,15 +66,31 @@ function readSectionCount(input: string): number | null {
   return after ? Number(after) : null;
 }
 
-function readKinds(input: string): SectionKind[] {
-  return [...input.matchAll(/kiyim[a-z]*(?: uchun)? (?:shtanga|ilgich)|shtanga|kiyim|ilgich|tortma|yashik|tokcha|polka/g)].map(
-    ([word]) => (/tortma|yashik/.test(word) ? "drawers" : /tokcha|polka/.test(word) ? "shelves" : "rail"),
-  );
+const NOT_WANTED = "(?:kerak emas|kerakmas|kerak bo'lmaydi|shart emas|bo'lmasin|qo'ymang|yo'q|emas|o'rniga)";
+
+/** Also in a list: "tortma va polka kerak emas". */
+const NEGATED = new RegExp(`^(?:[a-z']*siz(?![a-z'])|[a-z']*(?:,? (?:va|yoki|ham)(?: [a-z']+)?)* ${NOT_WANTED})`);
+
+function readKinds(input: string): { wanted: SectionKind[]; rejected: Set<SectionKind> } {
+  const wanted: SectionKind[] = [];
+  const rejected = new Set<SectionKind>();
+  const words = /kiyim[a-z]*(?: uchun)? (?:shtanga|ilgich)|shtanga|kiyim|ilgich|tortma|yashik|tokcha|polka/g;
+  for (const match of input.matchAll(words)) {
+    const [word] = match;
+    const kind = /tortma|yashik/.test(word) ? "drawers" : /tokcha|polka/.test(word) ? "shelves" : "rail";
+    if (NEGATED.test(input.slice(match.index + word.length))) rejected.add(kind);
+    else wanted.push(kind);
+  }
+  return { wanted: wanted.filter((kind) => !rejected.has(kind)), rejected };
 }
 
 function readDoors(input: string): boolean | null {
-  if (/eshiksiz|eshi[kg]i? ?(?:yo'q|kerak emas|kerakmas)|ochiq/.test(input)) return false;
-  return /eshi[kg]/.test(input) ? true : null;
+  if (new RegExp(`eshi[kg](?:siz|[a-z']*(?: ham)? ${NOT_WANTED})`).test(input)) return false;
+  // "eshik ochiq turmasin" is about a door that exists.
+  if (/eshi[kg]/.test(input)) return true;
+  // "ochiq kulrang" is a colour, not a wardrobe without doors.
+  const open = input.match(/(?<![a-z'])ochiq(?![a-z'])(?! [a-z']*(?:rang|ko'k|yashil|sariq))( [a-z']+)?/);
+  return open ? /m(?:asin|ang)$|emas/.test(open[1] ?? "") : null;
 }
 
 export const ruleProvider: AiProvider = {
@@ -99,20 +115,24 @@ export const ruleProvider: AiProvider = {
     }
 
     const count = readSectionCount(input);
-    const mentioned = readKinds(input);
+    const { wanted, rejected } = readKinds(input);
     const { min, max } = LIMITS.sections;
-    if (count !== null && (count < min || count > max)) questions.push(text.sectionsRange(min, max));
-    else if (count !== null || mentioned.length) {
-      const distinct = mentioned.filter((kind, i) => kind !== mentioned[i - 1]);
-      const kinds = count === mentioned.length ? mentioned : distinct;
+    const filler = (["shelves", "rail", "drawers"] as const).find((kind) => !rejected.has(kind));
+    const removes = current?.sections.some((kind) => rejected.has(kind)) ?? false;
+    if (count !== null && count > max) questions.push(text.tooManySections(count, max));
+    else if (count !== null && count < min) questions.push(text.noSections);
+    else if (filler && (count !== null || wanted.length || removes)) {
+      const distinct = wanted.filter((kind, i) => kind !== wanted[i - 1]);
+      const kinds = count === wanted.length ? wanted : distinct;
       const total = count ?? Math.min(max, Math.max(current?.sections.length ?? 0, kinds.length));
-      patch.sections = Array.from(
-        { length: total },
-        (_, i) => kinds[Math.min(i, kinds.length - 1)] ?? current?.sections[i] ?? "shelves",
-      );
+      patch.sections = Array.from({ length: total }, (_, i) => {
+        const kind = kinds[Math.min(i, kinds.length - 1)] ?? current?.sections[i] ?? filler;
+        return rejected.has(kind) ? filler : kind;
+      });
       confidence.sections = kinds.length === total ? 0.9 : 0.6;
-      if (!kinds.length && !current) questions.push(text.missing.kinds);
-    } else if (!current) questions.push(text.missing.sections);
+      if (!kinds.length && removes) questions.push(text.replace);
+      else if (!kinds.length && !current) questions.push(text.missing.kinds);
+    } else if (!current || removes) questions.push(text.missing.sections);
 
     const doors = readDoors(input);
     if (doors !== null) {
@@ -127,7 +147,7 @@ export const ruleProvider: AiProvider = {
       confidence.mount = 0.9;
     }
 
-    if (current && !questions.length && !Object.keys(patch).length) questions.push(text.nothingFound);
+    if (current && !questions.length && !Object.keys(patch).length && !rejected.size) questions.push(text.nothingFound);
     return { patch, questions, confidence };
   },
 };

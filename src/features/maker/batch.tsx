@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Button, ButtonLink, Message } from "@/components/ui";
 import { VARIANTS, type MaterialId, type Order } from "@/lib/contracts";
-import { buildWardrobe, planCutting } from "@/lib/engine";
+import { buildWardrobe, materialCutList, planCutting } from "@/lib/engine";
 import { formatDate, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { downloadCsv } from "./csv";
@@ -134,7 +134,7 @@ function BatchResult({ orders, busy, onMarkCut }: { orders: Order[]; busy: boole
     });
     const items = lists.map(({ order, build }) => ({
       orderRef: order.number,
-      cutList: build.cutList,
+      cutList: materialCutList(build, order.selection).cutList,
       selection: order.selection,
     }));
     const plans = planCutting(items);

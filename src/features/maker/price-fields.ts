@@ -4,6 +4,7 @@ import {
   PRICE_STALE_DAYS,
   TIERS,
   materialIdSchema,
+  type Maker,
   type MaterialId,
   type PriceEntry,
   type PriceList,
@@ -84,10 +85,10 @@ export function setEntry(list: PriceList, path: PricePath, entry: PriceEntry): P
   return put(list as unknown as Tree, path.split(".")) as unknown as PriceList;
 }
 
-/** Whole soʻm, spaces allowed: "480 000". null: not a number we accept. */
-export function parseWhole(value: string, max: number): number | null {
+/** Spaces allowed: "480 000". null: not a whole number. */
+export function parseWhole(value: string): number | null {
   const digits = value.replace(/[\s\u00A0]/g, "");
-  return /^\d{1,10}$/.test(digits) && Number(digits) <= max ? Number(digits) : null;
+  return /^\d+$/.test(digits) ? Number(digits) : null;
 }
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
@@ -104,36 +105,78 @@ export interface PriceDraft {
   /** "The price has not changed": gets today's date without a new amount. */
   checked: PricePath[];
   laborPercent?: string;
+  queueDays?: string;
 }
 
 export const EMPTY_DRAFT: PriceDraft = { amounts: {}, suppliers: {}, checked: [] };
 
 const MAX_AMOUNT = 1_000_000_000;
+const MAX_PERCENT = 300;
+const MAX_QUEUE_DAYS = 120;
 
-/** Only a new amount or an explicit check moves the date, a new supplier does not. */
-export function applyDraft(list: PriceList, draft: PriceDraft, today: string) {
-  const errors: Partial<Record<PricePath | "laborPercent", string>> = {};
-  let next = list;
+export type PriceErrors = Partial<Record<PricePath | "laborPercent" | "queueDays", string>>;
+
+function amountError(amount: number | null, allowZero: boolean): string | null {
+  if (amount === null) return text.badAmount;
+  if (amount > MAX_AMOUNT) return text.hugeAmount;
+  return amount === 0 && !allowZero ? text.zeroAmount : null;
+}
+
+/**
+ * The saved prices with every valid change applied; a bad value gets an error
+ * and leaves the saved one in place. Only a new amount or an explicit check
+ * moves the date, a new supplier does not.
+ */
+export function applyDraft(saved: Pick<Maker, "priceList" | "queueDays">, draft: PriceDraft, today: string) {
+  const errors: PriceErrors = {};
+  let { priceList, queueDays } = saved;
   for (const { path, allowZero } of PRICE_GROUPS.flatMap((group) => group.fields)) {
-    const entry = getEntry(list, path);
+    const entry = getEntry(saved.priceList, path);
     const typed = draft.amounts[path];
-    const amount = typed === undefined ? entry.amount : parseWhole(typed, MAX_AMOUNT);
-    if (amount === null) errors[path] = text.badAmount;
-    else if (amount === 0 && !allowZero) errors[path] = text.zeroAmount;
-    else {
-      const checked = amount !== entry.amount || draft.checked.includes(path);
-      const supplier = draft.suppliers[path]?.trim() ?? entry.supplier;
-      if (checked || supplier !== entry.supplier)
-        next = setEntry(next, path, { amount, supplier, updatedAt: checked ? today : entry.updatedAt });
-    }
+    const parsed = typed === undefined ? entry.amount : parseWhole(typed);
+    const error = amountError(parsed, allowZero);
+    if (error) errors[path] = error;
+    const amount = error || parsed === null ? entry.amount : parsed;
+    const checked = amount !== entry.amount || draft.checked.includes(path);
+    const supplier = draft.suppliers[path]?.trim() ?? entry.supplier;
+    if (checked || supplier !== entry.supplier)
+      priceList = setEntry(priceList, path, { amount, supplier, updatedAt: checked ? today : entry.updatedAt });
   }
   if (draft.laborPercent !== undefined) {
-    const laborPercent = parseWhole(draft.laborPercent, 300);
-    if (laborPercent === null) errors.laborPercent = text.badPercent;
-    else next = { ...next, laborPercent };
+    const laborPercent = parseWhole(draft.laborPercent);
+    if (laborPercent === null || laborPercent > MAX_PERCENT) errors.laborPercent = text.badPercent;
+    else if (laborPercent !== priceList.laborPercent) priceList = { ...priceList, laborPercent };
   }
-  return { list: next, errors };
+  if (draft.queueDays !== undefined) {
+    const days = parseWhole(draft.queueDays);
+    if (days === null || days > MAX_QUEUE_DAYS) errors.queueDays = text.badDays;
+    else queueDays = days;
+  }
+  return { priceList, queueDays, errors };
 }
+
+/** What is still to be saved: values with an error, and anything typed after `sent` left. */
+export function withoutSaved(now: PriceDraft, sent: PriceDraft, errors: PriceErrors): PriceDraft {
+  const keep = <V,>(current: Partial<Record<PricePath, V>>, old: Partial<Record<PricePath, V>>, bad: PriceErrors) =>
+    Object.fromEntries(
+      Object.entries(current).filter(([path, value]) => value !== old[path as PricePath] || bad[path as PricePath]),
+    ) as Partial<Record<PricePath, V>>;
+  const pending = (key: "laborPercent" | "queueDays") => (now[key] !== sent[key] || errors[key] ? now[key] : undefined);
+  return {
+    amounts: keep(now.amounts, sent.amounts, errors),
+    suppliers: keep(now.suppliers, sent.suppliers, {}),
+    checked: now.checked.filter((path) => !sent.checked.includes(path)),
+    laborPercent: pending("laborPercent"),
+    queueDays: pending("queueDays"),
+  };
+}
+
+export const isEmptyDraft = (draft: PriceDraft) =>
+  !Object.keys(draft.amounts).length &&
+  !Object.keys(draft.suppliers).length &&
+  !draft.checked.length &&
+  draft.laborPercent === undefined &&
+  draft.queueDays === undefined;
 
 /** Confirming also says that the prices nobody has touched yet are right today. */
 export function confirmPrices(list: PriceList, today: string): PriceList {
