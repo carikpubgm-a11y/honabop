@@ -1,0 +1,47 @@
+{
+  "name": "xonabop",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@supabase/supabase-js": "^2.121.0",
+    "gsap": "^3.15.1",
+    "next": "^16.5.3",
+    "qrcode": "^1.5.4",
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1",
+    "server-only": "^0.0.1",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/postcss": "4.3.5",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "vitest": "4.1.12",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "0.188.0",
+    "@types/qrcode": "^1.5.5",
+    "@electric-sql/pglite": "^0.6.4",
+    "tsx": "^4"
+  }
+}

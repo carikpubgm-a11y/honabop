@@ -1,0 +1,24 @@
+# Holat
+
+Sessiya qayta boshlansa, shu fayldan davom et. Ish branch'i: `claude/project-thread-txp0h3`.
+
+## Reja (T1)
+1. 0-to'lqin: asos, dizayn tokenlari, `src/lib/contracts`, sahifalar, CI skriptlari.
+2. 1-to'lqin, parallel: engine, hero (sodda shakllar), konstruktor (fixture bilan), usta kabineti va saqlash.
+3. T2: `/?hero=blockout` da 9 nuqtadan skrinshot, 5-bo'lim bilan solishtirish.
+4. 2-to'lqin: hero material va yorug'lik, engine'ni ulash, buyurtma yo'li boshidan oxirigacha.
+5. 3-to'lqin: kamida 2 aylana mustaqil tekshirish va tuzatish.
+6. T3: `docs/HISOBOT.md`, skrinshotlar, PR (birlashtirilmaydi).
+
+## Boshlang'ich o'lchov (`reference/`)
+- `node reference/test.js`: 10 000 tasodifiy buyurtma, 7 706 yasaladi, 2 294 rad etiladi, o'lcham xatosi 0, kesishma 0.
+- `node reference/nest.js`: bitta buyurtma atxoti 33,8%, 5 tasi birga 15,9%, joylash xatosi 0.
+
+## Tayyor
+- 0-to'lqin: lint, typecheck, test, build o'tdi.
+
+## Jarayonda
+- 1-to'lqin.
+
+## Keyingi qadam
+- T2 tekshiruvi.

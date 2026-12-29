@@ -1,0 +1,26 @@
+/** O'zbekcha matnlar. Belgilar: oʻ gʻ uchun U+02BB, tutuq belgisi uchun U+02BC. */
+export const common = {
+  brand: "Xonabop",
+  tagline: "Xonangizga mos mebel",
+  metaTitle: "Xonabop: xonangizga mos mebel",
+  metaDescription:
+    "Xonangiz oʻlchamini kiriting, shkafni 3D koʻring, byudjetingizga mos variantni tanlang va ustaga buyurtma bering.",
+  samplePrice: "namuna narx",
+  demoMode: "Demo rejim: buyurtmalar faqat shu qurilmada",
+  onlyWardrobes: "Hozircha shkaflar",
+  order: "Buyurtma berish",
+  enterSize: "Oʻlcham kiritish",
+  skipToContent: "Asosiy qismga oʻtish",
+  loading: "Yuklanmoqda",
+  retry: "Qayta urinish",
+  back: "Orqaga",
+  next: "Davom etish",
+  close: "Yopish",
+  notFoundTitle: "Bunday sahifa yoʻq",
+  notFoundText: "Havola notoʻgʻri yoki eskirgan boʻlishi mumkin. Havolani yuborgan ustadan qayta soʻrang.",
+  toHome: "Bosh sahifaga",
+  errorTitle: "Kutilmagan xato chiqdi",
+  errorText: "Sahifani qayta ochib koʻring. Kiritgan maʼlumotlaringiz shu qurilmada saqlangan.",
+  som: "soʻm",
+  mm: "mm",
+} as const;
