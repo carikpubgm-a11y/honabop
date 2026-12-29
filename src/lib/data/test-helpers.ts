@@ -1,0 +1,55 @@
+import type { OrderDraft } from "@/lib/contracts";
+import { todayIso } from "@/lib/format";
+import { DEMO_MAKER_SLUG } from "@/lib/site";
+import { newId } from "./random";
+
+export class MemoryStorage implements Storage {
+  limit = Infinity;
+  private items = new Map<string, string>();
+  get length() {
+    return this.items.size;
+  }
+  clear = () => this.items.clear();
+  key = (index: number) => [...this.items.keys()][index] ?? null;
+  getItem = (key: string) => this.items.get(key) ?? null;
+  removeItem = (key: string) => void this.items.delete(key);
+  setItem = (key: string, value: string) => {
+    if (value.length > this.limit) throw new DOMException("full", "QuotaExceededError");
+    this.items.set(key, value);
+  };
+}
+
+export const draft = (change: Partial<OrderDraft> = {}): OrderDraft => ({
+  makerSlug: DEMO_MAKER_SLUG,
+  room: {
+    widths: [1850, 1840, 1845],
+    heights: [2300, 2300, 2300],
+    depth: 620,
+    ceiling: 2700,
+    mount: "freestanding",
+    sections: ["shelves", "rail", "drawers"],
+    doors: true,
+  },
+  spec: {
+    width: 1800,
+    height: 2300,
+    depth: 600,
+    sections: ["shelves", "rail", "drawers"],
+    doors: true,
+    mount: "freestanding",
+  },
+  selection: { tier: "medium", variant: 1 },
+  customer: {
+    name: "Test Mijoz",
+    phone: "+998901234567",
+    address: "Toshkent, Chilonzor, 5-uy",
+    floor: 3,
+    hasLift: false,
+    preferredDate: todayIso(),
+    note: "",
+  },
+  images: [],
+  measurementsConfirmed: true,
+  idempotencyKey: newId(),
+  ...change,
+});
