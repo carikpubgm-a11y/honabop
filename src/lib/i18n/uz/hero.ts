@@ -33,7 +33,7 @@ export const hero = {
   },
   sample: {
     title: "Enini oʻzgartirib koʻring",
-    text: "Bu rasm emas. Har bosishda detallar qaytadan hisoblanadi.",
+    text: "Bu rasm emas. Oʻlcham yoki byudjet oʻzgarsa, detallar va narx qaytadan hisoblanadi.",
     width: "Shkaf eni",
     tier: "Byudjet",
     tiers: { economy: "Tejamkor", medium: "Oʻrta", premium: "Premium" },
@@ -92,5 +92,5 @@ export const hero = {
     title: "Oʻlchamni kiriting, shkafingizni koʻring",
     text: "Buyurtma berishdan oldin hammasini 3D koʻrib chiqasiz.",
   },
-  footer: { label: "Sahifa osti" },
+  footer: { label: "Sahifa pastidagi havolalar", tagline: "xonangizga mos mebel" },
 } as const;
