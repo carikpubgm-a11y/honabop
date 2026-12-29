@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Order, PublicMaker, PublicOrder } from "@/lib/contracts";
+import type { Order, PublicMaker, PublicOrder, PublicQuote } from "@/lib/contracts";
 import { samplePriceList } from "@/lib/engine";
 import { newId } from "../random";
 import { draft } from "../test-helpers";
@@ -81,6 +81,7 @@ vi.stubEnv("SUPABASE_SECRET_KEY", "secret");
 const orders = await import("@/app/api/orders/route");
 const measurement = await import("@/app/api/orders/[id]/measurement/route");
 const makers = await import("@/app/api/makers/[slug]/route");
+const quotes = await import("@/app/api/makers/[slug]/quotes/route");
 const track = await import("@/app/api/track/[token]/route");
 
 const userA = newId();
@@ -127,6 +128,7 @@ describe("POST /api/orders", () => {
     expect(body.status).toBe("new");
     expect(body.quote.total).toBeGreaterThan(1000);
     expect(body).not.toHaveProperty("makerId");
+    expect(Object.keys(body.quote).sort()).toEqual(["isSample", "leadDays", "selection", "total"]);
 
     const seen = await track.GET(get(), with_({ token: body.token }));
     expect(((await seen.json()) as PublicOrder).number).toBe(body.number);
@@ -141,6 +143,25 @@ describe("POST /api/orders", () => {
     expect(second.body.id).toBe(first.body.id);
     expect(await orderCount()).toBe(count);
     expect(photos.size).toBe(1);
+  });
+
+  it("answers 409 when the key was used for another order, and keeps no photo of it", async () => {
+    const first = forA();
+    await place(first);
+    const count = await orderCount();
+    const other = { ...first, images: [png()], customer: { ...first.customer, name: "Boshqa Mijoz" } };
+    const answer = await place(other);
+    expect([answer.status, answer.body.error?.code]).toEqual([409, "conflict"]);
+    expect(await orderCount()).toBe(count);
+    expect(photos.size).toBe(0);
+  });
+
+  it("answers 409 when the total is not the one the customer saw", async () => {
+    const count = await orderCount();
+    const answer = await place(forA({ expectedTotal: 1, images: [png()] }));
+    expect([answer.status, answer.body.error?.code]).toEqual([409, "price-changed"]);
+    expect(await orderCount()).toBe(count);
+    expect(photos.size).toBe(0);
   });
 
   it.each([
@@ -193,11 +214,45 @@ describe("GET /api/makers/[slug]", () => {
     const response = await makers.GET(get(), with_({ slug: "usta-a" }));
     const maker = (await response.json()) as PublicMaker;
     expect(maker.slug).toBe("usta-a");
-    expect(maker.priceList).toEqual(samplePriceList());
-    expect(JSON.stringify(maker)).not.toMatch(/93555|user/);
+    expect(Object.keys(maker).sort()).toEqual(["city", "id", "name", "slug"]);
   });
   it.each(["yoq-usta", "../x", "%27"])("answers 404 for %s", async (slug) => {
     expect((await makers.GET(get(), with_({ slug }))).status).toBe(404);
+  });
+});
+
+describe("POST /api/makers/[slug]/quotes", () => {
+  const ask = async (spec: unknown, slug = "usta-a") => {
+    const response = await quotes.POST(post(spec), with_({ slug }));
+    return { status: response.status, body: (await response.json()) as PublicQuote[] & { error?: { code: string; message: string } } };
+  };
+
+  it("gives nine totals and nothing about costs", async () => {
+    const { status, body } = await ask(draft().spec);
+    expect(status).toBe(200);
+    expect(body).toHaveLength(9);
+    for (const quote of body) expect(Object.keys(quote).sort()).toEqual(["isSample", "leadDays", "selection", "total"]);
+    expect(body[3]!.total).toBe(draft().expectedTotal);
+  });
+  it("refuses nonsense", async () => {
+    expect((await ask({})).status).toBe(400);
+    expect((await ask("{oops")).status).toBe(400);
+    expect((await ask({ ...draft().spec, width: 1e9 })).status).toBe(400);
+    expect((await ask(draft().spec, "yoq-usta")).status).toBe(404);
+  });
+  it("explains when the saved prices cannot be read", async () => {
+    const list = samplePriceList();
+    // Passes the database check, but there is no such day.
+    const damaged = { ...list, rail: { ...list.rail, updatedAt: "2026-02-31" } };
+    await run(server, "update public.makers set price_list = $1 where user_id = $2", [damaged, userA]);
+    const answers = [await ask(draft().spec), await place(forA())];
+    const page = await makers.GET(get(), with_({ slug: "usta-a" }));
+    await run(server, "update public.makers set price_list = null where user_id = $1", [userA]);
+    for (const { status, body } of answers) {
+      expect(status).toBe(400);
+      expect(body.error?.message).toMatch(/narxlar roʻyxatida xato/);
+    }
+    expect(page.status).toBe(200);
   });
 });
 

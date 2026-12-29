@@ -1,9 +1,11 @@
 import {
   DataError,
   ORDER_STATUSES,
+  TIERS,
   makerSchema,
   orderDraftSchema,
   roomInputSchema,
+  variantSchema,
   wardrobeSpecSchema,
   type Issue,
   type Maker,
@@ -13,6 +15,7 @@ import {
   type PriceList,
   type PublicMaker,
   type PublicOrder,
+  type PublicQuote,
   type Quote,
   type RoomInput,
   type TierSelection,
@@ -47,18 +50,38 @@ const DRAFT_MESSAGES: Record<string, string> = {
 const IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 /** Untrusted input to a draft, or a DataError the customer understands. */
-export function parseDraft(input: unknown, today: string = todayIso()): OrderDraft {
+export function parseDraft(input: unknown): OrderDraft {
   const result = orderDraftSchema.safeParse(input);
   if (!result.success) {
     const path = result.error.issues[0]?.path ?? [];
     throw invalid(DRAFT_MESSAGES[path.slice(0, 2).join(".")] ?? DRAFT_MESSAGES[String(path[0])] ?? text.badDraft);
   }
   if (!result.data.images.every((image) => IMAGE_DATA_URL.test(image.url))) throw invalid(text.badImages);
-  if (result.data.customer.preferredDate < today) throw invalid(text.pastDate);
   return result.data;
 }
 
-interface Pricing {
+/**
+ * Tells a repeated tap from a different order with the same key. Not a security
+ * hash: whoever sends the key also wrote the content.
+ */
+export function fingerprint(draft: OrderDraft): string {
+  const { idempotencyKey: _key, ...content } = draft;
+  const json = JSON.stringify(content);
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < json.length; i++) {
+    const code = json.charCodeAt(i);
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  return `${json.length}-${(a >>> 0).toString(16)}-${(b >>> 0).toString(16)}`;
+}
+
+export function assertSameOrder(storedFingerprint: string, draft: OrderDraft) {
+  if (storedFingerprint !== fingerprint(draft)) throw new DataError("conflict", text.conflict);
+}
+
+export interface Pricing {
   priceList: PriceList;
   queueDays: number;
 }
@@ -79,6 +102,31 @@ export function priceOrder(
   return { spec, quote: quote(build, priceList, selection, queueDays) };
 }
 
+/** A new order at today's prices, only if they are the ones the customer agreed to. */
+export function priceDraft(draft: OrderDraft, pricing: Pricing, today: string = todayIso()) {
+  if (draft.customer.preferredDate < today) throw invalid(text.pastDate);
+  const priced = priceOrder(draft.room, draft.spec, draft.selection, pricing);
+  if (priced.quote.total !== draft.expectedTotal) throw new DataError("price-changed", text.priceChanged);
+  return priced;
+}
+
+const toPublicQuote = ({ selection, total, leadDays, isSample }: Quote): PublicQuote => ({
+  selection,
+  total,
+  leadDays,
+  isSample,
+});
+
+export function quoteVariants(input: unknown, { priceList, queueDays }: Pricing): PublicQuote[] {
+  const spec = wardrobeSpecSchema.safeParse(input);
+  if (!spec.success) throw invalid(text.badSize);
+  const build = buildWardrobe(spec.data);
+  if (!build.ok) throw invalid(build.errors[0] ? issueText(build.errors[0]) : text.cannotBuild);
+  return TIERS.flatMap((tier) =>
+    variantSchema.options.map(({ value: variant }) => toPublicQuote(quote(build, priceList, { tier, variant }, queueDays))),
+  );
+}
+
 /** Final sizes after measuring on site. The price changes only if the wardrobe does. */
 export function remeasure(order: Order, roomInput: unknown, specInput: unknown, pricing: Pricing) {
   if (ORDER_STATUSES.indexOf(order.status) >= ORDER_STATUSES.indexOf("cut")) throw invalid(text.alreadyCut);
@@ -87,8 +135,8 @@ export function remeasure(order: Order, roomInput: unknown, specInput: unknown, 
   if (!room.success || !requested.success) throw invalid(text.badSize);
   const next = priceOrder(room.data, requested.data, order.selection, pricing);
   // Through the schema: a jsonb column does not keep the order of keys.
-  const fingerprint = (spec: WardrobeSpec) => JSON.stringify(wardrobeSpecSchema.parse(spec));
-  const sameSpec = fingerprint(order.spec) === fingerprint(next.spec);
+  const canonical = (spec: WardrobeSpec) => JSON.stringify(wardrobeSpecSchema.parse(spec));
+  const sameSpec = canonical(order.spec) === canonical(next.spec);
   return { room: room.data, spec: next.spec, quote: sameSpec ? order.quote : next.quote, siteMeasured: true };
 }
 
@@ -123,18 +171,11 @@ export function applyMakerPatch(maker: Maker, patch: MakerPatch): Maker {
   return result.data;
 }
 
-/** Customers need the amounts for live quotes, not who the maker buys from. */
-export function toPublicMaker({ id, slug, name, city, queueDays, priceList }: Maker): PublicMaker {
-  const hide = <T,>(value: T): T => {
-    if (value === null || typeof value !== "object") return value;
-    return Object.fromEntries(
-      Object.entries(value).map(([key, inner]) => [key, key === "supplier" ? "" : hide(inner)]),
-    ) as T;
-  };
-  return { id, slug, name, city, queueDays, priceList: hide(priceList) };
-}
+/* What leaves for customers is listed field by field: purchase prices, labour percent and quote lines stay here. */
+
+export const toPublicMaker = ({ id, slug, name, city }: PublicMaker): PublicMaker => ({ id, slug, name, city });
 
 export function toPublicOrder(order: Order, makerName: string): PublicOrder {
-  const { makerId: _makerId, images: _images, ...rest } = order;
-  return { ...rest, makerName };
+  const { makerId: _makerId, images: _images, quote, ...rest } = order;
+  return { ...rest, quote: toPublicQuote(quote), makerName };
 }

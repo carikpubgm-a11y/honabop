@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { imageRefSchema, makerSchema, orderSchema, priceListSchema, type Maker, type Order } from "@/lib/contracts";
+import { DataError, imageRefSchema, makerSchema, orderSchema, priceListSchema, type Maker, type Order } from "@/lib/contracts";
+import { t } from "@/lib/i18n";
 import { samplePriceList } from "@/lib/engine";
+import type { MakerPatch, Pricing } from "./rules";
 
 /* Database rows as PostgREST returns them. */
 
@@ -15,28 +17,25 @@ export const makerRowSchema = z.object({
   phone: z.string().nullable(),
   city: z.string(),
   queue_days: z.number(),
-  price_list: priceListSchema.nullable(),
+  /** The owner can write it through PostgREST, so it is checked in readPricing. */
+  price_list: z.unknown(),
 });
 export type MakerRow = z.infer<typeof makerRowSchema>;
 
-export const rowToMaker = (row: MakerRow): Maker =>
-  makerSchema.parse({
-    id: row.id,
-    slug: row.slug,
-    name: row.name,
-    phone: row.phone,
-    city: row.city,
-    queueDays: row.queue_days,
-    priceList: row.price_list ?? samplePriceList(),
-  });
+export function readPricing({ price_list, queue_days }: MakerRow): Pricing {
+  const priceList = priceListSchema.safeParse(price_list ?? samplePriceList());
+  if (!priceList.success) throw new DataError("invalid", t.maker.data.pricesDamaged);
+  return { priceList: priceList.data, queueDays: queue_days };
+}
 
-export const makerToRow = (maker: Maker) => ({
-  slug: maker.slug,
-  name: maker.name,
-  phone: maker.phone,
-  city: maker.city,
-  queue_days: maker.queueDays,
-  price_list: maker.priceList,
+export const rowToMaker = (row: MakerRow, pricing: Pricing): Maker =>
+  makerSchema.parse({ id: row.id, slug: row.slug, name: row.name, phone: row.phone, city: row.city, ...pricing });
+
+/** Only what was changed, so that saving a phone number never touches the prices. */
+export const patchToRow = ({ queueDays, priceList, ...rest }: MakerPatch) => ({
+  ...rest,
+  ...(queueDays !== undefined && { queue_days: queueDays }),
+  ...(priceList !== undefined && { price_list: priceList }),
 });
 
 export const PHOTO_BUCKET = "order-photos";
@@ -61,6 +60,7 @@ export const orderRowSchema = z.object({
   customer,
   images: z.array(storedImageSchema),
   site_measured: z.boolean(),
+  fingerprint: z.string(),
 });
 export type OrderRow = z.infer<typeof orderRowSchema>;
 

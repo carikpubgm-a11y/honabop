@@ -7,6 +7,8 @@ export const API_STATUS: Record<DataError["code"], number> = {
   invalid: 400,
   unauthorized: 401,
   "not-found": 404,
+  "price-changed": 409,
+  conflict: 409,
   "rate-limited": 429,
   "storage-full": 507,
   network: 503,

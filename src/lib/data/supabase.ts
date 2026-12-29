@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DataError, type Maker, type Order, type PublicMaker, type PublicOrder, type Repository } from "@/lib/contracts";
+import { DataError, type Maker, type Order, type PublicMaker, type PublicOrder, type PublicQuote, type Repository } from "@/lib/contracts";
+import { samplePriceList } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { errorFromBody } from "./api-error";
 import { supabasePublishableKey, supabaseUrl } from "./mode";
-import { makerRowSchema, makerToRow, orderRowSchema, PHOTO_BUCKET, rowToMaker, rowToOrder } from "./rows";
-import { applyMakerPatch, moveStatus } from "./rules";
+import { makerRowSchema, orderRowSchema, patchToRow, PHOTO_BUCKET, readPricing, rowToMaker, rowToOrder, type MakerRow } from "./rows";
+import { applyMakerPatch, moveStatus, type Pricing } from "./rules";
 
 const text = t.maker.data;
 const PHOTO_LINK_SECONDS = 3600;
@@ -73,6 +74,23 @@ export async function signOut(): Promise<void> {
   await (await supabase()).auth.signOut({ scope: "local" });
 }
 
+let damagedPrices = false;
+
+/** True when the maker's saved prices could not be read and samples stand in for them. */
+export const hasDamagedPrices = () => damagedPrices;
+
+/** A damaged price list must not lock makers out of their orders: they can type it again. */
+function readOwnPricing(row: MakerRow): Pricing {
+  try {
+    const pricing = readPricing(row);
+    damagedPrices = false;
+    return pricing;
+  } catch {
+    damagedPrices = true;
+    return { priceList: samplePriceList(), queueDays: row.queue_days };
+  }
+}
+
 /** Customers go through our API routes. Makers read through RLS, which only ever returns their own rows. */
 export function createSupabaseRepository(): Repository {
   async function currentMaker(): Promise<Maker | null> {
@@ -80,7 +98,8 @@ export function createSupabaseRepository(): Repository {
     const { data, error } = await (await supabase()).from("makers").select("*").maybeSingle();
     if (error) throw toDataError(error);
     if (!data) throw new DataError("unauthorized", text.noMaker);
-    return rowToMaker(makerRowSchema.parse(data));
+    const row = makerRowSchema.parse(data);
+    return rowToMaker(row, readOwnPricing(row));
   }
 
   /** Photo links expire, so they are signed again on every read. */
@@ -104,6 +123,7 @@ export function createSupabaseRepository(): Repository {
     mode: "supabase",
 
     getPublicMaker: (slug) => api<PublicMaker>(`/api/makers/${encodeURIComponent(slug)}`).catch(orNull),
+    getQuotes: (slug, spec) => api<PublicQuote[]>(`/api/makers/${encodeURIComponent(slug)}/quotes`, postJson(spec)),
     createOrder: (draft) => api<PublicOrder>("/api/orders", postJson(draft)),
     getOrderByToken: (token) => api<PublicOrder>(`/api/track/${encodeURIComponent(token)}`).catch(orNull),
 
@@ -112,10 +132,13 @@ export function createSupabaseRepository(): Repository {
     async saveMaker(patch) {
       const maker = await currentMaker();
       if (!maker) throw new DataError("unauthorized", text.signInAgain);
-      const row = makerToRow(applyMakerPatch(maker, patch));
+      const next = applyMakerPatch(maker, patch);
+      const changed = Object.keys(patch) as (keyof typeof patch)[];
+      const row = patchToRow(Object.fromEntries(changed.map((key) => [key, next[key]])));
       const { data, error } = await (await supabase()).from("makers").update(row).eq("id", maker.id).select("*").single();
       if (error) throw toDataError(error);
-      return rowToMaker(makerRowSchema.parse(data));
+      const saved = makerRowSchema.parse(data);
+      return rowToMaker(saved, readOwnPricing(saved));
     },
 
     async listOrders() {

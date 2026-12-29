@@ -1,11 +1,20 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { DataError, IMAGE_LIMITS, type ImageRef, type Maker, type Order, type PublicOrder } from "@/lib/contracts";
+import { DataError, IMAGE_LIMITS, makerSchema, type ImageRef, type Order, type OrderDraft, type PublicOrder } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
 import { supabasePublishableKey, supabaseUrl } from "../mode";
 import { newId, newToken } from "../random";
-import { makerRowSchema, orderRowSchema, PHOTO_BUCKET, rowToMaker, rowToOrder, type StoredImage } from "../rows";
-import { parseDraft, priceOrder, remeasure, toPublicOrder } from "../rules";
+import {
+  makerRowSchema,
+  orderRowSchema,
+  PHOTO_BUCKET,
+  readPricing,
+  rowToOrder,
+  type MakerRow,
+  type OrderRow,
+  type StoredImage,
+} from "../rows";
+import { assertSameOrder, fingerprint, parseDraft, priceDraft, remeasure, toPublicOrder } from "../rules";
 
 const text = t.maker.data;
 const stateless = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
@@ -34,12 +43,18 @@ export async function hitRateLimit(key: string, limit: number, windowSeconds: nu
   return data === true;
 }
 
-export async function findMaker(by: { slug: string } | { id: string }): Promise<{ maker: Maker; acceptsOrders: boolean } | null> {
+async function findMaker(by: { slug: string } | { id: string }): Promise<MakerRow | null> {
   const { data, error } = await admin().from("makers").select("*").match(by).maybeSingle();
   if (error) fail("find maker", error);
-  if (!data) return null;
-  const row = makerRowSchema.parse(data);
-  return { maker: rowToMaker(row), acceptsOrders: row.user_id !== null };
+  return data ? makerRowSchema.parse(data) : null;
+}
+
+/** From an address: anything that cannot be a slug is simply not found. */
+export async function makerBySlug(input: string): Promise<MakerRow> {
+  const slug = makerSchema.shape.slug.safeParse(input);
+  const maker = slug.success ? await findMaker({ slug: slug.data }) : null;
+  if (!maker) throw new DataError("not-found", text.makerNotFound);
+  return maker;
 }
 
 const SIGNATURES: Record<ImageRef["type"], (bytes: Buffer) => boolean> = {
@@ -54,23 +69,30 @@ function decodeImage({ type, url }: ImageRef): { type: ImageRef["type"]; bytes: 
   return { type, bytes };
 }
 
-async function findRepeated(makerId: string, key: string): Promise<Order | null> {
-  const { data, error } = await admin().from("orders").select("*").match({ maker_id: makerId, idempotency_key: key }).maybeSingle();
+/** The order this draft already became, if any. */
+async function findRepeated(makerId: string, draft: OrderDraft): Promise<OrderRow | null> {
+  const { data, error } = await admin()
+    .from("orders")
+    .select("*")
+    .match({ maker_id: makerId, idempotency_key: draft.idempotencyKey })
+    .maybeSingle();
   if (error) fail("find repeated order", error);
-  return data ? rowToOrder(orderRowSchema.parse(data)) : null;
+  if (!data) return null;
+  const row = orderRowSchema.parse(data);
+  assertSameOrder(row.fingerprint, draft);
+  return row;
 }
 
 export async function placeOrder(input: unknown): Promise<PublicOrder> {
   const draft = parseDraft(input);
-  const found = await findMaker({ slug: draft.makerSlug });
-  if (!found) throw new DataError("not-found", text.makerNotFound);
-  if (!found.acceptsOrders) throw new DataError("invalid", text.sampleMaker);
-  const { maker } = found;
+  const maker = await findMaker({ slug: draft.makerSlug });
+  if (!maker) throw new DataError("not-found", text.makerNotFound);
+  if (maker.user_id === null) throw new DataError("invalid", text.sampleMaker);
 
-  const repeated = await findRepeated(maker.id, draft.idempotencyKey);
-  if (repeated) return toPublicOrder(repeated, maker.name);
+  const repeated = await findRepeated(maker.id, draft);
+  if (repeated) return toPublicOrder(rowToOrder(repeated), maker.name);
 
-  const { spec, quote } = priceOrder(draft.room, draft.spec, draft.selection, maker);
+  const { spec, quote } = priceDraft(draft, readPricing(maker));
   const files = draft.images.map(decodeImage);
   const id = newId();
   const db = admin();
@@ -96,6 +118,7 @@ export async function placeOrder(input: unknown): Promise<PublicOrder> {
       p_id: id,
       p_maker: maker.id,
       p_key: draft.idempotencyKey,
+      p_fingerprint: fingerprint(draft),
       p_token: newToken(),
       p_room: draft.room,
       p_spec: spec,
@@ -110,10 +133,13 @@ export async function placeOrder(input: unknown): Promise<PublicOrder> {
     await removePhotos();
     fail("create order", error);
   }
-  const order = rowToOrder(orderRowSchema.parse(data));
-  // Another tap of the same button got there first.
-  if (order.id !== id) await removePhotos();
-  return toPublicOrder(order, maker.name);
+  const row = orderRowSchema.parse(data);
+  // Another request with the same key got there first.
+  if (row.id !== id) {
+    await removePhotos();
+    assertSameOrder(row.fingerprint, draft);
+  }
+  return toPublicOrder(rowToOrder(row), maker.name);
 }
 
 export async function findOrderByToken(token: string): Promise<PublicOrder | null> {
@@ -121,8 +147,8 @@ export async function findOrderByToken(token: string): Promise<PublicOrder | nul
   if (error) fail("find order", error);
   if (!data) return null;
   const order = rowToOrder(orderRowSchema.parse(data));
-  const found = await findMaker({ id: order.makerId });
-  return toPublicOrder(order, found?.maker.name ?? "");
+  const maker = await findMaker({ id: order.makerId });
+  return toPublicOrder(order, maker?.name ?? "");
 }
 
 /** The maker's own access token decides through RLS whether the order is theirs. */
@@ -135,10 +161,10 @@ export async function saveMeasurement(id: string, accessToken: string, room: unk
   if (own.error) throw new DataError("unauthorized", text.signInAgain);
   if (!own.data) throw new DataError("not-found", text.orderNotFound);
   const order = rowToOrder(orderRowSchema.parse(own.data));
-  const found = await findMaker({ id: order.makerId });
-  if (!found) throw new DataError("not-found", text.makerNotFound);
+  const maker = await findMaker({ id: order.makerId });
+  if (!maker) throw new DataError("not-found", text.makerNotFound);
 
-  const next = remeasure(order, room, spec, found.maker);
+  const next = remeasure(order, room, spec, readPricing(maker));
   const { data, error } = await admin()
     .from("orders")
     .update({ room: next.room, spec: next.spec, quote: next.quote, site_measured: true })

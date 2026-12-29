@@ -20,20 +20,18 @@ const code = (promise: Promise<unknown>) =>
 
 describe("maker", () => {
   it("is seeded with sample prices and no orders", async () => {
-    const maker = await repo.getPublicMaker(DEMO_MAKER_SLUG);
-    expect(maker?.priceList.confirmed).toBe(false);
+    expect((await repo.getCurrentMaker())?.priceList.confirmed).toBe(false);
     expect(await repo.listOrders()).toEqual([]);
     expect(await repo.getPublicMaker("boshqa-usta")).toBeNull();
   });
 
-  it("does not tell customers the phone or the suppliers", async () => {
-    const { priceList } = (await repo.getCurrentMaker())!;
-    const rail = { ...priceList.rail, supplier: "Maxfiy ombor" };
-    await repo.saveMaker({ phone: "+998901234567", priceList: { ...priceList, rail } });
-    const seen = JSON.stringify(await repo.getPublicMaker(DEMO_MAKER_SLUG));
-    expect(seen).not.toContain("901234567");
-    expect(seen).not.toContain("Maxfiy ombor");
-    expect((await repo.getCurrentMaker())!.priceList.rail.supplier).toBe("Maxfiy ombor");
+  it("tells customers neither the phone nor what the wardrobe costs the maker", async () => {
+    await repo.saveMaker({ phone: "+998901234567" });
+    const maker = (await repo.getPublicMaker(DEMO_MAKER_SLUG))!;
+    expect(Object.keys(maker).sort()).toEqual(["city", "id", "name", "slug"]);
+    const order = await repo.createOrder(draft());
+    for (const quote of [order.quote, (await repo.getOrderByToken(order.token))!.quote, (await repo.getQuotes(DEMO_MAKER_SLUG, draft().spec))[0]!])
+      expect(Object.keys(quote).sort()).toEqual(["isSample", "leadDays", "selection", "total"]);
   });
 
   it("keeps /demo working after the link is renamed", async () => {
@@ -47,6 +45,27 @@ describe("maker", () => {
     const { priceList } = (await repo.getCurrentMaker())!;
     const rail = { ...priceList.rail, amount: -5 };
     expect(await code(repo.saveMaker({ priceList: { ...priceList, rail } }))).toBe("invalid");
+  });
+});
+
+describe("getQuotes", () => {
+  it("gives nine totals in order, equal to what an order costs", async () => {
+    await repo.saveMaker({ queueDays: 4 });
+    const { spec } = draft();
+    const quotes = await repo.getQuotes(DEMO_MAKER_SLUG, spec);
+    expect(quotes.map(({ selection }) => `${selection.tier}${selection.variant}`)).toEqual([
+      "economy1", "economy2", "economy3", "medium1", "medium2", "medium3", "premium1", "premium2", "premium3",
+    ]);
+    for (const { selection, ...seen } of quotes) {
+      const { quote } = await repo.createOrder(draft({ selection, expectedTotal: seen.total }));
+      expect(quote).toEqual({ selection, ...seen });
+    }
+  });
+  it("refuses an unknown maker and a wardrobe that cannot be built", async () => {
+    const { spec } = draft();
+    expect(await code(repo.getQuotes("boshqa-usta", spec))).toBe("not-found");
+    expect(await code(repo.getQuotes(DEMO_MAKER_SLUG, { ...spec, width: 99_999 }))).toBe("invalid");
+    expect(await code(repo.getQuotes(DEMO_MAKER_SLUG, { ...spec, width: 500, sections: Array(6).fill("shelves") }))).toBe("invalid");
   });
 });
 
@@ -65,11 +84,16 @@ describe("createOrder", () => {
     const maker = (await repo.getCurrentMaker())!;
     const delivery = { ...maker.priceList.delivery, amount: maker.priceList.delivery.amount + 777 };
     await repo.saveMaker({ queueDays: 5, priceList: { ...maker.priceList, delivery, confirmed: true } });
-    const after = await repo.createOrder(draft());
+    // Still the old total: nothing may be saved behind the customer's back.
+    const refused = await repo.createOrder(draft()).catch((e: unknown) => e);
+    expect(refused).toMatchObject({ code: "price-changed", message: expect.stringMatching(/narx/i) });
+    expect(await repo.listOrders()).toHaveLength(1);
+
+    const after = await repo.createOrder(draft({ expectedTotal: before.quote.total + 777 }));
     expect(after.quote.total).toBe(before.quote.total + 777);
     expect(after.quote.leadDays).toBe(before.quote.leadDays + 5);
     expect(after.quote.isSample).toBe(false);
-    expect((await repo.getOrder(before.id))!.quote).toEqual(before.quote);
+    expect((await repo.getOrder(before.id))!.quote.total).toBe(before.quote.total);
   });
 
   it("creates one order for one key", async () => {
@@ -78,6 +102,23 @@ describe("createOrder", () => {
     const second = await repo.createOrder(same);
     expect(second).toEqual(first);
     expect(await repo.listOrders()).toHaveLength(1);
+  });
+
+  it.each([
+    ["another size", { spec: { ...draft().spec, width: 1500 } }],
+    ["another phone", { customer: { ...draft().customer, phone: "+998935554433" } }],
+    ["another photo", { images: [{ id: "1", type: "image/png" as const, url: "data:image/png;base64,AAAA" }] }],
+  ])("does not pass off an old order as a new one with %s", async (_name, change) => {
+    const { idempotencyKey } = await sent();
+    expect(await code(repo.createOrder(draft({ ...change, idempotencyKey })))).toBe("conflict");
+    expect(await repo.listOrders()).toHaveLength(1);
+  });
+
+  it("finds the same order again after the maker measured it", async () => {
+    const same = await sent();
+    const [order] = await repo.listOrders();
+    await repo.saveSiteMeasurement(order!.id, order!.room, { ...order!.spec, width: 1700 });
+    expect((await repo.createOrder(same)).id).toBe(order!.id);
   });
 
   it("numbers orders in sequence and hides internals from the customer", async () => {
@@ -108,6 +149,12 @@ describe("createOrder", () => {
     expect(await code(repo.createOrder(draft({ makerSlug: "boshqa-usta" })))).toBe("not-found");
   });
 });
+
+async function sent() {
+  const order = draft();
+  await repo.createOrder(order);
+  return order;
+}
 
 describe("status", () => {
   it("moves one step at a time and can step back", async () => {

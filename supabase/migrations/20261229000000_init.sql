@@ -6,6 +6,44 @@
 --                  moves their own orders with set_order_status().
 --   service_role   our server, with the secret key.
 
+-- Makers write their own price list straight from the browser. A list the app
+-- cannot read would stop their customers from ordering, so it is refused here.
+create function public.valid_price_entry(e jsonb) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(
+    jsonb_typeof(e -> 'amount') = 'number'
+    and e ->> 'amount' ~ '^[0-9]{1,10}$'
+    and (e -> 'amount') <= to_jsonb(1000000000)
+    and jsonb_typeof(e -> 'supplier') = 'string'
+    and length(e ->> 'supplier') <= 80
+    and (e -> 'updatedAt' = 'null' or e ->> 'updatedAt' ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
+    false
+  );
+$$;
+
+create function public.valid_price_list(list jsonb) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(
+    length(list::text) <= 20000
+    and jsonb_typeof(list -> 'confirmed') = 'boolean'
+    and jsonb_typeof(list -> 'laborPercent') = 'number'
+    and list ->> 'laborPercent' ~ '^[0-9]{1,3}$'
+    and (list -> 'laborPercent') <= to_jsonb(300)
+    and (
+      select bool_and(public.valid_price_entry(list #> string_to_array(path, '.')))
+      from unnest(array[
+        'materials.ldsp-white', 'materials.ldsp-oak', 'materials.mdf-film-matte', 'materials.mdf-film-oak',
+        'materials.mirror', 'materials.mdf-painted', 'materials.veneer-oak', 'materials.glass-alu', 'materials.hdf',
+        'hardware.economy.hinge', 'hardware.economy.slidePair', 'hardware.economy.handle',
+        'hardware.medium.hinge', 'hardware.medium.slidePair', 'hardware.medium.handle',
+        'hardware.premium.hinge', 'hardware.premium.slidePair', 'hardware.premium.handle',
+        'rail', 'edgeBody', 'edgeFront', 'cutting', 'delivery', 'installation'
+      ]) as path
+    ),
+    false
+  );
+$$;
+
 create table public.makers (
   id uuid primary key default gen_random_uuid(),
   -- null: the open sample behind /demo, it cannot receive orders.
@@ -13,11 +51,11 @@ create table public.makers (
   slug text not null unique
     check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(slug) between 3 and 40),
   name text not null check (length(btrim(name)) between 2 and 80),
-  phone text check (phone ~ '^\+998[0-9]{9}$'),
+  phone text check (phone ~ '^\+998[2-9][0-9]{8}$'),
   city text not null default '' check (length(city) <= 80),
   queue_days integer not null default 0 check (queue_days between 0 and 120),
   -- null: not edited yet, the app shows the sample price list.
-  price_list jsonb check (length(price_list::text) <= 20000),
+  price_list jsonb check (price_list is null or public.valid_price_list(price_list)),
   last_order_no integer not null default 1000,
   created_at timestamptz not null default now()
 );
@@ -28,6 +66,8 @@ create table public.orders (
   number integer not null,
   token text not null unique check (length(token) >= 32),
   idempotency_key uuid not null,
+  -- Of the content sent with the key: the same key with other content is refused.
+  fingerprint text not null,
   status text not null default 'new'
     check (status in ('new', 'accepted', 'cut', 'assembled', 'delivering', 'installed')),
   history jsonb not null,
@@ -119,7 +159,7 @@ $$;
 
 -- Numbers orders per maker and returns the first order again for a repeated key.
 create function public.create_order(
-  p_id uuid, p_maker uuid, p_key uuid, p_token text, p_room jsonb, p_spec jsonb, p_selection jsonb,
+  p_id uuid, p_maker uuid, p_key uuid, p_fingerprint text, p_token text, p_room jsonb, p_spec jsonb, p_selection jsonb,
   p_quote jsonb, p_customer jsonb, p_images jsonb, p_site_measured boolean
 ) returns public.orders
 language plpgsql set search_path = '' as $$
@@ -140,9 +180,9 @@ begin
 
   update public.makers set last_order_no = last_order_no + 1 where id = p_maker returning last_order_no into next_no;
   insert into public.orders
-    (id, maker_id, number, token, idempotency_key, history, room, spec, selection, quote, customer, images, site_measured)
+    (id, maker_id, number, token, idempotency_key, fingerprint, history, room, spec, selection, quote, customer, images, site_measured)
   values
-    (p_id, p_maker, next_no, p_token, p_key, jsonb_build_array(public.history_entry('new')),
+    (p_id, p_maker, next_no, p_token, p_key, p_fingerprint, jsonb_build_array(public.history_entry('new')),
      p_room, p_spec, p_selection, p_quote, p_customer, p_images, p_site_measured)
   returning * into o;
   return o;
@@ -181,8 +221,10 @@ create trigger add_maker_after_sign_up after insert on auth.users
 
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.set_order_status(uuid, text) to authenticated;
+-- Checked with the rights of whoever writes the row.
+grant execute on function public.valid_price_entry(jsonb), public.valid_price_list(jsonb) to authenticated, service_role;
 grant execute on function public.history_entry(text) to service_role;
-grant execute on function public.create_order(uuid, uuid, uuid, text, jsonb, jsonb, jsonb, jsonb, jsonb, jsonb, boolean) to service_role;
+grant execute on function public.create_order(uuid, uuid, uuid, text, text, jsonb, jsonb, jsonb, jsonb, jsonb, jsonb, boolean) to service_role;
 grant execute on function public.hit_rate_limit(text, integer, integer) to service_role;
 
 insert into public.makers (slug, name) values ('namuna-usta', 'Namuna usta');

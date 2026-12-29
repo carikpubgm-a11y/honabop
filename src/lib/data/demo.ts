@@ -4,13 +4,24 @@ import { t } from "@/lib/i18n";
 import { DEMO_MAKER_SLUG } from "@/lib/site";
 import { samplePriceList } from "@/lib/engine";
 import { newId, newToken } from "./random";
-import { applyMakerPatch, moveStatus, parseDraft, priceOrder, remeasure, toPublicMaker, toPublicOrder } from "./rules";
+import {
+  applyMakerPatch,
+  assertSameOrder,
+  fingerprint,
+  moveStatus,
+  parseDraft,
+  priceDraft,
+  quoteVariants,
+  remeasure,
+  toPublicMaker,
+  toPublicOrder,
+} from "./rules";
 
 const MAKER_KEY = "xonabop.demo.maker";
 const ORDERS_KEY = "xonabop.demo.orders";
 const FIRST_NUMBER = 1001;
 
-const storedOrderSchema = orderSchema.extend({ idempotencyKey: z.string() });
+const storedOrderSchema = orderSchema.extend({ idempotencyKey: z.string(), fingerprint: z.string().default("") });
 type StoredOrder = z.infer<typeof storedOrderSchema>;
 
 const text = t.maker.data;
@@ -26,7 +37,7 @@ const seedMaker = (): Maker => ({
   priceList: samplePriceList(),
 });
 
-const withoutKey = ({ idempotencyKey: _key, ...order }: StoredOrder): Order => order;
+const withoutKey = ({ idempotencyKey: _key, fingerprint: _fingerprint, ...order }: StoredOrder): Order => order;
 
 /**
  * Everything lives in this browser. Every call reads storage again, so two
@@ -104,15 +115,24 @@ export function createDemoRepository(getStorage: () => Storage): Repository {
       return isThisMaker(maker, slug) ? toPublicMaker(maker) : null;
     },
 
+    async getQuotes(slug, spec) {
+      const maker = loadMaker();
+      if (!isThisMaker(maker, slug)) throw new DataError("not-found", text.makerNotFound);
+      return quoteVariants(spec, maker);
+    },
+
     async createOrder(input) {
+      const draft = parseDraft(input);
       const { orders, unreadable } = loadOrders();
       const maker = loadMaker();
-      const repeated = orders.find((o) => o.idempotencyKey === input.idempotencyKey);
-      if (repeated) return toPublicOrder(withoutKey(repeated), maker.name);
+      const repeated = orders.find((o) => o.idempotencyKey === draft.idempotencyKey);
+      if (repeated) {
+        assertSameOrder(repeated.fingerprint, draft);
+        return toPublicOrder(withoutKey(repeated), maker.name);
+      }
 
-      const draft = parseDraft(input);
       if (!isThisMaker(maker, draft.makerSlug)) throw new DataError("not-found", text.makerNotFound);
-      const { spec, quote } = priceOrder(draft.room, draft.spec, draft.selection, maker);
+      const { spec, quote } = priceDraft(draft, maker);
       const now = new Date().toISOString();
       const last = Math.max(FIRST_NUMBER - 1, ...orders.map((o) => Number(o.number.replace(/\D/g, "")) || 0));
       const order: StoredOrder = {
@@ -131,6 +151,7 @@ export function createDemoRepository(getStorage: () => Storage): Repository {
         images: draft.images,
         siteMeasured: draft.room.mount === "freestanding",
         idempotencyKey: draft.idempotencyKey,
+        fingerprint: fingerprint(draft),
       };
       saveOrders([order, ...orders], unreadable);
       return toPublicOrder(withoutKey(order), maker.name);

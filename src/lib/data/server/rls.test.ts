@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { priceListSchema } from "@/lib/contracts";
+import { samplePriceList } from "@/lib/engine";
 import { orderRowSchema, rowToOrder } from "../rows";
 import { newId, newToken } from "../random";
 import { draft } from "../test-helpers";
@@ -18,8 +20,8 @@ let orderB = "";
 
 async function createOrder(maker: string, key = newId(), measured = true) {
   const d = draft();
-  const [row] = await run(server, "select * from public.create_order($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)", [
-    newId(), maker, key, newToken(), d.room, d.spec, d.selection,
+  const [row] = await run(server, "select * from public.create_order($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)", [
+    newId(), maker, key, "f", newToken(), d.room, d.spec, d.selection,
     { selection: d.selection, lines: [], total: 0, leadDays: 1, sheetCount: 1, isSample: true },
     d.customer, [], measured,
   ]);
@@ -71,6 +73,24 @@ describe("maker A", () => {
     await expect(run(asA, "update public.makers set last_order_no = 0")).rejects.toThrow(/permission denied/);
   });
 
+  it("cannot store a price list the app would fail to read", async () => {
+    const save = (list: unknown) => run(asA, "update public.makers set price_list = $1 where id = $2 returning id", [list, makerA]);
+    const good = samplePriceList();
+    expect(await save({ ...good, confirmed: true, rail: { amount: 1, updatedAt: "2026-12-30", supplier: "Bozor" } })).toHaveLength(1);
+    const { rail: _rail, ...withoutRail } = good;
+    const bad: unknown[] = [
+      {}, [], 5, withoutRail,
+      { ...good, laborPercent: 301 }, { ...good, laborPercent: "40" }, { ...good, confirmed: "yes" },
+      ...[-1, 1.5, "5", 2e9, null].map((amount) => ({ ...good, rail: { ...good.rail, amount } })),
+      { ...good, rail: { ...good.rail, updatedAt: "yesterday" } },
+      { ...good, materials: { ...good.materials, mirror: undefined } },
+    ];
+    for (const list of bad) {
+      expect(priceListSchema.safeParse(list).success).toBe(false);
+      await expect(save(list), JSON.stringify(list).slice(-60)).rejects.toThrow(/check constraint/);
+    }
+  });
+
   it("cannot forge orders or reset the rate limiter", async () => {
     await expect(createOrderAs(asA)).rejects.toThrow(/permission denied/);
     await expect(run(asA, "delete from public.rate_limits")).rejects.toThrow(/permission denied/);
@@ -87,7 +107,7 @@ describe("maker A", () => {
 });
 
 const createOrderAs = (who: Who) =>
-  run(who, "select public.create_order($1,$2,$3,$4,'{}','{}','{}','{}','{}','[]',true)", [newId(), makerA, newId(), newToken()]);
+  run(who, "select public.create_order($1,$2,$3,'f',$4,'{}','{}','{}','{}','{}','[]',true)", [newId(), makerA, newId(), newToken()]);
 
 describe("a signed-in user without a maker profile", () => {
   it("sees nothing", async () => {
