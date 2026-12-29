@@ -13,6 +13,8 @@ const path = (points: Vec3[]) =>
  * numbers as the 3D model. It holds the place until the canvas is ready.
  */
 export function Sketch() {
+  // A GLB has another outline; the sheet stays empty until it is loaded.
+  if (heroModel.source !== "procedural") return null;
   return (
     <svg
       aria-hidden

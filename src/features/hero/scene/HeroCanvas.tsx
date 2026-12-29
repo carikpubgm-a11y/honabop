@@ -102,8 +102,8 @@ function HeroWorld({ story, redraw, onLabels, onReady, onLost, phone, blockout }
     };
   }, [get, redraw, onLost, phone, blockout]);
 
-  useFrame(({ camera, size }) => {
-    if (!world.current) return;
+  useFrame(({ camera, size, gl }) => {
+    if (!world.current || gl.getContext().isContextLost()) return;
     onLabels(world.current.update(story.current, camera as PerspectiveCamera, size.width, size.height));
     if (!announced.current) {
       announced.current = true;

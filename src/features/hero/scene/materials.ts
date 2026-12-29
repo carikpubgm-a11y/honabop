@@ -182,7 +182,7 @@ export function createSofaMaterial(uniforms: SceneUniforms, surface: "fabric" | 
 
 /** Floor and wall: bare paper that the room soaks into like a watercolour. */
 export function createRoomMaterial(uniforms: SceneUniforms, kind: "floor" | "wall" | "skirting", contact: Texture, area: { width: number; height: number }): MeshStandardMaterial {
-  const colors = { floor: "#b98a5a", wall: "#dda28c", skirting: "#e3bda9" };
+  const colors = { floor: "#b98a5a", wall: "#e4ae9a", skirting: "#e3bda9" };
   const material = new MeshStandardMaterial({ color: colors[kind], roughness: kind === "floor" ? 0.62 : 0.95 });
   material.customProgramCacheKey = () => `hero-${kind}`;
   material.onBeforeCompile = (shader) => {

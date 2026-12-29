@@ -9,9 +9,6 @@ const copyWindows = [
   [0.766, 0.782, 1, 1],
 ] as const;
 
-/** Middle of each scene's rest, where focus and the static pictures land. */
-export const REST_POINTS = [0.18, 0.43, 0.72, 0.97] as const;
-
 /**
  * The whole story on one timeline of length 1. Rests: 0.145-0.206, 0.366-0.472,
  * 0.585-0.61 plus 0.695-0.75, 0.92-1.

@@ -17,6 +17,10 @@ export interface StoryState {
   room: number;
 }
 
+/** Middle of each scene's rest, where focus and the static pictures land. */
+export const REST_POINTS = [0.18, 0.43, 0.72, 0.97] as const;
+
+/** Part of the outline that is on the sheet before any scrolling. */
 export const START_DRAW = 0.44;
 
 export const createStoryState = (): StoryState => ({

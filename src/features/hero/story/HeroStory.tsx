@@ -6,6 +6,7 @@ import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { DimensionLabel } from "../scene/world";
 import styles from "./hero.module.css";
+import { picturePath, pictures } from "./pictures";
 import { createStoryState, type StoryState } from "./shots";
 
 const StoryTimeline = dynamic(() => import("./StoryTimeline"), { ssr: false });
@@ -127,6 +128,10 @@ function SceneCopy({ index }: { index: number }) {
           </div>
         ) : null}
       </div>
+      <picture className={styles.picture}>
+        <source media="(max-width: 767px)" srcSet={picturePath(index, "phone")} {...pictures.phone.size} />
+        <img src={picturePath(index, "desktop")} {...pictures.desktop.size} alt={t.hero.sceneAlt[index]} loading="lazy" decoding="async" />
+      </picture>
     </div>
   );
 }

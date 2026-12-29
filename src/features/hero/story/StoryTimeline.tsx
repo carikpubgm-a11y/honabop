@@ -3,8 +3,8 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { type RefObject } from "react";
-import type { StoryState } from "./shots";
-import { buildTimeline, REST_POINTS } from "./timeline";
+import { REST_POINTS, type StoryState } from "./shots";
+import { buildTimeline } from "./timeline";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
