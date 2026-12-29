@@ -13,7 +13,7 @@ import { DEMO_MAKER_SLUG } from "@/lib/site";
 import { checkCustomer, type CustomerErrors } from "./logic/customer";
 import { parseDraft, parseLastOrder, parsePhotos, readStore, writeStore, type Draft } from "./logic/draft";
 import { makePlan } from "./logic/plan";
-import { Stage } from "./Stage";
+import { Stage, weakDevice } from "./Stage";
 import { BudgetStep } from "./steps/BudgetStep";
 import { ConfirmStep } from "./steps/ConfirmStep";
 import { InsideStep } from "./steps/InsideStep";
@@ -27,8 +27,6 @@ const SPEC_KEYS: (keyof Draft)[] = ["mount", "widths", "heights", "depth", "ceil
 
 export type Patch = (change: Partial<Draft>) => void;
 export const selectionKey = ({ tier, variant }: TierSelection) => `${tier}-${variant}`;
-
-const weakDevice = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
 
 /** Rendered only in the browser, after the maker has loaded, so storage can be read right away. */
 export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
@@ -230,9 +228,12 @@ export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
 
           <div className="grid gap-3">
             {sendError ? <Message tone="error">{sendError}</Message> : null}
-            <Button type="submit" aria-disabled={sending} className="min-h-13 w-full text-lg">
-              {step < LAST ? text.steps.next[step] : sending ? text.order.sending : text.order.submit}
-            </Button>
+            {/* With example sizes the confirm step only offers to type real ones. */}
+            {step === 3 && !plan.complete ? null : (
+              <Button type="submit" aria-disabled={sending} className="min-h-13 w-full text-lg">
+                {step < LAST ? text.steps.next[step] : sending ? text.order.sending : text.order.submit}
+              </Button>
+            )}
             {step === 0 && plan.untouched ? (
               <Button tone="quiet" onClick={() => goTo(1)}>
                 {text.size.continueSample}

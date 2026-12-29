@@ -10,6 +10,9 @@ import { t } from "@/lib/i18n";
 const WardrobeViewer = dynamic(() => import("./viewer/WardrobeViewer"), { ssr: false });
 const text = t.configurator.viewer;
 
+/** Browsers that do not tell their memory are treated as strong. */
+export const weakDevice = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+
 interface StageProps {
   build: BuildResult;
   selection: TierSelection;
@@ -59,9 +62,9 @@ export function Stage({ build, selection, doorsOpen, onDoorsOpen, section, onSec
             {note}
           </p>
         ) : null}
-        <div className="flex gap-1.5 px-3 pb-2 lg:justify-center lg:gap-2 lg:pb-6">
+        <div className="flex gap-1.5 px-3 pb-2 sm:justify-center lg:gap-2 lg:pb-6">
           {canOpen ? (
-            <button type="button" aria-expanded={doorsOpen} onClick={() => onDoorsOpen(!doorsOpen)} className={cx(toggle, off, "grow lg:grow-0")}>
+            <button type="button" aria-expanded={doorsOpen} onClick={() => onDoorsOpen(!doorsOpen)} className={cx(toggle, off, "grow sm:grow-0")}>
               {openText}
             </button>
           ) : null}

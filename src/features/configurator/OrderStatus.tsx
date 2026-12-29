@@ -10,6 +10,7 @@ import { addWorkingDays, buildWardrobe } from "@/lib/engine";
 import { formatDate, formatMm, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
+import { weakDevice } from "./Stage";
 import { Fact, Facts } from "./steps/ConfirmStep";
 
 const WardrobeViewer = dynamic(() => import("./viewer/WardrobeViewer"), { ssr: false });
@@ -116,6 +117,7 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
               selection={selection}
               doorsOpen={open}
               showDimensions
+              lite={weakDevice()}
               label={t.configurator.viewer.label(size, spec.sections.length, material)}
               className="h-80 rounded-lg bg-clay-pale"
             />

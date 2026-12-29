@@ -29,6 +29,8 @@ interface InsideStepProps {
 
 export function InsideStep({ draft, patch, plan, section, onSection, photos, onPhotos, photosStored }: InsideStepProps) {
   const { sections } = plan.spec;
+  // Only the first render decides, or clearing the text would close it.
+  const [wishOpen] = useState(draft.wish !== "" || photos.length > 0);
   const { min, max } = LIMITS.sections;
   const problems = plan.errors.filter((e) => e.field === "sections" || e.section !== undefined);
   const others = plan.errors.filter((e) => !problems.includes(e));
@@ -108,7 +110,7 @@ export function InsideStep({ draft, patch, plan, section, onSection, photos, onP
         </fieldset>
       </div>
 
-      <details className="group border-y border-line" open={draft.wish !== "" || photos.length > 0}>
+      <details className="group border-y border-line" open={wishOpen}>
         <summary className="flex min-h-13 items-center justify-between gap-3 py-2 font-semibold">
           <span>
             {text.wishTitle} <span className="font-normal text-graphite-soft">({text.wishOptional})</span>

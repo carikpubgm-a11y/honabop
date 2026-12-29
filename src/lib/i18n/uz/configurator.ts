@@ -16,7 +16,6 @@ export const configurator = {
   steps: {
     label: "Buyurtma bosqichlari",
     names: ["Oʻlcham", "Ichki qism", "Byudjet", "Tasdiq", "Buyurtma"],
-    progress: (current: number, total: number) => `${current}-bosqich, jami ${total} ta`,
     next: ["Ichki qismga oʻtish", "Byudjet tanlash", "Oʻlchamni tasdiqlashga oʻtish", "Manzil va telefonni yozish"],
     back: ["", "Oʻlchamga qaytish", "Ichki qismga qaytish", "Byudjetga qaytish", "Tasdiqqa qaytish"],
   },
@@ -111,7 +110,7 @@ export const configurator = {
     sizesElsewhere: "Izohdagi oʻlcham hisobga olinmadi. Aniq chiqishi uchun oʻlchamni 1-bosqichda yozing.",
     notUnderstood: "Izohdan boʻlimlar topilmadi. Boʻlimlarni yuqorida oʻzingiz tanlang, izoh ustaga baribir boradi.",
     photos: "Rasm qoʻshish",
-    photosHint: (max: number) => `Koʻpi bilan ${max} ta. Rasm oʻzgarishsiz ustaga boradi, uni usta koʻradi.`,
+    photosHint: (max: number) => `Koʻpi bilan ${max} ta. Rasmlar buyurtma bilan ustaga boradi, ularni usta koʻradi.`,
     photoAlt: (n: number) => `${n}-rasm`,
     removePhoto: (n: number) => `${n}-rasmni olib tashlash`,
     photoBad: "Bu fayl ochilmadi. JPG, PNG yoki WebP rasm tanlang.",
@@ -185,7 +184,6 @@ export const configurator = {
     submit: "Buyurtma berish",
     sending: "Yuborilmoqda",
     failed: "Buyurtma yuborilmadi. Internetni tekshirib, yana bir marta bosing. Yozganlaringiz saqlangan.",
-    fixFields: "Belgilangan joylarni toʻgʻrilang",
   },
 
   weekdays: ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"],
@@ -197,7 +195,6 @@ export const configurator = {
     notFoundText: "Havola toʻliq koʻchirilganini tekshiring.",
     notFoundDemo: "Demo rejimda buyurtma faqat berilgan qurilma va brauzerda ochiladi.",
     timeline: "Holati",
-    now: "hozir",
     statuses: {
       new: { title: "Yuborildi", text: "Usta buyurtmani koʻrib chiqib, sizga qoʻngʻiroq qiladi." },
       accepted: { title: "Usta qabul qildi", text: "Material tayyorlanmoqda." },
