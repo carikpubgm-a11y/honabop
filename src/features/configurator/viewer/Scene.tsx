@@ -4,28 +4,26 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   BufferGeometry,
-  DoubleSide,
   Float32BufferAttribute,
   NeutralToneMapping,
   PerspectiveCamera,
   Shape,
   ShapeGeometry,
   Vector3,
+  WebGLRenderer,
   type Group,
-  type MeshStandardMaterial,
+  type MeshLambertMaterial,
+  type WebGLRendererParameters,
 } from "three";
-import { Line } from "@react-three/drei";
-import type { BuildResult, WardrobeViewerProps } from "@/lib/contracts";
+import { VARIANTS, type BuildResult, type WardrobeViewerProps } from "@/lib/contracts";
 import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { PERSON, sectionBounds, type MeshData } from "./geometry";
-import { createMaterial, disposeMaterial, type Finish } from "./materials";
+import { PERSON, heightLabelAt, sectionBounds, type MeshData } from "./geometry";
+import { createMaterials, type Finish } from "./materials";
 import { buildModel, frameBox } from "./model";
-import { contactShadow, roomEnvironment } from "./textures";
+import { contactShadow, plainTexture, prepareWoods } from "./textures";
 
-const MEASURE = "#2b59e0";
 const GRAPHITE = "#23262a";
-const SELECTED = "#c9785c";
 const START_YAW = 0.5;
 const OPEN_TURN = 0.36;
 const MAX_YAW = 1.25;
@@ -39,6 +37,9 @@ type SceneProps = Pick<WardrobeViewerProps, "selection" | "onSelectSection"> & {
   showDimensions: boolean;
   showPerson: boolean;
   lite: boolean;
+  /** The first 3D picture is on screen. */
+  onReady: () => void;
+  /** No WebGL, or the browser took it away. */
   onLost: () => void;
 };
 
@@ -53,37 +54,18 @@ function toGeometry(data: MeshData): BufferGeometry {
   return geometry;
 }
 
-/** Materials are created once per finish and freed with the scene. */
+/** Materials are freed together with the scene. */
 function useMaterials(lite: boolean) {
-  const cache = useMemo(() => {
-    const made = new Map<Finish, MeshStandardMaterial>();
-    return {
-      get(finish: Finish) {
-        let material = made.get(finish);
-        if (!material) made.set(finish, (material = createMaterial(finish, lite)));
-        return material;
-      },
-      dispose() {
-        made.forEach(disposeMaterial);
-        made.clear();
-      },
-    };
-  }, [lite]);
-  useEffect(() => () => cache.dispose(), [cache]);
-  return cache;
+  const materials = useMemo(() => createMaterials(lite), [lite]);
+  useEffect(() => () => materials.dispose(), [materials]);
+  return materials;
 }
 
-function Boards({ finish, data, material, shadows }: { finish: Finish; data: MeshData; material: MeshStandardMaterial; shadows: boolean }) {
+function Boards({ finish, data, material, shadows }: { finish: Finish; data: MeshData; material: MeshLambertMaterial; shadows: boolean }) {
   const geometry = useMemo(() => toGeometry(data), [data]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const solid = finish !== "glass-alu";
   return <mesh geometry={geometry} material={material} castShadow={shadows && solid} receiveShadow={shadows && solid} dispose={null} />;
-}
-
-function Environment() {
-  const texture = useMemo(() => roomEnvironment(), []);
-  useEffect(() => () => texture.dispose(), [texture]);
-  return <primitive object={texture} attach="environment" />;
 }
 
 function Floor({ width, depth }: { width: number; depth: number }) {
@@ -104,10 +86,18 @@ function Person({ x, z }: { x: number; z: number }) {
     const head = new Shape().absellipse(0, PERSON.head.y, PERSON.head.rx, PERSON.head.ry, 0, Math.PI * 2);
     return new ShapeGeometry([body, head as Shape], 24);
   }, []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  // The blank map keeps it on the same shader as the floor.
+  const blank = useMemo(() => plainTexture(), []);
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      blank.dispose();
+    },
+    [geometry, blank],
+  );
   return (
     <mesh geometry={geometry} position={[x, 0, z]}>
-      <meshBasicMaterial color={GRAPHITE} transparent opacity={0.34} side={DoubleSide} depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial map={blank} color={GRAPHITE} transparent opacity={0.34} depthWrite={false} toneMapped={false} />
     </mesh>
   );
 }
@@ -131,23 +121,20 @@ function dimensionLines({ spec }: BuildResult, right: boolean): [Dimension, Dime
   ];
 }
 
-function DimensionLine({ from, to, tick }: Dimension) {
-  const points = useMemo(() => {
-    const end = (p: number[], k: number) => p.map((v, i) => v + tick[i]! * k) as [number, number, number];
-    return [from, to, end(from, -28), end(from, 28), end(to, -28), end(to, 28)];
-  }, [from, to, tick]);
-  return <Line points={points} segments color={MEASURE} lineWidth={1.75} depthTest={false} renderOrder={4} toneMapped={false} />;
+/** Drawn over the canvas as SVG and HTML: always crisp, and nothing extra for the graphics card. */
+interface Overlay {
+  labels: (HTMLSpanElement | null)[];
+  lines: (SVGPathElement | null)[];
+  frame: SVGPathElement | null;
 }
 
-type LabelRefs = RefObject<(HTMLSpanElement | null)[]>;
-
-interface WardrobeProps extends Omit<SceneProps, "onLost"> {
+interface WardrobeProps extends Omit<SceneProps, "onLost" | "onReady"> {
   yaw: RefObject<number>;
-  labels: LabelRefs;
+  overlay: RefObject<Overlay>;
 }
 
 function Wardrobe(props: WardrobeProps) {
-  const { build, selection, doorsOpen, selectedSection, onSelectSection, showDimensions, showPerson, lite, yaw, labels } = props;
+  const { build, selection, doorsOpen, selectedSection, onSelectSection, showDimensions, showPerson, lite, yaw, overlay } = props;
   const { width: W, height: H, depth: D } = build.spec;
   const invalidate = useThree((s) => s.invalidate);
   const materials = useMaterials(lite);
@@ -224,12 +211,25 @@ function Wardrobe(props: WardrobeProps) {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 
+    const project = (x: number, y: number, z: number) => {
+      corner.set(x, y, z).project(camera);
+      return `${(((corner.x + 1) / 2) * size.width).toFixed(1)} ${(((1 - corner.y) / 2) * size.height).toFixed(1)}`;
+    };
+    const chosen = selectedSection === null ? undefined : bounds[selectedSection];
+    if (overlay.current.frame && chosen) {
+      const [from, to] = chosen;
+      overlay.current.frame.setAttribute("d", `M${project(from, 0, D)}L${project(to, 0, D)}L${project(to, H, D)}L${project(from, H, D)}Z`);
+    }
     lines.forEach((line, i) => {
-      const label = labels.current[i];
+      const end = ([x, y, z]: number[], k: number) => project(x! + line.tick[0] * k, y! + line.tick[1] * k, z! + line.tick[2] * k);
+      const ticks = [line.from, line.to].map((p) => `M${end(p, -28)}L${end(p, 28)}`).join("");
+      overlay.current.lines[i]?.setAttribute("d", `M${project(...line.from)}L${project(...line.to)}${ticks}`);
+      const label = overlay.current.labels[i];
       if (!label) return;
-      corner.set((line.from[0] + line.to[0]) / 2, (line.from[1] + line.to[1]) / 2, (line.from[2] + line.to[2]) / 2).project(camera);
+      const place = i === 1 && right && showPerson ? heightLabelAt(H) : { y: (line.from[1] + line.to[1]) / 2, outside: true };
+      corner.set((line.from[0] + line.to[0]) / 2, place.y, (line.from[2] + line.to[2]) / 2).project(camera);
       // Height and depth labels stand outside the wardrobe, not on top of it.
-      const shift = i === 0 ? -0.5 : (i === 1) === right ? -1.05 : 0.05;
+      const shift = i === 0 ? -0.5 : ((i === 1) === right) === place.outside ? -1.05 : 0.05;
       const w = label.offsetWidth;
       const x = Math.min(size.width - w - 4, Math.max(4, ((corner.x + 1) / 2) * size.width + shift * w));
       const y = Math.min(size.height - 14, Math.max(14, ((1 - corner.y) / 2) * size.height));
@@ -247,23 +247,10 @@ function Wardrobe(props: WardrobeProps) {
     event.stopPropagation();
     if (event.delta < 8) onSelectSection?.(section);
   };
-  const chosen = selectedSection === null ? undefined : bounds[selectedSection];
 
   return (
     <>
       {meshes(model.fixed)}
-      {model.rails.map((rail) => (
-        <group key={rail.id} position={[rail.x, rail.y, rail.z]} rotation-z={Math.PI / 2}>
-          <mesh material={materials.get("metal-light")} castShadow={!lite} dispose={null}>
-            <cylinderGeometry args={[rail.radius, rail.radius, rail.length, 16]} />
-          </mesh>
-          {[-1, 1].map((end) => (
-            <mesh key={end} material={materials.get("metal-light")} position-y={end * (rail.length / 2 - 4)} dispose={null}>
-              <cylinderGeometry args={[rail.radius * 1.9, rail.radius * 1.9, 8, 20]} />
-            </mesh>
-          ))}
-        </group>
-      ))}
       {model.drawers.map((drawer, i) => (
         <group key={drawer.id} ref={(g) => void (drawerGroups.current[i] = g)}>
           {meshes(drawer.meshes)}
@@ -281,17 +268,6 @@ function Wardrobe(props: WardrobeProps) {
             </mesh>
           ))
         : null}
-      {chosen ? (
-        <Line
-          points={[[chosen[0], 0, D + 4], [chosen[1], 0, D + 4], [chosen[1], H, D + 4], [chosen[0], H, D + 4], [chosen[0], 0, D + 4]]}
-          color={SELECTED}
-          lineWidth={4}
-          depthTest={false}
-          renderOrder={5}
-          toneMapped={false}
-        />
-      ) : null}
-      {showDimensions ? lines.map((line, i) => <DimensionLine key={i} {...line} />) : null}
       {showPerson ? <Person x={-560} z={D / 2} /> : null}
       <Floor width={W} depth={D} />
     </>
@@ -312,8 +288,8 @@ function Sun({ build, lite }: { build: BuildResult; lite: boolean }) {
     <directionalLight
       ref={light}
       position={[W / 2 + 1500, H + 1300, 4200]}
-      intensity={1.9}
-      color="#fffaf4"
+      intensity={2.4}
+      color="#fff6ec"
       castShadow={!lite}
       shadow-mapSize={[1536, 1536]}
       shadow-normalBias={9}
@@ -329,20 +305,82 @@ function Sun({ build, lite }: { build: BuildResult; lite: boolean }) {
   );
 }
 
-export default function Scene({ onLost, ...props }: SceneProps) {
-  const { build, lite, showDimensions } = props;
+/** Lets the driver compile in the background and draws the first frame only when it is done. */
+function Compile({ onDone }: { onDone: () => void }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const done = useRef(onDone);
+  useEffect(() => {
+    let alive = true;
+    void gl.compileAsync(scene, camera).then(() => alive && done.current());
+    return () => {
+      alive = false;
+    };
+  }, [gl, scene, camera]);
+  return null;
+}
+
+/** Runs once the canvas may draw: asks for the first frame and reports it. */
+function FirstFrame({ onReady }: { onReady: () => void }) {
+  const invalidate = useThree((s) => s.invalidate);
+  const report = useRef(onReady);
+  useEffect(() => {
+    invalidate();
+    const second = { id: 0 };
+    const first = requestAnimationFrame(() => (second.id = requestAnimationFrame(() => report.current())));
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second.id);
+    };
+  }, [invalidate]);
+  return null;
+}
+
+export default function Scene({ onLost, onReady, ...props }: SceneProps) {
+  const { build, lite, showDimensions, selection } = props;
+  const [painted, setPainted] = useState(false);
+  const [compiled, setCompiled] = useState(false);
   const yaw = useRef(START_YAW);
   const redraw = useRef<() => void>(() => {});
   const drag = useRef<{ x: number; id: number; moved: boolean } | null>(null);
-  const labels = useRef<(HTMLSpanElement | null)[]>([]);
+  const overlay = useRef<Overlay>({ labels: [], lines: [], frame: null });
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const { width, height, depth } = build.spec;
+
+  // Only the variant shown first is painted ahead; a later one takes a few milliseconds.
+  const first = useRef(selection);
+  useEffect(() => {
+    let alive = true;
+    const { body, front, door } = VARIANTS[first.current.tier][first.current.variant];
+    void prepareWoods([body, front, door], lite).then(() => alive && setPainted(true));
+    return () => {
+      alive = false;
+    };
+  }, [lite]);
 
   useEffect(() => {
     const element = canvas.current;
     element?.addEventListener("webglcontextlost", onLost);
     return () => element?.removeEventListener("webglcontextlost", onLost);
   });
+
+  const createRenderer = async (defaults: { canvas: unknown }) => {
+    const element = defaults.canvas as HTMLCanvasElement;
+    const options: WebGLRendererParameters = { antialias: true, alpha: true, powerPreference: "high-performance" };
+    const context = element.getContext("webgl2", { ...options, depth: true, stencil: false, premultipliedAlpha: true });
+    if (!context) {
+      // The parent replaces this canvas with the flat drawing, so there is nothing to wait for.
+      onLost();
+      return new Promise<WebGLRenderer>(() => {});
+    }
+    const renderer = new WebGLRenderer({ ...options, canvas: element, context });
+    renderer.toneMapping = NeutralToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    // Asking for errors makes the page wait for the compiler.
+    renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
+    return renderer;
+  };
 
   const turn = (by: number) => {
     yaw.current = Math.min(MAX_YAW, Math.max(-MAX_YAW, yaw.current + by));
@@ -368,31 +406,41 @@ export default function Scene({ onLost, ...props }: SceneProps) {
       onPointerUp={() => (drag.current = null)}
       onPointerCancel={() => (drag.current = null)}
     >
-      <Canvas
-        aria-hidden
-        frameloop="demand"
-        dpr={lite ? 1 : [1, 2]}
-        shadows={lite ? false : "percentage"}
-        gl={{ antialias: true, alpha: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.02 }}
-        camera={{ fov: FOV, position: [0, 0, 8000], near: 50, far: 20000 }}
-        style={{ touchAction: "pan-y" }}
-        onCreated={(state) => {
-          redraw.current = state.invalidate;
-          canvas.current = state.gl.domElement;
-          state.gl.domElement.addEventListener("webglcontextlost", onLost);
-        }}
-      >
-        <hemisphereLight args={["#ffffff", "#b5aca2", 1]} />
-        <Sun build={build} lite={lite} />
-        <Environment />
-        <Wardrobe {...props} yaw={yaw} labels={labels} />
-      </Canvas>
+      {painted ? (
+        <Canvas
+          aria-hidden
+          frameloop={compiled ? "demand" : "never"}
+          dpr={lite ? [1, 1.5] : [1, 2]}
+          shadows={lite ? false : "percentage"}
+          gl={createRenderer}
+          camera={{ fov: FOV, position: [0, 0, 8000], near: 50, far: 20000 }}
+          style={{ touchAction: "pan-y" }}
+          onCreated={(state) => {
+            redraw.current = state.invalidate;
+            canvas.current = state.gl.domElement;
+            state.gl.domElement.addEventListener("webglcontextlost", onLost);
+          }}
+        >
+          <hemisphereLight args={["#ffffff", "#c9b8a6", 1.95]} />
+          <Sun build={build} lite={lite} />
+          <Wardrobe {...props} yaw={yaw} overlay={overlay} />
+          {compiled ? <FirstFrame onReady={onReady} /> : <Compile onDone={() => setCompiled(true)} />}
+        </Canvas>
+      ) : null}
+      <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden" fill="none">
+        {props.selectedSection === null ? null : (
+          <path ref={(el) => void (overlay.current.frame = el)} className="stroke-clay" strokeWidth="4" strokeLinejoin="round" />
+        )}
+        {showDimensions
+          ? [0, 1, 2].map((i) => <path key={i} ref={(el) => void (overlay.current.lines[i] = el)} className="stroke-measure" strokeWidth="1.75" />)
+          : null}
+      </svg>
       {showDimensions
         ? [width, height, depth].map((mm, i) => (
             <span
               key={i}
               aria-hidden
-              ref={(el) => void (labels.current[i] = el)}
+              ref={(el) => void (overlay.current.labels[i] = el)}
               className="pointer-events-none invisible absolute left-0 top-0 whitespace-nowrap rounded-sm bg-white px-1.5 text-sm font-semibold tabular-nums text-measure"
             >
               {formatMm(mm)}
@@ -405,7 +453,7 @@ export default function Scene({ onLost, ...props }: SceneProps) {
             key={way}
             type="button"
             onClick={() => turn(way * 0.3)}
-            className="sr-only rounded-md bg-graphite px-4 font-semibold text-paper focus-visible:not-sr-only focus-visible:min-h-11"
+            className="pointer-events-none min-h-11 rounded-md bg-graphite px-4 font-semibold text-paper opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100"
           >
             {way === -1 ? t.configurator.viewer.turnLeft : t.configurator.viewer.turnRight}
           </button>

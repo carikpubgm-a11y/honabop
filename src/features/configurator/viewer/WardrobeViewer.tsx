@@ -1,37 +1,36 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Component, useState, type ReactNode } from "react";
 import type { WardrobeViewerProps } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { FrontView } from "./FrontView";
+import { whenIdle } from "./idle";
 
-const Scene = dynamic(() => import("./Scene"), { ssr: false });
+/** 3D starts after the page is usable, in two pieces: the code, then the scene. */
+const Scene = dynamic(
+  async () => {
+    await whenIdle();
+    const scene = await import("./Scene");
+    await whenIdle();
+    return scene;
+  },
+  { ssr: false },
+);
 
-let webgl: boolean | undefined;
-function hasWebGL(): boolean {
-  if (webgl === undefined) {
-    try {
-      const context = document.createElement("canvas").getContext("webgl2");
-      webgl = context !== null;
-      context?.getExtension("WEBGL_lose_context")?.loseContext();
-    } catch {
-      webgl = false;
-    }
-  }
-  return webgl;
-}
-const never = () => () => {};
-
-class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+/** 3D that fails to load or start must leave the flat drawing, not a broken page. */
+class Guard extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError = () => ({ failed: true });
+  componentDidCatch() {
+    this.props.onError();
+  }
   render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
+    return this.state.failed ? null : this.props.children;
   }
 }
 
-/** The shared wardrobe picture: 3D when the device can, a flat drawing otherwise. */
+/** The shared wardrobe picture: a flat drawing at once, 3D as soon as the device can. */
 export default function WardrobeViewer({
   build,
   selection,
@@ -44,20 +43,29 @@ export default function WardrobeViewer({
   label,
   className,
 }: WardrobeViewerProps) {
-  const supported = useSyncExternalStore(never, hasWebGL, () => false);
+  const mode = lite ? "lite" : "full";
+  const [drawn, setDrawn] = useState<"lite" | "full" | null>(null);
+  const ready = drawn === mode;
   const [lost, setLost] = useState(false);
   const view = { build, selection, doorsOpen, selectedSection, onSelectSection, showDimensions, showPerson };
-  const flat = <FrontView {...view} />;
+  const solid = !lost && build.parts.length > 0;
 
   return (
     <div role="group" aria-label={label} className={cx("relative overflow-hidden", className)}>
-      {supported && !lost && build.parts.length > 0 ? (
-        <Fallback fallback={flat}>
-          <Scene key={lite ? "lite" : "full"} {...view} lite={lite} onLost={() => setLost(true)} />
-        </Fallback>
-      ) : (
-        flat
-      )}
+      {solid && ready ? null : <FrontView {...view} />}
+      {solid ? (
+        <Guard onError={() => setLost(true)}>
+          <div className={cx("absolute inset-0", !ready && "invisible")}>
+            <Scene
+              key={mode}
+              {...view}
+              lite={lite}
+              onReady={() => setDrawn(mode)}
+              onLost={() => setLost(true)}
+            />
+          </div>
+        </Guard>
+      ) : null}
     </div>
   );
 }

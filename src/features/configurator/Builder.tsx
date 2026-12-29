@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button, Message } from "@/components/ui";
 import { DataError, TIERS, VARIANTS, type ImageRef, type PublicMaker, type Quote, type TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
@@ -10,8 +10,8 @@ import { getRepository } from "@/lib/data";
 import { buildWardrobe, quote as priceOf, specForSelection } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { DEMO_MAKER_SLUG } from "@/lib/site";
-import { checkCustomer, type CustomerErrors } from "./logic/customer";
-import { parseDraft, parseLastOrder, parsePhotos, readStore, writeStore, type Draft } from "./logic/draft";
+import { checkCustomer } from "./logic/customer";
+import { parseDraft, parseLastOrder, parsePhotos, readStore, writeStore, type Draft, type LastOrder } from "./logic/draft";
 import { makePlan } from "./logic/plan";
 import { Stage, weakDevice } from "./Stage";
 import { BudgetStep } from "./steps/BudgetStep";
@@ -22,20 +22,32 @@ import { SizeStep } from "./steps/SizeStep";
 
 const text = t.configurator;
 const LAST = text.steps.names.length - 1;
+/** Budget, confirmation and order need the maker's prices. */
+const PRICED_FROM = 2;
 /** A change in any of these makes an earlier "I checked the sizes" worthless. */
 const SPEC_KEYS: (keyof Draft)[] = ["mount", "widths", "heights", "depth", "ceiling", "sections", "selection"];
 
 export type Patch = (change: Partial<Draft>) => void;
 export const selectionKey = ({ tier, variant }: TierSelection) => `${tier}-${variant}`;
 
-/** Rendered only in the browser, after the maker has loaded, so storage can be read right away. */
-export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
+interface BuilderProps {
+  slug: string;
+  /** null until it has loaded: only prices and the order need it. */
+  maker: PublicMaker | null;
+  /** The open sample on a real server: nobody would receive the order. */
+  sampleOnly: boolean;
+}
+
+/** The first step is server-rendered with an empty draft; what the customer typed earlier is put back right after. */
+export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
   const router = useRouter();
-  const [draft, setDraft] = useState<Draft>(() => parseDraft(readStore("draft", slug)));
-  const [photos, setPhotos] = useState<ImageRef[]>(() => parsePhotos(readStore("photos", slug)));
-  const [lastOrder] = useState(() => parseLastOrder(readStore("last-order", slug)));
+  const [draft, setDraft] = useState<Draft>(() => parseDraft(null));
+  const [photos, setPhotos] = useState<ImageRef[]>([]);
+  const [lastOrder, setLastOrder] = useState<LastOrder | null>(null);
+  const [restored, setRestored] = useState(false);
+  const [weak, setWeak] = useState(true);
   const [stored, setStored] = useState({ draft: true, photos: true });
-  const [doorsOpen, setDoorsOpen] = useState(draft.step === 1);
+  const [doorsOpen, setDoorsOpen] = useState(false);
   const [section, setSection] = useState(0);
   const [attempted, setAttempted] = useState(false);
   const [sending, setSending] = useState(false);
@@ -44,34 +56,54 @@ export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
 
+  // Before the next paint, but after React has matched the server's HTML.
+  useLayoutEffect(() => {
+    queueMicrotask(() => {
+      const raw = readStore("draft", slug);
+      if (raw !== null) {
+        const saved = parseDraft(raw);
+        setDraft(saved);
+        setDoorsOpen(saved.step === 1);
+      }
+      setPhotos(parsePhotos(readStore("photos", slug)));
+      setLastOrder(parseLastOrder(readStore("last-order", slug)));
+      setWeak(weakDevice());
+      setRestored(true);
+    });
+  }, [slug]);
+
   const { step, selection } = draft;
+  const lite = draft.lite ?? weak;
   const plan = useMemo(
     () => makePlan({ widths: draft.widths, heights: draft.heights, depth: draft.depth, ceiling: draft.ceiling, mount: draft.mount, sections: draft.sections }),
     [draft.widths, draft.heights, draft.depth, draft.ceiling, draft.mount, draft.sections],
   );
   const valid = plan.errors.length === 0 && plan.build.ok;
-  const [lastValid, setLastValid] = useState(() => (valid ? plan : makePlan(parseDraft(null))));
+  const [lastValid, setLastValid] = useState(plan);
   if (valid && lastValid !== plan) setLastValid(plan);
 
   const shown = valid ? plan : lastValid;
+  const pricing = step >= PRICED_FROM;
   const quotes = useMemo(() => {
+    if (!pricing || maker === null) return null;
     const all: Record<string, Quote> = {};
     for (const tier of TIERS)
       for (const variant of [1, 2, 3] as const)
         all[selectionKey({ tier, variant })] = priceOf(shown.build, maker.priceList, { tier, variant }, maker.queueDays);
     return all;
-  }, [shown.build, maker]);
+  }, [pricing, shown.build, maker]);
   const build = useMemo(
     () => (VARIANTS[selection.tier][selection.variant].door === null ? buildWardrobe(specForSelection(shown.spec, selection)) : shown.build),
     [shown, selection],
   );
-  const quote = quotes[selectionKey(selection)]!;
-  const customer: { value: ReturnType<typeof checkCustomer>["value"]; errors: CustomerErrors } = checkCustomer(draft, quote.leadDays);
+  const quote = quotes?.[selectionKey(selection)] ?? null;
+  const customer = checkCustomer(draft, quote?.leadDays ?? 0);
 
   const patch: Patch = (change) =>
     setDraft((old) => ({ ...old, ...(SPEC_KEYS.some((key) => key in change) ? { confirmed: false } : null), ...change }));
 
   useEffect(() => {
+    if (!restored) return;
     const timer = setTimeout(() => {
       // After a successful order the draft is gone for good.
       if (inFlight.current) return;
@@ -79,15 +111,16 @@ export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
       setStored((s) => (s.draft === ok ? s : { ...s, draft: ok }));
     }, 120);
     return () => clearTimeout(timer);
-  }, [slug, draft]);
+  }, [slug, draft, restored]);
   useEffect(() => {
+    if (!restored) return;
     const timer = setTimeout(() => {
       if (inFlight.current) return;
       const ok = writeStore("photos", slug, photos.length > 0 ? photos : null);
       setStored((s) => (s.photos === ok ? s : { ...s, photos: ok }));
     }, 120);
     return () => clearTimeout(timer);
-  }, [slug, photos]);
+  }, [slug, photos, restored]);
 
   // The phone's back button walks through the steps instead of leaving the page.
   // Next.js keeps its own data in history.state, so it is extended, not replaced.
@@ -121,7 +154,7 @@ export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
     !sizeErrors && (plan.complete || plan.untouched),
     valid,
     valid,
-    valid && plan.complete && draft.confirmed,
+    valid && plan.complete && draft.confirmed && !sampleOnly,
     customer.value !== null,
   ];
   const firstBlocked = passable.indexOf(false);
@@ -142,7 +175,7 @@ export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
     if (!canLeave) return refuse();
     if (step < LAST) return goTo(step + 1);
     // The ref also stops the second of two taps that arrive before a render.
-    if (inFlight.current || customer.value === null) return;
+    if (inFlight.current || customer.value === null || quote === null) return;
     inFlight.current = true;
     setSending(true);
     setSendError(null);
@@ -169,6 +202,7 @@ export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
   }
 
   const common = { draft, patch, plan };
+  const isDemo = slug === DEMO_MAKER_SLUG;
 
   return (
     <main
@@ -176,8 +210,8 @@ export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
       className="lg:grid lg:min-h-svh lg:grid-cols-[minmax(0,1fr)_minmax(27rem,34rem)] lg:grid-rows-[auto_1fr]"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3 lg:col-start-2 lg:px-8 lg:pt-6">
-        <h1 className="text-xl">{maker.name}</h1>
-        <p className="text-sm text-graphite-soft">{slug === DEMO_MAKER_SLUG ? t.common.onlyWardrobes : text.title}</p>
+        <h1 className="text-xl">{maker?.name ?? (isDemo ? t.maker.data.demoMakerName : text.title)}</h1>
+        <p className="text-sm text-graphite-soft">{isDemo ? t.common.onlyWardrobes : maker ? text.title : null}</p>
       </header>
 
       <Stage
@@ -189,13 +223,14 @@ export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
         section={step === 1 ? Math.min(section, plan.spec.sections.length - 1) : null}
         onSection={step === 1 ? setSection : undefined}
         note={!valid ? text.viewer.lastValid : plan.untouched ? text.viewer.sample : null}
-        lite={draft.lite ?? weakDevice()}
+        lite={lite}
         showPerson={step !== 1}
       />
 
       <div className="px-4 pb-10 lg:col-start-2 lg:px-8">
         <Steps current={step} reachable={reachable} onGo={goTo} />
         {!stored.draft ? <Message tone="warning" className="mb-4">{text.storageOff}</Message> : null}
+        {sampleOnly ? <Message tone="info" className="mb-5">{text.sampleOnly}</Message> : null}
         {step === 0 && plan.untouched && lastOrder ? (
           <p className="mb-4 text-sm">
             {text.lastOrder(lastOrder.number)}.{" "}
@@ -220,16 +255,17 @@ export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
               photosStored={stored.photos}
             />
           ) : null}
-          {step === 2 ? <BudgetStep {...common} quotes={quotes} /> : null}
-          {step === 3 ? <ConfirmStep {...common} quote={quote} attempted={attempted} onEditSize={() => goTo(0)} /> : null}
-          {step === 4 ? (
+          {pricing && !quote ? <p role="status">{t.common.loading}</p> : null}
+          {step === 2 && quotes ? <BudgetStep {...common} quotes={quotes} /> : null}
+          {step === 3 && quote ? <ConfirmStep {...common} quote={quote} attempted={attempted} sampleOnly={sampleOnly} onEditSize={() => goTo(0)} /> : null}
+          {step === 4 && quote && maker ? (
             <OrderStep {...common} quote={quote} makerName={maker.name} errors={attempted ? customer.errors : {}} />
           ) : null}
 
           <div className="grid gap-3">
             {sendError ? <Message tone="error">{sendError}</Message> : null}
-            {/* With example sizes the confirm step only offers to type real ones. */}
-            {step === 3 && !plan.complete ? null : (
+            {/* Example sizes and the open sample end here. */}
+            {step === 3 && (!plan.complete || sampleOnly) ? null : (
               <Button type="submit" aria-disabled={sending} className="min-h-13 w-full text-lg">
                 {step < LAST ? text.steps.next[step] : sending ? text.order.sending : text.order.submit}
               </Button>
@@ -251,7 +287,7 @@ export function Builder({ slug, maker }: { slug: string; maker: PublicMaker }) {
           <input
             type="checkbox"
             className="size-5 accent-graphite"
-            checked={draft.lite ?? weakDevice()}
+            checked={lite}
             onChange={(e) => patch({ lite: e.target.checked })}
           />
           {text.viewer.lite}

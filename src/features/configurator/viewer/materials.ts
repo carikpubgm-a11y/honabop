@@ -1,78 +1,135 @@
-import { Color, MeshStandardMaterial, type Material, type Texture } from "three";
+import { Color, MeshLambertMaterial, type Texture } from "three";
 import { MATERIALS, type MaterialId } from "@/lib/contracts";
-import { woodTexture } from "./textures";
+import { plainTexture, roomTexture, woodTexture } from "./textures";
 
 /** Materials of the wardrobe itself plus bought metal parts. */
 export type Finish = MaterialId | "metal-dark" | "metal-light" | "glass-frame";
 
-const LOOK = {
-  matte: { roughness: 0.82, metalness: 0, envMapIntensity: 0.55 },
-  satin: { roughness: 0.4, metalness: 0, envMapIntensity: 0.8 },
-  wood: { roughness: 0.62, metalness: 0, envMapIntensity: 0.6 },
-  mirror: { roughness: 0.02, metalness: 1, envMapIntensity: 1.05 },
-  glass: { roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6 },
-  metal: { roughness: 0.34, metalness: 0.85, envMapIntensity: 1 },
-} as const;
+interface Look {
+  /** Share of the painted room seen in the surface, head-on and at a grazing angle. */
+  reflect: number;
+  grazing: number;
+  /** 0: a sharp mirror. Each step halves the detail. */
+  blur: number;
+  /** Strength of the joint and banding lines. */
+  seam: number;
+}
 
-const METAL: Record<"metal-dark" | "metal-light" | "glass-frame", string> = {
-  "metal-dark": "#34373a",
-  "metal-light": "#c3c5c5",
-  "glass-frame": MATERIALS["glass-alu"].accent,
+const LOOKS: Record<"matte" | "satin" | "wood" | "mirror" | "glass" | "metal" | "darkMetal", Look> = {
+  matte: { reflect: 0, grazing: 0.05, blur: 5, seam: 0.75 },
+  satin: { reflect: 0.07, grazing: 0.4, blur: 4, seam: 0.75 },
+  wood: { reflect: 0.02, grazing: 0.14, blur: 5, seam: 0.75 },
+  mirror: { reflect: 0.96, grazing: 0, blur: 1, seam: 0.9 },
+  glass: { reflect: 0.14, grazing: 0.6, blur: 1, seam: 0 },
+  metal: { reflect: 0.5, grazing: 0.2, blur: 4, seam: 0 },
+  darkMetal: { reflect: 0.1, grazing: 0.3, blur: 4, seam: 0 },
 };
 
+const METAL = { "metal-dark": "#34373a", "metal-light": "#c3c5c5", "glass-frame": MATERIALS["glass-alu"].accent } as const;
+const isMetal = (finish: Finish): finish is keyof typeof METAL => finish in METAL;
+
 /**
- * Draws a hairline along every edge of every board, never thinner than about
- * one pixel: this is the banding close up and the joint line from afar.
+ * Every surface is the same small shader with other numbers, so the graphics
+ * driver compiles one program instead of one per material. Added to Lambert:
+ * a hairline along the edges of each board, never thinner than about a pixel
+ * (banding close up, joint line from afar), and a painted room as reflection.
  */
-function withEdgeLines(material: MeshStandardMaterial, edge: string, strength: number) {
-  const uEdge = { value: new Color(edge) };
-  const uStrength = { value: strength };
+function patch(material: MeshLambertMaterial, look: Look, seam: string, room: Texture) {
+  const uniforms = {
+    uSeam: { value: new Color(seam) },
+    uSeamStrength: { value: look.seam },
+    uReflect: { value: look.reflect },
+    uGrazing: { value: look.grazing },
+    uBlur: { value: look.blur },
+    uRoom: { value: room },
+  };
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uEdge = uEdge;
-    shader.uniforms.uStrength = uStrength;
+    Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec4 face;\nvarying vec4 vFace;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFace = face;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uEdge;\nuniform float uStrength;\nvarying vec4 vFace;")
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform vec3 uSeam;
+        uniform float uSeamStrength, uReflect, uGrazing, uBlur;
+        uniform sampler2D uRoom;
+        varying vec4 vFace;`,
+      )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        {
-          vec2 px = max(fwidth(vFace.xy), vec2(1e-4));
-          vec2 toEdge = min(vFace.xy, vFace.zw - vFace.xy);
-          vec2 line = 1.0 - smoothstep(max(vec2(1.4), px * 0.5), max(vec2(2.2), px * 1.5), toEdge);
-          line *= smoothstep(vec2(2.0), vec2(7.0), vFace.zw / px);
-          diffuseColor.rgb = mix(diffuseColor.rgb, uEdge * vColor.rgb, max(line.x, line.y) * uStrength);
-        }`,
+        vec2 px = max(fwidth(vFace.xy), vec2(1e-4));
+        vec2 toEdge = min(vFace.xy, vFace.zw - vFace.xy);
+        vec2 line = 1.0 - smoothstep(max(vec2(1.4), px * 0.5), max(vec2(2.2), px * 1.5), toEdge);
+        line *= smoothstep(vec2(2.0), vec2(7.0), vFace.zw / px);
+        float seam = max(line.x, line.y) * uSeamStrength;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSeam * vColor.rgb, seam);`,
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        `vec3 look = normalize(vViewPosition);
+        vec3 bounce = transformDirectionByInverseViewMatrix(reflect(-look, normal), viewMatrix);
+        float share = uReflect + uGrazing * pow(1.0 - saturate(dot(look, normal)), 4.0);
+        share *= 1.0 - seam;
+        outgoingLight = mix(outgoingLight, textureLod(uRoom, equirectUv(bounce), uBlur).rgb, share);
+        diffuseColor.a = max(diffuseColor.a, share);
+        #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => "board-edges";
+  material.customProgramCacheKey = () => "wardrobe-surface";
 }
 
-export function createMaterial(finish: Finish, lite: boolean): MeshStandardMaterial {
-  if (finish === "metal-dark" || finish === "metal-light" || finish === "glass-frame") {
-    return new MeshStandardMaterial({ color: METAL[finish], ...LOOK.metal });
-  }
-  const { color, accent, look } = MATERIALS[finish];
-  const material = new MeshStandardMaterial({ ...LOOK[look], color, vertexColors: true });
-  if (look === "wood") {
-    material.map = woodTexture(color, accent, finish.length * 7919, lite);
-    material.color.set("#ffffff");
-  }
-  if (look === "glass") {
-    material.transparent = true;
-    material.opacity = 0.34;
-    material.depthWrite = false;
+export interface MaterialSet {
+  get(finish: Finish): MeshLambertMaterial;
+  dispose(): void;
+}
+
+/** Materials are made on first use and share the room and the plain texture. */
+export function createMaterials(lite: boolean): MaterialSet {
+  const made = new Map<Finish, MeshLambertMaterial>();
+  const room = roomTexture();
+  // A one-pixel map keeps plain boards on the same shader as wood.
+  const plain = plainTexture();
+
+  const create = (finish: Finish) => {
+    if (isMetal(finish)) {
+      const material = new MeshLambertMaterial({ color: METAL[finish], map: plain, vertexColors: true });
+      patch(material, finish === "metal-light" ? LOOKS.metal : LOOKS.darkMetal, "#000000", room);
+      return material;
+    }
+    const { color, accent, look } = MATERIALS[finish];
+    const wood = look === "wood";
+    const glass = look === "glass";
+    const material = new MeshLambertMaterial({
+      color: wood ? "#ffffff" : color,
+      map: wood ? woodTexture(finish, lite) : plain,
+      vertexColors: true,
+      transparent: glass,
+      opacity: glass ? 0.3 : 1,
+      depthWrite: !glass,
+    });
+    // White boards need a darker joint line than their accent, or it disappears.
+    const joint = new Color(accent).multiplyScalar(wood ? 0.7 : 0.62);
+    patch(material, LOOKS[look], `#${joint.getHexString()}`, room);
     return material;
-  }
-  // White boards need a darker joint line than their accent, or it disappears.
-  const joint = `#${new Color(accent).multiplyScalar(look === "wood" ? 0.7 : 0.62).getHexString()}`;
-  withEdgeLines(material, joint, look === "mirror" ? 0.9 : 0.75);
-  return material;
-}
+  };
 
-export function disposeMaterial(material: Material & { map?: Texture | null }) {
-  material.map?.dispose();
-  material.dispose();
+  return {
+    get(finish) {
+      let material = made.get(finish);
+      if (!material) made.set(finish, (material = create(finish)));
+      return material;
+    },
+    dispose() {
+      for (const material of made.values()) {
+        material.map?.dispose();
+        material.dispose();
+      }
+      made.clear();
+      room.dispose();
+      plain.dispose();
+    },
+  };
 }

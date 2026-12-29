@@ -4,6 +4,7 @@ import { checkCustomer, deliveryDays } from "./customer";
 import { parseDraft, parseLastOrder, parsePhotos, readStore, writeStore } from "./draft";
 import { normalizePhone, readMeasure, sayMeasure } from "./measure";
 import { EXAMPLE, explainSize, makePlan, suggestSections } from "./plan";
+import { heightLabelAt, PERSON } from "../viewer/geometry";
 
 describe("readMeasure", () => {
   it.each([
@@ -150,5 +151,19 @@ describe("customer", () => {
   it("names every missing field, and asks about the lift only upstairs", () => {
     expect(Object.keys(checkCustomer(parseDraft(null), 7).errors).sort()).toEqual(["address", "floor", "name", "phone"]);
     expect(Object.keys(checkCustomer({ ...good, floor: "4" }, 7).errors)).toEqual(["hasLift"]);
+  });
+});
+
+describe("height label", () => {
+  // The label is about 90 mm to each side of its middle on a phone, where it covers most.
+  it.each([1950, 2100, 2300, 2700])("stays above the head of the person at %i mm", (height) => {
+    const label = heightLabelAt(height);
+    expect(label.outside).toBe(true);
+    expect(label.y - 90).toBeGreaterThan(PERSON.height);
+    expect(label.y).toBeLessThan(height);
+  });
+
+  it("moves to the wardrobe side when there is no room above the head", () => {
+    expect(heightLabelAt(1800).outside).toBe(false);
   });
 });

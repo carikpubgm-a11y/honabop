@@ -1,46 +1,51 @@
-import {
-  CanvasTexture,
-  DataTexture,
-  EquirectangularReflectionMapping,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  RepeatWrapping,
-  SRGBColorSpace,
-} from "three";
+import { CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from "three";
+import { MATERIALS, type MaterialId } from "@/lib/contracts";
+import { breathe } from "./idle";
 
-/** Value noise that repeats every `period` cells, so the texture tiles. */
-function tileNoise(seed: number) {
-  const at = (x: number, y: number) => {
-    let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ seed;
+type Noise = (u: number, v: number) => number;
+
+/** Value noise on a small random grid that repeats, so the texture tiles. */
+function tileNoise(seed: number, columns: number, rows: number): Noise {
+  const grid = new Float32Array(columns * rows);
+  for (let i = 0; i < grid.length; i++) {
+    let h = Math.imul(i + 1, 374761393) ^ seed;
     h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
-  return (u: number, v: number, px: number, py: number) => {
-    const x = u * px;
-    const y = v * py;
-    const x0 = Math.floor(x);
-    const y0 = Math.floor(y);
-    const fx = x - x0;
-    const fy = y - y0;
-    const sx = fx * fx * (3 - 2 * fx);
-    const sy = fy * fy * (3 - 2 * fy);
-    const x1 = (x0 + 1) % px;
-    const y1 = (y0 + 1) % py;
-    const a = at(x0 % px, y0 % py);
-    const b = at(x1, y0 % py);
-    const c = at(x0 % px, y1);
-    const d = at(x1, y1);
-    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+    grid[i] = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  return (u, v) => {
+    const x = u * columns;
+    const y = v * rows;
+    const x0 = x | 0;
+    const y0 = y | 0;
+    const x1 = x0 + 1 === columns ? 0 : x0 + 1;
+    const top = y0 * columns;
+    const bottom = y0 + 1 === rows ? 0 : top + columns;
+    let fx = x - x0;
+    let fy = y - y0;
+    fx *= fx * (3 - 2 * fx);
+    fy *= fy * (3 - 2 * fy);
+    const a = grid[top + x0]! + (grid[top + x1]! - grid[top + x0]!) * fx;
+    const b = grid[bottom + x0]! + (grid[bottom + x1]! - grid[bottom + x0]!) * fx;
+    return a + (b - a) * fy;
   };
 }
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-/** Oak-like grain running along v: growth rings, fine fibres and short pores. */
-export function woodTexture(color: string, accent: string, seed: number, lite: boolean): DataTexture {
-  const width = lite ? 256 : 512;
-  const height = lite ? 512 : 1024;
-  const noise = tileNoise(seed);
+/** Pixels are kept, so changing the variant or reopening the view costs nothing. */
+const woods = new Map<string, Uint8Array>();
+const woodSize = (lite: boolean) => (lite ? { width: 256, height: 512 } : { width: 512, height: 1024 });
+
+/** Oak-like grain running along v: growth rings, fine fibres and short pores. Yields after every 32 rows. */
+function* paintWood(finish: MaterialId, lite: boolean) {
+  const { width, height } = woodSize(lite);
+  const { color, accent } = MATERIALS[finish];
+  const seed = finish.length * 7919;
+  const slowBend = tileNoise(seed, 3, 2);
+  const fastBend = tileNoise(seed + 1, 9, 5);
+  const fibres = tileNoise(seed + 2, 170, 14);
+  const pores = tileNoise(seed + 3, 230, 60);
+  const clouds = tileNoise(seed + 4, 4, 5);
   const light = rgb(color).map((c) => c + (255 - c) * 0.13);
   const dark = rgb(accent).map((c) => c * 0.86);
   const data = new Uint8Array(width * height * 4);
@@ -48,24 +53,47 @@ export function woodTexture(color: string, accent: string, seed: number, lite: b
     const v = j / height;
     for (let i = 0; i < width; i++) {
       const u = i / width;
-      const bend = noise(u, v, 3, 2) * 2.3 + noise(u, v, 9, 5) * 0.35;
+      const bend = slowBend(u, v) * 2.3 + fastBend(u, v) * 0.35;
       const ring = 0.5 + 0.5 * Math.sin(2 * Math.PI * (u * 11 + bend));
-      const fibre = noise(u, v, 170, 14);
-      const pore = Math.max(0, noise(u, v, 230, 60) - 0.72) * 2.6;
-      const cloud = noise(u, v, 4, 5);
-      const tone = Math.min(1, 0.05 + 0.27 * ring ** 3 + 0.27 * fibre + 0.42 * pore * (0.4 + ring) + 0.2 * cloud);
+      const pore = Math.max(0, pores(u, v) - 0.72) * 2.6;
+      const tone = Math.min(1, 0.05 + 0.27 * ring * ring * ring + 0.27 * fibres(u, v) + 0.42 * pore * (0.4 + ring) + 0.2 * clouds(u, v));
       const o = (j * width + i) * 4;
-      for (let k = 0; k < 3; k++) data[o + k] = light[k]! + (dark[k]! - light[k]!) * tone;
+      data[o] = light[0]! + (dark[0]! - light[0]!) * tone;
+      data[o + 1] = light[1]! + (dark[1]! - light[1]!) * tone;
+      data[o + 2] = light[2]! + (dark[2]! - light[2]!) * tone;
       data[o + 3] = 255;
     }
+    if (j % 32 === 31) yield;
   }
-  const texture = new DataTexture(data, width, height);
+  woods.set(`${finish}${lite}`, data);
+}
+
+/** Paints the wood ahead of the first frame, letting taps and scrolling through in between. */
+export async function prepareWoods(finishes: (MaterialId | null)[], lite: boolean) {
+  for (const finish of new Set(finishes)) {
+    if (finish === null || MATERIALS[finish].look !== "wood" || woods.has(`${finish}${lite}`)) continue;
+    for (const _rows of paintWood(finish, lite)) await breathe();
+  }
+}
+
+export function woodTexture(finish: MaterialId, lite: boolean): DataTexture {
+  const key = `${finish}${lite}`;
+  if (!woods.has(key)) for (const _rows of paintWood(finish, lite));
+  const { width, height } = woodSize(lite);
+  const texture = new DataTexture(woods.get(key)!, width, height);
   texture.colorSpace = SRGBColorSpace;
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.magFilter = LinearFilter;
   texture.minFilter = LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
   texture.anisotropy = lite ? 2 : 8;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+export function plainTexture(): DataTexture {
+  const texture = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  texture.colorSpace = SRGBColorSpace;
   texture.needsUpdate = true;
   return texture;
 }
@@ -78,7 +106,7 @@ function canvas2d(width: number, height: number) {
 }
 
 /** A painted room with two windows: what mirrors, glass and metal reflect. */
-export function roomEnvironment(): CanvasTexture {
+export function roomTexture(): CanvasTexture {
   const { canvas, ctx } = canvas2d(1024, 512);
   const wall = ctx.createLinearGradient(0, 0, 0, 512);
   wall.addColorStop(0, "#ffffff");
@@ -109,14 +137,14 @@ export function roomEnvironment(): CanvasTexture {
     ctx.fillRect(x, 226, 34, 3);
   }
   const texture = new CanvasTexture(canvas);
-  texture.mapping = EquirectangularReflectionMapping;
+  texture.wrapS = RepeatWrapping;
   texture.colorSpace = SRGBColorSpace;
   return texture;
 }
 
 /** Soft dark patch under the wardrobe. The box covers the middle `inner` share of the image. */
 export function contactShadow(inner: number): CanvasTexture {
-  const size = 256;
+  const size = 128;
   const { canvas, ctx } = canvas2d(size, size);
   const image = ctx.createImageData(size, size);
   const half = (inner * size) / 2;

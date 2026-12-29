@@ -1,7 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, ButtonLink, DemoBanner, Message, SamplePriceTag, inputClass } from "@/components/ui";
 import { ORDER_STATUSES, type DataMode, type PublicOrder } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
@@ -12,8 +11,8 @@ import { t } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
 import { weakDevice } from "./Stage";
 import { Fact, Facts } from "./steps/ConfirmStep";
+import WardrobeViewer from "./viewer/WardrobeViewer";
 
-const WardrobeViewer = dynamic(() => import("./viewer/WardrobeViewer"), { ssr: false });
 const text = t.configurator.status;
 const words = t.configurator.confirm;
 
@@ -66,13 +65,17 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
   const material = t.configurator.budget.variants[selection.tier][selection.variant];
   const size = [spec.width, spec.height, spec.depth].map(formatMm).join(" × ");
   const reached = ORDER_STATUSES.indexOf(order.status);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // The order form is gone: keyboard and screen reader users continue from the order number.
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   return (
     <>
       {mode === "demo" ? <DemoBanner /> : null}
       <main id="main" className="mx-auto grid max-w-5xl gap-x-14 gap-y-9 px-4 py-8 lg:grid-cols-2 lg:py-14">
         <header className="lg:col-span-2">
-          <h1 className="text-4xl tabular-nums sm:text-5xl">{text.title(order.number)}</h1>
+          <h1 ref={heading} tabIndex={-1} className="text-4xl tabular-nums outline-none sm:text-5xl">{text.title(order.number)}</h1>
           <p className="mt-3 text-graphite-soft">
             {text.maker}: <span className="font-semibold text-graphite">{order.makerName}</span>
           </p>

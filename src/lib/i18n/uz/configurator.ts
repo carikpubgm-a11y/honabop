@@ -11,6 +11,8 @@ export const configurator = {
   loadFailed: "Sahifa maʼlumoti yuklanmadi. Internetni tekshirib, qayta urinib koʻring.",
   lastOrder: (number: string) => `Shu qurilmadan berilgan oxirgi buyurtma: ${number}`,
   openLastOrder: "Holatini koʻrish",
+  sampleOnly:
+    "Bu ochiq namuna. Oʻlcham, ichki qism va narxni koʻrib chiqsa boʻladi, lekin buyurtma qabul qilinmaydi. Buyurtma berish uchun ustangiz yuborgan havolani oching.",
   storageOff: "Brauzer saqlashga ruxsat bermadi. Sahifani yangilasangiz, yozganlaringiz oʻchadi.",
 
   steps: {
@@ -110,6 +112,7 @@ export const configurator = {
     sizesElsewhere: "Izohdagi oʻlcham hisobga olinmadi. Aniq chiqishi uchun oʻlchamni 1-bosqichda yozing.",
     notUnderstood: "Izohdan boʻlimlar topilmadi. Boʻlimlarni yuqorida oʻzingiz tanlang, izoh ustaga baribir boradi.",
     photos: "Rasm qoʻshish",
+    photosGroup: "Rasmlar",
     photosHint: (max: number) => `Koʻpi bilan ${max} ta. Rasmlar buyurtma bilan ustaga boradi, ularni usta koʻradi.`,
     photoAlt: (n: number) => `${n}-rasm`,
     removePhoto: (n: number) => `${n}-rasmni olib tashlash`,

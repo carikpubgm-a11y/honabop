@@ -189,6 +189,7 @@ function Wish({ draft, patch, plan }: Pick<InsideStepProps, "draft" | "patch" | 
 
 function Photos({ photos, onPhotos, stored }: { photos: ImageRef[]; onPhotos: (photos: ImageRef[]) => void; stored: boolean }) {
   const input = useRef<HTMLInputElement>(null);
+  const group = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { maxCount } = IMAGE_LIMITS;
@@ -212,8 +213,13 @@ function Photos({ photos, onPhotos, stored }: { photos: ImageRef[]; onPhotos: (p
     setBusy(false);
   }
 
+  function remove(id: string) {
+    onPhotos(photos.filter((p) => p.id !== id));
+    group.current?.focus({ preventScroll: true });
+  }
+
   return (
-    <div className="grid gap-3">
+    <div ref={group} role="group" aria-label={text.photosGroup} tabIndex={-1} className="grid gap-3 outline-none">
       {photos.length > 0 ? (
         <ul className="flex flex-wrap gap-3">
           {photos.map((photo, i) => (
@@ -223,7 +229,7 @@ function Photos({ photos, onPhotos, stored }: { photos: ImageRef[]; onPhotos: (p
               <button
                 type="button"
                 aria-label={text.removePhoto(i + 1)}
-                onClick={() => onPhotos(photos.filter((p) => p.id !== photo.id))}
+                onClick={() => remove(photo.id)}
                 className="absolute -right-2 -top-2 grid size-11 place-items-center"
               >
                 <span className="grid size-7 place-items-center rounded-full bg-graphite text-paper">
