@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 import { Button, Message, SamplePriceTag } from "@/components/ui";
-import type { Quote } from "@/lib/contracts";
+import type { PublicQuote } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { addWorkingDays } from "@/lib/engine";
 import { formatDate, formatMm, formatSom, todayIso } from "@/lib/format";
+import { dataMode } from "@/lib/data/mode";
 import { t } from "@/lib/i18n";
 import type { Patch } from "../Builder";
 import type { Draft } from "../logic/draft";
@@ -18,7 +19,7 @@ interface ConfirmStepProps {
   draft: Draft;
   patch: Patch;
   plan: Plan;
-  quote: Quote;
+  quote: PublicQuote;
   attempted: boolean;
   /** The open sample takes no orders, so it asks for nothing here. */
   sampleOnly: boolean;
@@ -32,7 +33,7 @@ export function ConfirmStep({ draft, patch, plan, quote, attempted, sampleOnly, 
   const invalid = attempted && !draft.confirmed;
   return (
     <>
-      <p className="-mt-4 text-graphite-soft">{text.intro}</p>
+      <p className="-mt-4 text-graphite-soft">{dataMode === "demo" ? text.introDemo : text.intro}</p>
       {!plan.complete && !sampleOnly ? (
         <Message tone="error" className="grid justify-items-start gap-3">
           <p>{text.sampleBlocks}</p>

@@ -1,9 +1,8 @@
-import type { Customer } from "@/lib/contracts";
+import { phoneSchema, type Customer } from "@/lib/contracts";
 import { addWorkingDays } from "@/lib/engine";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Draft } from "./draft";
-import { normalizePhone } from "./measure";
 
 export type CustomerErrors = Partial<Record<"name" | "phone" | "address" | "floor" | "hasLift", string>>;
 
@@ -23,10 +22,10 @@ export function checkCustomer(draft: Draft, leadDays: number, today?: string): {
   const errors: CustomerErrors = {};
   const name = draft.name.trim();
   const address = draft.address.trim();
-  const phone = normalizePhone(draft.phone);
+  const phone = phoneSchema.safeParse(draft.phone).data;
   const floor = /^\d{1,2}$/.test(draft.floor.trim()) ? Number(draft.floor) : NaN;
   if (name.length < 2) errors.name = text.nameError;
-  if (!phone) errors.phone = text.phoneError;
+  if (!phone) errors.phone = /^\s*\+(?!\s*9\s*9\s*8)/.test(draft.phone) ? text.phoneForeign : text.phoneError;
   if (address.length < 5) errors.address = text.addressError;
   if (!(floor >= 0 && floor <= 60)) errors.floor = text.floorError;
   if (asksLift(draft.floor) && draft.hasLift === null) errors.hasLift = text.liftError;

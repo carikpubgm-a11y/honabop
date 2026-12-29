@@ -4,17 +4,21 @@ import { useState } from "react";
 import { Message } from "@/components/ui";
 import { mountSchema, type Issue } from "@/lib/contracts";
 import { formatMm } from "@/lib/format";
+import { dataMode } from "@/lib/data/mode";
 import { t } from "@/lib/i18n";
 import type { Patch } from "../Builder";
 import { Choice } from "../Choice";
 import type { Draft } from "../logic/draft";
-import { EXAMPLE, explainSize, type Plan } from "../logic/plan";
+import { EXAMPLE, explainSize, readingsKey, type Plan } from "../logic/plan";
 import { MeasureField } from "../MeasureField";
 import { MeasureGuide } from "../MeasureGuide";
+import { SectionFix } from "../SectionFix";
 
 const text = t.configurator.size;
 
-export const issueText = (issue: Issue) => [issue.message, issue.fix].filter(Boolean).join(". ");
+/** In demo mode nobody comes to measure, so that promise is left out. */
+export const issueText = ({ code, message, fix }: Issue) =>
+  [message, code === "preliminary" && dataMode === "demo" ? null : fix].filter(Boolean).join(". ");
 
 interface SizeStepProps {
   draft: Draft;
@@ -28,7 +32,8 @@ export function SizeStep({ draft, patch, plan, attempted }: SizeStepProps) {
     const issue = plan.errors.find((e) => e.field === field);
     return issue ? issueText(issue) : undefined;
   };
-  const sizesClean = plan.errors.length === 0;
+  const sizesClean = plan.errors.length === 0 && plan.odd.widths === null && plan.odd.heights === null;
+  const sectionProblem = plan.complete ? plan.errors.find((e) => e.field === "sections") : undefined;
 
   const group = (key: "widths" | "heights", kind: "width" | "height") => (
     <Triple
@@ -36,6 +41,8 @@ export function SizeStep({ draft, patch, plan, attempted }: SizeStepProps) {
       values={draft[key]}
       onChange={(i, value) => patch({ [key]: draft[key].map((v, j) => (j === i ? value : v)) })}
       readings={plan.readings[key]}
+      odd={plan.odd[key]}
+      onKeep={() => patch({ kept: { ...draft.kept, [key]: readingsKey(plan.readings[key]) } })}
       attempted={attempted}
       issue={issueOf(kind)}
     />
@@ -93,9 +100,17 @@ export function SizeStep({ draft, patch, plan, attempted }: SizeStepProps) {
         />
       </fieldset>
 
+      {sectionProblem ? (
+        <Message tone="error">
+          <p>{issueText(sectionProblem)}</p>
+          <SectionFix plan={plan} patch={patch} focusId="size-result" />
+        </Message>
+      ) : null}
       {plan.complete && sizesClean ? (
         <section aria-live="polite" className="border-t border-line pt-5">
-          <h3 className="text-lg">{text.result}</h3>
+          <h3 id="size-result" tabIndex={-1} className="text-lg outline-none">
+            {text.result}
+          </h3>
           <p className="mt-2 text-xl font-semibold sm:text-2xl tabular-nums">
             {[plan.spec.width, plan.spec.height, plan.spec.depth].map(formatMm).join(" × ")}
           </p>
@@ -122,11 +137,13 @@ interface TripleProps {
   values: readonly string[];
   onChange: (index: number, value: string) => void;
   readings: Plan["readings"]["widths"];
+  odd: number | null;
+  onKeep: () => void;
   attempted: boolean;
   issue?: string;
 }
 
-function Triple({ kind, values, onChange, readings, attempted, issue }: TripleProps) {
+function Triple({ kind, values, onChange, readings, odd, onKeep, attempted, issue }: TripleProps) {
   const [active, setActive] = useState<number | null>(null);
   const words = kind === "width" ? text.widths : text.heights;
   // The problem comes from the smallest reading, so it is shown there.
@@ -156,6 +173,7 @@ function Triple({ kind, values, onChange, readings, attempted, issue }: TriplePr
             reading={readings[i]!}
             example={EXAMPLE[kind]}
             attempted={attempted}
+            onKeep={i === odd ? onKeep : undefined}
             issue={i === smallest ? issue : undefined}
             onFocusChange={(focused) => setActive(focused ? i : null)}
           />

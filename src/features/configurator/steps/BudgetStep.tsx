@@ -1,18 +1,19 @@
 "use client";
 
 import { SamplePriceTag } from "@/components/ui";
-import { MATERIALS, TIERS, VARIANTS, type Quote, type TierSelection } from "@/lib/contracts";
+import { MATERIALS, TIERS, VARIANTS, type TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { addWorkingDays } from "@/lib/engine";
 import { formatDate, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { selectionKey, type Patch } from "../Builder";
+import type { Patch } from "../Builder";
 import { Choice } from "../Choice";
 import type { Draft } from "../logic/draft";
+import { selectionKey, type Quotes } from "../logic/quotes";
 
 const text = t.configurator.budget;
 
-export function BudgetStep({ draft, patch, quotes }: { draft: Draft; patch: Patch; quotes: Record<string, Quote> }) {
+export function BudgetStep({ draft, patch, quotes }: { draft: Draft; patch: Patch; quotes: Quotes }) {
   const isSample = Object.values(quotes).some((q) => q.isSample);
   return (
     <>

@@ -20,6 +20,8 @@ interface MeasureFieldProps {
   example: number;
   hint?: string;
   attempted: boolean;
+  /** Set when this reading is far from the other two and may be a slip. */
+  onKeep?: () => void;
   /** Another problem with this size, from the engine. */
   issue?: string;
   onFocusChange?: (focused: boolean) => void;
@@ -27,10 +29,16 @@ interface MeasureFieldProps {
 
 /** One size: millimetres in, the everyday reading next to it, unit slips caught with a one-tap fix. */
 export function MeasureField(props: MeasureFieldProps) {
-  const { label, fullLabel, point, value, onChange, reading, example, hint, attempted, issue, onFocusChange } = props;
+  const { label, fullLabel, point, value, onChange, reading, example, hint, attempted, onKeep, issue, onFocusChange } = props;
   const id = useId();
   const [focused, setFocused] = useState(false);
 
+  const offer =
+    reading.state === "unit"
+      ? { label: text.useUnit(formatMm(reading.suggestion)), take: () => onChange(String(reading.suggestion)) }
+      : reading.state === "ok" && onKeep
+        ? { label: text.keep(formatMm(reading.mm)), take: onKeep }
+        : null;
   let error: string | null = null;
   // Half-typed numbers look like mistakes, so wait until the field is left.
   if (!focused || attempted) {
@@ -38,6 +46,7 @@ export function MeasureField(props: MeasureFieldProps) {
     else if (reading.state === "unreadable") error = text.unreadable;
     else if (reading.state === "impossible") error = text.impossible;
     else if (reading.state === "empty" && attempted) error = text.empty;
+    else if (reading.state === "ok" && onKeep) error = text.odd(formatMm(reading.mm));
     else if (issue) error = issue;
   }
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
@@ -75,7 +84,7 @@ export function MeasureField(props: MeasureFieldProps) {
             }}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
-            className={cx(inputClass, "scroll-mt-[calc(37svh+6rem)] placeholder:text-sm lg:scroll-mt-24", value && "pr-9")}
+            className={cx(inputClass, "placeholder:text-sm", value && "pr-9")}
           />
           {value ? (
             <span aria-hidden className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-sm text-graphite-soft">
@@ -84,7 +93,7 @@ export function MeasureField(props: MeasureFieldProps) {
           ) : null}
         </div>
         <output htmlFor={id} className="text-sm leading-tight tabular-nums text-graphite-soft">
-          {reading.state === "ok" ? sayMeasure(reading.mm) : ""}
+          {reading.state !== "ok" ? "" : reading.rounded ? text.rounded(formatMm(reading.mm)) : sayMeasure(reading.mm)}
         </output>
       </div>
       {hint ? (
@@ -97,17 +106,17 @@ export function MeasureField(props: MeasureFieldProps) {
           <p id={`${id}-error`} role="alert" className="text-sm font-medium text-danger">
             {error}
           </p>
-          {reading.state === "unit" ? (
+          {offer ? (
             <button
               type="button"
               onClick={(e) => {
-                onChange(String(reading.suggestion));
+                offer.take();
                 // This button disappears. A keyboard press (detail 0) goes back to the field; a tap must not reopen the phone keyboard.
                 if (e.detail === 0) document.getElementById(id)?.focus();
               }}
               className="min-h-11 rounded-md bg-graphite px-4 text-sm font-semibold text-paper"
             >
-              {text.useUnit(formatMm(reading.suggestion))}
+              {offer.label}
             </button>
           ) : null}
         </div>

@@ -1,33 +1,39 @@
 "use client";
 
-import { Field, TextField, inputClass } from "@/components/ui";
-import type { Quote } from "@/lib/contracts";
+import { Field, Message, TextField, inputClass } from "@/components/ui";
+import { dataMode } from "@/lib/data/mode";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Patch } from "../Builder";
 import { Choice } from "../Choice";
 import { asksLift, deliveryDays, type CustomerErrors } from "../logic/customer";
 import type { Draft } from "../logic/draft";
-import { normalizePhone } from "../logic/measure";
+import { tidyPhone } from "../logic/measure";
 
 const text = t.configurator.order;
-const scroll = "scroll-mt-[calc(37svh+6rem)] lg:scroll-mt-24";
+const isDemo = dataMode === "demo";
 
 const dayName = (iso: string) => `${formatDate(iso)}, ${t.configurator.weekdays[new Date(`${iso}T00:00:00Z`).getUTCDay()]}`;
 
 interface OrderStepProps {
   draft: Draft;
   patch: Patch;
-  quote: Quote;
+  leadDays: number;
   makerName: string;
   errors: CustomerErrors;
 }
 
-export function OrderStep({ draft, patch, quote, makerName, errors }: OrderStepProps) {
-  const days = deliveryDays(quote.leadDays);
+export function OrderStep({ draft, patch, leadDays, makerName, errors }: OrderStepProps) {
+  const days = deliveryDays(leadDays);
   return (
     <>
-      <p className="-mt-4 text-graphite-soft">{text.intro(makerName)}</p>
+      {isDemo ? (
+        <Message tone="warning" className="-mt-2">
+          {text.introDemo}
+        </Message>
+      ) : (
+        <p className="-mt-4 text-graphite-soft">{text.intro(makerName)}</p>
+      )}
       <div className="grid gap-5">
         <TextField
           label={text.name}
@@ -39,7 +45,7 @@ export function OrderStep({ draft, patch, quote, makerName, errors }: OrderStepP
         />
         <TextField
           label={text.phone}
-          hint={text.phoneHint}
+          hint={isDemo ? text.phoneHintDemo : text.phoneHint}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
@@ -48,7 +54,7 @@ export function OrderStep({ draft, patch, quote, makerName, errors }: OrderStepP
           value={draft.phone}
           onChange={(e) => patch({ phone: e.target.value })}
           onBlur={() => {
-            const tidy = normalizePhone(draft.phone);
+            const tidy = tidyPhone(draft.phone);
             if (tidy) patch({ phone: tidy });
           }}
           error={errors.phone}
@@ -62,7 +68,7 @@ export function OrderStep({ draft, patch, quote, makerName, errors }: OrderStepP
               maxLength={300}
               value={draft.address}
               onChange={(e) => patch({ address: e.target.value })}
-              className={`${inputClass} ${scroll}`}
+              className={inputClass}
             />
           )}
         </Field>

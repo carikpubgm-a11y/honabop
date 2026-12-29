@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { buildWardrobe } from "@/lib/engine";
 import { checkCustomer, deliveryDays } from "./customer";
 import { parseDraft, parseLastOrder, parsePhotos, readStore, writeStore } from "./draft";
-import { normalizePhone, readMeasure, sayMeasure } from "./measure";
-import { EXAMPLE, explainSize, makePlan, suggestSections } from "./plan";
+import { oddOneOut, readMeasure, sayMeasure, tidyPhone } from "./measure";
+import { orderKey } from "./order-key";
+import { EXAMPLE, explainSize, makePlan, readingsKey, suggestSections, workingSections } from "./plan";
 import { heightLabelAt, PERSON } from "../viewer/geometry";
 
 describe("readMeasure", () => {
@@ -19,7 +21,6 @@ describe("readMeasure", () => {
     ["2 metr 405", 2405],
     ["240 sm", 2400],
     ["240,5 см", 2405],
-    ["1800,5", 1800],
   ])("understands %s", (raw, mm) => expect(readMeasure(raw, "width")).toEqual({ state: "ok", mm }));
 
   it.each([
@@ -32,6 +33,26 @@ describe("readMeasure", () => {
     ["24000", "width", 2400],
     ["2 metr 4", "width", 2400],
   ] as const)("asks about %s (%s)", (raw, kind, suggestion) => expect(readMeasure(raw, kind)).toEqual({ state: "unit", suggestion }));
+
+  it.each([
+    ["600,5", "depth", 600],
+    ["1800,5", "width", 1800],
+    ["240,55 sm", "width", 2405],
+    ["60,09 sm", "depth", 600],
+  ] as const)("rounds %s down and says so", (raw, kind, mm) => expect(readMeasure(raw, kind)).toEqual({ state: "ok", mm, rounded: true }));
+
+  it("asks when a half may belong to centimetres", () => {
+    expect(readMeasure("450,5", "width")).toEqual({ state: "unit", suggestion: 4505 });
+  });
+
+  it("finds the one reading that is far from the other two", () => {
+    const odd = (...mm: number[]) => oddOneOut(mm.map((v) => ({ state: "ok", mm: v })));
+    expect(odd(1840, 800, 1840)).toBe(1);
+    expect(odd(1840, 1845, 2840)).toBe(2);
+    expect(odd(1840, 1800, 1860)).toBeNull();
+    expect(odd(1500, 1700, 1900)).toBeNull();
+    expect(oddOneOut([{ state: "ok", mm: 1840 }, { state: "empty" }, { state: "ok", mm: 800 }])).toBeNull();
+  });
 
   it("does not guess what cannot be read", () => {
     expect(readMeasure("  ", "width").state).toBe("empty");
@@ -59,8 +80,8 @@ it("says sizes the way people do", () => {
 });
 
 it("tidies phone numbers", () => {
-  for (const raw of ["901234567", "+998901234567", "998 90 123-45-67", "(90) 123 45 67"]) expect(normalizePhone(raw)).toBe("+998 90 123 45 67");
-  for (const raw of ["", "+998", "90123456", "+7 901 234 56 78"]) expect(normalizePhone(raw)).toBeNull();
+  for (const raw of ["901234567", "+998901234567", "998 90 123-45-67", "(90) 123 45 67"]) expect(tidyPhone(raw)).toBe("+998 90 123 45 67");
+  for (const raw of ["", "+998", "90123456", "+7 901 234 56 78", "+7 912 345 67", "+998 90 12 34", "012345678"]) expect(tidyPhone(raw)).toBeNull();
 });
 
 describe("draft storage", () => {
@@ -69,7 +90,7 @@ describe("draft storage", () => {
   it("survives garbage", () => {
     const empty = parseDraft(null);
     for (const raw of ["", "{", "null", "[]", "42", '"x"', '{"step":99,"widths":7,"sections":["bed"],"selection":{"tier":"gold"}}'])
-      expect({ ...parseDraft(raw), idempotencyKey: "" }).toEqual({ ...empty, idempotencyKey: "" });
+      expect({ ...parseDraft(raw), id: "" }).toEqual({ ...empty, id: "" });
   });
 
   it("keeps the good fields when one is damaged", () => {
@@ -77,10 +98,10 @@ describe("draft storage", () => {
     expect(draft).toMatchObject({ name: "Dilnoza", widths: ["1800", "1810", "1805"], step: 0 });
   });
 
-  it("keeps the idempotency key, and makes one when it is missing", () => {
+  it("keeps its id, and makes one when it is missing", () => {
     const draft = parseDraft(null);
-    expect(parseDraft(JSON.stringify(draft)).idempotencyKey).toBe(draft.idempotencyKey);
-    expect(parseDraft(null).idempotencyKey).not.toBe(draft.idempotencyKey);
+    expect(parseDraft(JSON.stringify(draft)).id).toBe(draft.id);
+    expect(parseDraft(null).id).not.toBe(draft.id);
   });
 
   it("drops bad photos and last orders", () => {
@@ -145,12 +166,55 @@ describe("customer", () => {
 
   it("accepts a complete form and replaces a day that has passed", () => {
     const { value } = checkCustomer({ ...good, day: "2020-01-01" }, 7, "2026-12-29");
-    expect(value).toMatchObject({ phone: "+998 90 123 45 67", floor: 1, hasLift: false, preferredDate: "2027-01-06" });
+    expect(value).toMatchObject({ phone: "+998901234567", floor: 1, hasLift: false, preferredDate: "2027-01-06" });
   });
 
   it("names every missing field, and asks about the lift only upstairs", () => {
     expect(Object.keys(checkCustomer(parseDraft(null), 7).errors).sort()).toEqual(["address", "floor", "name", "phone"]);
     expect(Object.keys(checkCustomer({ ...good, floor: "4" }, 7).errors)).toEqual(["hasLift"]);
+  });
+});
+
+describe("a number of sections that does not fit the width", () => {
+  const sized = (width: string, sections: ("shelves" | "rail" | "drawers")[]) =>
+    makePlan({ ...parseDraft(null), widths: [width, width, width], heights: ["2300", "2300", "2300"], ceiling: "2700", sections });
+
+  it.each([400, 700, 900, 1240, 1300, 2000, 2780])("has a one-tap way out at %i mm", (width) => {
+    for (let count = 1; count <= 6; count++) {
+      const plan = sized(String(width), Array.from({ length: count }, () => "shelves"));
+      const fixed = workingSections(plan);
+      if (plan.errors.some((e) => e.field === "sections")) expect(sized(String(width), fixed!).errors.filter((e) => e.field === "sections")).toEqual([]);
+      else expect(fixed).toBeNull();
+    }
+  });
+
+  it("changes as little as possible", () => {
+    expect(workingSections(sized("2400", ["rail"]))).toEqual(["rail", "shelves"]);
+  });
+});
+
+it("asks about a slip until it is confirmed, and again after a change", () => {
+  const typed = { ...parseDraft(null), widths: ["1840", "800", "1840"] as [string, string, string] };
+  const plan = makePlan(typed);
+  expect(plan.odd).toEqual({ widths: 1, heights: null });
+  const kept = { widths: readingsKey(plan.readings.widths), heights: "" };
+  expect(makePlan({ ...typed, kept }).odd.widths).toBeNull();
+  expect(makePlan({ ...typed, kept, widths: ["1840", "810", "1840"] }).odd.widths).toBe(1);
+});
+
+describe("order key", () => {
+  const { room, spec } = makePlan(parseDraft(null));
+  const id = "7f3c1c1e-52a4-4d0e-9a55-0c5b8a3f9d21";
+  const customer = { name: "Dilnoza", phone: "+998901234567", address: "Chilonzor 5", floor: 1, hasLift: false, preferredDate: "2027-01-06", note: "" };
+  const order = { makerSlug: "a", room, spec, selection: { tier: "economy", variant: 1 } as const, customer, images: [], measurementsConfirmed: true as const, expectedTotal: 5 };
+
+  it("is a uuid that stays for the same order and changes with it", () => {
+    const key = orderKey(order, id);
+    expect(z.uuid().safeParse(key).success).toBe(true);
+    expect(orderKey({ ...order }, id)).toBe(key);
+    expect(orderKey({ ...order, expectedTotal: 6 }, id)).not.toBe(key);
+    expect(orderKey({ ...order, spec: { ...spec, width: 1200 } }, id)).not.toBe(key);
+    expect(orderKey(order, "7f3c1c1e-52a4-4d0e-9a55-0c5b8a3f9d22")).not.toBe(key);
   });
 });
 

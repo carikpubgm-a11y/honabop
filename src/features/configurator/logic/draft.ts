@@ -16,6 +16,8 @@ export const draftSchema = z.object({
   heights: three,
   depth: z.string().max(40).catch("600"),
   ceiling: typed,
+  /** Readings that looked like a slip and were confirmed, as "1840,800,1840". */
+  kept: z.object({ widths: typed, heights: typed }).catch({ widths: "", heights: "" }),
   /** null: not touched yet, chosen from the width. */
   sections: z.array(sectionKindSchema).min(1).max(6).nullable().catch(null),
   selection: tierSelectionSchema.catch({ tier: "economy", variant: 2 }),
@@ -29,7 +31,8 @@ export const draftSchema = z.object({
   day: z.string().max(10).catch(""),
   /** null: decide from the device. */
   lite: z.boolean().nullable().catch(null),
-  idempotencyKey: z.uuid().catch(() => newId()),
+  /** Every order key is made from it, see order-key.ts. */
+  id: z.uuid().catch(() => newId()),
 });
 export type Draft = z.infer<typeof draftSchema>;
 

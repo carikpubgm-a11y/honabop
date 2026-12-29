@@ -2,7 +2,7 @@ import type { OrderStatus, SectionKind, Tier, VariantIndex } from "@/lib/contrac
 
 /** Sizes, prices and dates arrive already formatted. */
 export const configurator = {
-  title: "Shkaf buyurtma berish",
+  title: "Shkafga buyurtma berish",
   makerNotFound: {
     title: "Bunday usta topilmadi",
     text: "Havolada xato boʻlishi yoki usta uni oʻzgartirgan boʻlishi mumkin. Havolani ustadan qayta soʻrang.",
@@ -69,10 +69,13 @@ export const configurator = {
     guideHeight: "Rasm: joyning boʻyi chapda, oʻrtada va oʻngda oʻlchanadi",
     unit: (typed: string, mm: string) => `${typed} yozdingiz, ${mm} demoqchimisiz?`,
     useUnit: (mm: string) => `Ha, ${mm}`,
+    odd: (mm: string) => `${mm} qolgan ikki oʻlchovdan ancha farq qiladi. Ruletkadan qayta oʻqing.`,
+    keep: (mm: string) => `Toʻgʻri, ${mm}`,
     empty: "Bu oʻlchamni ham yozing",
     unreadable: "Faqat raqam yozing, masalan 2400",
     impossible: "Bu oʻlcham juda kichik yoki juda katta. Ruletkadan qayta oʻqing, masalan 2400",
     continueSample: "Namuna oʻlcham bilan koʻrib chiqish",
+    rounded: (mm: string) => `${mm} deb olindi`,
     result: "Sizga chiqadigan shkaf",
     smallest: (width: string, height: string) => `Hisobga eng kichik oʻlchov olindi: eni ${width}, boʻyi ${height}.`,
     clearance: (mm: string) => `Shkaf bemalol joylashishi uchun ikki yondan ${mm} joy qoldirildi.`,
@@ -92,6 +95,7 @@ export const configurator = {
     count: "Boʻlimlar soni",
     fewer: "Bitta boʻlimni olib tashlash",
     more: "Bitta boʻlim qoʻshish",
+    makeCount: (n: number) => `${n} ta boʻlim qilish`,
     pick: "Oʻzgartiriladigan boʻlim",
     section: (n: number) => `${n}-boʻlim`,
     innerWidth: (mm: string) => `ichki eni ${mm}`,
@@ -105,6 +109,7 @@ export const configurator = {
     wishOptional: "ixtiyoriy",
     wish: "Oʻz soʻzingiz bilan yozing",
     wishHint: "Izoh buyurtma bilan ustaga boradi.",
+    wishHintDemo: "Demo rejimda izoh hech kimga yuborilmaydi, shu qurilmada qoladi.",
     wishPlaceholder: "Masalan: 4 boʻlim, kiyim ilgich, tortma va tokcha",
     apply: "Izohdan boʻlimlarni toʻldirish",
     applied: (kinds: string) => `Boʻlimlar shunday qoʻyildi: ${kinds}. Notoʻgʻri boʻlsa, yuqorida oʻzgartiring.`,
@@ -114,6 +119,7 @@ export const configurator = {
     photos: "Rasm qoʻshish",
     photosGroup: "Rasmlar",
     photosHint: (max: number) => `Koʻpi bilan ${max} ta. Rasmlar buyurtma bilan ustaga boradi, ularni usta koʻradi.`,
+    photosHintDemo: (max: number) => `Koʻpi bilan ${max} ta. Demo rejimda rasmlar hech kimga yuborilmaydi, shu qurilmada qoladi.`,
     photoAlt: (n: number) => `${n}-rasm`,
     removePhoto: (n: number) => `${n}-rasmni olib tashlash`,
     photoBad: "Bu fayl ochilmadi. JPG, PNG yoki WebP rasm tanlang.",
@@ -129,7 +135,7 @@ export const configurator = {
       medium: { title: "Oʻrta", why: "Old tomoni MDF, silliqroq va chidamliroq. Eshik va tortma ohista, taqillamay yopiladi." },
       premium: {
         title: "Premium",
-        why: "Boʻyalgan MDF, tabiiy yogʻoch qoplama yoki shisha. Brend furnitura, tortma oxirigacha ochiladi.",
+        why: "Boʻyalgan MDF, tabiiy shpon yoki shisha. Brend furnitura, tortma oxirigacha ochiladi.",
       },
     } satisfies Record<Tier, { title: string; why: string }>,
     variants: {
@@ -138,6 +144,8 @@ export const configurator = {
       premium: { 1: "Boʻyalgan mat MDF", 2: "Tabiiy shpon", 3: "Shisha va alyumin" },
     } satisfies Record<Tier, Record<VariantIndex, string>>,
     ready: (date: string, days: number) => `${date}gacha tayyor, ${days} ish kuni`,
+    loading: "Narxlar hisoblanmoqda",
+    failed: "Narxlar yuklanmadi. Internetni tekshirib, qayta urinib koʻring.",
     includes: "Narxga yetkazish va oʻrnatish kiradi.",
     sampleNote: "Usta narxlarini hali tasdiqlamagan. Yakuniy narxni usta aytadi.",
   },
@@ -145,6 +153,7 @@ export const configurator = {
   confirm: {
     title: "Tekshirib chiqing",
     intro: "Usta aynan shu oʻlchamda kesadi. Har raqamni ruletkadagi oʻlchov bilan solishtiring.",
+    introDemo: "Haqiqiy buyurtmada usta aynan shu oʻlchamda kesadi. Har raqamni ruletkadagi oʻlchov bilan solishtiring.",
     measured: "Siz oʻlchagan joy",
     wardrobe: "Shkafning oʻzi",
     choice: "Tanlovingiz",
@@ -167,11 +176,15 @@ export const configurator = {
   order: {
     title: "Qayerga olib boramiz?",
     intro: (maker: string) => `Maʼlumot faqat ustaga boradi: ${maker}.`,
+    introDemo:
+      "Bu sinov buyurtmasi. U hech kimga yuborilmaydi va hech kim qoʻngʻiroq qilmaydi. Buyurtma faqat shu qurilmada saqlanadi, uni Usta kabinetida koʻrasiz.",
     name: "Ismingiz",
     nameError: "Ismingizni yozing, kamida 2 ta harf",
     phone: "Telefon raqamingiz",
     phoneHint: "Usta shu raqamga qoʻngʻiroq qiladi.",
-    phoneError: "Raqam toʻliq emas. Masalan: +998 90 123 45 67",
+    phoneHintDemo: "Oʻz raqamingizni yozish shart emas, masalan 90 123 45 67.",
+    phoneError: "Raqam toʻliq emas yoki xato yozilgan. Masalan: +998 90 123 45 67",
+    phoneForeign: "Faqat Oʻzbekiston raqami kerak, u +998 bilan boshlanadi. Masalan: +998 90 123 45 67",
     address: "Manzil",
     addressHint: "Shahar yoki tuman, koʻcha, uy, xonadon.",
     addressError: "Manzilni toʻliqroq yozing: tuman, koʻcha, uy",
@@ -184,6 +197,8 @@ export const configurator = {
     liftError: "Lift bor yoki yoʻqligini tanlang",
     day: "Sizga qulay kun",
     dayHint: "Roʻyxat shkaf tayyor boʻladigan kundan boshlanadi.",
+    newPrice: (from: string, to: string) =>
+      `Narx oʻzgardi: avval ${from} edi, endi ${to}. Buyurtma hali yuborilmadi. Rozi boʻlsangiz, tugmani yana bosing yoki boshqa variant tanlang.`,
     submit: "Buyurtma berish",
     sending: "Yuborilmoqda",
     failed: "Buyurtma yuborilmadi. Internetni tekshirib, yana bir marta bosing. Yozganlaringiz saqlangan.",
@@ -197,6 +212,10 @@ export const configurator = {
     notFound: "Bunday buyurtma topilmadi",
     notFoundText: "Havola toʻliq koʻchirilganini tekshiring.",
     notFoundDemo: "Demo rejimda buyurtma faqat berilgan qurilma va brauzerda ochiladi.",
+    demoNote:
+      "Bu sinov buyurtmasi. U hech kimga yuborilmadi, faqat shu qurilmada saqlandi. Usta uni qanday koʻrishini Usta kabinetida ochib koʻring.",
+    demoOpen: "Usta kabinetini ochish",
+    demoNew: "Demo rejimda hech kim qoʻngʻiroq qilmaydi. Holatni Usta kabinetida oʻzingiz oʻzgartirasiz.",
     timeline: "Holati",
     statuses: {
       new: { title: "Yuborildi", text: "Usta buyurtmani koʻrib chiqib, sizga qoʻngʻiroq qiladi." },
@@ -208,6 +227,7 @@ export const configurator = {
     } satisfies Record<OrderStatus, { title: string; text: string }>,
     saveLink: "Shu havolani saqlab qoʻying",
     saveLinkText: "Buyurtma holati faqat shu havolada koʻrinadi. Uni begonaga bermang.",
+    saveLinkDemo: "Demo rejimda bu havola faqat shu qurilma va shu brauzerda ochiladi.",
     link: "Buyurtma havolasi",
     copy: "Havoladan nusxa olish",
     copied: "Nusxa olindi",

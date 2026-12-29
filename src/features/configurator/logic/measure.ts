@@ -1,3 +1,4 @@
+import { phoneSchema } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
 
 export type MeasureKind = "width" | "height" | "depth" | "ceiling";
@@ -12,13 +13,16 @@ const PLAUSIBLE: Record<MeasureKind, [number, number]> = {
 
 export type Reading =
   | { state: "empty" }
-  | { state: "ok"; mm: number }
+  /** `rounded`: a part of a millimetre was dropped. */
+  | { state: "ok"; mm: number; rounded?: true }
   /** Probably another unit or a slipped zero: offer the likely value. */
   | { state: "unit"; suggestion: number }
   | { state: "unreadable" }
   | { state: "impossible" };
 
 const toNumber = (s: string) => Number(s.replace(",", "."));
+/** Down to whole millimetres: never more room than was measured. The tiny step undoes 1.005 * 1000 = 1004.99. */
+const down = (mm: number) => Math.floor(mm + 1e-6);
 
 /**
  * Understands what people type: "2400", "2 400", "2 metr 40", "2,4 m",
@@ -29,26 +33,31 @@ export function readMeasure(raw: string, kind: MeasureKind): Reading {
   if (text === "") return { state: "empty" };
   const [min, max] = PLAUSIBLE[kind];
   const fits = (mm: number) => mm >= min && mm <= max;
-  const checked = (mm: number): Reading => (fits(mm) ? { state: "ok", mm } : { state: "impossible" });
+  const checked = (exact: number): Reading => {
+    const mm = down(exact);
+    if (!fits(mm)) return { state: "impossible" };
+    return exact - mm > 1e-3 ? { state: "ok", mm, rounded: true } : { state: "ok", mm };
+  };
 
   const metres = text.match(/^(\d+(?:[.,]\d+)?) ?(?:m|metr|metre|м|метр)(?: ?(\d{1,3}) ?(sm|cm|santi\w*|см|mm|мм)?)?$/);
   if (metres) {
     const [, whole, rest = "", unit = ""] = metres;
-    const base = Math.round(toNumber(whole!) * 1000);
+    const base = toNumber(whole!) * 1000;
     if (!rest) return checked(base);
     const inMm = unit === "mm" || unit === "мм" || (!unit && rest.length === 3);
     // "2 metr 4" is 2 m 40 in speech, but may be 2 m 04 on the tape.
-    if (!unit && rest.length === 1) return { state: "unit", suggestion: base + Number(rest) * 100 };
+    if (!unit && rest.length === 1) return { state: "unit", suggestion: down(base) + Number(rest) * 100 };
     return checked(base + Number(rest) * (inMm ? 1 : 10));
   }
   const cm = text.match(/^(\d+(?:[.,]\d+)?) ?(?:sm|cm|santi\w*|см)$/);
-  if (cm) return checked(Math.round(toNumber(cm[1]!) * 10));
+  if (cm) return checked(toNumber(cm[1]!) * 10);
 
   const plain = text.replace(/ ?(?:mm|мм)$/, "").replace(/^(\d{1,2}) (\d{3})$/, "$1$2");
   if (!/^\d+(?:[.,]\d+)?$/.test(plain)) return { state: "unreadable" };
   const value = toNumber(plain);
-  if (Number.isInteger(value) && fits(value)) return { state: "ok", mm: value };
-  if (value >= 1000 && fits(Math.floor(value))) return { state: "ok", mm: Math.floor(value) };
+  // "450,5" for a width may be centimetres, "600,5" for a depth can only be millimetres.
+  const surelyMm = Number.isInteger(value) || value >= 1000 || !fits(value * 10);
+  if (surelyMm && fits(down(value))) return checked(value);
   // Metres, centimetres, one zero too many.
   for (const factor of [1000, 10, 0.1]) {
     const guess = Math.round(value * factor);
@@ -65,10 +74,22 @@ export function sayMeasure(mm: number): string {
   return [metres > 0 ? `${metres} ${metre}` : "", cm === "0" && metres > 0 ? "" : `${cm} ${unit}`].filter(Boolean).join(" ");
 }
 
-/** Any way of typing an Uzbek number to "+998 90 123 45 67", or null. */
-export function normalizePhone(raw: string): string | null {
-  let digits = raw.replace(/\D/g, "");
-  if (digits.length === 12 && digits.startsWith("998")) digits = digits.slice(3);
-  if (digits.length !== 9) return null;
-  return `+998 ${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5, 7)} ${digits.slice(7)}`;
+/**
+ * Three tapes across one place differ by millimetres. When two agree and the
+ * third is far off, it is more likely a slip of the finger than the wall.
+ */
+export function oddOneOut(readings: Reading[]): number | null {
+  const known = readings.flatMap((r, index) => (r.state === "ok" ? [{ mm: r.mm, index }] : []));
+  if (known.length !== 3) return null;
+  const [low, middle, high] = known.sort((a, b) => a.mm - b.mm) as [(typeof known)[0], (typeof known)[0], (typeof known)[0]];
+  const below = middle.mm - low.mm;
+  const above = high.mm - middle.mm;
+  const [near, far, odd] = below > above ? [above, below, low] : [below, above, high];
+  return far >= 150 && far >= 3 * near ? odd.index : null;
+}
+
+/** An Uzbek number the way people write it, "+998 90 123 45 67", or null when it is not complete. */
+export function tidyPhone(raw: string): string | null {
+  const phone = phoneSchema.safeParse(raw).data;
+  return phone ? phone.replace(/^(\+998)(\d{2})(\d{3})(\d{2})(\d{2})$/, "$1 $2 $3 $4 $5") : null;
 }

@@ -6,15 +6,18 @@ import { IMAGE_LIMITS, LIMITS, sectionKindSchema, type ImageRef, type SectionKin
 import { getAiProvider } from "@/lib/ai";
 import { cx } from "@/lib/cx";
 import { formatMm } from "@/lib/format";
+import { dataMode } from "@/lib/data/mode";
 import { t } from "@/lib/i18n";
 import type { Patch } from "../Builder";
 import { Choice } from "../Choice";
 import type { Draft } from "../logic/draft";
 import { shrinkPhoto } from "../logic/photo";
-import type { Plan } from "../logic/plan";
+import { resizeSections, type Plan } from "../logic/plan";
+import { SectionFix } from "../SectionFix";
 import { issueText } from "./SizeStep";
 
 const text = t.configurator.inside;
+const isDemo = dataMode === "demo";
 
 interface InsideStepProps {
   draft: Draft;
@@ -36,7 +39,7 @@ export function InsideStep({ draft, patch, plan, section, onSection, photos, onP
   const others = plan.errors.filter((e) => !problems.includes(e));
   const warnings = plan.warnings.filter((w) => w.code !== "preliminary");
   const setCount = (count: number) => {
-    patch({ sections: Array.from({ length: count }, (_, i) => sections[i] ?? "shelves") });
+    patch({ sections: resizeSections(sections, count) });
     if (section >= count || count > sections.length) onSection(count - 1);
   };
 
@@ -45,7 +48,7 @@ export function InsideStep({ draft, patch, plan, section, onSection, photos, onP
       <p className="-mt-4 text-graphite-soft">{text.intro}</p>
 
       <div className="flex items-center justify-between gap-4">
-        <h3 id="section-count" className="text-lg">
+        <h3 id="section-count" tabIndex={-1} className="text-lg outline-none">
           {text.count}
         </h3>
         <div role="group" aria-labelledby="section-count" className="flex items-center gap-1">
@@ -56,7 +59,8 @@ export function InsideStep({ draft, patch, plan, section, onSection, photos, onP
       </div>
       {[...problems, ...others].map((e) => (
         <Message key={`${e.code}-${e.section}`} tone="error" className="-mt-3">
-          {issueText(e)}
+          <p>{issueText(e)}</p>
+          {e.field === "sections" ? <SectionFix plan={plan} patch={patch} focusId="section-count" /> : null}
         </Message>
       ))}
       {warnings.map((w) => (
@@ -153,7 +157,7 @@ function Wish({ draft, patch, plan }: Pick<InsideStepProps, "draft" | "patch" | 
 
   return (
     <div className="grid gap-3">
-      <Field label={text.wish} hint={text.wishHint}>
+      <Field label={text.wish} hint={isDemo ? text.wishHintDemo : text.wishHint}>
         {(control) => (
           <textarea
             {...control}
@@ -248,7 +252,7 @@ function Photos({ photos, onPhotos, stored }: { photos: ImageRef[]; onPhotos: (p
           {busy ? t.common.loading : text.photos}
         </Button>
       ) : null}
-      <p className="text-sm text-graphite-soft">{text.photosHint(maxCount)}</p>
+      <p className="text-sm text-graphite-soft">{isDemo ? text.photosHintDemo(maxCount) : text.photosHint(maxCount)}</p>
       {error ? (
         <p role="alert" className="text-sm font-medium text-danger">
           {error}

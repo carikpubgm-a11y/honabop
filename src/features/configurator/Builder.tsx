@@ -3,17 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Button, Message } from "@/components/ui";
-import { DataError, TIERS, VARIANTS, type ImageRef, type PublicMaker, type Quote, type TierSelection } from "@/lib/contracts";
+import { Button, Message, SamplePriceTag } from "@/components/ui";
+import { DataError, VARIANTS, type ImageRef, type PublicMaker } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { getRepository } from "@/lib/data";
-import { buildWardrobe, quote as priceOf, specForSelection } from "@/lib/engine";
+import { newId } from "@/lib/data/random";
+import { buildWardrobe, specForSelection } from "@/lib/engine";
+import { formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { DEMO_MAKER_SLUG } from "@/lib/site";
 import { checkCustomer } from "./logic/customer";
 import { parseDraft, parseLastOrder, parsePhotos, readStore, writeStore, type Draft, type LastOrder } from "./logic/draft";
+import { orderKey } from "./logic/order-key";
 import { makePlan } from "./logic/plan";
-import { Stage, weakDevice } from "./Stage";
+import { selectionKey, useQuotes } from "./logic/quotes";
+import { CLEAR_OF_STAGE, Stage, weakDevice } from "./Stage";
 import { BudgetStep } from "./steps/BudgetStep";
 import { ConfirmStep } from "./steps/ConfirmStep";
 import { InsideStep } from "./steps/InsideStep";
@@ -28,11 +32,10 @@ const PRICED_FROM = 2;
 const SPEC_KEYS: (keyof Draft)[] = ["mount", "widths", "heights", "depth", "ceiling", "sections", "selection"];
 
 export type Patch = (change: Partial<Draft>) => void;
-export const selectionKey = ({ tier, variant }: TierSelection) => `${tier}-${variant}`;
 
 interface BuilderProps {
   slug: string;
-  /** null until it has loaded: only prices and the order need it. */
+  /** null until it has loaded: only the order needs it. */
   maker: PublicMaker | null;
   /** The open sample on a real server: nobody would receive the order. */
   sampleOnly: boolean;
@@ -52,6 +55,8 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
   const [attempted, setAttempted] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  /** The total the customer agreed to, when the maker has changed it since. */
+  const [agreed, setAgreed] = useState<number | null>(null);
   const inFlight = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -72,54 +77,60 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
     });
   }, [slug]);
 
-  const { step, selection } = draft;
+  const { selection } = draft;
   const lite = draft.lite ?? weak;
   const plan = useMemo(
-    () => makePlan({ widths: draft.widths, heights: draft.heights, depth: draft.depth, ceiling: draft.ceiling, mount: draft.mount, sections: draft.sections }),
-    [draft.widths, draft.heights, draft.depth, draft.ceiling, draft.mount, draft.sections],
+    () => makePlan({ widths: draft.widths, heights: draft.heights, depth: draft.depth, ceiling: draft.ceiling, mount: draft.mount, sections: draft.sections, kept: draft.kept }),
+    [draft.widths, draft.heights, draft.depth, draft.ceiling, draft.mount, draft.sections, draft.kept],
   );
   const valid = plan.errors.length === 0 && plan.build.ok;
   const [lastValid, setLastValid] = useState(plan);
   if (valid && lastValid !== plan) setLastValid(plan);
 
   const shown = valid ? plan : lastValid;
-  const pricing = step >= PRICED_FROM;
-  const quotes = useMemo(() => {
-    if (!pricing || maker === null) return null;
-    const all: Record<string, Quote> = {};
-    for (const tier of TIERS)
-      for (const variant of [1, 2, 3] as const)
-        all[selectionKey({ tier, variant })] = priceOf(shown.build, maker.priceList, { tier, variant }, maker.queueDays);
-    return all;
-  }, [pricing, shown.build, maker]);
+  const sizeErrors =
+    plan.odd.widths !== null ||
+    plan.odd.heights !== null ||
+    plan.errors.some((e) => e.section === undefined && e.field !== "sections" && e.field !== "doors");
+  /** What each step needs before the next one. An untouched example may be looked through, but not ordered. */
+  const passable = [
+    !sizeErrors && (plan.complete || plan.untouched),
+    valid,
+    valid,
+    valid && plan.complete && draft.confirmed && !sampleOnly,
+  ];
+  const firstBlocked = passable.indexOf(false);
+  const reachable = firstBlocked === -1 ? LAST : firstBlocked;
+  // Back button, saved draft, step buttons: nothing shows a step past the first unfinished one.
+  const step = Math.min(draft.step, reachable);
+  if (draft.step > reachable) {
+    setDraft({ ...draft, step: reachable });
+    setDoorsOpen(reachable === 1);
+  }
+
+  const { quotes, last, error: quotesError, reload } = useQuotes(slug, step >= PRICED_FROM && valid ? plan.spec : null);
   const build = useMemo(
     () => (VARIANTS[selection.tier][selection.variant].door === null ? buildWardrobe(specForSelection(shown.spec, selection)) : shown.build),
     [shown, selection],
   );
   const quote = quotes?.[selectionKey(selection)] ?? null;
-  const customer = checkCustomer(draft, quote?.leadDays ?? 0);
+  const leadDays = last?.[selectionKey(selection)]?.leadDays ?? null;
+  const customer = checkCustomer(draft, leadDays ?? 0);
 
   const patch: Patch = (change) =>
     setDraft((old) => ({ ...old, ...(SPEC_KEYS.some((key) => key in change) ? { confirmed: false } : null), ...change }));
 
+  // Written at once, not after a pause: a phone may close the page at any moment.
+  // After a successful order the draft is gone for good.
   useEffect(() => {
-    if (!restored) return;
-    const timer = setTimeout(() => {
-      // After a successful order the draft is gone for good.
-      if (inFlight.current) return;
-      const ok = writeStore("draft", slug, draft);
-      setStored((s) => (s.draft === ok ? s : { ...s, draft: ok }));
-    }, 120);
-    return () => clearTimeout(timer);
+    if (!restored || inFlight.current) return;
+    const ok = writeStore("draft", slug, draft);
+    queueMicrotask(() => setStored((s) => (s.draft === ok ? s : { ...s, draft: ok })));
   }, [slug, draft, restored]);
   useEffect(() => {
-    if (!restored) return;
-    const timer = setTimeout(() => {
-      if (inFlight.current) return;
-      const ok = writeStore("photos", slug, photos.length > 0 ? photos : null);
-      setStored((s) => (s.photos === ok ? s : { ...s, photos: ok }));
-    }, 120);
-    return () => clearTimeout(timer);
+    if (!restored || inFlight.current) return;
+    const ok = writeStore("photos", slug, photos.length > 0 ? photos : null);
+    queueMicrotask(() => setStored((s) => (s.photos === ok ? s : { ...s, photos: ok })));
   }, [slug, photos, restored]);
 
   // The phone's back button walks through the steps instead of leaving the page.
@@ -129,6 +140,7 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
     setDoorsOpen(next === 1);
     setAttempted(false);
     setSendError(null);
+    setAgreed(null);
     requestAnimationFrame(() => {
       window.scrollTo({ top: 0 });
       heading.current?.focus({ preventScroll: true });
@@ -148,18 +160,7 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
     return () => window.removeEventListener("popstate", back);
   }, []);
 
-  const sizeErrors = plan.errors.some((e) => e.section === undefined && e.field !== "sections" && e.field !== "doors");
-  /** An untouched example may be looked through, but not ordered. */
-  const passable = [
-    !sizeErrors && (plan.complete || plan.untouched),
-    valid,
-    valid,
-    valid && plan.complete && draft.confirmed && !sampleOnly,
-    customer.value !== null,
-  ];
-  const firstBlocked = passable.indexOf(false);
-  const reachable = firstBlocked === -1 ? LAST : firstBlocked;
-  const canLeave = step === 0 ? plan.complete && !sizeErrors : passable[step]!;
+  const canLeave = step === 0 ? plan.complete && !sizeErrors : step === LAST ? customer.value !== null : passable[step]!;
 
   const refuse = () => {
     setAttempted(true);
@@ -179,16 +180,25 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
     inFlight.current = true;
     setSending(true);
     setSendError(null);
+    setAgreed(null);
+    const content = {
+      makerSlug: slug,
+      room: plan.room,
+      spec: specForSelection(plan.spec, selection),
+      selection,
+      customer: customer.value,
+      images: photos,
+      measurementsConfirmed: true as const,
+      expectedTotal: quote.total,
+    };
+    const send = (draftId: string) => getRepository().createOrder({ ...content, idempotencyKey: orderKey(content, draftId) });
     try {
-      const order = await getRepository().createOrder({
-        makerSlug: slug,
-        room: plan.room,
-        spec: specForSelection(plan.spec, selection),
-        selection,
-        customer: customer.value,
-        images: photos,
-        measurementsConfirmed: true,
-        idempotencyKey: draft.idempotencyKey,
+      const order = await send(draft.id).catch((error: unknown) => {
+        if (!(error instanceof DataError) || error.code !== "conflict") throw error;
+        // The key belongs to another order, so this one is new.
+        const id = newId();
+        setDraft((old) => ({ ...old, id }));
+        return send(id);
       });
       writeStore("last-order", slug, { token: order.token, number: order.number });
       writeStore("draft", slug, null);
@@ -197,7 +207,10 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
     } catch (error) {
       inFlight.current = false;
       setSending(false);
-      setSendError(error instanceof DataError ? error.message : text.order.failed);
+      if (error instanceof DataError && error.code === "price-changed") {
+        setAgreed(quote.total);
+        reload();
+      } else setSendError(error instanceof DataError ? error.message : text.order.failed);
     }
   }
 
@@ -227,7 +240,7 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
         showPerson={step !== 1}
       />
 
-      <div className="px-4 pb-10 lg:col-start-2 lg:px-8">
+      <div className={cx("px-4 pb-10 lg:col-start-2 lg:px-8", CLEAR_OF_STAGE)}>
         <Steps current={step} reachable={reachable} onGo={goTo} />
         {!stored.draft ? <Message tone="warning" className="mb-4">{text.storageOff}</Message> : null}
         {sampleOnly ? <Message tone="info" className="mb-5">{text.sampleOnly}</Message> : null}
@@ -255,18 +268,41 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
               photosStored={stored.photos}
             />
           ) : null}
-          {pricing && !quote ? <p role="status">{t.common.loading}</p> : null}
+          {step >= PRICED_FROM && !quote ? (
+            quotesError ? (
+              <Message tone="error" className="grid justify-items-start gap-3">
+                <p>{quotesError}</p>
+                <Button onClick={reload}>{t.common.retry}</Button>
+              </Message>
+            ) : (
+              <p role="status">{text.budget.loading}</p>
+            )
+          ) : null}
           {step === 2 && quotes ? <BudgetStep {...common} quotes={quotes} /> : null}
           {step === 3 && quote ? <ConfirmStep {...common} quote={quote} attempted={attempted} sampleOnly={sampleOnly} onEditSize={() => goTo(0)} /> : null}
-          {step === 4 && quote && maker ? (
-            <OrderStep {...common} quote={quote} makerName={maker.name} errors={attempted ? customer.errors : {}} />
+          {step === 4 && leadDays !== null && maker ? (
+            <OrderStep {...common} leadDays={leadDays} makerName={maker.name} errors={attempted ? customer.errors : {}} />
           ) : null}
 
           <div className="grid gap-3">
+            {step === 4 && quote ? (
+              <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-4">
+                {text.confirm.price}
+                <span className="flex flex-wrap items-center gap-2 text-lg font-semibold tabular-nums">
+                  {formatSom(quote.total)}
+                  {quote.isSample ? <SamplePriceTag /> : null}
+                </span>
+              </p>
+            ) : null}
+            {agreed !== null && quote ? (
+              <Message tone="error">
+                {quote.total === agreed ? text.order.failed : text.order.newPrice(formatSom(agreed), formatSom(quote.total))}
+              </Message>
+            ) : null}
             {sendError ? <Message tone="error">{sendError}</Message> : null}
             {/* Example sizes and the open sample end here. */}
             {step === 3 && (!plan.complete || sampleOnly) ? null : (
-              <Button type="submit" aria-disabled={sending} className="min-h-13 w-full text-lg">
+              <Button type="submit" aria-disabled={sending || (step === LAST && quote === null)} className="min-h-13 w-full text-lg">
                 {step < LAST ? text.steps.next[step] : sending ? text.order.sending : text.order.submit}
               </Button>
             )}

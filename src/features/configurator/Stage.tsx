@@ -13,6 +13,15 @@ const text = t.configurator.viewer;
 export const weakDevice = () =>
   ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4 || window.matchMedia("(pointer: coarse) and (max-width: 767px)").matches;
 
+/**
+ * On a phone the wardrobe stays on top while the form scrolls under it. In a
+ * low window (landscape, 200 % zoom) it would leave no room, so it scrolls away.
+ * Controls keep clear of it when focused.
+ */
+const STICKY = "[@media(min-height:540px)_and_(max-width:1023.98px)]:sticky";
+export const CLEAR_OF_STAGE =
+  "[--stage:0rem] [@media(min-height:540px)_and_(max-width:1023.98px)]:[--stage:clamp(15.5rem,37svh,23rem)] [&_:is(a,button,input,select,summary,textarea)]:scroll-mb-4 [&_:is(a,button,input,select,summary,textarea)]:scroll-mt-[calc(var(--stage)+3.5rem)]";
+
 interface StageProps {
   build: BuildResult;
   selection: TierSelection;
@@ -27,7 +36,7 @@ interface StageProps {
   className?: string;
 }
 
-/** The wardrobe, always in view: sticky on top on a phone, the whole left side on a desktop. */
+/** The wardrobe: on top on a phone, the whole left side on a desktop. */
 export function Stage({ build, selection, doorsOpen, onDoorsOpen, section, onSection, note, lite, showPerson, className }: StageProps) {
   const [personChoice, setPerson] = useState<boolean | null>(null);
   const person = personChoice ?? showPerson;
@@ -43,7 +52,7 @@ export function Stage({ build, selection, doorsOpen, onDoorsOpen, section, onSec
   const on = "bg-graphite text-paper";
 
   return (
-    <section className={cx("sticky top-0 z-10 bg-clay-pale lg:static", className)}>
+    <section className={cx("top-0 z-10 bg-clay-pale", STICKY, className)}>
       <div className="relative flex h-[clamp(15.5rem,37svh,23rem)] flex-col lg:sticky lg:top-0 lg:h-[calc(100svh-2.25rem)]">
         <WardrobeViewer
           build={build}

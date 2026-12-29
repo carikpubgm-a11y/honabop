@@ -64,6 +64,7 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
   const [open, setOpen] = useState(false);
   const material = t.configurator.budget.variants[selection.tier][selection.variant];
   const size = [spec.width, spec.height, spec.depth].map(formatMm).join(" × ");
+  const demo = mode === "demo";
   const reached = ORDER_STATUSES.indexOf(order.status);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -72,13 +73,21 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
 
   return (
     <>
-      {mode === "demo" ? <DemoBanner /> : null}
+      {demo ? <DemoBanner /> : null}
       <main id="main" className="mx-auto grid max-w-5xl gap-x-14 gap-y-9 px-4 py-8 lg:grid-cols-2 lg:py-14">
         <header className="lg:col-span-2">
           <h1 ref={heading} tabIndex={-1} className="text-4xl tabular-nums outline-none sm:text-5xl">{text.title(order.number)}</h1>
           <p className="mt-3 text-graphite-soft">
             {text.maker}: <span className="font-semibold text-graphite">{order.makerName}</span>
           </p>
+          {demo ? (
+            <Message tone="warning" className="mt-5 grid justify-items-start gap-3">
+              <p>{text.demoNote}</p>
+              <ButtonLink href="/usta" tone="secondary">
+                {text.demoOpen}
+              </ButtonLink>
+            </Message>
+          ) : null}
         </header>
 
         <div className="grid content-start gap-9">
@@ -103,14 +112,14 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
                         {text.statuses[status].title}
                         {at ? <span className="ml-2 text-sm font-normal text-graphite-soft">{formatDate(localDay(at))}</span> : null}
                       </p>
-                      {current ? <p className="mt-0.5 text-graphite-soft">{text.statuses[status].text}</p> : null}
+                      {current ? <p className="mt-0.5 text-graphite-soft">{demo && status === "new" ? text.demoNew : text.statuses[status].text}</p> : null}
                     </div>
                   </li>
                 );
               })}
             </ol>
           </section>
-          <SaveLink token={order.token} />
+          <SaveLink token={order.token} demo={demo} />
         </div>
 
         <div className="grid content-start gap-6">
@@ -132,7 +141,7 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
           </div>
           {spec.mount === "wall-to-wall" && !order.siteMeasured ? (
             <Message tone="warning">
-              {t.engine.issues.preliminary.message}. {t.engine.issues.preliminary.fix}.
+              {t.engine.issues.preliminary.message}.{demo ? null : ` ${t.engine.issues.preliminary.fix}.`}
             </Message>
           ) : null}
           <Facts title={text.details}>
@@ -158,7 +167,7 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
   );
 }
 
-function SaveLink({ token }: { token: string }) {
+function SaveLink({ token, demo }: { token: string; demo: boolean }) {
   const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
   const link = `${siteUrl()}/b/${token}`;
   async function copy() {
@@ -172,7 +181,7 @@ function SaveLink({ token }: { token: string }) {
   return (
     <section className="rounded-lg bg-oak-pale p-4 sm:p-5">
       <h2 className="text-xl">{text.saveLink}</h2>
-      <p className="mt-2">{text.saveLinkText}</p>
+      <p className="mt-2">{demo ? text.saveLinkDemo : text.saveLinkText}</p>
       <input readOnly aria-label={text.link} value={link} onFocus={(e) => e.target.select()} className={cx(inputClass, "mt-4 text-sm")} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button onClick={copy}>{text.copy}</Button>
