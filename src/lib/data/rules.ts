@@ -42,6 +42,8 @@ const DRAFT_MESSAGES: Record<string, string> = {
   spec: text.badSize,
 };
 
+const IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
 /** Untrusted input to a draft, or a DataError the customer understands. */
 export function parseDraft(input: unknown, today: string = todayIso()): OrderDraft {
   const result = orderDraftSchema.safeParse(input);
@@ -49,6 +51,7 @@ export function parseDraft(input: unknown, today: string = todayIso()): OrderDra
     const path = result.error.issues[0]?.path ?? [];
     throw invalid(DRAFT_MESSAGES[path.slice(0, 2).join(".")] ?? DRAFT_MESSAGES[String(path[0])] ?? text.badDraft);
   }
+  if (!result.data.images.every((image) => IMAGE_DATA_URL.test(image.url))) throw invalid(text.badImages);
   if (result.data.customer.preferredDate < today) throw invalid(text.pastDate);
   return result.data;
 }
@@ -81,7 +84,9 @@ export function remeasure(order: Order, roomInput: unknown, specInput: unknown, 
   const requested = wardrobeSpecSchema.safeParse(specInput);
   if (!room.success || !requested.success) throw invalid(text.badSize);
   const next = priceOrder(room.data, requested.data, order.selection, pricing);
-  const sameSpec = JSON.stringify(wardrobeSpecSchema.parse(order.spec)) === JSON.stringify(next.spec);
+  // Through the schema: a jsonb column does not keep the order of keys.
+  const fingerprint = (spec: WardrobeSpec) => JSON.stringify(wardrobeSpecSchema.parse(spec));
+  const sameSpec = fingerprint(order.spec) === fingerprint(next.spec);
   return { room: room.data, spec: next.spec, quote: sameSpec ? order.quote : next.quote, siteMeasured: true };
 }
 

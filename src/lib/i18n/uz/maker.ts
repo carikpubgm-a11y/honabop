@@ -25,6 +25,15 @@ export const maker = {
     badCity: "Shahar nomi juda uzun.",
     badQueue: "Navbat 0 dan 120 ish kunigacha butun son boʻlsin.",
     badPrice: "Narxlardan biri notoʻgʻri. Narx butun soʻmda, manfiy boʻlmagan son boʻlsin.",
+    slugTaken: "Bu havola nomi band. Boshqa nom tanlang.",
+    network: "Server bilan bogʻlanib boʻlmadi. Internetni tekshirib, qayta urinib koʻring.",
+    rateLimited: "Juda koʻp soʻrov yuborildi. 10 daqiqadan keyin qayta urinib koʻring.",
+    tooLarge: "Rasmlar hajmi juda katta. Kamroq yoki kichikroq rasm yuklang.",
+    apiOff: "Sayt demo rejimda ishlayapti, server ulanmagan.",
+    sampleMaker: "Bu ochiq namuna, buyurtma hech kimga yuborilmaydi. Oʻz ustangiz yuborgan havolani oching.",
+    signInAgain: "Kirish muddati tugagan. Hisobingizga qayta kiring.",
+    wrongPassword: "Email yoki parol notoʻgʻri.",
+    noMaker: "Bu hisobga usta kabineti biriktirilmagan. Sayt egasiga murojaat qiling.",
   },
   /** RuleProvider savollari. */
   ai: {
