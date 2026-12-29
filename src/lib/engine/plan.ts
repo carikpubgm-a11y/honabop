@@ -1,7 +1,6 @@
 import {
   DEFAULT_SHEET,
   MATERIALS,
-  VARIANTS,
   type CutItem,
   type MaterialCutPlan,
   type MaterialId,
@@ -10,6 +9,7 @@ import {
   type TierSelection,
 } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
+import { materialOf } from "./material";
 import { EFFORT, nestSheets } from "./nest";
 
 export function planCutting(
@@ -18,11 +18,10 @@ export function planCutting(
 ): MaterialCutPlan[] {
   const stacks = new Map<MaterialId, NestPiece[]>();
   items.forEach(({ orderRef, cutList, selection }, index) => {
-    const variant = VARIANTS[selection.tier][selection.variant];
     const prefix = items.length > 1 ? `${index + 1}/` : "";
     for (const { name, role, cutA, cutB, partIds } of cutList) {
-      const material = role === "back" ? "hdf" : role === "door" ? (variant.door ?? variant.front) : variant[role];
-      if (MATERIALS[material].unit !== "sheet") continue;
+      const material = materialOf(role, selection);
+      if (material === null || MATERIALS[material].unit !== "sheet") continue;
       const pieces = stacks.get(material) ?? [];
       for (const id of partIds) {
         pieces.push({

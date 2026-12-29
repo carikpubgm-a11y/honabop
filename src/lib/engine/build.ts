@@ -290,23 +290,22 @@ export function buildWardrobe(spec: WardrobeSpec): BuildResult {
     parts,
     cutList,
     hardware: { hinges, slides: drawers, handles: drawers + quantity("door"), rails: quantity("rail") },
-    edgeMm: {
-      body: bandingLength(cutList.filter((c) => c.role === "body")),
-      front: bandingLength(cutList.filter((c) => c.role === "front" || c.role === "door")),
-    },
+    edgeMm: bandingByRole(cutList),
     sectionWidths,
     errors,
     warnings,
   };
 }
 
-/** Total banded length in mm. */
-export function bandingLength(items: CutItem[]): number {
-  return items.reduce((sum, { a, b, qty, edges }) => {
+/** Banded length in mm. HDF is never banded. */
+export function bandingByRole(cutList: CutItem[]): BuildResult["edgeMm"] {
+  const total = { body: 0, front: 0 };
+  for (const { role, a, b, qty, edges } of cutList) {
     const alongA = (edges.a1 > 0 ? a : 0) + (edges.a2 > 0 ? a : 0);
     const alongB = (edges.b1 > 0 ? b : 0) + (edges.b2 > 0 ? b : 0);
-    return sum + (alongA + alongB) * qty;
-  }, 0);
+    total[role === "body" ? "body" : "front"] += (alongA + alongB) * qty;
+  }
+  return total;
 }
 
 function rejected(spec: WardrobeSpec, errors: Issue[]): BuildResult {

@@ -1,7 +1,6 @@
 import {
   LEAD_DAYS,
   MATERIALS,
-  VARIANTS,
   type BuildResult,
   type CutItem,
   type PriceEntry,
@@ -9,22 +8,16 @@ import {
   type Quote,
   type QuoteLine,
   type TierSelection,
-  type WardrobeSpec,
 } from "@/lib/contracts";
-import { bandingLength, buildWardrobe } from "./build";
+import { buildForSelection, materialCutList, materialOf } from "./material";
 import { planCutting } from "./plan";
-
-export function specForSelection(spec: WardrobeSpec, selection: TierSelection): WardrobeSpec {
-  return { ...spec, doors: spec.doors && VARIANTS[selection.tier][selection.variant].door !== null };
-}
 
 const areaM2 = (items: CutItem[]) => items.reduce((sum, { a, b, qty }) => sum + a * b * qty, 0) / 1e6;
 
 export function quote(build: BuildResult, priceList: PriceList, selection: TierSelection, queueDays = 0): Quote {
-  const { door } = VARIANTS[selection.tier][selection.variant];
-  // One build may be quoted in all nine variants; an open one has to lose its doors first.
-  const { ok, cutList, hardware } =
-    build.ok && build.spec.doors && door === null ? buildWardrobe(specForSelection(build.spec, selection)) : build;
+  // One build may be quoted in all nine variants.
+  const { ok, hardware } = buildForSelection(build, selection);
+  const { cutList, edgeMm } = materialCutList(build, selection);
   const lines: QuoteLine[] = [];
   let sheetCount = 0;
 
@@ -35,9 +28,9 @@ export function quote(build: BuildResult, priceList: PriceList, selection: TierS
       lines.push({ key: "sheets", material, qty, unit: "sheet", amount: qty * priceList.materials[material].amount });
     }
 
-    const boughtDoors = door !== null && MATERIALS[door].unit === "area";
+    const door = materialOf("door", selection);
     const doors = cutList.filter((item) => item.role === "door");
-    if (boughtDoors && doors.length > 0) {
+    if (door !== null && MATERIALS[door].unit === "area" && doors.length > 0) {
       const qty = areaM2(doors);
       const amount = Math.round(qty * priceList.materials[door].amount);
       lines.push({ key: "area", material: door, qty, unit: "m2", amount });
@@ -46,15 +39,11 @@ export function quote(build: BuildResult, priceList: PriceList, selection: TierS
     const hdf = areaM2(cutList.filter((item) => item.role === "back"));
     lines.push({ key: "hdf", material: "hdf", qty: hdf, unit: "m2", amount: Math.round(hdf * priceList.materials.hdf.amount) });
 
-    const bodyEdge = bandingLength(cutList.filter((item) => item.role === "body"));
-    const frontEdge = bandingLength(
-      cutList.filter((item) => item.role === "front" || (item.role === "door" && !boughtDoors)),
-    );
     lines.push({
       key: "edge",
-      qty: (bodyEdge + frontEdge) / 1000,
+      qty: (edgeMm.body + edgeMm.front) / 1000,
       unit: "m",
-      amount: Math.round((bodyEdge * priceList.edgeBody.amount + frontEdge * priceList.edgeFront.amount) / 1000),
+      amount: Math.round((edgeMm.body * priceList.edgeBody.amount + edgeMm.front * priceList.edgeFront.amount) / 1000),
     });
 
     const prices = priceList.hardware[selection.tier];

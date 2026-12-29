@@ -186,8 +186,8 @@ describe("planCutting", () => {
       const expected = items.flatMap(({ orderRef, cutList, selection }) => {
         const variant = VARIANTS[selection.tier][selection.variant];
         return cutList.flatMap(({ role, cutA, cutB, qty }) => {
-          const material = role === "back" ? "hdf" : role === "door" ? (variant.door ?? variant.front) : variant[role];
-          return MATERIALS[material].unit === "sheet" ? Array(qty).fill(`${orderRef} ${material} ${cutA}x${cutB}`) : [];
+          const material = role === "back" ? "hdf" : variant[role];
+          return material && MATERIALS[material].unit === "sheet" ? Array(qty).fill(`${orderRef} ${material} ${cutA}x${cutB}`) : [];
         });
       });
       const plans = planCutting(items);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TIERS, quoteSchema, priceListSchema, type PriceList, type TierSelection, type VariantIndex } from "@/lib/contracts";
-import { addWorkingDays, buildWardrobe, quote, samplePriceList, specForSelection } from "./index";
+import { addWorkingDays, buildWardrobe, materialCutList, planCutting, quote, samplePriceList, specForSelection } from "./index";
 import { anySpec, seeded, typicalSpec, type Random } from "./testing";
 
 const VARIANTS: VariantIndex[] = [1, 2, 3];
@@ -30,6 +30,42 @@ describe("quote", () => {
         expect(result.lines.every((line) => Number.isInteger(line.amount))).toBe(true);
       }
     }
+  });
+
+  it("materialCutList and quote agree on edge metres, area and sheets in all nine variants", () => {
+    const random = seeded(41);
+    let checked = 0;
+    while (checked < 100) {
+      const build = buildWardrobe(anySpec(random));
+      if (!build.ok) continue;
+      checked++;
+      for (const selection of SELECTIONS) {
+        const { cutList, edgeMm } = materialCutList(build, selection);
+        const { lines, sheetCount } = quote(build, samplePriceList(), selection);
+        expect(lines.find((l) => l.key === "edge")!.qty).toBe((edgeMm.body + edgeMm.front) / 1000);
+        const area = cutList.filter((c) => c.role === "door").reduce((s, c) => s + c.cutA * c.cutB * c.qty, 0) / 1e6;
+        const sold = lines.find((l) => l.key === "area");
+        if (sold) expect(sold.qty).toBe(area);
+        const plans = planCutting([{ cutList, selection }]);
+        expect(plans.reduce((s, p) => s + p.nest.sheets.length, 0)).toBe(sheetCount);
+      }
+    }
+  });
+
+  it.each([["medium"], ["premium"]] as const)("%s 3: bought doors come at finished size, without banding", (tier) => {
+    const build = buildWardrobe({ ...typicalSpec(seeded(1)), sections: ["drawers", "rail"] });
+    const { cutList, edgeMm } = materialCutList(build, { tier, variant: 3 });
+    const door = cutList.find((c) => c.role === "door")!;
+    expect(door).toMatchObject({ cutA: door.a, cutB: door.b, edges: { a1: 0, a2: 0, b1: 0, b2: 0 } });
+    const drawer = cutList.find((c) => c.name === "drawer-front")!;
+    expect(drawer).toMatchObject({ cutA: drawer.a - 4, cutB: drawer.b - 4 });
+    expect(edgeMm.body).toBe(build.edgeMm.body);
+    expect(edgeMm.front).toBeLessThan(build.edgeMm.front);
+    // Sheet doors stay as built, and the build itself is untouched.
+    expect(materialCutList(build, { tier, variant: 1 })).toEqual({ cutList: build.cutList, edgeMm: build.edgeMm });
+    // An unadapted list gives the same plan.
+    const selection = { tier, variant: 3 } as const;
+    expect(planCutting([{ cutList: build.cutList, selection }])).toEqual(planCutting([{ cutList, selection }]));
   });
 
   it("quotes nine variants from one build, the open one without doors", () => {
