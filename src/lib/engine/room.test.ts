@@ -84,6 +84,9 @@ describe("checkFit", () => {
     const { errors } = checkFit(small, fitToRoom(small));
     expect(errors.map((e) => [e.code, e.field])).toEqual([["exceeds-room", "width"], ["exceeds-room", "depth"]]);
     expect(errors.every((e) => e.message && e.fix)).toBe(true);
+    // 439 mm is enough between two walls, 399 mm is not enough for anything.
+    expect(errors[0]!.fix).toContain("devordan devorgacha");
+    expect(checkFit({ ...small, widths: [399, 900, 900] }, spec).errors[0]!.fix).not.toContain("devordan devorgacha");
   });
 
   it("reports broken measurements", () => {

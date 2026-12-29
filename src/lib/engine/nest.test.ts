@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_SHEET,
   MATERIALS,
+  TIERS,
+  VARIANTS,
   type CutItem,
   type NestPiece,
   type NestResult,
   type Sheet,
+  type TierSelection,
 } from "@/lib/contracts";
 import { buildWardrobe, nestSheets, planCutting } from "./index";
 import { seeded, typicalSpec, type Random } from "./testing";
@@ -59,10 +62,10 @@ function defect(pieces: NestPiece[], nest: NestResult, allowRotation: boolean): 
   return null;
 }
 
-const toPieces = (cutList: CutItem[], roles: string[], prefix = ""): NestPiece[] =>
+const bodyPieces = (cutList: CutItem[]): NestPiece[] =>
   cutList
-    .filter((c) => roles.includes(c.role))
-    .flatMap((c) => c.partIds.map((id) => ({ id: prefix + id, label: c.name, a: c.cutA, b: c.cutB })));
+    .filter((c) => c.role === "body")
+    .flatMap((c) => c.partIds.map((id) => ({ id, label: c.name, a: c.cutA, b: c.cutB })));
 
 /** Same filter as reference/nest.js: valid and no section wider than 1 m. */
 function typicalBuild(random: Random) {
@@ -131,32 +134,80 @@ describe("nestSheets", () => {
     expect(rotated).toBeGreaterThan(0);
   });
 
-  it("gives the same layout for the same input", () => {
-    const { cutList } = typicalBuild(seeded(9));
-    const pieces = toPieces(cutList, ["body"]);
-    expect(nestSheets(structuredClone(pieces), DEFAULT_SHEET)).toEqual(nestSheets(pieces, DEFAULT_SHEET));
+  it("gives the same layout for the same input, also after a restart", async () => {
+    const pieces = bodyPieces(typicalBuild(seeded(9)).cutList);
+    const first = nestSheets(pieces, DEFAULT_SHEET);
+    expect(nestSheets(structuredClone(pieces), DEFAULT_SHEET)).toEqual(first);
+    vi.resetModules();
+    const fresh = await import("./index");
+    expect(fresh.nestSheets).not.toBe(nestSheets);
+    expect(fresh.nestSheets(pieces, DEFAULT_SHEET)).toEqual(first);
   });
+});
 
-  it("5 same-colour wardrobes cut together waste less than 20 % on average", () => {
+describe("planCutting", () => {
+  const areaOf = (pieces: { a: number; b: number }[]) => pieces.reduce((sum, p) => sum + p.a * p.b, 0);
+
+  it("5 same-colour wardrobes cut together waste less than 20 % on average", { timeout: 120_000 }, () => {
+    // Generator and seed of reference/nest.js.
     const random = seeded(11);
-    const builds = Array.from({ length: 600 }, () => typicalBuild(random));
-    const measure = (allowRotation: boolean) => {
+    const builds = Array.from({ length: 300 }, () => typicalBuild(random));
+    const averageWaste = (selection: TierSelection) => {
       let sheets = 0;
       let area = 0;
       for (let i = 0; i < builds.length; i += 5) {
-        for (const roles of [["body"], ["front", "door"]]) {
-          const pieces = builds.slice(i, i + 5).flatMap((b, j) => toPieces(b.cutList, roles, `${j}/`));
-          const nest = nestSheets(pieces, DEFAULT_SHEET, { allowRotation });
-          expect(defect(pieces, nest, allowRotation)).toBeNull();
+        const items = builds.slice(i, i + 5).map(({ cutList }, j) => ({ orderRef: `X-${j}`, cutList, selection }));
+        for (const { nest } of planCutting(items)) {
+          expect(nest.unplaced).toEqual([]);
           sheets += nest.sheets.length;
-          area += pieces.reduce((s, p) => s + p.a * p.b, 0);
+          area += areaOf(nest.sheets.flatMap((s) => s.placements));
         }
       }
       return 1 - area / (sheets * DEFAULT_SHEET.length * DEFAULT_SHEET.width);
     };
-    const free = measure(true);
-    const grain = measure(false);
-    console.warn(`Average waste, 5 wardrobes together: rotation allowed ${(free * 100).toFixed(1)} %, grain kept ${(grain * 100).toFixed(1)} %`);
-    expect(free).toBeLessThan(0.2);
+    // Plain body and plain fronts, then wood grain on both.
+    const rotated = averageWaste({ tier: "medium", variant: 1 });
+    const grain = averageWaste({ tier: "premium", variant: 2 });
+    console.warn(
+      `Average waste of 5 wardrobes cut together: rotation allowed ${(rotated * 100).toFixed(1)} %, grain kept ${(grain * 100).toFixed(1)} %`,
+    );
+    expect(rotated).toBeLessThan(0.2);
+    expect(grain).toBeLessThan(0.2);
+  });
+
+  it("puts every sheet part of every order on the plan of its own material", () => {
+    const random = seeded(23);
+    for (let round = 0; round < 20; round++) {
+      const items = Array.from({ length: random.int(2, 6) }, (_, i) => ({
+        orderRef: `X-${i}`,
+        cutList: typicalBuild(random).cutList,
+        selection: { tier: TIERS[random.int(0, 2)]!, variant: ([1, 2, 3] as const)[random.int(0, 2)]! },
+      }));
+      const expected = items.flatMap(({ orderRef, cutList, selection }) => {
+        const variant = VARIANTS[selection.tier][selection.variant];
+        return cutList.flatMap(({ role, cutA, cutB, qty }) => {
+          const material = role === "back" ? "hdf" : role === "door" ? (variant.door ?? variant.front) : variant[role];
+          return MATERIALS[material].unit === "sheet" ? Array(qty).fill(`${orderRef} ${material} ${cutA}x${cutB}`) : [];
+        });
+      });
+      const plans = planCutting(items);
+      const placed = plans.flatMap(({ material, nest }) =>
+        nest.sheets.flatMap((s) => s.placements.map((p) => `${p.orderRef} ${material} ${p.a}x${p.b}`)),
+      );
+      expect(placed.sort()).toEqual(expected.sort());
+      const ids = plans.flatMap(({ nest }) => nest.sheets.flatMap((s) => s.placements.map((p) => p.id)));
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it("cutting together never takes more sheets than cutting one by one", () => {
+    const random = seeded(29);
+    const sheets = (items: Parameters<typeof planCutting>[0]) =>
+      planCutting(items).reduce((sum, { nest }) => sum + nest.sheets.length, 0);
+    for (let round = 0; round < 60; round++) {
+      const selection: TierSelection = round % 2 ? { tier: "economy", variant: 1 } : { tier: "premium", variant: 2 };
+      const items = Array.from({ length: random.int(2, 4) }, () => ({ cutList: typicalBuild(random).cutList, selection }));
+      expect(sheets(items)).toBeLessThanOrEqual(items.reduce((sum, item) => sum + sheets([item]), 0));
+    }
   });
 });

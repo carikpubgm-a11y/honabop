@@ -79,7 +79,7 @@ export function checkFit(room: RoomInput, spec: WardrobeSpec): { errors: Issue[]
         code: "exceeds-room",
         field,
         message: text.placeTooSmall.message(names[field], needed),
-        fix: field === "width" && max.clearance > 0 ? text.placeTooSmall.fixWidth : text.placeTooSmall.fix,
+        fix: field === "width" && max.width + max.clearance >= smallest ? text.placeTooSmall.fixWidth : text.placeTooSmall.fix,
       });
     } else if (!(spec[field] <= max[field])) {
       const limit = formatMm(max[field]);

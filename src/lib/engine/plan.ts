@@ -10,7 +10,7 @@ import {
   type TierSelection,
 } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
-import { nestSheets } from "./nest";
+import { EFFORT, nestSheets } from "./nest";
 
 export function planCutting(
   items: { orderRef?: string; cutList: CutItem[]; selection: TierSelection }[],
@@ -36,8 +36,10 @@ export function planCutting(
       stacks.set(material, pieces);
     }
   });
+  // One order must cost the same here and in its quote, so it gets the same effort.
+  const effort = items.length > 1 ? EFFORT.thorough : EFFORT.quick;
   return [...stacks].map(([material, pieces]) => ({
     material,
-    nest: nestSheets(pieces, sheet, { allowRotation: !MATERIALS[material].grain }),
+    nest: nestSheets(pieces, sheet, { allowRotation: !MATERIALS[material].grain, effort }),
   }));
 }
