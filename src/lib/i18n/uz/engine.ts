@@ -1,1 +1,111 @@
-export const engine = {} as const;
+import type { MaterialId, PartName, QuoteLineKey } from "@/lib/contracts";
+
+/** Sizes arrive already formatted ("1 800 mm"). */
+export const engine = {
+  parts: {
+    side: "Yon devor",
+    top: "Tepa",
+    bottom: "Past",
+    plinth: "Sokol",
+    back: "Orqa devor",
+    divider: "Oraliq devor",
+    shelf: "Tokcha",
+    rail: "Kiyim ilgich shtangasi",
+    "drawer-front": "Tortma oldi",
+    "drawer-side": "Tortma yoni",
+    "drawer-inner-front": "Tortma ichki oldi",
+    "drawer-back": "Tortma orqasi",
+    "drawer-bottom": "Tortma tagi",
+    door: "Eshik",
+  } satisfies Record<PartName, string>,
+  materials: {
+    "ldsp-white": "Oq LDSP",
+    "ldsp-oak": "Yogʻoch naqshli LDSP",
+    "mdf-film-matte": "Mat plyonkali MDF",
+    "mdf-film-oak": "Yogʻoch naqshli MDF",
+    mirror: "Koʻzgu",
+    "mdf-painted": "Boʻyalgan mat MDF",
+    "veneer-oak": "Tabiiy shpon",
+    "glass-alu": "Shisha va alyumin",
+    hdf: "HDF",
+  } satisfies Record<MaterialId, string>,
+  quoteLines: {
+    sheets: "Listlar",
+    area: "Eshik materiali",
+    hdf: "Orqa devor va tortma tagi (HDF)",
+    edge: "Kromka",
+    hardware: "Furnitura",
+    cutting: "Kesish",
+    labor: "Usta haqi",
+    delivery: "Yetkazish",
+    installation: "Oʻrnatish",
+  } satisfies Record<QuoteLineKey, string>,
+  sizeNames: { width: "Eni", height: "Boʻyi", depth: "Chuqurligi", ceiling: "Shift balandligi" },
+  issues: {
+    invalidSpec: {
+      message: "Shkaf maʼlumotlari toʻliq emas",
+      fix: "Oʻlcham, boʻlim va eshik tanlovini qayta kiriting",
+    },
+    notInteger: {
+      message: (size: string) => `${size} butun son boʻlishi kerak`,
+      fix: "Millimetrda, vergulsiz yozing, masalan 1800",
+    },
+    range: {
+      message: (size: string, min: string, max: string) => `${size} ${min} dan ${max} gacha boʻlishi kerak`,
+      fix: (min: string, max: string) => `${min} va ${max} orasidagi oʻlchamni kiriting`,
+    },
+    sectionsRange: {
+      message: (min: number, max: number) => `Boʻlimlar soni ${min} tadan ${max} tagacha boʻlishi kerak`,
+      fix: "Boʻlimlar sonini oʻzgartiring va har biriga tokcha, kiyim ilgich yoki tortma tanlang",
+    },
+    sectionTooNarrow: {
+      message: (width: string, min: string) => `Bitta boʻlim ichi ${width} chiqyapti, ${min} dan tor boʻlmasligi kerak`,
+      fix: (maxSections: number, minWidth: string) =>
+        `Boʻlimlar sonini ${maxSections} tagacha kamaytiring yoki enini kamida ${minWidth} qiling`,
+    },
+    backPanelTooBig: {
+      message: "Orqa devor bitta listga sigʻmaydi",
+      fix: "Kamida 2 ta boʻlim qiling, shunda orqa devor boʻlinadi",
+    },
+    drawerDepth: {
+      message: "Tortma uchun chuqurlik yetmaydi",
+      fix: (depth: string) => `Chuqurligini kamida ${depth} qiling yoki tortma oʻrniga tokcha tanlang`,
+    },
+    partTooBig: {
+      message: (part: string, a: string, b: string) => `${part} (${a} × ${b}) bitta listga sigʻmaydi`,
+      fix: "Boʻlim qoʻshing, shunda detallar kichrayadi",
+    },
+    placeTooSmall: {
+      message: (size: string, min: string) => `Joy shkaf uchun kichik: ${size.toLowerCase()} kamida ${min} boʻlishi kerak`,
+      fix: "Boshqa joyni oʻlchang",
+      fixWidth: "Boshqa joyni oʻlchang yoki joy ikki devor orasida boʻlsa, devordan devorgacha turini tanlang",
+    },
+    exceedsRoom: {
+      message: (size: string, max: string) => `Shkaf joyga sigʻmaydi: ${size.toLowerCase()} ${max} dan oshmasligi kerak`,
+      messageClearance: (max: string, clearance: string) =>
+        `Shkaf joyga sigʻmaydi: eni ${max} dan oshmasligi kerak, ikki yondan ${clearance} boʻsh joy qoladi`,
+      fix: (size: string, max: string) => `${size}ni ${max} yoki undan kichik qiling`,
+    },
+    cannotTilt: {
+      message: "Shkaf yotqizib yigʻiladi, tik turgʻizishda shiftga tegib qoladi",
+      fix: (height: string) => `Boʻyini ${height} yoki undan past qiling`,
+      fixDepth: "Chuqurligini kamaytiring yoki shifti balandroq joy tanlang",
+    },
+    railDepth: {
+      message: (section: number) => `${section}-boʻlim: kiyim ilgich koʻndalang sigʻishi uchun chuqurlik kam`,
+      fix: (depth: string) => `Chuqurligini kamida ${depth} qiling`,
+    },
+    shelfSpan: {
+      message: (width: string, max: string) => `Tokcha uzunligi ${width}, ${max} dan uzuni vaqt oʻtib egiladi`,
+      fix: "Boʻlim qoʻshing",
+    },
+    doorHeavy: {
+      message: (width: string) => `Eshik eni ${width}, ogʻir boʻladi`,
+      fix: "Boʻlim qoʻshing, shunda eshiklar torayadi",
+    },
+    preliminary: {
+      message: "Bu dastlabki oʻlcham. Usta joyida oʻlchamaguncha kesish boshlanmaydi",
+      fix: "Buyurtmadan keyin usta kelib, joyni aniq oʻlchaydi",
+    },
+  },
+} as const;
