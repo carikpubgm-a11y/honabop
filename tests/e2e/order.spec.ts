@@ -83,3 +83,13 @@ test("a double submit creates one order", async ({ page }) => {
   await page.goto("/usta");
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
 });
+
+test("going back after an order still leads to that order", async ({ page }) => {
+  const { number, link } = await placeOrder(page);
+  // The phone's back button: first the emptied form, then one of its later steps with example sizes.
+  for (let i = 0; i < 2; i++) {
+    await page.goBack();
+    await expect(page).toHaveURL(/\/demo$/);
+    await expect(page.locator(`main a[href="${link}"]`), `link to ${number} after ${i + 1} steps back`).toBeVisible();
+  }
+});
