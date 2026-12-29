@@ -46,14 +46,15 @@ export function quote(build: BuildResult, priceList: PriceList, selection: TierS
     const hdf = areaM2(cutList.filter((item) => item.role === "back"));
     lines.push({ key: "hdf", material: "hdf", qty: hdf, unit: "m2", amount: Math.round(hdf * priceList.materials.hdf.amount) });
 
-    const bodyEdge = bandingLength(cutList.filter((item) => item.role === "body")) / 1000;
-    const frontEdge =
-      bandingLength(cutList.filter((item) => item.role === "front" || (item.role === "door" && !boughtDoors))) / 1000;
+    const bodyEdge = bandingLength(cutList.filter((item) => item.role === "body"));
+    const frontEdge = bandingLength(
+      cutList.filter((item) => item.role === "front" || (item.role === "door" && !boughtDoors)),
+    );
     lines.push({
       key: "edge",
-      qty: bodyEdge + frontEdge,
+      qty: (bodyEdge + frontEdge) / 1000,
       unit: "m",
-      amount: Math.round(bodyEdge * priceList.edgeBody.amount + frontEdge * priceList.edgeFront.amount),
+      amount: Math.round((bodyEdge * priceList.edgeBody.amount + frontEdge * priceList.edgeFront.amount) / 1000),
     });
 
     const prices = priceList.hardware[selection.tier];
