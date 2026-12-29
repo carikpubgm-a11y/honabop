@@ -100,7 +100,11 @@ export function MeasureField(props: MeasureFieldProps) {
           {reading.state === "unit" ? (
             <button
               type="button"
-              onClick={() => onChange(String(reading.suggestion))}
+              onClick={(e) => {
+                onChange(String(reading.suggestion));
+                // This button disappears. A keyboard press (detail 0) goes back to the field; a tap must not reopen the phone keyboard.
+                if (e.detail === 0) document.getElementById(id)?.focus();
+              }}
               className="min-h-11 rounded-md bg-graphite px-4 text-sm font-semibold text-paper"
             >
               {text.useUnit(formatMm(reading.suggestion))}

@@ -20,10 +20,12 @@ interface ConfirmStepProps {
   plan: Plan;
   quote: Quote;
   attempted: boolean;
+  /** The open sample takes no orders, so it asks for nothing here. */
+  sampleOnly: boolean;
   onEditSize: () => void;
 }
 
-export function ConfirmStep({ draft, patch, plan, quote, attempted, onEditSize }: ConfirmStepProps) {
+export function ConfirmStep({ draft, patch, plan, quote, attempted, sampleOnly, onEditSize }: ConfirmStepProps) {
   const { room, spec } = plan;
   const inside = t.configurator.inside.kinds;
   const { tier, variant } = draft.selection;
@@ -31,7 +33,7 @@ export function ConfirmStep({ draft, patch, plan, quote, attempted, onEditSize }
   return (
     <>
       <p className="-mt-4 text-graphite-soft">{text.intro}</p>
-      {!plan.complete ? (
+      {!plan.complete && !sampleOnly ? (
         <Message tone="error" className="grid justify-items-start gap-3">
           <p>{text.sampleBlocks}</p>
           <Button onClick={onEditSize}>{text.enterOwn}</Button>
@@ -78,7 +80,7 @@ export function ConfirmStep({ draft, patch, plan, quote, attempted, onEditSize }
         </Message>
       ))}
 
-      {plan.complete ? (
+      {plan.complete && !sampleOnly ? (
         <div className="grid gap-2">
           <label
             className={cx(

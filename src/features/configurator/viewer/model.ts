@@ -1,5 +1,5 @@
 import { MATERIALS, VARIANTS, type BuildResult, type MaterialId, type TierSelection } from "@/lib/contracts";
-import { addBox, emptyMesh, hingeOffsets, type Box, type MeshData } from "./geometry";
+import { addBar, addBox, emptyMesh, hingeOffsets, type Box, type MeshData } from "./geometry";
 import type { Finish } from "./materials";
 
 type Meshes = Partial<Record<Finish, MeshData>>;
@@ -19,7 +19,6 @@ export interface WardrobeModel {
   /** Top drawer of every drawer section: slides out when the doors open. */
   drawers: { id: string; pull: number; meshes: Meshes }[];
   doors: DoorModel[];
-  rails: { id: string; x: number; y: number; z: number; length: number; radius: number }[];
 }
 
 const HANDLE_LENGTH = 192;
@@ -50,18 +49,15 @@ export function buildModel(build: BuildResult, selection: TierSelection): Wardro
     if (p.section !== undefined && p.drawer !== undefined)
       topDrawer.set(p.section, Math.max(p.drawer, topDrawer.get(p.section) ?? 0));
 
-  const rails: WardrobeModel["rails"] = [];
   for (const part of build.parts) {
     if (part.name === "door") continue;
     if (part.name === "rail") {
-      rails.push({
-        id: part.id,
-        x: part.x + part.w / 2,
-        y: part.y + part.h / 2,
-        z: part.z + part.d / 2,
-        length: part.w,
-        radius: Math.min(part.h, part.d) / 2,
-      });
+      const bar = { x: part.x, y: part.y + part.h / 2, z: part.z + part.d / 2, length: part.w, radius: Math.min(part.h, part.d) / 2 };
+      const rail = into(fixed, "metal-light");
+      addBar(rail, bar);
+      // Flanges it is screwed on with.
+      for (const x of [part.x, part.x + part.w - 6])
+        addBox(rail, { x, y: bar.y - 24, z: bar.z - 24, w: 6, h: 48, d: 48 }, { id: "m", grain: "x" });
       continue;
     }
     let target = fixed;
@@ -147,7 +143,7 @@ export function buildModel(build: BuildResult, selection: TierSelection): Wardro
     return { id: part.id, hinge, pivot, maxAngle: ((outer ? 108 : 88) * Math.PI) / 180, width: part.w, meshes };
   });
 
-  return { fixed, drawers: [...drawers.values()], doors, rails };
+  return { fixed, drawers: [...drawers.values()], doors };
 }
 
 /** Everything that must stay in frame, as points in mm. */

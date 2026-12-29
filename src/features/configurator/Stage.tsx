@@ -1,17 +1,17 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { BuildResult, TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import WardrobeViewer from "./viewer/WardrobeViewer";
 
-const WardrobeViewer = dynamic(() => import("./viewer/WardrobeViewer"), { ssr: false });
 const text = t.configurator.viewer;
 
-/** Browsers that do not tell their memory are treated as strong. */
-export const weakDevice = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+/** Phones and computers with little memory start in light mode; the customer can switch it. */
+export const weakDevice = () =>
+  ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4 || window.matchMedia("(pointer: coarse) and (max-width: 767px)").matches;
 
 interface StageProps {
   build: BuildResult;

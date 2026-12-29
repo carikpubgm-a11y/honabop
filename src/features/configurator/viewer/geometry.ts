@@ -83,6 +83,26 @@ export function addBox(
   }
 }
 
+const ROUND_SIDES = 14;
+
+/** A round bar along x, open at the ends. */
+export function addBar(mesh: MeshData, bar: { x: number; y: number; z: number; length: number; radius: number }) {
+  const start = mesh.position.length / 3;
+  for (let i = 0; i <= ROUND_SIDES; i++) {
+    const angle = (i / ROUND_SIDES) * Math.PI * 2;
+    const [ny, nz] = [Math.cos(angle), Math.sin(angle)];
+    for (const x of [bar.x, bar.x + bar.length]) {
+      mesh.position.push(x, bar.y + ny * bar.radius, bar.z + nz * bar.radius);
+      mesh.normal.push(0, ny, nz);
+      mesh.uv.push(0, 0);
+      mesh.color.push(1, 1, 1);
+      mesh.face.push(0, 0, 0, 0);
+    }
+    const a = start + i * 2;
+    if (i < ROUND_SIDES) mesh.index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+}
+
 /** Left and right limit of every section, measured to the middle of the dividers. */
 export function sectionBounds(parts: Part[], width: number): [number, number][] {
   const cuts = parts
@@ -98,6 +118,11 @@ export function hingeOffsets(doorHeight: number, count: number): number[] {
   if (count < 2) return [doorHeight / 2];
   const margin = Math.min(100, doorHeight / 5);
   return Array.from({ length: count }, (_, i) => margin + (i * (doorHeight - 2 * margin)) / (count - 1));
+}
+
+/** The person stands next to the height line, so its label goes above the head, or inside when there is no room. */
+export function heightLabelAt(height: number): { y: number; outside: boolean } {
+  return height >= 1950 ? { y: 1700 + (height - 1700) * 0.6, outside: true } : { y: height / 2, outside: false };
 }
 
 /** Right half of a standing person, 1700 mm tall, from the neck down. The head is a separate ellipse. */
