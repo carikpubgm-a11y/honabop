@@ -13,7 +13,7 @@ const copyWindows = [
 export const REST_POINTS = [0.18, 0.43, 0.72, 0.97] as const;
 
 /**
- * The whole story on one timeline of length 1. Rests: 0.145-0.206, 0.385-0.472,
+ * The whole story on one timeline of length 1. Rests: 0.145-0.206, 0.366-0.472,
  * 0.585-0.61 plus 0.695-0.75, 0.92-1.
  */
 export function buildTimeline(state: StoryState, copies: HTMLElement[]): gsap.core.Timeline {
@@ -23,10 +23,10 @@ export function buildTimeline(state: StoryState, copies: HTMLElement[]): gsap.co
 
   span("draw", START_DRAW, 1, 0, 0.145);
 
-  span("shot", 0, 1, 0.22, 0.34);
+  span("shot", 0, 1, 0.22, 0.32);
   span("edges", 0, 1, 0.222, 0.3);
-  span("volume", 0, 1, 0.24, 0.33);
-  span("dims", 0, 1, 0.325, 0.385);
+  span("volume", 0, 1, 0.235, 0.315);
+  span("dims", 0, 1, 0.312, 0.366);
 
   span("dims", 1, 0, 0.476, 0.5);
   span("shot", 1, 2, 0.5, 0.585);

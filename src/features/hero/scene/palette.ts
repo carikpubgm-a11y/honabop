@@ -4,11 +4,10 @@ import { Color, SRGBColorSpace, Vector3 } from "three";
 export const PAPER = "#f6f6f3";
 export const INK = "#23262a";
 export const MEASURE = "#2b59e0";
-export const CLAY = "#c9785c";
 export const OAK = "#c79a63";
 
 /** Order of appearance; the last one stays in the finished room. */
-export const FABRICS = ["#5f6d57", "#a4553b", "#d8cbb4"] as const;
+export const FABRICS = ["#5f6d57", "#a4553b", "#ddd4c4"] as const;
 
 /** Raw sRGB numbers, for colours written after tone mapping. */
 export function srgb(hex: string): Vector3 {

@@ -69,7 +69,7 @@ function piping(part: SofaPart, tube: number): BufferGeometry[] {
   return loops.map((loop) => {
     const points = chain(loop).map((p) => new Vector3(...p));
     const curve = new CatmullRomCurve3(points, true, "centripetal");
-    const geometry = new TubeGeometry(curve, points.length * 2, 0.0052, tube, true);
+    const geometry = new TubeGeometry(curve, points.length * 2, 0.0068, tube, true);
     geometry.deleteAttribute("uv");
     return geometry;
   });

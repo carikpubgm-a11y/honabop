@@ -43,8 +43,8 @@ export function createWorld(model: HeroModel, { blockout, phone }: WorldOptions)
 
   const surface = createSurfaceTexture(phone ? 256 : 512);
   const uniforms = createSceneUniforms(surface, size.y, size.x, blockout);
-  const fabricMaterial = createSofaMaterial(uniforms, "fabric");
-  const legMaterial = createSofaMaterial(uniforms, "wood");
+  const fabricMaterial = createSofaMaterial(uniforms, "fabric", !phone);
+  const legMaterial = createSofaMaterial(uniforms, "wood", false);
   const fabric = new Mesh(model.fabric, fabricMaterial);
   const legs = new Mesh(model.legs, legMaterial);
   fabric.castShadow = legs.castShadow = !blockout;
@@ -79,8 +79,8 @@ export function createWorld(model: HeroModel, { blockout, phone }: WorldOptions)
   root.add(fabric, legs, floor, wall, skirting, sun, sky, strokes.mesh);
 
   const target = new Vector3(0, size.y / 2, 0);
-  const sunColors = [new Color("#ffffff"), new Color("#ffe2bd")] as const;
-  const groundColors = [new Color("#d8d2c8"), new Color("#c99273")] as const;
+  const sunColors = [new Color("#ffffff"), new Color("#ffe9cf")] as const;
+  const groundColors = [new Color("#d8d2c8"), new Color("#d8b8a4")] as const;
 
   function update(state: StoryState, camera: PerspectiveCamera, width: number, height: number): DimensionLabel[] {
     const view = framingAt(state.shot, width, height);
@@ -95,7 +95,7 @@ export function createWorld(model: HeroModel, { blockout, phone }: WorldOptions)
     camera.lookAt(target);
     camera.fov = view.fov;
     camera.aspect = width / height;
-    camera.near = Math.max(0.1, distance - 5);
+    camera.near = distance * 0.25;
     camera.far = distance + 14;
     // Shifts the picture like a view camera: the verticals stay straight.
     camera.setViewOffset(width, height, width / 2 - view.x, height / 2 - view.y, width, height);
@@ -109,15 +109,15 @@ export function createWorld(model: HeroModel, { blockout, phone }: WorldOptions)
     lineUniforms.uDrawn.value.set(1, state.draw, state.edges, state.dims);
     lineUniforms.uStrength.value.set(0.55 * flat, 0.92 * flat, 0.85, 1);
     lineUniforms.uLineCut.value = state.reveal * (size.y + 0.1) - 0.04;
-    lineUniforms.uWobble.value = blockout ? 0 : 0.0016;
+    lineUniforms.uWobble.value = blockout ? 0 : 0.0021;
     // Steps, not time: the same scroll position always gives the same line.
     lineUniforms.uWobblePhase.value = Math.floor((state.draw + state.shot) * 36);
     strokes.setWidth(width < 768 ? 1.4 : 1.8);
 
     sun.color.lerpColors(sunColors[0], sunColors[1], state.room);
-    sun.intensity = blockout ? 2.6 : 2.7 + 2.6 * state.room;
+    sun.intensity = blockout ? 2.6 : 2.7 + 1.5 * state.room;
     sky.groundColor.lerpColors(groundColors[0], groundColors[1], state.room);
-    sky.intensity = blockout ? 2.6 : 2.5 + 0.1 * state.room;
+    sky.intensity = blockout ? 2.6 : 2.5 + 0.35 * state.room;
 
     return dimensions.labels.map(({ mm, at }) => {
       const p = at.clone().project(camera);

@@ -18,6 +18,8 @@ export interface SofaPart {
   crown: Vec3;
   /** Lean around the x axis, radians. */
   tilt: number;
+  /** The seat cushions cover the top edge: leave it out of the outline. */
+  covered?: true;
 }
 
 export type StrokeKind = "contour" | "edge" | "guide";
@@ -39,7 +41,7 @@ const { width: W, height: H, depth: D } = {
 
 const ARM = 0.17;
 const LEG = 0.125;
-const BASE_TOP = 0.27;
+const BASE_TOP = 0.255;
 const SEAT_TOP = 0.455;
 const BACK = 0.17;
 const seatWidth = (W - 2 * ARM) / 3;
@@ -80,7 +82,7 @@ export const sofaParts: SofaPart[] = [
   box("frame", [-W / 2, LEG, back + 0.01], [-W / 2 + ARM, 0.6, front - 0.02], 0.048, [0.004, 0.006, 0.006]),
   leg(-W / 2 + 0.11, front - 0.12),
   leg(-W / 2 + 0.11, back + 0.11),
-  box("frame", [-W / 2 + ARM - 0.02, LEG, back + 0.02], [W / 2 - ARM + 0.02, BASE_TOP, front - 0.03], 0.02),
+  { ...box("frame", [-W / 2 + ARM, LEG, back + 0.02], [W / 2 - ARM, BASE_TOP, front - 0.03], 0.02), covered: true },
   seat(0),
   backCushion(0),
   seat(1),
@@ -162,13 +164,14 @@ function frontContour(part: SofaPart, detail: number): Vec3[] {
   const right = xs.filter((x) => x >= -1e-9);
   const left = xs.filter((x) => x <= 1e-9);
   // Clockwise from the middle of the top, so the ends do not meet on a corner.
-  const loop: Vec3[] = [
-    ...right.map((x): Vec3 => [x, cy, 0]),
+  const sides: Vec3[] = [
     ...ys.toReversed().slice(1).map((y): Vec3 => [cx, y, 0]),
     ...xs.toReversed().slice(1).map((x): Vec3 => [x, -cy, 0]),
     ...ys.slice(1).map((y): Vec3 => [-cx, y, 0]),
-    ...left.slice(1).map((x): Vec3 => [x, cy, 0]),
   ];
+  const loop: Vec3[] = part.covered
+    ? sides
+    : [...right.map((x): Vec3 => [x, cy, 0]), ...sides, ...left.slice(1).map((x): Vec3 => [x, cy, 0])];
   const z = part.center[2] + hz;
   return loop.map((c) => {
     const p = softSurface(part, c);
@@ -221,7 +224,7 @@ const guide = (a: Vec3, b: Vec3, weight = 0.3): Omit<Stroke, "from" | "to"> => (
 
 /** Faint construction lines, on the sheet from the very start. */
 export const guideStrokes: Stroke[] = schedule([
-  guide([-W / 2 - 0.2, 0, front], [W / 2 + 0.2, 0, front], 0.75),
+  guide([-W / 2 - 0.2, 0.006, front], [W / 2 + 0.2, 0.006, front], 0.75),
   guide([-W / 2 - 0.09, H, front], [W / 2 + 0.09, H, front]),
   guide([-W / 2, 0, front], [-W / 2, H + 0.08, front]),
   guide([W / 2, 0, front], [W / 2, H + 0.08, front]),
@@ -242,7 +245,9 @@ export function sofaStrokes(detail: number): Stroke[] {
       .flatMap((part) => boxEdges(part, detail).map((points) => ({ points, kind: "edge" as const, weight: 1 }))),
     0.9,
   );
-  return [...guideStrokes, ...contour, ...edge];
+  // A second, lighter pass of the pencil over every outline.
+  const again = contour.map((stroke) => ({ ...stroke, weight: 0.4 }));
+  return [...guideStrokes, ...contour, ...again, ...edge];
 }
 
 /** Contours back to front, for painting the sketch without a depth buffer. */

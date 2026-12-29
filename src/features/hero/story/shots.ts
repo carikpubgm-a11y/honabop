@@ -43,7 +43,7 @@ interface Shot {
 
 const shots: Shot[] = [
   { azimuth: 0, elevation: 0, fov: 2, wide: [1, 0.69], narrow: [1, 0.62] },
-  { azimuth: 35, elevation: 17, fov: 24, wide: [0.8, 0.665], narrow: [0.84, 0.62] },
+  { azimuth: 35, elevation: 17, fov: 24, wide: [0.79, 0.65], narrow: [0.79, 0.61] },
   { azimuth: 27, elevation: 13, fov: 27, wide: [1, 0.68], narrow: [0.94, 0.63] },
   { azimuth: 8, elevation: 11, fov: 28, wide: [1, 0.68], narrow: [0.94, 0.63] },
   { azimuth: -14, elevation: 11, fov: 28, wide: [1, 0.68], narrow: [0.94, 0.63] },

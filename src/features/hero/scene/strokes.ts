@@ -67,7 +67,7 @@ export function createStrokes(strokes: LineStroke[], uniforms: ReturnType<typeof
         vec3 hand( vec3 p, float seed ) {
           if ( aStyle.x > 2.5 ) return p;
           vec3 q = p * 9.0 + seed * 7.0 + uWobblePhase * 1.7;
-          return p + uWobble * vec3( sin( q.y * 1.3 + q.z ), sin( q.x + q.z * 0.7 ), sin( q.x * 0.8 + q.y ) );
+          return p + uWobble * ( aStyle.x > 0.5 && aStyle.y < 0.5 ? 2.2 : 1.0 ) * vec3( sin( q.y * 1.3 + q.z ), sin( q.x + q.z * 0.7 ), sin( q.x * 0.8 + q.y ) );
         }
         // Towards the camera, so a line on a surface is not swallowed by it.
         vec4 lift( vec4 p ) { return vec4( p.xyz * ( 1.0 - 0.014 / length( p.xyz ) ), 1.0 ); }
@@ -97,13 +97,17 @@ export function createStrokes(strokes: LineStroke[], uniforms: ReturnType<typeof
         }
         void main() {
           float strength = pick( uStrength, vStyle.x ) * vStyle.y;
-          if ( vDraw.x >= pick( uDrawn, vStyle.x ) || strength <= 0.003 ) discard;
+          float drawn = pick( uDrawn, vStyle.x );
+          if ( vDraw.x >= drawn || drawn < 0.001 || strength <= 0.003 ) discard;
           if ( vStyle.x < 2.5 ) {
             strength *= smoothstep( -0.03, 0.05, vHeight - uLineCut );
             // Pencil pressure: lighter at both ends, uneven along the way.
             float u = vDraw.y;
             strength *= 0.72 + 0.28 * smoothstep( 0.0, 0.12, u ) * smoothstep( 1.0, 0.85, u );
             strength *= 0.86 + 0.14 * sin( u * 37.0 + vStyle.z * 11.0 ) * sin( u * 13.0 + vStyle.z * 5.0 );
+            // Paper tooth: graphite skips over the hollows.
+            vec2 tooth = floor( gl_FragCoord.xy );
+            strength *= 0.84 + 0.16 * smoothstep( 0.1, 0.75, fract( 52.98 * fract( dot( tooth, vec2( 0.0671, 0.00584 ) ) ) ) );
           }`,
       )
       .replace(

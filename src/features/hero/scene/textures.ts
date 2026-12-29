@@ -22,6 +22,22 @@ function noise(u: number, v: number, cells: number, seed: number): number {
   return (at(0, 0) * (1 - fx) + at(1, 0) * fx) * (1 - fy) + (at(0, 1) * (1 - fx) + at(1, 1) * fx) * fy;
 }
 
+/** Tileable pebbles: 1 in the middle of each, 0 between them. */
+function pebbles(u: number, v: number, cells: number, seed: number): number {
+  const [x, y] = [u * cells, v * cells];
+  const [x0, y0] = [Math.floor(x), Math.floor(y)];
+  let nearest = 9;
+  for (let j = -1; j <= 1; j++) {
+    for (let i = -1; i <= 1; i++) {
+      const [cx, cy] = [(x0 + i + cells) % cells, (y0 + j + cells) % cells];
+      const dx = x0 + i + 0.15 + 0.7 * hash(cx, cy, seed) - x;
+      const dy = y0 + j + 0.15 + 0.7 * hash(cx, cy, seed + 1) - y;
+      nearest = Math.min(nearest, dx * dx + dy * dy);
+    }
+  }
+  return Math.max(0, 1 - Math.sqrt(nearest) * 1.15);
+}
+
 /**
  * Height maps in one tileable texture: R ribbed cord, G plain weave,
  * B looped boucle, A soft clouds for paper edges, plaster and wood.
@@ -32,12 +48,11 @@ export function createSurfaceTexture(size: number): DataTexture {
     for (let i = 0; i < size; i++) {
       const u = i / size;
       const v = j / size;
-      const cord = Math.pow(Math.abs(Math.cos(u * Math.PI * 16)), 0.7) * (0.85 + 0.15 * noise(u, v, 64, 5));
-      const over = Math.sin(u * TAU * 14) * Math.sin(v * TAU * 14) > 0;
-      const thread = over ? Math.abs(Math.sin(u * TAU * 14)) : Math.abs(Math.sin(v * TAU * 14));
+      const cord = Math.pow(Math.abs(Math.cos(u * Math.PI * 20)), 0.7) * (0.85 + 0.15 * noise(u, v, 64, 5));
+      const over = Math.sin(u * TAU * 18) * Math.sin(v * TAU * 18) > 0;
+      const thread = over ? Math.abs(Math.sin(u * TAU * 18)) : Math.abs(Math.sin(v * TAU * 18));
       const weave = thread * 0.8 + 0.2 * noise(u, v, 48, 9);
-      const loops = 1 - Math.abs(noise(u, v, 26, 2) * 2 - 1);
-      const boucle = 0.65 * loops + 0.35 * noise(u, v, 60, 3);
+      const boucle = pebbles(u, v, 29, 2) * (0.75 + 0.25 * noise(u, v, 20, 3));
       const cloud = 0.5 * noise(u, v, 5, 11) + 0.27 * noise(u, v, 11, 12) + 0.15 * noise(u, v, 25, 13) + 0.08 * noise(u, v, 60, 14);
       data.set([cord, weave, boucle, cloud].map((c) => Math.round(Math.max(0, Math.min(1, c)) * 255)), (j * size + i) * 4);
     }
