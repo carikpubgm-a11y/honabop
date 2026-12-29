@@ -84,7 +84,7 @@ export function MakerBatchCutting() {
               <fieldset key={group[0]!.id} className="min-w-0">
                 <legend className="font-semibold">{selectionName(group[0]!.selection)}</legend>
                 {ids.length > 1 ? (
-                  <Button tone="quiet" className="px-0" onClick={() => toggle(ids, !allOn)}>
+                  <Button tone="quiet" className="-ml-5" onClick={() => toggle(ids, !allOn)}>
                     {allOn ? text.clearGroup : text.selectGroup}
                   </Button>
                 ) : null}

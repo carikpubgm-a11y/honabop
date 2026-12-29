@@ -199,7 +199,7 @@ function PriceRow({ field: { path, label, per, material }, list, today, draft, e
           {dateText(entry.updatedAt, stale, today)}
         </span>
         {(stale || neverChecked) && !checked ? (
-          <Button tone="quiet" className="px-0 text-sm" onClick={() => onEdit({ checked: [...draft.checked, path as PricePath] })}>
+          <Button tone="quiet" className="-ml-5 text-sm" onClick={() => onEdit({ checked: [...draft.checked, path as PricePath] })}>
             {text.unchanged}
           </Button>
         ) : null}

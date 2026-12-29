@@ -162,7 +162,7 @@ function StatusSteps({ order, onChange }: { order: Order; onChange: (order: Orde
           </Button>
         ) : null}
         {previous ? (
-          <Button tone="quiet" className="px-0" disabled={busy} onClick={() => move(previous)}>
+          <Button tone="quiet" className="-ml-5" disabled={busy} onClick={() => move(previous)}>
             {text.undo(t.maker.statuses[previous])}
           </Button>
         ) : null}
@@ -196,7 +196,7 @@ function Wardrobe({ order, build }: { order: Order; build: ReturnType<typeof bui
         />
       ) : null}
       {spec.doors ? (
-        <Button tone="secondary" className="mt-3" aria-pressed={doorsOpen} onClick={() => setDoorsOpen(!doorsOpen)}>
+        <Button tone="secondary" className="mt-3" onClick={() => setDoorsOpen(!doorsOpen)}>
           {doorsOpen ? text.closeDoors : text.openDoors}
         </Button>
       ) : null}
