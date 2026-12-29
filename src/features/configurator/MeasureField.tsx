@@ -1,0 +1,113 @@
+"use client";
+
+import { useId, useState } from "react";
+import { inputClass } from "@/components/ui";
+import { cx } from "@/lib/cx";
+import { formatMm } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { sayMeasure, type Reading } from "./logic/measure";
+
+const text = t.configurator.size;
+
+interface MeasureFieldProps {
+  label: string;
+  /** Full name for screen readers when the visible label is only "Pastda". */
+  fullLabel?: string;
+  point?: number;
+  value: string;
+  onChange: (value: string) => void;
+  reading: Reading;
+  example: number;
+  hint?: string;
+  attempted: boolean;
+  /** Another problem with this size, from the engine. */
+  issue?: string;
+  onFocusChange?: (focused: boolean) => void;
+}
+
+/** One size: millimetres in, the everyday reading next to it, unit slips caught with a one-tap fix. */
+export function MeasureField(props: MeasureFieldProps) {
+  const { label, fullLabel, point, value, onChange, reading, example, hint, attempted, issue, onFocusChange } = props;
+  const id = useId();
+  const [focused, setFocused] = useState(false);
+
+  let error: string | null = null;
+  // Half-typed numbers look like mistakes, so wait until the field is left.
+  if (!focused || attempted) {
+    if (reading.state === "unit") error = text.unit(value.trim(), formatMm(reading.suggestion));
+    else if (reading.state === "unreadable") error = text.unreadable;
+    else if (reading.state === "impossible") error = text.impossible;
+    else if (reading.state === "empty" && attempted) error = text.empty;
+    else if (issue) error = issue;
+  }
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+
+  return (
+    <div className="grid gap-1.5">
+      <div className="grid grid-cols-[6.25rem_8.5rem_minmax(0,1fr)] items-center gap-x-3 max-[374px]:grid-cols-[5.5rem_7.5rem_minmax(0,1fr)] max-[374px]:gap-x-2">
+        <label htmlFor={id} className="flex items-center gap-2 font-medium leading-tight">
+          {point === undefined ? null : (
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-graphite text-sm font-semibold text-paper">
+              {point}
+            </span>
+          )}
+          <span className={fullLabel ? "sr-only" : undefined}>{fullLabel ?? label}</span>
+          {fullLabel ? <span aria-hidden>{label}</span> : null}
+        </label>
+        <div className="relative">
+          <input
+            id={id}
+            type="text"
+            inputMode="decimal"
+            enterKeyHint="next"
+            autoComplete="off"
+            maxLength={24}
+            placeholder={text.placeholder(String(example))}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onFocus={() => {
+              setFocused(true);
+              onFocusChange?.(true);
+            }}
+            onBlur={() => {
+              setFocused(false);
+              onFocusChange?.(false);
+            }}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={cx(inputClass, "scroll-mt-[calc(37svh+6rem)] placeholder:text-sm lg:scroll-mt-24", value && "pr-9")}
+          />
+          {value ? (
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-sm text-graphite-soft">
+              {t.common.mm}
+            </span>
+          ) : null}
+        </div>
+        <output htmlFor={id} className="text-sm leading-tight tabular-nums text-graphite-soft">
+          {reading.state === "ok" ? sayMeasure(reading.mm) : ""}
+        </output>
+      </div>
+      {hint ? (
+        <p id={`${id}-hint`} className="text-sm text-graphite-soft">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p id={`${id}-error`} role="alert" className="text-sm font-medium text-danger">
+            {error}
+          </p>
+          {reading.state === "unit" ? (
+            <button
+              type="button"
+              onClick={() => onChange(String(reading.suggestion))}
+              className="min-h-11 rounded-md bg-graphite px-4 text-sm font-semibold text-paper"
+            >
+              {text.useUnit(formatMm(reading.suggestion))}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
