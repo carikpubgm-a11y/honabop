@@ -27,7 +27,7 @@ export const hero = {
       },
       {
         title: "Buyurtma bering",
-        text: "Buyurtma ustaga tushadi. U oʻlchamlarni tekshiradi, detallarni kesadi va oʻrnatib beradi.",
+        text: "Buyurtma ustaga tushadi. U detallarni kesadi, shkafni yigʻadi va oʻrnatib beradi.",
       },
     ],
   },
@@ -49,22 +49,26 @@ export const hero = {
   },
   makers: {
     title: "Mebel ustasimisiz?",
-    text: "Mijoz oʻlchamini oʻzi kiritadi, sizga esa kesishga tayyor buyurtma keladi.",
+    text: "Mijoz oʻlchamini oʻzi kiritadi. Detallar roʻyxati va kesish sxemasini dastur hisoblaydi.",
     items: [
       { title: "Oʻz havolangiz", text: "Mijozlarga yuborasiz, buyurtma faqat sizga tushadi." },
       { title: "Detallar roʻyxati", text: "Har detalning kesish oʻlchami va kromkasi hisoblangan." },
-      { title: "Kesish sxemasi", text: "Bir xil rangli buyurtmalar birga kesiladi, atxot kamayadi." },
+      { title: "Kesish sxemasi", text: "Bir xil materialli buyurtmalarni birga joylaydi va necha list tejalishini koʻrsatadi." },
       { title: "Oʻz narxlaringiz", text: "Material va ish haqini oʻzingiz kiritasiz." },
     ],
     cta: "Demo soʻrash",
-    ctaNote: "Namuna kabinet shu zahoti ochiladi, roʻyxatdan oʻtish kerak emas.",
+    /** What the button opens depends on where the site keeps its data. */
+    ctaNote: {
+      demo: "Namuna kabinet ochiladi, roʻyxatdan oʻtish kerak emas. Undagi buyurtmalar faqat shu qurilmada saqlanadi.",
+      supabase: "Usta kabinetiga kirish sahifasi ochiladi. Email va parolni sayt egasi beradi.",
+    },
   },
   faq: {
     title: "Koʻp soʻraladigan savollar",
-    items: (limits: { width: string; height: string; days: readonly [number, number, number] }) => [
+    items: (limits: { width: string; height: string; days: readonly [number, number, number]; demo: boolean }) => [
       {
-        q: "Hozir nima buyurtma qilsa boʻladi?",
-        a: `Faqat toʻgʻri shkaf: eni ${limits.width} gacha, boʻyi ${limits.height} gacha. Oshxona, burchakli shkaf va divan hozircha yoʻq.`,
+        q: "Hozir nimaga buyurtma bersa boʻladi?",
+        a: `Faqat toʻgʻri shkaf: eni ${limits.width} gacha, boʻyi ${limits.height} gacha. Oshxona, burchakli shkaf va divan hozircha yoʻq.${limits.demo ? " Sayt demo rejimda: buyurtma ustaga bormaydi, faqat shu qurilmada saqlanadi." : ""}`,
       },
       {
         q: "Koʻrsatilgan narx yakuniymi?",
@@ -76,7 +80,7 @@ export const hero = {
       },
       {
         q: "Oʻlchashda adashsam-chi?",
-        a: "Usta kesishdan oldin oʻlchamlarni tekshiradi. Shkaf devordan devorgacha boʻlsa, usta joyida oʻlchamaguncha kesish boshlanmaydi.",
+        a: "Buyurtma berishdan oldin oʻlchamlarni yana bir marta tekshirib, tasdiqlaysiz: usta shu oʻlchamda kesadi. Shkaf devordan devorgacha boʻlsa, usta avval joyida oʻzi oʻlchaydi.",
       },
       {
         q: "Rasm yuborsam boʻladimi?",

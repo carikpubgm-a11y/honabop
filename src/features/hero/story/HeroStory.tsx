@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { ButtonLink } from "@/components/ui";
 import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { ORDER_PATH } from "@/lib/site";
 import type { DimensionLabel } from "../scene/world";
 import styles from "./hero.module.css";
 import { picturePath, pictures } from "./pictures";
@@ -134,7 +135,7 @@ function SceneCopy({ index }: { index: number }) {
         <p className={styles.lead}>{scene.text}</p>
         {index === 0 || last ? (
           <div className={styles.action}>
-            <ButtonLink href="/demo" className="min-h-13 px-7 text-lg">
+            <ButtonLink href={ORDER_PATH} className="min-h-13 px-7 text-lg">
               {t.common.order}
             </ButtonLink>
             <p>{last ? t.hero.sofaNote : t.common.onlyWardrobes}</p>

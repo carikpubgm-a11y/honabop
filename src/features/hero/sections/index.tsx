@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui";
 import { LEAD_DAYS, LIMITS } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
+import { dataMode } from "@/lib/data/mode";
 import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { ORDER_PATH } from "@/lib/site";
 import { SampleSlot } from "./SampleSlot";
 
 const text = t.hero;
@@ -59,7 +61,7 @@ export function Makers() {
           <ButtonLink href="/usta" prefetch={false} className="mt-8 min-h-13 px-7 text-lg focus-visible:outline-paper">
             {text.makers.cta}
           </ButtonLink>
-          <p className="mt-3 max-w-[34ch]">{text.makers.ctaNote}</p>
+          <p className="mt-3 max-w-[34ch]">{text.makers.ctaNote[dataMode]}</p>
         </div>
         <dl>
           {text.makers.items.map((item) => (
@@ -79,6 +81,7 @@ export function Faq() {
     width: formatMm(LIMITS.width.max),
     height: formatMm(LIMITS.height.max),
     days: [LEAD_DAYS.economy, LEAD_DAYS.medium, LEAD_DAYS.premium],
+    demo: dataMode === "demo",
   });
   return (
     <Band>
@@ -109,7 +112,7 @@ export function FinalCall() {
       <h2 className={cx(heading, "max-w-[16ch] md:text-[clamp(3rem,6.4vw,6rem)]")}>{text.final.title}</h2>
       <p className="mt-6 max-w-[40ch] text-xl leading-snug">{text.final.text}</p>
       <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <ButtonLink href="/demo" className="min-h-13 px-7 text-lg">
+        <ButtonLink href={ORDER_PATH} className="min-h-13 px-7 text-lg">
           {t.common.order}
         </ButtonLink>
         <p>{t.common.onlyWardrobes}</p>

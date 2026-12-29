@@ -168,12 +168,19 @@
     padding-right: 0;
   }
 
+  /* No header above the later scenes: the text stays on the wall, clear of the floor. */
+  .scene + .scene .copy {
+    padding-top: 1.75rem;
+  }
+
   .title {
     font-size: min(5vw, 13svh);
+    white-space: nowrap;
   }
 
   .lead {
     font-size: 1.0625rem;
+    white-space: nowrap;
   }
 }
 
