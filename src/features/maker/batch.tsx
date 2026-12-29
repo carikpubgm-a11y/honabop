@@ -10,7 +10,7 @@ import { downloadCsv } from "./csv";
 import { CuttingPlan } from "./cutting-plan";
 import { selectionName, sizeText } from "./describe";
 import { numbersByPart, partRows, partsCsv } from "./parts";
-import { PartsTable } from "./parts-table";
+import { PartsLegend, PartsTable } from "./parts-table";
 import { MaterialName, Section } from "./pieces";
 import { Loading, useCabinet } from "./shell";
 import { useAction, useData } from "./use-data";
@@ -147,7 +147,7 @@ function BatchResult({ orders, busy, onMarkCut }: { orders: Order[]; busy: boole
     // The engine prefixes piece ids with the position of the order: "2/side-1".
     const labels = new Map<string, string>(
       lists.flatMap(({ order, rows }, i) =>
-        [...numbersByPart(rows)].map(([id, no]) => [`${i + 1}/${id}`, `${order.number}/${no}`] as const),
+        [...numbersByPart(rows)].map(([id, no]) => [`${i + 1}/${id}`, `${order.number.replace(/\D/g, "")}/${no}`] as const),
       ),
     );
     return { lists, plans, table, labels };
@@ -206,9 +206,11 @@ function BatchResult({ orders, busy, onMarkCut }: { orders: Order[]; busy: boole
         </div>
       </Section>
       <Section title={t.maker.plan.title}>
-        <CuttingPlan plans={plans} labelOf={(piece) => labels.get(piece.id) ?? ""} />
+        <p className="mb-3 max-w-3xl font-medium">{text.labels}</p>
+        <CuttingPlan plans={plans} name={text.title} labelOf={(piece) => labels.get(piece.id) ?? ""} />
       </Section>
       <Section title={t.maker.parts.title} className="print:break-before-page">
+        <PartsLegend />
         <div className="grid gap-10 print:block">
           {lists.map(({ order, rows }) => (
             <div key={order.id} className="print:mb-8">

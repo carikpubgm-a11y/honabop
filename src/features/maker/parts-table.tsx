@@ -1,4 +1,4 @@
-import type { BuildResult } from "@/lib/contracts";
+import { MATERIALS, type BuildResult } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
 import { formatDecimal } from "./describe";
 import { edgeText, grainText, pairText, type PartRow } from "./parts";
@@ -6,17 +6,20 @@ import { MaterialName } from "./pieces";
 
 const text = t.maker.parts;
 
+export function PartsLegend() {
+  return <p className="mb-4 max-w-3xl text-graphite-soft print:text-black">{text.legend}</p>;
+}
+
 export function PartsTable({ rows }: { rows: PartRow[] }) {
   const materials = [...new Set(rows.map((row) => row.material))];
   const columns = [text.no, text.name, text.saw, text.qty, text.finished, text.edges, text.grain];
   return (
     <>
-      <p className="mb-4 max-w-3xl text-graphite-soft print:text-black">{text.legend}</p>
       <table className="hidden w-full text-left tabular-nums md:table print:table">
         <thead>
           <tr className="border-b-2 border-graphite align-bottom text-sm">
             {columns.map((column) => (
-              <th key={column} scope="col" className="py-2 pr-3 font-semibold">
+              <th key={column} scope="col" className="py-2 pr-3 print:py-1 font-semibold">
                 {column}
               </th>
             ))}
@@ -25,7 +28,7 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
         {materials.map((material) => (
           <tbody key={material}>
             <tr className="print:break-after-avoid">
-              <th scope="colgroup" colSpan={columns.length} className="pb-2 pt-5 font-semibold print:pt-3">
+              <th scope="colgroup" colSpan={columns.length} className="pb-2 pt-5 font-semibold print:pb-1 print:pt-3">
                 <MaterialName material={material} />
                 {rows.some((row) => row.material === material && !row.onPlan) ? (
                   <span className="font-normal text-graphite-soft print:text-black">. {text.orderedToSize}</span>
@@ -36,15 +39,15 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
               .filter((row) => row.material === material)
               .map((row) => (
                 <tr key={row.no} className="border-t border-line align-baseline print:break-inside-avoid print:border-graphite-soft">
-                  <td className="py-2 pr-3 text-lg font-semibold print:text-[11pt]">{row.no}</td>
-                  <td className="py-2 pr-3">{row.name}</td>
-                  <td className="whitespace-nowrap py-2 pr-3 text-lg font-semibold print:text-[11pt]">
+                  <td className="py-2 pr-3 print:py-1 text-lg font-semibold print:text-[11pt]">{row.no}</td>
+                  <td className="py-2 pr-3 print:py-1">{row.name}</td>
+                  <td className="whitespace-nowrap py-2 pr-3 print:py-1 text-lg font-semibold print:text-[11pt]">
                     {pairText(row.item.cutA, row.item.cutB)}
                   </td>
-                  <td className="py-2 pr-3 text-lg font-semibold print:text-[11pt]">{row.item.qty}</td>
-                  <td className="whitespace-nowrap py-2 pr-3">{pairText(row.item.a, row.item.b)}</td>
-                  <td className="py-2 pr-3">{edgeText(row.item.edges)}</td>
-                  <td className="py-2">{grainText(material)}</td>
+                  <td className="py-2 pr-3 print:py-1 text-lg font-semibold print:text-[11pt]">{row.item.qty}</td>
+                  <td className="whitespace-nowrap py-2 pr-3 print:py-1">{pairText(row.item.a, row.item.b)}</td>
+                  <td className="py-2 pr-3 print:py-1">{edgeText(row.item.edges)}</td>
+                  <td className="whitespace-nowrap py-2 print:py-1">{grainText(material)}</td>
                 </tr>
               ))}
           </tbody>
@@ -67,14 +70,16 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
                       <span className="block">{row.name}</span>
                       <span className="block text-xl font-semibold">{pairText(row.item.cutA, row.item.cutB)}</span>
                       <span className="block text-graphite-soft">
-                        {text.finished}: {pairText(row.item.a, row.item.b)}
+                        {text.finishedShort}: {pairText(row.item.a, row.item.b)}
                       </span>
                       <span className="block text-graphite-soft">
                         {text.edges}: {edgeText(row.item.edges)}
                       </span>
-                      <span className="block text-graphite-soft">
-                        {text.grain}: {grainText(material)}
-                      </span>
+                      {MATERIALS[material].grain ? (
+                        <span className="block text-graphite-soft">
+                          {text.grain}: {grainText(material)}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="text-xl font-semibold">{text.pieces(row.item.qty)}</span>
                   </li>

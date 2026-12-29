@@ -38,6 +38,7 @@ export const grainText = (material: MaterialId) => (MATERIALS[material].grain ? 
 
 /** "A: 2 ta × 2 mm, B: 1 ta × 0,4 mm" */
 export function edgeText({ a1, a2, b1, b2 }: Edges): string {
+  if (a1 > 0 && a1 === a2 && a1 === b1 && a1 === b2) return text.allSides(formatDecimal(a1));
   const side = (name: string, [first, second]: [number, number]) => {
     const thicknesses = [...new Set([first, second])].filter((mm) => mm > 0);
     return thicknesses.map((mm) => text.edgeSides(name, first === second ? 2 : 1, formatDecimal(mm)));

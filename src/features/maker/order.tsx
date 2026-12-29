@@ -9,14 +9,14 @@ import { ORDER_STATUSES, type Order, type QuoteLine } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { nextStatus, previousStatus } from "@/lib/data/rules";
 import { buildWardrobe, planCutting } from "@/lib/engine";
-import { formatDate, formatSom } from "@/lib/format";
+import { formatDate, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { downloadCsv } from "./csv";
 import { CuttingPlan } from "./cutting-plan";
 import { formatDecimal, formatPhone, selectionName, sizeText, variantName } from "./describe";
 import { Measurement } from "./measurement";
 import { numbersByPart, partRows, partsCsv } from "./parts";
-import { HardwareList, PartsTable } from "./parts-table";
+import { HardwareList, PartsLegend, PartsTable } from "./parts-table";
 import { Price, Section } from "./pieces";
 import { Loading, useCabinet } from "./shell";
 import { useAction, useData } from "./use-data";
@@ -107,12 +107,13 @@ function OrderPage({ order, onChange }: { order: Order; onChange: (order: Order)
                 {t.maker.parts.preliminary}
               </Message>
             )}
+            <PartsLegend />
             <PartsTable rows={rows} />
             <HardwareList build={build} />
           </Section>
-          <Section title={t.maker.plan.title} className="print:mt-6">
+          <Section title={t.maker.plan.title} className="print:break-before-page">
             {siteMeasured ? (
-              <CuttingPlan plans={plans} labelOf={(piece) => String(numbers.get(piece.id) ?? "")} />
+              <CuttingPlan plans={plans} name={number} labelOf={(piece) => String(numbers.get(piece.id) ?? "")} />
             ) : (
               <Message tone="warning">{t.maker.plan.locked}</Message>
             )}
@@ -149,7 +150,7 @@ function StatusSteps({ order, onChange }: { order: Order; onChange: (order: Orde
               className={cx("border-t-4 pt-2", done ? "border-graphite" : "border-line text-graphite-soft", i === current && "font-semibold")}
             >
               <span className="block">{t.maker.statuses[status]}</span>
-              {done && at ? <span className="block text-sm font-normal text-graphite-soft">{formatDate(at)}</span> : null}
+              {done && at ? <span className="block text-sm font-normal text-graphite-soft">{formatDate(todayIso(new Date(at)))}</span> : null}
             </li>
           );
         })}
@@ -201,7 +202,7 @@ function Wardrobe({ order, build }: { order: Order; build: ReturnType<typeof bui
       ) : null}
       <dl className="mt-5 grid gap-3">
         <Detail name={text.size}>
-          <span className="block text-xl font-semibold tabular-nums">{sizeText(spec)}</span>
+          <span className="block whitespace-nowrap text-lg font-semibold tabular-nums sm:text-xl">{sizeText(spec)}</span>
           <span className="text-sm text-graphite-soft">{text.sizeNote}</span>
         </Detail>
         <Detail name={text.sectionsLabel}>{spec.sections.map((kind) => t.maker.sections[kind]).join(", ")}</Detail>
@@ -220,7 +221,7 @@ function Wardrobe({ order, build }: { order: Order; build: ReturnType<typeof bui
 
 function Detail({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[7rem_1fr] gap-x-4">
+    <div className="grid grid-cols-[5.5rem_1fr] gap-x-4">
       <dt className="text-graphite-soft">{name}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>

@@ -21,7 +21,7 @@ export function MaterialName({ material }: { material: MaterialId }) {
     <span className="inline-flex items-center gap-2">
       <span
         aria-hidden
-        className="size-4 shrink-0 rounded-sm border border-graphite-soft print:hidden"
+        className="h-3 w-7 shrink-0 border border-graphite-soft print:hidden"
         style={{ backgroundColor: MATERIALS[material].color }}
       />
       {t.engine.materials[material]}

@@ -95,7 +95,7 @@ export function MakerPrices() {
           {staleCount ? <Message tone="warning">{text.staleSummary(staleCount)}</Message> : null}
           {PRICE_GROUPS.map((group) => (
             <Section key={group.title} title={group.title}>
-              <ul className="border-b border-line">
+              <ul>
                 {group.fields.map((field) => (
                   <PriceRow
                     key={field.path}

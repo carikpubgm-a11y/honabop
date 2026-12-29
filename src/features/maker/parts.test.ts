@@ -54,7 +54,8 @@ describe("part numbers", () => {
 
 describe("edgeText", () => {
   it("groups equal sides", () => {
-    expect(edgeText({ a1: 2, a2: 2, b1: 2, b2: 2 })).toBe("A: 2 ta × 2 mm, B: 2 ta × 2 mm");
+    expect(edgeText({ a1: 2, a2: 2, b1: 2, b2: 2 })).toBe("4 tomoni × 2 mm");
+    expect(edgeText({ a1: 2, a2: 2, b1: 0.4, b2: 0 })).toBe("A: 2 ta × 2 mm, B: 1 ta × 0,4 mm");
     expect(edgeText({ a1: 0.4, a2: 0, b1: 0, b2: 0 })).toBe("A: 1 ta × 0,4 mm");
     expect(edgeText({ a1: 0, a2: 0, b1: 0, b2: 0 })).toBe("yoʻq");
   });

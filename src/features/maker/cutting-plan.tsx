@@ -9,19 +9,23 @@ const text = t.maker.plan;
 
 /** Room around the sheet for its dimension lines, in mm of the drawing. */
 const MARGIN = 120;
-const CHAR_WIDTH = 0.58;
+/** Onest with tabular numbers, the bold cut included. */
+const CHAR_WIDTH = 0.68;
 
 interface CuttingPlanProps {
   plans: MaterialCutPlan[];
+  /** Printed on every sheet, loose papers get mixed up in a workshop. */
+  name: string;
   /** Number from the parts table, with the order number when several are cut together. */
   labelOf: (piece: NestPlacement) => string;
 }
 
-export function CuttingPlan({ plans, labelOf }: CuttingPlanProps) {
+export function CuttingPlan({ plans, name, labelOf }: CuttingPlanProps) {
   const sheet = plans[0]?.nest.sheet;
   return (
     <div className="grid gap-10 print:block">
       {sheet ? <p className="max-w-3xl text-graphite-soft print:mb-4 print:text-black">{text.note(sheet.trim, sheet.kerf)}</p> : null}
+      <p className="-mt-7 text-graphite-soft md:hidden print:hidden">{text.scroll}</p>
       {plans.map(({ material, nest }) => (
         <div key={material}>
           <h3 className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-lg print:break-after-avoid">
@@ -33,10 +37,12 @@ export function CuttingPlan({ plans, labelOf }: CuttingPlanProps) {
           {nest.unplaced.length ? <p className="mt-2 font-medium text-danger">{text.unplaced}</p> : null}
           <div className="mt-3 grid gap-8 print:block">
             {nest.sheets.map(({ placements }, index) => (
-              <figure key={index} className="min-w-0 print:mb-6 print:break-inside-avoid">
+              <figure key={index} className="min-w-0 print:mb-3 print:break-inside-avoid">
                 <figcaption className="mb-1 flex flex-wrap justify-between gap-x-4 tabular-nums">
                   <span className="font-semibold">
-                    <span className="hidden print:inline">{t.engine.materials[material]}. </span>
+                    <span className="hidden print:inline">
+                      {name}. {t.engine.materials[material]}.{" "}
+                    </span>
                     {text.sheet(index + 1, nest.sheets.length)}
                   </span>
                   <span>{text.waste(sheetWaste(nest.sheet, placements))}</span>
@@ -80,7 +86,7 @@ function SheetDrawing({ sheet: { length, width, trim }, placements, grain, label
       role="img"
       aria-label={title}
       viewBox={`${-MARGIN} ${-MARGIN} ${length + MARGIN + 10} ${width + MARGIN + 10}`}
-      className="block w-full min-w-[720px] tabular-nums print:min-w-0"
+      className="block w-full min-w-[720px] tabular-nums print:mx-auto print:w-[88%] print:min-w-0"
       fontFamily="inherit"
     >
       <defs>
@@ -155,7 +161,7 @@ function Piece({ piece: { x, y, w, h, a, b }, label, grain }: { piece: NestPlace
   const size = pairText(a, b);
   const fit = (chars: number, wanted: number, height: number) => Math.min(wanted, along / (chars * CHAR_WIDTH), height * 0.8);
   const twoLines = across >= 170;
-  const oneLine = fit(label.length + size.length + 3, 60, across);
+  const oneLine = fit(label.length + size.length + 2, 60, across);
   const number = fit(label.length, 110, across * 0.55);
   const below = fit(size.length, 62, across * 0.36);
   const showArrow = grain && w >= 300 && h >= 330;
