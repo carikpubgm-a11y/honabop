@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { imageRefSchema, makerSchema, orderSchema, priceListSchema, type Maker, type Order } from "@/lib/contracts";
-import { samplePriceList } from "./engine-fixture";
+import { samplePriceList } from "@/lib/engine";
 
 /* Database rows as PostgREST returns them. */
 

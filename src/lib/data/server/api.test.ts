@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Order, PublicMaker, PublicOrder } from "@/lib/contracts";
-import { samplePriceList } from "../engine-fixture";
+import { samplePriceList } from "@/lib/engine";
 import { newId } from "../random";
 import { draft } from "../test-helpers";
 import { createTestDb, type Row, type Who } from "./test-db";

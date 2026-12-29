@@ -20,14 +20,16 @@ import {
 } from "@/lib/contracts";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { buildWardrobe, checkFit, quote, specForSelection } from "./engine-fixture";
+import { buildWardrobe, checkFit, quote, specForSelection } from "@/lib/engine";
 
 /* What both storages must agree on. Pure, runs in the browser and on the server. */
 
 const text = t.maker.data;
 
 const invalid = (message: string) => new DataError("invalid", message);
-const issueText = (issue: Issue) => [issue.message, issue.fix].filter(Boolean).join(" ");
+/** Engine messages come without a full stop. */
+export const issueText = (issue: Issue) =>
+  [issue.message, issue.fix].flatMap((part) => (part ? [`${part.replace(/\.$/, "")}.`] : [])).join(" ");
 
 const DRAFT_MESSAGES: Record<string, string> = {
   "customer.name": text.badName,
