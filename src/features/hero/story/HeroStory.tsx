@@ -1,0 +1,132 @@
+"use client";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ButtonLink } from "@/components/ui";
+import { formatMm } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import type { DimensionLabel } from "../scene/world";
+import styles from "./hero.module.css";
+import { createStoryState, type StoryState } from "./shots";
+
+const StoryTimeline = dynamic(() => import("./StoryTimeline"), { ssr: false });
+const HeroCanvas = dynamic(() => import("../scene/HeroCanvas"), { ssr: false });
+
+const REDUCED = "(prefers-reduced-motion: reduce)";
+const subscribeMotion = (notify: () => void) => {
+  const query = window.matchMedia(REDUCED);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+
+function hasWebGL(): boolean {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return gl !== null;
+  } catch {
+    return false;
+  }
+}
+
+const onIdle = (run: () => void) => {
+  if (!("requestIdleCallback" in window)) return setTimeout(run, 200);
+  return requestIdleCallback(run, { timeout: 1500 });
+};
+
+/** What has been loaded so far; "static" means pictures instead of 3D. */
+type Phase = "html" | "timeline" | "canvas" | "static";
+
+export function HeroStory({ sketch }: { sketch: ReactNode }) {
+  const section = useRef<HTMLElement>(null);
+  const labels = useRef<HTMLDivElement>(null);
+  const story = useRef<StoryState>(createStoryState());
+  const redraw = useRef<(() => void) | null>(null);
+  const reduced = useSyncExternalStore(subscribeMotion, () => window.matchMedia(REDUCED).matches, () => null);
+  const [phase, setPhase] = useState<Phase>("html");
+  const [canvas, setCanvas] = useState<"loading" | "ready" | "lost">("loading");
+
+  useEffect(() => {
+    if (reduced !== false) return;
+    let active = true;
+    const step = (next: Phase) => () => {
+      if (active) setPhase(next);
+    };
+    const start = () => {
+      if (!active) return;
+      if (!hasWebGL()) return setPhase("static");
+      setPhase("timeline");
+      onIdle(step("canvas"));
+    };
+    // Text and sketch are already on screen; 3D waits until the page has settled.
+    const afterLoad = () => onIdle(start);
+    if (document.readyState === "complete") afterLoad();
+    else window.addEventListener("load", afterLoad, { once: true });
+    return () => {
+      active = false;
+      window.removeEventListener("load", afterLoad);
+    };
+  }, [reduced]);
+
+  const showLabels = useCallback((items: DimensionLabel[]) => {
+    items.forEach(({ mm, x, y, opacity }, i) => {
+      const label = labels.current?.children[i];
+      if (!(label instanceof HTMLElement)) return;
+      label.textContent = formatMm(mm);
+      label.style.opacity = String(opacity);
+      label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+    });
+  }, []);
+  const ready = useCallback(() => setCanvas("ready"), []);
+  const lost = useCallback(() => setCanvas("lost"), []);
+
+  const moving = reduced === false && (phase === "timeline" || phase === "canvas");
+  return (
+    <section
+      ref={section}
+      aria-label={t.hero.storyLabel}
+      className={styles.story}
+      data-mode={phase === "static" ? "static" : undefined}
+      data-canvas={canvas}
+    >
+      <div className={styles.stage}>
+        {sketch}
+        <div aria-hidden className={styles.canvas}>
+          {moving && phase === "canvas" ? (
+            <HeroCanvas story={story} redraw={redraw} onLabels={showLabels} onReady={ready} onLost={lost} />
+          ) : null}
+        </div>
+        <div aria-hidden ref={labels} className={styles.labels}>
+          <span className={styles.label} />
+          <span className={styles.label} />
+          <span className={styles.label} />
+        </div>
+        {t.hero.scenes.map((scene, i) => (
+          <SceneCopy key={scene.title} index={i} />
+        ))}
+      </div>
+      {moving ? <StoryTimeline section={section} story={story} redraw={redraw} /> : null}
+    </section>
+  );
+}
+
+function SceneCopy({ index }: { index: number }) {
+  const scene = t.hero.scenes[index]!;
+  const Title = index === 0 ? "h1" : "h2";
+  const last = index === t.hero.scenes.length - 1;
+  return (
+    <div data-copy className={styles.scene}>
+      <div className={styles.copy}>
+        <Title className={styles.title}>{scene.title}</Title>
+        <p className={styles.lead}>{scene.text}</p>
+        {index === 0 || last ? (
+          <div className={styles.action}>
+            <ButtonLink href="/demo" className="min-h-13 px-7 text-lg">
+              {t.common.order}
+            </ButtonLink>
+            <p>{last ? t.hero.sofaNote : t.common.onlyWardrobes}</p>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
