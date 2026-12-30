@@ -1,6 +1,6 @@
 import { SheetMap } from "@/features/ustalar/SheetMap";
 import { LEAD_DAYS, MATERIALS, TIERS, type FurnitureSpec, type TierSelection } from "@/lib/contracts";
-import { SamplePriceTag } from "@/components/ui";
+import { RenderImage, SamplePriceTag } from "@/components/ui";
 import { buildFurniture, materialCutList, planCutting, quote, samplePriceList } from "@/lib/engine";
 import { formatMm, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -15,7 +15,21 @@ const SHADES = ["#23262a", "#a8593a", "#c79a63", "#dcae45", "#86a3ad", "#a9b8a4"
 export function Visual({ id }: { id: VisualId }) {
   if (id === "price") return <PriceBar />;
   if (id === "days") return <Days />;
+  if (id === "cut") return <Cut />;
   return <OneSheet />;
+}
+
+function Cut() {
+  return (
+    <div className="relative overflow-hidden rounded-md">
+      <RenderImage id="savollar-kesim" alt={text.cut.alt} sizes="(min-width: 1024px) 62vw, 100vw" />
+      <p aria-hidden className="display contents text-[clamp(1.5rem,3.6vw,3.25rem)]">
+        <span className="absolute left-[4%] top-[5%]">{text.cut.ldsp}</span>
+        <span className="absolute left-[58%] top-[5%]">{text.cut.mdf}</span>
+        <span className="absolute left-[38%] top-[86%] text-[0.72em]">{text.cut.edge}</span>
+      </p>
+    </div>
+  );
 }
 
 function PriceBar() {

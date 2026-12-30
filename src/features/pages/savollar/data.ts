@@ -5,7 +5,7 @@ import { formatMm } from "@/lib/format";
 import { dataMode } from "@/lib/data/mode";
 
 export type GroupId = "price" | "size" | "material" | "order";
-export type VisualId = "price" | "days" | "sheet";
+export type VisualId = "price" | "days" | "sheet" | "cut";
 export interface Question {
   id: string;
   group: GroupId;
@@ -80,6 +80,7 @@ export const QUESTIONS: Question[] = [
     group: "material",
     q: "LDSP va MDF nimasi bilan farq qiladi?",
     a: "LDSP payrahadan presslanadi, ustida tayyor qoplama bor. Arzonroq, korpusga yaxshi. MDF mayda toladan, zich va silliq: boʻyasa, plyonka yopishtirsa boʻladi, shuning uchun eshikka koʻproq ishlatiladi. Suvdan ikkalasini ham asrash kerak.",
+    visual: "cut",
   },
   {
     id: "kromka",

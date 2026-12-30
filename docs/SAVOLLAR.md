@@ -16,3 +16,11 @@
 9. Mijoz narx tarkibini ko'rsinmi yoki faqat jamini? Hozir faqat jami.
 10. Yangi buyurtma haqida ustaga xabar qanday borsin: Telegram, SMS? Hozir xabar yo'q.
 11. Mijozning telefoni va manzili qancha vaqt saqlansin? Hozir o'zi o'chmaydi.
+
+## Aloqa va huquqiy sahifalar (V2)
+12. **Aloqa uchun telefon, Telegram va manzil.** Hozir `/aloqa` da "tasdiqlangach chiqadi" deb turibdi.
+13. **Sayt egasi kim?** Yuridik nom (YaTT yoki MChJ), STIR. `/shartlar` va `/maxfiylik` da faqat "Xonabop" yozilgan.
+14. **Yurist ko'rigi.** Ikkala sahifada "Yurist tekshirsin" belgisi turibdi, ko'rilmaguncha olinmaydi.
+15. **Usta uchun dastur narxi.** `/ustalar` da "narxi hali e'lon qilinmagan" deyilgan. Narx qanday bo'ladi?
+16. **Demo so'rovi va savollarga kim javob beradi, qancha vaqtda?** Serverda ular saqlanadi, lekin xabar yuborilmaydi: kimdir bazani ochib qarashi kerak.
+17. **So'rovlar qancha saqlansin?** Buyurtma kabi ular ham o'zi o'chmaydi (11-savol).

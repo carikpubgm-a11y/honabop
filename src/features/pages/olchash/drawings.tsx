@@ -126,7 +126,7 @@ export function DepthDrawing({ className }: { className?: string }) {
         <text x={right / 2} y={NICHE.depth / 2} textAnchor="middle" fontSize="72" fontWeight="600" fill={INK}>
           {text.cabinet} {formatMm(spec.depth)}
         </text>
-        <text x={right / 2} y={front + swing * 0.82} textAnchor="middle" fontSize="64" fill={INK}>
+        <text x={right / 2} y={front + swing + 96} textAnchor="middle" fontSize="64" fill={INK}>
           {text.door}
         </text>
         <Dim unit={4.2} from={{ x: right + 170, y: 0 }} to={{ x: right + 170, y: NICHE.depth }} label={formatMm(NICHE.depth)} />
