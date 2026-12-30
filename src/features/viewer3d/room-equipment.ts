@@ -67,9 +67,11 @@ export function createEquipment(build: FurnitureBuild, surfaces: Surfaces) {
     }
     if (type === "dishwasher") {
       box("dark", x + 4, y, z, w - 8, h, front - 22 - z, 2);
-      box("steel", x + 2, y + 2, front - 20, w - 4, h - 6, 20, 3);
-      rod("steel", x + w / 2, top - 75, front + 30, 8, w - 110, "x");
-      for (const side of [x + 75, x + w - 75]) box("steel", side - 5, top - 81, front, 10, 12, 28, 1);
+      box("steel", x + 2, y + 2, front - 20, w - 4, h - 74, 20, 3);
+      box("steel", x + 2, top - 68, front - 20, w - 4, 64, 20, 3);
+      box("glass", x + w / 2 - 45, top - 52, front, 90, 30, 2, 0);
+      rod("steel", x + w / 2, top - 125, front + 30, 8, w - 110, "x");
+      for (const side of [x + 75, x + w - 75]) box("steel", side - 5, top - 131, front, 10, 12, 28, 1);
     }
     if (type === "hood") {
       box("steel", x + 2, y, z, w - 4, 42, d, 2);

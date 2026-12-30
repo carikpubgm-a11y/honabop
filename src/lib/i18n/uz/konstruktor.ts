@@ -88,6 +88,7 @@ export const konstruktor = {
     material: "Material",
     tier: "Daraja",
     from: (price: string) => `${price} mln dan`,
+    sheets: "Taxta butun list bilan sotib olinadi: ikki rangga ikki xil list ketadi.",
     delivery: "Narxga yetkazish va oʻrnatish kiradi.",
     inside: "Ichida",
     parts: "Detallar",

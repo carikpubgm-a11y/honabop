@@ -83,6 +83,8 @@ interface LookPanelProps {
 export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps) {
   const { spec, selection, select } = design;
   const { tier } = selection;
+  // Two colours need two kinds of sheets, so a small piece may cost less all in wood. That looks like a mistake unless it is said.
+  const twoSheets = !isWardrobe(spec) && tier === "economy" && quotes !== null && quotes[selectionKey({ tier, variant: 3 })]!.total < quotes[selectionKey({ tier, variant: 2 })]!.total;
   return (
     <div className="grid gap-4 lg:gap-5">
       <fieldset className="min-w-0">
@@ -122,7 +124,8 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
         </div>
       </fieldset>
       <p className="text-sm text-graphite-soft">
-        {names.tiers[tier].why} {text.look.delivery}
+        {names.tiers[tier].why} {twoSheets ? `${text.look.sheets} ` : null}
+        {text.look.delivery}
       </p>
       <div className="flex items-center gap-4 border-t border-line pt-3">
         <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:h-20 lg:w-20" />
@@ -287,7 +290,7 @@ export function SizesPanel({ design, build }: { design: DesignState; build: Furn
   const { spec, edit, move, settle } = design;
   const limits = limitsOf(spec);
   return (
-    <div className="grid gap-4 lg:gap-7">
+    <div className="grid gap-1 lg:gap-7">
       {AXES.map((axis) => (
         <div key={axis}>
           <div className="flex items-end justify-between">
@@ -320,7 +323,7 @@ export function SizesPanel({ design, build }: { design: DesignState; build: Furn
         options={mountSchema.options.map((value) => ({ value, label: text.size.mounts[value] }))}
         value={spec.mount}
         onChange={(mount) => edit((old) => attempt(old, { ...old, mount }))}
-        className="[&>div]:grid [&>div]:grid-cols-2"
+        className="max-lg:my-3 [&>div]:grid [&>div]:grid-cols-2 [&_label]:px-2"
       />
       <p className="border-t border-line pt-3 text-graphite-soft">{text.size.parts(build.parts.length)}</p>
     </div>

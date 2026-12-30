@@ -15,6 +15,8 @@ export interface RoomShape {
   window: { z0: number; z1: number; sill: number; top: number };
   /** Walls on both sides of a piece that fills a niche: from the furniture outwards. */
   niche: { left: number; right: number; depth: number } | null;
+  /** The skirting board runs on beside a base that stands out of its niche, up to its plinth. */
+  foot: { height: number; front: number } | null;
 }
 
 /** Room left on each side of a niche, all in all. The engine makes the piece this much narrower. */
@@ -50,6 +52,7 @@ export function roomAround(build: FurnitureBuild): RoomShape {
   // Walls deeper than the hanging cabinets would hide the last of them from the side.
   const hung = topDepthOf(build);
   const niche = hung < spec.depth - 60 ? hung : spec.depth + 70;
+  const plinth = build.parts.find((part) => part.name === "plinth");
   const height = Math.max(2750, topOf(build) + 60);
   return {
     left,
@@ -58,6 +61,7 @@ export function roomAround(build: FurnitureBuild): RoomShape {
     front: 4300,
     window: { z0: 900, z1: 2700, sill: 620, top: Math.min(height - 240, 2420) },
     niche: spec.mount === "wall-to-wall" ? { left: -half - NICHE_GAP, right: half + NICHE_GAP, depth: niche } : null,
+    foot: spec.mount === "wall-to-wall" && niche < spec.depth && plinth ? { height: plinth.h, front: plinth.z + plinth.d } : null,
   };
 }
 
