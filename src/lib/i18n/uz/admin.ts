@@ -20,6 +20,7 @@ export const admin = {
   since: "Qoʻshilgan",
   shop: "Sahifasi",
   sampleMaker: "namuna",
+  noShop: "sahifasini hali bezamagan",
   noMakers: "Usta hali yoʻq.",
   makersCount: (count: number) => `${count} ta usta`,
   samplesText: "Saytdagi tayyor loyihalar. Oʻlchami, detallari va narxi har safar qayta hisoblanadi.",

@@ -219,6 +219,7 @@ export const maker = {
       `Buyurtma “Kesildi” boʻlganda ${long} × ${short} dan katta boʻlaklar shu yerga tushadi. Hozir ustaxonada turganini oʻzingiz qoʻshing.`,
     toCutting: "Kesishga oʻtish",
     use: "Ishlatildi",
+    useOne: "1 tasi ishlatildi",
     edit: "Tuzatish",
     used: (size: string) => `Ombordan olindi: ${size}`,
     exampleTag: "namuna",

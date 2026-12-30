@@ -163,30 +163,31 @@ export function inkOn(accent: string): string {
 }
 
 /** The top of the shop as the customer sees it: the maker's wall with their pieces at one scale. */
-function Preview({ site: { accent, headline, logo, samples }, maker: { name, slug } }: { site: MakerSite; maker: Pick<Maker, "name" | "slug"> }) {
+export function Preview({ site: { accent, headline, logo, samples }, maker: { name, slug }, compact }: { site: MakerSite; maker: Pick<Maker, "name" | "slug">; /** Always as on a phone, without the button and the address. */ compact?: boolean }) {
   const chosen = samples.flatMap((wanted) => allSamples.find((sample) => sample.slug === wanted) ?? []);
   const ink = inkOn(accent);
+  const wide = (classes: string) => (compact ? null : classes);
   return (
     <div className="overflow-hidden rounded-md border border-line bg-paper-deep" aria-label={text.preview} role="group">
-      <div className="px-4 pt-3.5 xl:px-7 xl:pt-6" style={{ background: accent, color: ink }}>
+      <div className={cx("px-4 pt-3.5", wide("xl:px-7 xl:pt-6"))} style={{ background: accent, color: ink }}>
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- as above
-          <img src={logo.url} alt="" className="float-right h-10 w-auto max-w-28 rounded-sm bg-white object-contain p-1 xl:float-none xl:mb-4 xl:h-14 xl:max-w-44" />
+          <img src={logo.url} alt="" className={cx("float-right h-10 w-auto max-w-28 rounded-sm bg-white object-contain p-1", wide("xl:float-none xl:mb-4 xl:h-14 xl:max-w-44"))} />
         ) : null}
-        <p className="display text-[2rem] leading-none xl:text-[3.5rem] [overflow-wrap:anywhere]">{name}</p>
-        <p className="mt-1.5 min-h-5 leading-tight xl:mt-3 xl:min-h-7 xl:text-xl">{headline}</p>
-        <p className="mt-4 hidden xl:inline-flex min-h-11 items-center rounded-md px-5 font-semibold" style={{ background: ink, color: accent }}>
+        <p className={cx("display text-[2rem] leading-none [overflow-wrap:anywhere]", wide("xl:text-[3.5rem]"))}>{name}</p>
+        <p className={cx("mt-1.5 min-h-5 leading-tight", wide("xl:mt-3 xl:min-h-7 xl:text-xl"))}>{headline}</p>
+        <p className={cx("mt-4 hidden min-h-11 items-center rounded-md px-5 font-semibold", wide("xl:inline-flex"))} style={{ background: ink, color: accent }}>
           {text.order}
         </p>
-        <div className="-mx-4 mt-2.5 overflow-x-auto px-4 [scrollbar-width:none] xl:-mx-7 xl:mt-5 xl:px-7" tabIndex={0} role="group" aria-label={text.samples}>
-          <div className="flex min-h-20 min-w-max items-end gap-4 [--k:0.032] xl:min-h-36 xl:gap-6 xl:[--k:0.06]">
+        <div className={cx("-mx-4 mt-2.5 overflow-x-auto px-4 [scrollbar-width:none]", wide("xl:-mx-7 xl:mt-5 xl:px-7"))} tabIndex={0} role="group" aria-label={text.samples}>
+          <div className={cx("flex min-h-20 min-w-max items-end gap-4 [--k:0.032]", wide("xl:min-h-36 xl:gap-6 xl:[--k:0.06]"))}>
             {chosen.map(({ slug: key, spec, selection }) => (
               <Furniture key={key} small spec={spec} selection={selection} scale="var(--k)" shadow="light" />
             ))}
           </div>
         </div>
       </div>
-      <p className="hidden px-7 py-4 text-[15px] text-graphite-soft xl:block">
+      <p className={cx("hidden px-7 py-4 text-[15px] text-graphite-soft", wide("xl:block"))}>
         <Link href={`/m/${slug}`} prefetch={false} className="break-all underline underline-offset-4">/m/{slug}</Link>
       </p>
     </div>

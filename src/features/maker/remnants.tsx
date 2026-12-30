@@ -172,11 +172,11 @@ function RemnantCard({ remnant, busy, onOpen, onUse }: { remnant: Remnant; busy:
           </span>
         </span>
       </button>
-      <span className="flex flex-wrap gap-x-5 pl-[9.5rem] sm:pl-0">
-        <button type="button" disabled={busy} aria-label={`${text.use}: ${pairText(a, b)}`} onClick={onUse} className={ACT}>
-          {text.use}
+      <span className="flex flex-wrap gap-2 pt-1.5">
+        <button type="button" disabled={busy} aria-label={`${qty > 1 ? text.useOne : text.use}: ${pairText(a, b)}`} onClick={onUse} className={ACT}>
+          {qty > 1 ? text.useOne : text.use}
         </button>
-        <button type="button" tabIndex={-1} aria-hidden onClick={onOpen} className={cx(ACT, "font-normal text-graphite-soft")}>
+        <button type="button" tabIndex={-1} aria-hidden onClick={onOpen} className={cx(ACT, "border-line font-medium")}>
           {text.edit}
         </button>
       </span>
@@ -184,7 +184,7 @@ function RemnantCard({ remnant, busy, onOpen, onUse }: { remnant: Remnant; busy:
   );
 }
 
-const ACT = "min-h-11 font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite";
+const ACT = "min-h-11 rounded-md border border-graphite-soft px-3 text-[15px] font-semibold hover:border-graphite hover:bg-white disabled:opacity-50";
 
 const EXAMPLE = "bolalar-shkafi";
 

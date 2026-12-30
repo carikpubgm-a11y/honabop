@@ -2,7 +2,7 @@
 
 import { notFound } from "next/navigation";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { ButtonLink, Message, SamplePriceTag } from "@/components/ui";
+import { Button, ButtonLink, Message, SamplePriceTag } from "@/components/ui";
 import { findRender } from "@/content/renders";
 import { samples } from "@/content/samples";
 import { kindOf, type DemoRequest, type MakerSummary } from "@/lib/contracts";
@@ -14,6 +14,7 @@ import { formatDate, formatNumber, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { formatPhone } from "@/features/maker/describe";
 import { Furniture } from "@/features/maker/picture";
+import { FIRST_SITE, Preview } from "@/features/maker/site";
 import { useAction, useData } from "@/features/maker/use-data";
 
 const text = t.admin;
@@ -61,7 +62,7 @@ export function AdminPage({ check }: { check: boolean }) {
             type="button"
             aria-pressed={tab === key}
             onClick={() => setTab(key)}
-            className={cx("flex min-h-16 min-w-0 flex-col-reverse border-r border-line px-3 py-3 text-left last:border-r-0 sm:flex-row sm:items-baseline sm:justify-between sm:px-5", tab === key ? "bg-graphite font-semibold text-paper" : "hover:bg-paper-deep")}
+            className={cx("flex min-h-16 min-w-0 flex-col-reverse border-r border-line px-3 py-3 text-left last:border-r-0 sm:px-5", tab === key ? "bg-graphite font-semibold text-paper" : "hover:bg-paper-deep")}
           >
             {label} <span className="display text-[1.75rem]">{count}</span>
           </button>
@@ -125,22 +126,39 @@ function Requests({ list, reload }: { list: DemoRequest[]; reload: () => Promise
   );
 }
 
+/** Every maker as their customers meet them: the name on their own colour, with their furniture. */
 function Makers({ list }: { list: MakerSummary[] }) {
+  const [all, setAll] = useState(false);
   if (!list.length) return <Empty>{text.noMakers}</Empty>;
+  const shown = all ? list : list.slice(0, SHOWN);
   return (
-    <ul className="border-b border-line">
-      {list.map(({ id, slug, name, city, createdAt }) => (
-        <li key={id} className="grid gap-x-8 gap-y-1 border-t border-line py-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-baseline">
-          <h2 className="break-words text-[1.5rem]">{name}</h2>
-          <p className="text-graphite-soft">
-            {[city, createdAt ? `${text.since.toLowerCase()} ${formatDate(todayIso(new Date(createdAt)))} ${createdAt.slice(0, 4)}` : text.sampleMaker].filter(Boolean).join(", ")}
-          </p>
-          <a href={`/m/${slug}`} className="inline-flex min-h-11 items-center break-all font-semibold underline underline-offset-4">
-            /m/{slug}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="grid gap-x-8 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+        {shown.map((maker) => (
+          <MakerCard key={maker.id} maker={maker} />
+        ))}
+      </ul>
+      {list.length > shown.length ? <Button tone="secondary" className="mt-8 min-h-12" onClick={() => setAll(true)}>{t.maker.board.showAll(list.length - shown.length)}</Button> : null}
+    </>
+  );
+}
+
+/** Each card asks for one shop. */
+const SHOWN = 12;
+
+function MakerCard({ maker: { slug, name, city, createdAt } }: { maker: MakerSummary }) {
+  const { data } = useData(useCallback(async () => ({ site: await getWorkshop().getSite(slug) }), [slug]));
+  const facts = [city, createdAt ? `${text.since.toLowerCase()} ${formatDate(todayIso(new Date(createdAt)))} ${createdAt.slice(0, 4)}` : text.sampleMaker, data && !data.site ? text.noShop : ""];
+  return (
+    <li className="flex min-w-0 flex-col">
+      <Preview compact site={data?.site ?? { ...FIRST_SITE, headline: "" }} maker={{ name, slug }} />
+      <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4">
+        <span className="text-graphite-soft">{facts.filter(Boolean).join(", ")}</span>
+        <a href={`/m/${slug}`} className="inline-flex min-h-11 items-center break-all font-semibold underline underline-offset-4">
+          /m/{slug}
+        </a>
+      </p>
+    </li>
   );
 }
 
