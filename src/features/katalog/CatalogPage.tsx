@@ -9,6 +9,7 @@ import { cx } from "@/lib/cx";
 import { formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { cheapestOf, factsOf, samplesOf } from "./facts";
+import { FrontDrawing } from "./FrontDrawing";
 import { SamplePicture } from "./SamplePicture";
 
 const text = t.katalog;
@@ -26,6 +27,9 @@ const FACES: Record<FurnitureKind, string> = {
 export const faceOf = (kind: FurnitureKind): Sample | null => findSample(FACES[kind]) ?? samplesOf(kind)[0] ?? null;
 
 const widthLimits = (kind: FurnitureKind) => (kind === "wardrobe" ? LIMITS.width : KIND_LIMITS[kind].width);
+
+/** On a phone these get their upright picture; low and wide furniture stays whole only in the wide one. */
+const TALL = new Set<FurnitureKind>(["wardrobe", "walk-in", "bookcase"]);
 
 /** Words that stand left of a picture which runs to the right edge. */
 const LEFT = "grid gap-3 px-5 pt-6 md:pl-[max(4vw,calc(50vw-44rem))] md:pr-8 md:pt-0";
@@ -46,9 +50,9 @@ export function CatalogPage() {
 
         <Scene kind="wardrobe" sizes="100vw" priority picture="aspect-[7/8] md:order-2 md:aspect-[16/9]" ratio={1.78} className="pb-16 md:grid md:grid-cols-[1fr_2.4fr] md:items-center md:pb-28" words={LEFT} />
 
-        <div className="page-x grid gap-x-10 gap-y-14 md:grid-cols-[5fr_7fr] md:items-end">
-          <Scene kind="walk-in" sizes="(min-width: 768px) 40vw, 92vw" picture="aspect-[4/5]" ratio={0.8} />
-          <Scene kind="tv" sizes="(min-width: 768px) 55vw, 92vw" picture="aspect-[3/2]" ratio={1.5} />
+        <div className="page-x grid gap-x-10 gap-y-14 md:grid-cols-[5fr_7fr] md:items-start">
+          <Scene kind="walk-in" sizes="(min-width: 768px) 60vw, 92vw" picture="aspect-[4/5] md:aspect-square" ratio={0.8} />
+          <Scene kind="tv" sizes="(min-width: 768px) 60vw, 110vw" picture="aspect-[3/2] md:aspect-[7/5]" ratio={1.5} />
         </div>
 
         <div className="mt-20 bg-graphite-deep text-paper md:mt-32">
@@ -112,7 +116,7 @@ function Scene({ kind, sizes, picture, ratio, words = "grid gap-3 pt-5", classNa
   return (
     <article className={cx("group relative", className)}>
       <div className={cx("overflow-hidden", picture)}>
-        {face ? <SamplePicture sample={face} id={`tur-${KIND_SLUGS[kind]}`} phoneId={`tur-${KIND_SLUGS[kind]}-telefon`} sizes={sizes} ratio={ratio} priority={priority} /> : null}
+        {face ? <SamplePicture sample={face} id={`tur-${KIND_SLUGS[kind]}`} phoneId={TALL.has(kind) ? `tur-${KIND_SLUGS[kind]}-telefon` : undefined} sizes={sizes} ratio={ratio} priority={priority} /> : null}
       </div>
       <div className={words}>
         <h2 className="text-poster">
@@ -139,15 +143,37 @@ function Scene({ kind, sizes, picture, ratio, words = "grid gap-3 pt-5", classNa
           )}
           <p className={cx("mt-1.5", quiet)}>
             {text.index.range(formatNumber(min), formatNumber(max))}
-            {face ? <span className="block">{text.index.pictured(face.title, formatSom(factsOf(face).quote.total))}</span> : null}
           </p>
           {ready ? (
-            <p aria-hidden className={cx("mt-4 font-semibold underline decoration-2 underline-offset-4", dark ? "decoration-paper/50" : "decoration-line group-hover:decoration-graphite")}>
+            <p aria-hidden className={cx("mt-3 text-lg font-semibold underline decoration-2 underline-offset-4", dark ? "decoration-paper/50" : "decoration-line group-hover:decoration-graphite")}>
               {text.index.open(samplesOf(kind).length)}
             </p>
           ) : null}
+          {face ? <Pictured sample={face} dark={dark} /> : null}
         </div>
       </div>
     </article>
+  );
+}
+
+/** What stands in the picture: the engine's own drawing with its real width, all kinds at one scale. */
+function Pictured({ sample, dark }: { sample: Sample; dark?: boolean }) {
+  const { build, quote } = factsOf(sample);
+  const line = dark ? "border-paper/70 bg-paper/70" : "border-measure bg-measure";
+  return (
+    <div className="mt-5 flex items-end gap-4">
+      <div aria-hidden style={{ width: `${(sample.spec.width * 0.0022).toFixed(2)}rem` }} className="shrink-0">
+        <FrontDrawing build={build} selection={sample.selection} className="h-auto w-full" />
+        <span className={cx("mt-1.5 flex h-2 items-center border-x-2 bg-transparent!", line)}>
+          <i className={cx("h-0.5 w-full", line)} />
+        </span>
+      </div>
+      <p className={cx("text-sm leading-snug", dark ? "text-paper/75" : "text-graphite-soft")}>
+        <span className={cx("display block text-xl", dark ? "text-paper" : "text-measure")}>
+          {formatNumber(sample.spec.width)} {t.common.mm}
+        </span>
+        {text.index.pictured(sample.title, formatSom(quote.total))}
+      </p>
+    </div>
   );
 }

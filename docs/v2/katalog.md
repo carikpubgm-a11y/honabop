@@ -37,3 +37,33 @@ Muvaffaqiyat: 30 soniyada bitta namuna sahifasi ochildi va "Shuni o'zimga moslas
 ## 5. Tayyorlik mezoni
 
 `docs/v2/topshiriq/C6-katalog.md` dagi ro'yxat. Baholar pastda.
+
+## 6. Dizayn bahosi
+
+`design-critic`, har sahifa 1440 va 390 px da. O'tish: o'rtacha 8 va hech bir mezon 7 dan past emas. 1-2-aylanani bitta baholovchi, 3- va 4-aylanani har safar yangi baholovchi qilgan. Rasmlar B3 yakuniy renderlari emas, shu sahnalarning qoralama (past sifatli) nusxasi edi.
+
+| Sahifa | 1 | 2 | 3 | 4 (oxirgisi) | Natija |
+|---|---|---|---|---|---|
+| `/katalog` | 7,7 | 8,1 | 7,7 | 8,0 | O'tdi, zaxirasiz |
+| `/katalog/[tur]` (shkaf) | 7,7 | 8,0 | 8,0 | 8,0 | O'tdi, zaxirasiz |
+| `/namunalar` | 7,4 | 7,9 | 7,4 | 7,6 | **O'tmadi** |
+| `/namunalar/[slug]` (mat yashil shkaf) | 8,0, telefon 6 | 8,1 | 8,1 | 8,1 | O'tdi |
+| `/materiallar` | 7,1 | 7,6 | 7,1 | 7,4, tasvir 6 | **O'tmadi** |
+
+4-aylanadan **keyin** tuzatildi, qayta baholanmagan (mustaqil baho D to'lqinda kerak):
+- Namunalar endi bitta katta sahna bilan ochiladi, filtr bir qatorda, "butun list" izohi ro'yxat oxirida. Kartada old tomon materiali yozilgan: narx farqi shundan. Telefonda "3D tasvir" yozuvi rasm ustida emas, tagida, yonma-yon narxlar bir chiziqda.
+- Materiallarda yog'och naqshi tiniq va butun, ikki rasmga bo'linmaydi. "Suvdan ehtiyot bo'ling" kabi javoblar katta, izohi tagida. Sahifa oxirida konstruktorga yo'l bor.
+- Uchta byudjet matni faqat shu buyumda bor narsani aytadi: tortmasi yo'q shkafda rels haqida gap yo'q. Detallar jadvalida ustun nomlari ko'rinadi.
+- Katalogda "N ta namunani ko'rish" narxning tagida.
+
+Qolgan ma'lum kamchiliklar:
+- LDSP kesimi mato to'qimasiga o'xshaydi, plyonkali MDF va shpon bir-biriga yaqin. Bu B3 ning `material-*` renderlari, ularga yozildi.
+- "Aniq o'lchamlar"dagi old ko'rinishda tutqich chizilmagan, tokchalardagi "313" takrorlanadi (`src/lib/drawing`, B2).
+- Detal raqamlari ajratilgan renderda ko'rsatilmagan, faqat jadvalda va "O'zim ajratib ko'raman" sahnasida.
+
+Yakuniy ko'rinish: `docs/v2/maket/katalog-*.jpg` (rasmlar qoralama render).
+
+## 7. Tekshirilgan
+- Har namunaning narxi, o'lchami, detal va mahkamlagich soni dvigatelga teng, filtr birikmalari: `src/features/katalog/katalog.test.ts`.
+- Filtr, "orqaga" tugmasi, natija sonini ekran o'quvchiga aytish, solishtirish, 404, sitemap, hamma havola, 360-1440 px: `tests/e2e/katalog.spec.ts`.
+- Qulaylik (axe, WCAG A/AA va tavsiyalar), yetti sahifa, ikki ekran, xato yo'q: `tests/e2e/katalog-a11y.spec.ts`.

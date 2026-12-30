@@ -20,7 +20,14 @@ interface CompareProps {
   priceNote: string;
 }
 
-const START = { a: "ldsp-oak", b: "veneer-oak" } as const;
+const START = { a: "ldsp-white", b: "veneer-oak" } as const;
+
+const Told = ({ short, children }: { short: string; children: ReactNode }) => (
+  <>
+    <strong className="display mb-1 block text-[1.5rem] md:text-head">{short}</strong>
+    {children}
+  </>
+);
 
 /** Two surfaces side by side with the same questions asked to both. The choice is in the address, so it can be sent. */
 export function Compare({ rows, pictures, priceNote }: CompareProps) {
@@ -34,6 +41,7 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
     const next = new URLSearchParams({ a: pair.a.id, b: pair.b.id, [key]: id });
     window.history.replaceState(null, "", `${window.location.pathname}?${next}`);
   };
+  const gap = pair.a.price !== null && pair.b.price !== null ? Math.abs(pair.a.price - pair.b.price) : 0;
   const price = (row: MaterialRow) =>
     row.price === null ? (
       text.priceNone
@@ -48,8 +56,8 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
     { name: text.rows.what, answer: (row) => row.what },
     { name: text.rows.good, answer: (row) => row.good },
     { name: text.rows.bad, answer: (row) => row.bad },
-    { name: text.rows.wet, answer: (row) => row.wet },
-    { name: text.rows.scratch, answer: (row) => row.scratch },
+    { name: text.rows.wet, answer: (row) => <Told short={row.short.wet}>{row.wet}</Told> },
+    { name: text.rows.scratch, answer: (row) => <Told short={row.short.scratch}>{row.scratch}</Told> },
     { name: text.rows.clean, answer: (row) => row.clean },
     { name: text.rows.budget, answer: (row) => row.used },
   ];
@@ -96,17 +104,24 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
             </tr>
           </thead>
           {questions.map(({ name, answer }) => (
-            <tbody key={name} className="border-t border-line">
+            <tbody key={name} className="border-t border-line first-of-type:border-t-0">
               <tr>
                 <th colSpan={2} scope="rowgroup" className="pt-4 text-base font-normal text-graphite-soft">
                   {name}
-                  {name === text.rows.price ? <span className="block max-w-[80ch]">{priceNote}</span> : null}
                 </th>
               </tr>
               <tr>
                 <td className="hyphens-auto pb-5 pr-3 pt-1 align-top md:pr-12">{answer(pair.a)}</td>
                 <td className="hyphens-auto pb-5 pl-3 pt-1 align-top md:pl-12">{answer(pair.b)}</td>
               </tr>
+              {name === text.rows.price ? (
+                <tr>
+                  <td colSpan={2} className="pb-6 align-top">
+                    {gap > 0 ? <strong className="display block text-head">{text.gap(formatSom(gap))}</strong> : null}
+                    <span className="mt-2 block max-w-[80ch] text-base text-graphite-soft">{priceNote}</span>
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           ))}
         </table>

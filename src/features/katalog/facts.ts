@@ -1,4 +1,5 @@
 import {
+  type PartName,
   HARDWARE_TYPES,
   TIERS,
   isWardrobe,
@@ -122,12 +123,15 @@ export function factsOf(sample: Sample): SampleFacts {
 export const samplesOf = (kind: FurnitureKind): Sample[] => samples.filter((sample) => kindOf(sample.spec) === kind);
 
 /** What the browser needs to filter and to write a caption. */
+const FRONTS = new Set<PartName>(["door", "drawer-front"]);
+
 export function cardOf(sample: Sample): CardFacts {
-  const { kind, build, quote: price, color, ratio } = factsOf(sample);
+  const { kind, build, quote: price, color, ratio, front } = factsOf(sample);
   // Boards only: a television on top is not furniture.
   const top = Math.max(...build.parts.map((part) => part.y + part.h));
   const { width, height, depth } = sample.spec;
-  return { slug: sample.slug, title: sample.title, kind, width, height, depth, price: price.total, days: price.leadDays, tier: sample.selection.tier, top: top > height + 20 ? Math.round(top) : null, style: sample.style, color, ratio };
+  const fronted = build.parts.some((part) => FRONTS.has(part.name));
+  return { slug: sample.slug, title: sample.title, kind, front: fronted ? front : null, width, height, depth, price: price.total, days: price.leadDays, tier: sample.selection.tier, top: top > height + 20 ? Math.round(top) : null, style: sample.style, color, ratio };
 }
 
 /** The cheapest sample of a kind: "from" prices are prices of something one can open. */

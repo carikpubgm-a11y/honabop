@@ -114,10 +114,10 @@ test("a sample can be turned and taken apart", async ({ page }) => {
 test("two materials are compared and the pair is in the address", async ({ page }) => {
   await page.goto("/materiallar");
   await page.getByLabel("Oʻngdagi material").selectOption("mirror");
-  await expect(page).toHaveURL(/a=ldsp-oak&b=mirror/);
+  await expect(page).toHaveURL(/a=ldsp-white&b=mirror/);
   await expect(page.getByRole("table")).toContainText("buyurtma qilinadigan koʻzgu");
   await page.goto("/materiallar?a=hazil&b=veneer-oak");
-  await expect(page.getByLabel("Chapdagi material")).toHaveValue("ldsp-oak");
+  await expect(page.getByLabel("Chapdagi material")).toHaveValue("ldsp-white");
 });
 
 test("unknown sample and kind explain themselves with a 404", async ({ browser, baseURL }) => {

@@ -10,7 +10,7 @@ import { topOf } from "@/features/viewer3d/room-shape";
 import { cardOf, cheapestOf, factsOf, samplesOf } from "./facts";
 import { FrontDrawing } from "./FrontDrawing";
 import { Gallery } from "./Gallery";
-import { SamplePicture } from "./SamplePicture";
+import { SamplePicture, pictureLabel } from "./SamplePicture";
 
 const text = t.katalog;
 
@@ -40,8 +40,8 @@ export function KindPage({ kind }: { kind: FurnitureKind }) {
             ))}
           </ul>
         </nav>
-        <div className="page-x grid items-end gap-x-12 gap-y-3 pb-6 pt-5 md:grid-cols-[1.4fr_1fr] md:pb-14 md:pt-12">
-          <h1 className="text-mega">{text.kinds[kind].short}</h1>
+        <div className="page-x grid items-end gap-x-12 gap-y-3 pb-6 pt-5 md:grid-cols-[1.4fr_1fr] md:pb-8 md:pt-6">
+          <h1 className="text-mega md:text-[clamp(5rem,9vw,9rem)]">{text.kinds[kind].short}</h1>
           <div className="pb-2">
             <p className="max-w-[42ch] text-lg">{text.kinds[kind].why}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-5">
@@ -57,7 +57,7 @@ export function KindPage({ kind }: { kind: FurnitureKind }) {
             </div>
           </div>
         </div>
-        <Gallery kind={kind} cards={all.map(cardOf)} pictures={pictures} wall={wall} wallHeight={Math.max(...all.map((sample) => topOf(factsOf(sample).build)))} large />
+        <Gallery kind={kind} cards={all.map(cardOf)} pictures={pictures} labels={Object.fromEntries(all.map((sample) => [sample.slug, pictureLabel(sample)]))} wall={wall} wallHeight={Math.max(...all.map((sample) => topOf(factsOf(sample).build)))} large />
       </main>
       <SiteFooter />
     </>

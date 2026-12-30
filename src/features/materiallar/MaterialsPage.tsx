@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
+import { ButtonLink } from "@/components/ui";
 import { BACK_MATERIAL, FRONT_MATERIALS, WORKTOP_MATERIALS, type MaterialText } from "@/content/materials";
 import { NO_FILTER, writeFilter } from "@/features/katalog/filter";
 import { COLORS } from "@/features/katalog/facts";
-import { SamplePicture } from "@/features/katalog/SamplePicture";
 import { findSample } from "@/content/samples";
-import type { MaterialId } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import { Compare, type MaterialRow } from "./Compare";
-import { Swatch } from "./Swatch";
+import { SEEN_IN, Surface, Swatch } from "./Swatch";
 import { YARDSTICK, wardrobePrice } from "./facts";
 import { whereUsed } from "./words";
 
@@ -29,19 +28,9 @@ const PLACES = [
   "md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[28rem]",
 ];
 
-/** Mirror and glass are nothing by themselves, and paint is only a colour: these are shown on real furniture. */
-const SEEN_IN: Partial<Record<MaterialId, string>> = {
-  mirror: "kozguli-yolak-shkafi",
-  "glass-alu": "shisha-eshikli-garderob",
-  "mdf-painted": "toq-kulrang-shkaf",
-  "mdf-film-matte": "yashil-komod",
-  "mdf-film-oak": "sakkiz-tortmali-komod",
-  "veneer-oak": "shpon-kechki-shkaf",
-};
-
 export function MaterialsPage() {
   const rows: MaterialRow[] = FRONT_MATERIALS.map((item) => ({ ...item, used: whereUsed(item.id), price: wardrobePrice(item.id) }));
-  const pictures = Object.fromEntries(rows.map(({ id }) => [id, <Swatch key={id} id={id} sizes="(min-width: 768px) 80vw, 50vw" priority close />]));
+  const pictures = Object.fromEntries(rows.map(({ id }) => [id, <Surface key={id} id={id} sizes="(min-width: 768px) 80vw, 80vw" priority />]));
   const { width, height, depth } = YARDSTICK;
   return (
     <>
@@ -65,18 +54,20 @@ export function MaterialsPage() {
               return (
                 <li key={item.id} className={cx("flex flex-col", words.filter(spans).join(" "))}>
                   <div className={cx("overflow-hidden rounded-sm", words.filter((word) => !spans(word)).join(" "))}>
-                    {seen ? <SamplePicture sample={seen} sizes="(min-width: 768px) 55vw, 92vw" /> : <Swatch id={item.id} sizes="(min-width: 768px) 55vw, 92vw" />}
+                    {i === 0 ? <Swatch id={item.id} sizes="(min-width: 768px) 55vw, 92vw" /> : <Surface id={item.id} sizes="(min-width: 768px) 60vw, 92vw" />}
                   </div>
                   <h3 className="mt-4 text-xl leading-tight md:text-2xl">{names[item.id]}</h3>
                   <p className="mt-1 text-graphite-soft">{whereUsed(item.id)}</p>
                   <p className="mt-2 max-w-[52ch]">{item.good}</p>
                   {seen ? <p className="mt-2 text-sm text-graphite-soft">{text.seenIn(seen.title)}</p> : null}
                   <p className="mt-1 flex flex-wrap gap-x-6">
-                    <Link href={`/materiallar?a=${item.id}&b=${item.id === "ldsp-white" ? "mdf-painted" : "ldsp-white"}#solishtirish`} prefetch={false} aria-label={text.takeIn(names[item.id])} className={link}>
+                    <Link href={`/materiallar?a=${item.id}&b=${item.id === "ldsp-white" ? "mdf-painted" : "ldsp-white"}#solishtirish`} prefetch={false} className={link}>
                       {text.choose}
+                      <span className="sr-only">: {names[item.id]}</span>
                     </Link>
                     <Link href={`/namunalar${writeFilter({ ...NO_FILTER, color: COLORS[item.id] })}`} prefetch={false} className={link}>
-                      {COLORS[item.id] === "shisha" ? text.glassSamples : text.samples}
+                      {text.samples}
+                      <span className="sr-only">: {names[item.id]}</span>
                     </Link>
                   </p>
                 </li>
@@ -109,6 +100,20 @@ export function MaterialsPage() {
             </h2>
             <p className="mt-3 max-w-[52ch] text-lg">{BACK_MATERIAL.text}</p>
             <p className="mt-8 max-w-[56ch] border-t border-line pt-5 text-graphite-soft">{text.general}</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="try" className="bg-paper-deep">
+          <div className="page-x flex flex-wrap items-end justify-between gap-x-12 gap-y-6 py-14 md:py-20">
+            <div>
+              <h2 id="try" className="text-poster">
+                {text.tryIt.title}
+              </h2>
+              <p className="mt-3 max-w-[46ch] text-lg">{text.tryIt.text}</p>
+            </div>
+            <ButtonLink href="/konstruktor/shkaf" className="px-8 py-4 text-lg">
+              {text.tryIt.action}
+            </ButtonLink>
           </div>
         </section>
       </main>

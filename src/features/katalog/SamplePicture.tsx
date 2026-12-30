@@ -18,6 +18,9 @@ interface SamplePictureProps {
   className?: string;
 }
 
+/** What the picture of a sample is, for places where the label stands beside it. */
+export const pictureLabel = (sample: Sample) => (findRender(sampleRender(sample.slug).room) ? t.common.render : t.katalog.drawing);
+
 /**
  * Fills its parent. The rendered picture once it exists, until then the exact
  * drawing on a wall of the same colour. Each says what it is.

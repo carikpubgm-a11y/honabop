@@ -116,7 +116,9 @@ describe("filter", () => {
   it("the gallery mixes kinds and loses nobody", () => {
     const list = mixKinds(samples);
     expect(new Set(list.map(({ slug }) => slug)).size).toBe(samples.length);
-    expect(new Set(list.slice(0, 7).map((sample) => factsOf(sample).kind)).size).toBe(readyKinds.length);
+    const kinds = list.map((sample) => factsOf(sample).kind);
+    expect(new Set(kinds.slice(0, 10)).size).toBe(readyKinds.length);
+    for (let i = 2; i < kinds.length; i++) expect(kinds.slice(i - 2, i + 1).every((kind) => kind === kinds[i])).toBe(false);
   });
 });
 

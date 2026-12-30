@@ -4,7 +4,7 @@ import { SiteFooter, SiteHeader } from "@/components/site";
 import { ButtonLink, SamplePriceTag } from "@/components/ui";
 import { findRender } from "@/content/renders";
 import { sampleRender } from "@/content/samples";
-import { KIND_SLUGS, VARIANTS, type Sample } from "@/lib/contracts";
+import { KIND_SLUGS, VARIANTS, type PartName, type Sample } from "@/lib/contracts";
 import { drawings } from "@/lib/drawing";
 import { explode } from "@/lib/explode";
 import { cx } from "@/lib/cx";
@@ -155,7 +155,7 @@ function Apart({ facts }: { facts: SampleFacts }) {
                   <path d="m1 1 5 5 5-5" />
                 </svg>
               </summary>
-              <PartsTable rows={parts.slice(SHOWN)} />
+              <PartsTable rows={parts.slice(SHOWN)} more />
             </details>
           ) : null}
         </div>
@@ -167,20 +167,20 @@ function Apart({ facts }: { facts: SampleFacts }) {
 /** Enough rows to see what the table is; the rest opens. */
 const SHOWN = 6;
 
-const PartsTable = ({ rows }: { rows: SampleFacts["parts"] }) => (
+const PartsTable = ({ rows, more = false }: { rows: SampleFacts["parts"]; /** Goes on from the table above: its heads are not said twice. */ more?: boolean }) => (
   <table className="w-full table-fixed text-left tabular-nums">
     <colgroup>
       <col className="w-9" />
       <col />
       <col className="w-36" />
-      <col className="w-9" />
+      <col className="w-12" />
     </colgroup>
-    <thead className="sr-only">
+    <thead className={more ? "sr-only" : "text-sm text-paper/75 [&_th]:pt-2.5 [&_th]:font-normal"}>
       <tr>
         <th>{text.table.no}</th>
         <th>{text.table.name}</th>
-        <th>{text.table.size}</th>
-        <th>{text.table.qty}</th>
+        <th className="text-right">{text.table.size}</th>
+        <th className="text-right">{text.table.qty}</th>
       </tr>
     </thead>
     <tbody>
@@ -238,7 +238,7 @@ function Sizes({ facts }: { facts: SampleFacts }) {
               style={{ "--wide": `max(${drawing.width * 3.6}px, calc((min(100vw, 96rem) - 14rem) * ${Math.min(0.62, drawing.width / width)}))`, "--phone": `max(min(100%, ${drawing.width * 3.6}px), ${drawing.width * 2.9}px)` } as CSSProperties}
               className="w-(--phone) shrink-0 md:w-(--wide)"
             >
-              <div className="max-md:[&_text]:[font-size:4.4px] [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: onScreen(drawing.svg) }} />
+              <div className="max-md:[&_text]:[font-size:4.6px] [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: onScreen(drawing.svg) }} />
               <figcaption className="mt-3 font-semibold">{name}</figcaption>
             </figure>
           ))}
@@ -251,13 +251,17 @@ function Sizes({ facts }: { facts: SampleFacts }) {
 function Budgets({ facts }: { facts: SampleFacts }) {
   const { sample, quote } = facts;
   const all = budgetsOf(sample);
+  // Only what this piece really has is said to differ.
+  const has = (name: PartName) => facts.build.parts.some((part) => part.name === name);
+  const moving = `${has("door") ? "doors" : ""}${has("drawer-front") ? "drawers" : ""}` as keyof typeof text.moving;
+  const words = text.moving[moving];
   return (
     <section aria-labelledby="budgets" className="page-x pb-16 pt-16 md:pb-24 md:pt-24">
       <div className="grid items-end gap-x-12 gap-y-3 md:grid-cols-[1.4fr_1fr]">
         <h2 id="budgets" className="text-poster">
           {text.budgets}
         </h2>
-        <p className="max-w-[44ch] pb-1 text-lg">{text.budgetsText}</p>
+        <p className="max-w-[44ch] pb-1 text-lg">{words.differs}</p>
       </div>
       <ol className="mt-10 divide-y divide-line border-y border-line lg:mt-14 lg:grid lg:grid-cols-3 lg:divide-x lg:divide-y-0 lg:border-y-0">
         {all.map(({ selection, build, quote: price, own }) => {
@@ -282,7 +286,7 @@ function Budgets({ facts }: { facts: SampleFacts }) {
                   {t.katalog.days(price.leadDays)}
                 </p>
                 <p className="mt-3">
-                  <strong className="font-semibold">{variants[selection.tier][selection.variant]}.</strong> {tiers[selection.tier].why}
+                  <strong className="font-semibold">{variants[selection.tier][selection.variant]}.</strong> {words[selection.tier]}
                 </p>
                 {own ? null : (
                   <Link

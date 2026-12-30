@@ -27,7 +27,7 @@ export function ApartPicture({ id, drawing, spec, selection, alt, children }: Ap
   const [live, setLive] = useState(false);
   const [share, setShare] = useState(100);
   return (
-    <div className="ember-stage relative">
+    <div className="ember-stage relative overflow-hidden [--glow-y:135%]">
       <div className="page-x relative z-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-10 md:pt-14">
         <div>{children}</div>
         <Button tone={live ? "ghost" : "light"} onClick={() => setLive(!live)}>
@@ -56,7 +56,7 @@ export function ApartPicture({ id, drawing, spec, selection, alt, children }: Ap
           <figcaption className="absolute bottom-3 right-5 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.katalog.drawing}</figcaption>
         </figure>
       ) : (
-        <RenderImage id={id} alt={alt} sizes="(min-width: 768px) 100vw, 130vw" className="md:-mt-12 [&_img]:[mask-image:linear-gradient(transparent,#000_16%)]" />
+        <RenderImage id={id} alt={alt} sizes="(min-width: 768px) 100vw, 130vw" className="md:-mt-12 max-md:[&_img]:scale-112 [&_img]:[mask-image:linear-gradient(transparent,#000_16%)]" />
       )}
     </div>
   );

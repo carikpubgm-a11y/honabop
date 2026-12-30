@@ -1,4 +1,4 @@
-import { FURNITURE_KINDS, KIND_SLUGS, kindFromSlug, type FurnitureKind, type Sample } from "@/lib/contracts";
+import { FURNITURE_KINDS, KIND_SLUGS, kindFromSlug, type FurnitureKind, type MaterialId, type Sample } from "@/lib/contracts";
 
 /** Pure filter logic, shared by the server, the browser and the tests. The address is the only state. */
 export const COLOR_GROUPS = ["oq", "yogoch", "yashil", "kulrang", "shisha"] as const;
@@ -15,6 +15,8 @@ export interface CardFacts {
   price: number;
   days: number;
   tier: Sample["selection"]["tier"];
+  /** What the visible front is made of. null: open, no doors and no drawers. */
+  front: MaterialId | null;
   /** Total height when something stands on top of `height`. null: nothing does. */
   top: number | null;
   style: Sample["style"];
