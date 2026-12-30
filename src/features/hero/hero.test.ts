@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { heroModel } from "./model/hero-model.config";
 import { glbModel } from "./model/load-glb";
 import { bounds, proceduralModel } from "./model/mesh-data";
-import { createStoryState } from "./story/shots";
-import { buildTimeline } from "./story/timeline";
+import { createStoryState, REST_POINTS, REST_SHOTS } from "./story/shots";
+import { buildTimeline, sceneAt } from "./story/timeline";
 
 const boxMesh = (name: string) => {
   const mesh = new Mesh(new BoxGeometry(4, 1, 2).translate(5, 3, 0));
@@ -68,5 +68,15 @@ describe("hero timeline", () => {
     expect(backward).toEqual(forward);
     expect(forward[0]).toMatchObject(createStoryState());
     expect(forward[8]).toMatchObject({ shot: 5, reveal: 1, fabric: 2, room: 1, dims: 0 });
+  });
+
+  it("shows the still pictures' camera at every resting point", () => {
+    const state = createStoryState();
+    const timeline = buildTimeline(state, []);
+    REST_POINTS.forEach((point, scene) => {
+      timeline.progress(point);
+      expect(state.shot).toBeCloseTo(REST_SHOTS[scene]!);
+      expect(sceneAt(point)).toBe(scene);
+    });
   });
 });

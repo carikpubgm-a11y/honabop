@@ -9,7 +9,8 @@
   /* Pixels per metre and place of the sofa: same numbers as framingAt(0). */
   --metre: min(40vw, 30svh);
   --sofa-x: 50%;
-  --sofa-y: 62%;
+  /* Larger text takes more of a narrow screen: the furniture makes room for it. */
+  --sofa-y: calc(62% + clamp(0px, (1rem - 16px) * 22, 16svh));
 }
 
 .stage {
@@ -27,6 +28,28 @@
   width: calc(var(--metre) * 2.8);
   transform: translate(-50%, -50%);
   overflow: visible;
+}
+
+.story[data-stand-in] .sketch {
+  visibility: hidden;
+}
+
+.standIn {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  animation: appear 0.2s linear;
+}
+
+/* The canvas paints the whole wall; the picture is only a strip of it. */
+.standIn[data-room] {
+  mask-image: linear-gradient(transparent, #000 30%, #000 80%, transparent);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .canvas,
@@ -86,7 +109,7 @@
 
 .title {
   max-width: 12em;
-  font-size: clamp(2.5rem, 11.4vw, 3.5rem);
+  font-size: min(clamp(2.5rem, 11.4vw, 3.5rem), 12.5vw);
   line-height: 1;
   letter-spacing: -0.045em;
 }
@@ -123,6 +146,7 @@
 }
 
 .story[data-canvas="lost"] .sketch,
+.story[data-canvas="lost"] .standIn,
 .story[data-canvas="lost"] .canvas {
   visibility: hidden;
 }

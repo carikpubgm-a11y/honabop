@@ -8,6 +8,7 @@ import { ORDER_PATH } from "@/lib/site";
 import type { DimensionLabel } from "../scene/world";
 import styles from "./hero.module.css";
 import { picturePath, pictures } from "./pictures";
+import { StandIn, type StandInProps } from "./StandIn";
 import { createStoryState, type StoryState } from "./shots";
 
 const StoryTimeline = dynamic(() => import("./StoryTimeline"), { ssr: false });
@@ -88,6 +89,14 @@ export function HeroStory({ sketch }: { sketch: ReactNode }) {
       label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
     });
   }, []);
+  // Someone who starts in the middle sees that scene's picture until 3D is ready.
+  const [standIn, setStandIn] = useState<StandInProps | null>(null);
+  const showScene = useCallback((scene: number) => {
+    const stage = section.current?.firstElementChild;
+    if (redraw.current || !stage) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    setStandIn(scene === 0 ? null : { scene, width: stage.clientWidth, height: stage.clientHeight, rem });
+  }, []);
   const drawable = useCallback((draw: (() => void) | null) => {
     redraw.current = draw;
   }, []);
@@ -102,9 +111,11 @@ export function HeroStory({ sketch }: { sketch: ReactNode }) {
       className={styles.story}
       data-mode={phase === "static" ? "static" : undefined}
       data-canvas={canvas}
+      data-stand-in={standIn ? "" : undefined}
     >
       <div className={styles.stage}>
         {sketch}
+        {standIn ? <StandIn {...standIn} /> : null}
         <div aria-hidden className={styles.canvas}>
           {moving && phase === "canvas" ? (
             <HeroCanvas story={story} onDrawable={drawable} onLabels={showLabels} onReady={ready} onLost={lost} />
@@ -119,7 +130,7 @@ export function HeroStory({ sketch }: { sketch: ReactNode }) {
           <SceneCopy key={scene.title} index={i} />
         ))}
       </div>
-      {moving ? <StoryTimeline section={section} story={story} redraw={redraw} /> : null}
+      {moving ? <StoryTimeline section={section} story={story} redraw={redraw} onScene={showScene} /> : null}
     </section>
   );
 }
