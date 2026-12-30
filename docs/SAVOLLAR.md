@@ -45,3 +45,4 @@ Javob kelguncha saytda "tasdiqlanmagan" yozuvi turadi.
 ## Katalog va materiallar (V2)
 32. **"Tosh naqshli stol usti" nima?** Tosh naqshli qoplamali taxtami yoki sun'iy toshmi? Hozir `/materiallar` da "ustadan so'raladi" deyilgan. Xossalari ham, narxi ham shunga bog'liq.
 33. **Material xossalari** (namga, tirnalishga chidashi, qayerga mos emasligi) umumiy bilimdan yozilgan. Usta `/materiallar` sahifasini bir o'qib, noto'g'ri joyini aytsin.
+34. **Usti yon taxtaning ustida yotgan komod va TV tumba.** Endi uning ikki yon uchi ham 0,4 mm kromkalanadi (oldin faqat old qirrasi edi, uchlarida taxta qirqimi ko'rinib qolardi). Bu qirra uchun 1 yoki 2 mm kromka ishlatasizmi? Oshxona stol usti uchlariga nima qo'yiladi: kromkami, metall plankami? Hozir narxga kirmagan.

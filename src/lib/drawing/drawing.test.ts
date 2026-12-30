@@ -3,7 +3,8 @@ import { MATERIALS, type Drawing, type DrawingLabel, type FurnitureBuild } from 
 import { buildFurniture, defaultSpec, materialCutList, numberParts, planCutting, readyKinds } from "@/lib/engine";
 import { ANY_ORDER, anySpec, seeded } from "@/lib/engine/testing";
 import { explode } from "@/lib/explode";
-import { drawings } from ".";
+import { letterOf } from "@/lib/explode/shapes";
+import { drawings, stepDrawing } from ".";
 import { partCard, partSheets } from "./part";
 import { PAPER, spread } from "./svg";
 import { paintOrder, parallelView, solidOf, type Solid } from "./view";
@@ -121,7 +122,41 @@ describe("exploded drawing, 200 wardrobes and 30 of every other kind", () => {
   });
 });
 
+describe("drawing of a step", () => {
+  it("has every number and letter of its list, and nothing overlaps", () => {
+    const missed: string[] = [];
+    for (const input of cases.slice(0, readyKinds.length))
+      for (const step of input.plan.steps) {
+        const drawing = stepDrawing(input, step.no, { width: 90, height: 82 });
+        noOverlaps(drawing, input.build.spec);
+        const shown = drawing.labels.filter(isBubble).map((l) => l.text);
+        const numbers = input.parts.filter((row) => row.partIds.some((id) => step.partIds.includes(id))).map((row) => String(row.no));
+        const letters = step.hardware.map(({ key }) => letterOf(input.build.hardwareItems.findIndex((item) => item.key === key)));
+        const missing = [...numbers, ...letters].filter((name) => !shown.includes(name));
+        if (missing.length > 0) missed.push(`${input.build.spec.kind ?? "wardrobe"} ${step.no}: ${missing.join(", ")}`);
+      }
+    expect(missed).toEqual([]);
+  });
+});
+
 describe("front view and section", () => {
+  it("shows every handle once, where it is on the furniture", () => {
+    let seen = 0;
+    for (const input of cases) {
+      const own = input.build.hardwareItems.filter((item) => item.type === "handle").flatMap((item) => item.places);
+      const drawing = drawings.front(input, { doors: true });
+      const drawn = [...drawing.svg.matchAll(/<rect x="[^"]+" y="[^"]+" width="([^"]+)" height="([^"]+)" data-place="([^"]+)"/g)];
+      expect(drawn.map((m) => m[3]).sort()).toEqual(own.map((p) => p.id).sort());
+      for (const [, w, h, id] of drawn) {
+        const { box } = own.find((p) => p.id === id)!;
+        expect(Math.abs(Number(w) / drawing.scale - box.w)).toBeLessThan(0.02 / drawing.scale);
+        expect(Math.abs(Number(h) / drawing.scale - box.h)).toBeLessThan(0.02 / drawing.scale);
+      }
+      seen += drawn.length;
+    }
+    expect(seen).toBeGreaterThan(200);
+  });
+
   it("keep one scale on both axes and never overlap a word", () => {
     for (const input of cases) {
       const { build, parts } = input;

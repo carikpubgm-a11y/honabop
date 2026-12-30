@@ -37,6 +37,14 @@ interface Options {
   lead?: string;
   /** Longest line worth drawing for a number that may also be left out. */
   longest?: number;
+  /** Distance between places that are tried, in drawing units. */
+  grid?: number;
+  /** Free way between a line and the end of any other line. */
+  keep?: number;
+  /** Longest stretch of a line over things that are not its own. Further, a number that may be left out is. */
+  over?: number;
+  /** Lines should not run over anything, also not over things without a number. */
+  solid?: boolean;
   /** These should all find a place; the others only if there is room. */
   must?: (key: string) => boolean;
 }
@@ -71,6 +79,7 @@ function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string
   const xOf = (i: number) => x0 + ((i % columns) + 0.5) * cell;
   const yOf = (i: number) => y0 + (Math.floor(i / columns) + 0.5) * cell;
 
+  // `need` below has a little extra: the tip of a sharp corner may lie between two cells.
   // Cells of every wanted thing and its roomiest one.
   const cellsOf = new Map<string, { cells: number[]; best: number }>();
   const wanted = new Set(wishes.flatMap((w) => w.ids));
@@ -92,6 +101,23 @@ function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string
       (b) => distance(x, y, b.x, b.y) >= r + b.radius + gap && (!b.target || toSegment(x, y, [b.x, b.y], [b.target.x, b.target.y]) >= r + gap),
     );
 
+  /** The roomiest cell in each third of what is seen of a thing: a long board can be pointed at from both ends. */
+  const ends = (name: string) => {
+    const { cells, best } = cellsOf.get(name)!;
+    if (options.keep === undefined) return [best];
+    const xs = cells.map((i) => i % columns);
+    const [from, to] = [Math.min(...xs), Math.max(...xs) + 1];
+    const thirds: number[] = [best];
+    for (let k = 0; k < 3; k++) {
+      let own = -1;
+      cells.forEach((i, at) => {
+        if (Math.floor(((xs[at]! - from) * 3) / (to - from)) === k && (own < 0 || room[i]! > room[own]!)) own = i;
+      });
+      if (own >= 0 && own !== best && room[own]! >= minSpot * 2) thirds.push(own);
+    }
+    return thirds;
+  };
+
   const stuck: string[] = [];
   const later: { wish: BubbleWish; spots: { id: string; i: number }[] }[] = [];
   for (const wish of wishes) {
@@ -100,7 +126,7 @@ function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string
       hidden.push(wish.key);
       continue;
     }
-    const need = wish.radius + gap * 0.5;
+    const need = wish.radius + gap * 0.5 + cell * 0.4;
     let on: { name: string; i: number } | undefined;
     for (const { id: name, i } of [...spots].sort((a, b) => Math.min(room[b.i]!, need * 1.6) - Math.min(room[a.i]!, need * 1.6))) {
       if (room[i]! < need) break;
@@ -116,14 +142,17 @@ function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string
       if (on) break;
     }
     if (on) bubbles.push({ key: wish.key, id: on.name, x: xOf(on.i), y: yOf(on.i), radius: wish.radius });
-    else later.push({ wish, spots: spots.sort((a, b) => room[b.i]! - room[a.i]!).slice(0, 6) });
+    else {
+      const all = spots.flatMap(({ id: name }) => ends(name).map((i) => ({ id: name, i })));
+      later.push({ wish, spots: all.sort((a, b) => room[b.i]! - room[a.i]!).slice(0, options.keep === undefined ? 6 : 9) });
+    }
   }
 
   // Least room first: the others have more to choose from.
   const turn = (key: string) => (first.includes(key) ? first.indexOf(key) : first.length);
   later.sort((a, b) => turn(a.wish.key) - turn(b.wish.key) || room[a.spots[0]!.i]! - room[b.spots[0]!.i]!);
   const paper: { x: number; y: number; room: number }[] = [];
-  const stride = Math.max(1, Math.round(1.6 / cell));
+  const stride = Math.max(1, Math.round((options.grid ?? 1.6) / cell));
   const smallest = Math.min(...wishes.map((w) => w.radius)) + gap * 0.5;
   for (let r = 0; r < rows; r += stride)
     for (let c = 0; c < columns; c += stride) {
@@ -139,27 +168,33 @@ function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string
       const c = Math.floor((ax + ((bx - ax) * k) / steps - x0) / cell);
       const r = Math.floor((ay + ((by - ay) * k) / steps - y0) / cell);
       const there = id[r * columns + c]!;
-      if (there > 0 && index[there - 1] && !own.includes(seen.ids[there - 1]!)) hits++;
+      if (there > 0 && (options.solid || index[there - 1]) && !own.includes(seen.ids[there - 1]!)) hits++;
     }
     return (hits / steps) * length;
   };
 
+  const keep = crossed ? 0 : (options.keep ?? 0);
   for (const { wish, spots } of later) {
+    const must = options.must?.(wish.key) ?? options.over === undefined;
     let best: { bubble: Bubble; cost: number } | null = null;
-    const need = wish.radius + gap * 0.5;
+    const need = wish.radius + gap * 0.5 + cell * 0.4;
     for (const spot of spots) {
       const target: Point = [xOf(spot.i), yOf(spot.i)];
       const bonus = Math.min(room[spot.i]!, 3) * 2;
       for (const at of paper) {
         const length = distance(at.x, at.y, target[0], target[1]);
+        if (!must && options.over !== undefined && length > (options.longest ?? Infinity)) continue;
         if ((best && length - bonus >= best.cost) || at.room < need || length < wish.radius + 1.5 || !free(at.x, at.y, wish.radius)) continue;
         const from: Point = [at.x, at.y];
         const clear = bubbles.every(
           (b) => toSegment(b.x, b.y, from, target) >= b.radius + gap && (!b.target || crossed || !crosses(from, target, [b.x, b.y], [b.target.x, b.target.y])),
         );
         if (!clear) continue;
+        if (keep > 0 && !bubbles.every((b) => !b.target || (toSegment(b.target.x, b.target.y, from, target) >= keep && toSegment(target[0], target[1], [b.x, b.y], [b.target.x, b.target.y]) >= keep))) continue;
         // A line that runs over other numbered things reads as theirs: a longer way around, or another copy, is better.
-        const cost = length - bonus + over(wish.ids, from, target, length) * 1.6;
+        const wrong = over(wish.ids, from, target, length);
+        if (!must && wrong > options.over!) continue;
+        const cost = length - bonus + wrong * 1.6;
         if (!best || cost < best.cost) best = { cost, bubble: { key: wish.key, id: spot.id, x: at.x, y: at.y, radius: wish.radius, target: { x: target[0], y: target[1] } } };
       }
     }

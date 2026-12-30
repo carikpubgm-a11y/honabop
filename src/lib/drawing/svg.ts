@@ -1,5 +1,5 @@
-import type { Drawing, DrawingLabel } from "@/lib/contracts";
 import { formatNumber } from "@/lib/format";
+import type { Drawing, DrawingLabel } from "@/lib/contracts";
 
 /**
  * One unit of every drawing is one millimetre of paper, so "letters of 2.5 mm"
@@ -24,7 +24,8 @@ export const textWidth = (text: string, size = FONT) => [...text].reduce((sum, c
 export const n = (value: number) => String(Math.round(value * 100) / 100);
 export const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const path = (points: readonly (readonly [number, number])[], close = true) => `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}${close ? "Z" : ""}`;
-export const mm = (value: number) => formatNumber(value);
+/** "2 300", as on every other page: lists, cards and drawings write a size the same way. */
+export const mm = formatNumber;
 
 /** Collects shapes and every word on the paper. */
 export class Sheet {
@@ -50,15 +51,17 @@ export class Sheet {
     this.minText = Math.min(this.minText, h);
   }
 
-  bubble(text: string, x: number, y: number, radius: number, options: { target?: { x: number; y: number }; label: Partial<DrawingLabel>; tone?: "part" | "hardware"; data?: string }) {
-    const { target, label, tone = "part", data = "" } = options;
+  bubble(text: string, x: number, y: number, radius: number, options: { target?: { x: number; y: number }; label: Partial<DrawingLabel>; tone?: "part" | "hardware"; data?: string; behind?: boolean }) {
+    const { target, label, tone = "part", data = "", behind = false } = options;
     const solid = tone === "part";
     if (target) {
       const length = Math.hypot(target.x - x, target.y - y);
       const from = [x + ((target.x - x) / length) * radius, y + ((target.y - y) / length) * radius] as const;
       this.out.push(
         `<path d="${path([from, [target.x, target.y]], false)}" stroke="#fff" stroke-width=".9" stroke-opacity=".75"/>` +
-          `<path d="${path([from, [target.x, target.y]], false)}" stroke="${MEASURE}" stroke-width=".32"/><circle cx="${n(target.x)}" cy="${n(target.y)}" r=".7" fill="${MEASURE}"/>`,
+          `<path d="${path([from, [target.x, target.y]], false)}" stroke="${MEASURE}" stroke-width=".32"/>` +
+          // Behind a board: an open dashed ring says "in there".
+          (behind ? `<circle cx="${n(target.x)}" cy="${n(target.y)}" r="1.2" fill="#fff" stroke="${MEASURE}" stroke-width=".3" stroke-dasharray=".7 .45"/>` : `<circle cx="${n(target.x)}" cy="${n(target.y)}" r=".7" fill="${MEASURE}"/>`),
       );
     }
     this.out.push(
