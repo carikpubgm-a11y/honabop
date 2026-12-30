@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Button, Segmented, Slider } from "@/components/ui";
 import { kindOf, type ExplodePlan, type FurnitureBuild, type MaterialCutPlan, type TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { drawings, partCard } from "@/lib/drawing";
+import { drawings, mm, partCard } from "@/lib/drawing";
 import { planCutting } from "@/lib/engine";
 import { explode } from "@/lib/explode";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { downloadCsv } from "@/features/maker/csv";
-import { ExplodeStage, FEW, MANY } from "./ExplodeStage";
+import { ExplodeStage, FEW, MANY, ViewButton } from "./ExplodeStage";
 import { downloadDrawing } from "./files";
 import { HardwareIcon } from "./HardwareIcon";
 import { Paper } from "./Paper";
@@ -103,6 +103,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
   const table = useMemo(() => tableOf(build, own, cutting), [build, own, cutting]);
   const input = useMemo(() => ({ build, selection: own, parts: table.rows.map((row) => row.item) }), [build, own, table]);
   const wide = useWide();
+  const lists = useRef<HTMLDivElement>(null);
 
   const [tab, setTab] = useState<Tab>("parts");
   const [selected, setSelected] = useState<number | null>(null);
@@ -110,6 +111,8 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
   const [step, setStep] = useState(1);
   const share = usePlay(0);
   const inStep = usePlay(1);
+  /** On a phone the picture may take nearly the whole screen. */
+  const [big, setBig] = useState(false);
   const [paper, setPaper] = useState(false);
 
   const begun = useRef(false);
@@ -137,6 +140,8 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
   );
   const change = (next: Tab) => {
     setTab(next);
+    // Another list starts from its top, under the picture.
+    if (!wide) lists.current?.scrollIntoView({ block: "start" });
     if (next === "steps") {
       setSelected(null);
       goTo(step);
@@ -157,15 +162,15 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
 
   const { spec } = build;
   const kind = t.engine.kinds[kindOf(spec)];
-  const size = [spec.width, spec.height, spec.depth].map(formatNumber).join(" × ");
+  const size = [spec.width, spec.height, spec.depth].map(mm).join(" × ");
   const file = orderRef ?? kind.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
   const apart = share.value > 0.5;
   const drawCard = useCallback((no: number) => ({ drawing: partCard(input, no).svg, edge: bandText(input, table.rows[no - 1]!) }), [input, table]);
 
   return (
     <>
-      <section data-explode={tab} className="relative bg-paper text-graphite lg:grid lg:h-dvh lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_29rem] print:hidden">
-        <div className="sticky top-0 z-10 h-[46svh] min-h-[19rem] lg:relative lg:h-full">
+      <section data-explode={tab} style={{ "--stage": big ? "calc(100svh - 4.5rem)" : "max(50svh, 19rem)" } as CSSProperties} className="relative bg-paper text-graphite lg:grid lg:h-dvh lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_29rem] print:hidden">
+        <div className="sticky top-0 z-10 h-(--stage) lg:relative lg:h-full">
           <ExplodeStage
             build={build}
             selection={own}
@@ -177,14 +182,16 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
             onHardware={pickHardware}
             labels={tab === "hardware" ? "hardware" : tab === "steps" || share.value > 0.6}
             onReady={onReady}
-            inset={wide ? { top: tab === "steps" ? 168 : 124, right: 72, bottom: 104, left: 32 } : { top: 74, right: 66, bottom: 56, left: 16 }}
+            inset={wide ? { top: tab === "steps" ? 168 : 152, right: 72, bottom: 104, left: 32 } : { top: 74, right: 14, bottom: 58, left: 14 }}
+            zoomButtons={wide || big}
+            tools={wide ? null : <ViewButton name={big ? text.smaller : text.bigger} path={big ? "M7 2v5H2M11 16v-5h5" : "M10 3h5v5M8 15H3v-5M15 3l-5 5M3 15l5-5"} onClick={() => setBig(!big)} />}
             className="h-full"
           />
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 text-paper lg:p-8">
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 bg-linear-to-b from-ember-night/85 from-60% to-transparent pt-3 pb-5 text-paper lg:from-ember-night/45 lg:from-0% lg:via-ember-night/20 lg:p-8">
             <div>
-              <h1 className="whitespace-nowrap text-[1.75rem] lg:text-title">{kind}</h1>
-              <p className="display mt-1 text-[1.125rem] lg:mt-2 lg:text-[1.75rem]">{size}</p>
-              <p className="mt-1.5 max-lg:hidden">{`${text.partCount(table.parts)}, ${text.live}`}</p>
+              <h1 className="whitespace-nowrap text-[1.5rem] lg:text-title">{kind}</h1>
+              <p className="display mt-1 whitespace-nowrap text-[1.125rem] max-lg:inline lg:mt-2 lg:text-[1.75rem]">{size}</p>
+              <p className="mt-1.5 whitespace-nowrap max-lg:ml-2 max-lg:inline max-lg:text-sm max-[23.7rem]:ml-0 max-[23.7rem]:mt-0 max-[23.7rem]:block">{wide ? `${text.partCount(table.parts)}, ${text.live}` : text.live}</p>
             </div>
             <div className="pointer-events-auto flex gap-2">
               {back ? (
@@ -207,7 +214,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
               </button>
             </div>
           </div>
-          <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-4 pb-2 text-paper lg:px-8 lg:pb-7">
+          <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-4 pb-2 text-paper max-lg:bg-linear-to-t max-lg:from-ember-night/85 max-lg:from-45% max-lg:to-transparent lg:px-8 lg:pb-7">
             {tab === "steps" ? (
               <StepButtons step={step} all={plan.steps.length} goTo={goTo} />
             ) : (
@@ -230,7 +237,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
           </div>
         </div>
 
-        <div className="flex flex-col lg:h-full lg:min-h-0">
+        <div ref={lists} className="flex flex-col max-lg:scroll-mt-(--stage) lg:h-full lg:min-h-0">
           <Segmented<Tab>
             label={text.tabs.label}
             hideLabel
@@ -275,7 +282,8 @@ function useFollow(key: string | number | null, wide: boolean) {
     if (wide) {
       const [box, own] = [list.current.getBoundingClientRect(), row.getBoundingClientRect()];
       // The line before it stays in sight, whole.
-      const above = row.previousElementSibling?.getBoundingClientRect().height ?? 0;
+      const room = list.current.clientHeight - own.height * 2.5;
+      const above = room < 80 ? 0 : (row.previousElementSibling?.getBoundingClientRect().height ?? 0);
       const head = list.current.querySelector<HTMLElement>("[data-head]")?.offsetHeight ?? 0;
       if (own.top < box.top + head || own.bottom > box.bottom - 32) {
         // Always from the top of a line, near the end of the list too.
@@ -304,7 +312,7 @@ function walk(event: KeyboardEvent<HTMLElement>) {
 }
 
 /** Rows stop right under the picture, which stays at the top of a phone. */
-const UNDER_STAGE = "max-lg:scroll-mt-[max(46svh,19rem)]";
+const UNDER_STAGE = "max-lg:scroll-mt-(--stage)";
 const SCROLL = "lg:min-h-0 lg:grow lg:overflow-y-auto lg:overscroll-contain lg:border-t lg:border-line lg:pb-20 lg:[mask-image:linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)]";
 
 interface PartsProps {
@@ -322,10 +330,10 @@ const Parts = memo(function Parts({ rows, selected, onSelect, onHardware, drawCa
   const row = rows.find((own) => own.no === selected);
   return (
     <>
-      {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="shrink-0 px-6 pb-4" /> : null}
+      {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="min-h-0 px-6 pb-3 lg:overflow-y-auto" /> : null}
       {row ? null : <p className="px-4 pb-3 text-graphite-soft lg:px-6">{rows.length > (wide ? MANY : FEW) ? `${text.list.hint} ${text.closer}` : text.list.hint}</p>}
-      <div ref={list} className={SCROLL} onKeyDown={walk}>
-        <div aria-hidden data-head="" className={cx(LINE, "sticky top-0 z-[1] bg-paper py-1.5 text-sm text-graphite-soft max-lg:static")}>
+      <div ref={list} className={cx(SCROLL, row && "lg:min-h-[8.75rem]! lg:shrink-0 lg:basis-[8.75rem]")} onKeyDown={walk}>
+        <div aria-hidden hidden={row !== undefined && wide} data-head="" className={cx(LINE, "sticky top-0 z-[1] bg-paper py-1.5 text-sm text-graphite-soft max-lg:static")}>
           <span>{text.list.no}</span>
           <span>{text.list.name}</span>
           <span className="text-right">{text.list.cut}</span>
@@ -366,7 +374,7 @@ const Hardware = memo(function Hardware({ table, chosen, onChoose, wide }: { tab
   const list = useFollow(chosen, wide);
   return (
     <>
-      <div className="px-4 pb-4 lg:px-6">
+      <div className="px-4 pb-4 lg:px-6 lg:pt-3">
         <p className="display text-head">{text.hardwareList.total(formatNumber(table.fasteners))}</p>
         <p className="mt-2 text-graphite-soft">{text.hardwareList.hint}</p>
         <p className="mt-3 rounded-md bg-oak-pale px-3 py-2 text-[0.9375rem]">{text.hardwareList.unconfirmed}</p>
@@ -443,18 +451,21 @@ const Steps = memo(function Steps({ plan, table, step, goTo, wide }: { plan: Exp
   if (!now) return null;
   return (
     <>
-      <div ref={card} className="scroll-mt-[calc(max(46svh,19rem)+4.75rem)] px-4 pb-5 lg:px-6" aria-live="polite">
+      <div ref={card} className="scroll-mt-[calc(var(--stage)+4.75rem)] px-4 pb-5 lg:px-6 lg:pt-4" aria-live="polite">
         <p className="flex items-end gap-3">
           <span className="display text-[5rem] leading-[0.8] text-measure">{step}</span>
           <span className="text-graphite-soft">{[text.assembly.of(plan.steps.length), now.unit].filter(Boolean).join(". ")}</span>
         </p>
         <p className="mt-4 text-xl font-semibold leading-snug">{now.title}</p>
         <Needed step={now} table={table} />
+        <p className="mt-3 text-sm text-graphite-soft">{text.assembly.larger}</p>
       </div>
       <div ref={list} className={SCROLL} onKeyDown={walk}>
         <ol>
-          {plan.steps.map(({ no, title, unit }) => (
-            <li key={no} data-on={no === step ? "" : undefined} className="border-t border-line first:lg:border-t-0">
+          {plan.steps.map(({ no, title, unit }, i) => (
+            <Fragment key={no}>
+            {unit !== plan.steps[i - 1]?.unit ? <li className="border-t border-line bg-paper-deep px-4 py-1.5 font-semibold first:lg:border-t-0 lg:px-6">{unit ?? text.assembly.whole}</li> : null}
+            <li data-on={no === step ? "" : undefined} className={cx("border-t border-line first:lg:border-t-0", no === step && "max-lg:hidden")}>
               <button
                 type="button"
                 data-row={no}
@@ -463,12 +474,10 @@ const Steps = memo(function Steps({ plan, table, step, goTo, wide }: { plan: Exp
                 className={cx("grid min-h-12 w-full grid-cols-[2.25rem_minmax(0,1fr)] items-baseline gap-x-3 px-4 py-2 text-left leading-snug focus-visible:-outline-offset-3 lg:px-6", no === step ? "bg-measure text-white focus-visible:outline-white" : "hover:bg-paper-deep")}
               >
                 <span className={cx("display text-[1.5rem]", no !== step && "text-measure")}>{no}</span>
-                <span>
-                  {unit ? <span className="font-semibold">{`${unit}. `}</span> : null}
-                  {title}
-                </span>
+                <span>{no === step ? text.assembly.now : title}</span>
               </button>
             </li>
+            </Fragment>
           ))}
         </ol>
       </div>
@@ -488,7 +497,7 @@ export function Needed({ step, table, children }: { step: ExplodePlan["steps"][n
       {rows.map(({ row, count }) => (
         <li key={row.no} className="flex items-center gap-1.5">
           <Num>{row.no}</Num>
-          {`${row.name}, ${text.pieces(count)}`}
+          {[row.name, row.place, text.pieces(count)].filter(Boolean).join(", ")}
         </li>
       ))}
       {step.hardware.map(({ key, qty }) => {

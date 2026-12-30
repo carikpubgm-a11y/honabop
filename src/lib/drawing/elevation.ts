@@ -1,4 +1,4 @@
-import type { Drawing, DrawingInput, Drawings, NumberedPart, Part } from "@/lib/contracts";
+import type { Drawing, DrawingInput, Drawings, HardwareItem, HardwarePlace, NumberedPart, Part } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
 import { colorOf, shade } from "./exploded";
 import { FONT, HAIR, INK, LINE, PAPER, Sheet, n, scaleFor, scaleText, textWidth, mm } from "./svg";
@@ -58,10 +58,27 @@ export const front: Drawings["front"] = ({ build, parts }, options = {}): Drawin
     .filter((p) => rows.has(p.id) && (doors || p.name !== "door"))
     .map((part) => ({ part, u: part.x, v: part.y, w: part.w, h: part.h, near: part.z + part.d }))
     .sort((a, b) => a.near - b.near);
+  const handles = new Map<string, { item: HardwareItem; place: HardwarePlace }[]>();
+  for (const item of build.hardwareItems)
+    if (item.type === "handle")
+      for (const place of item.places) {
+        const on = place.joins.find((a) => a.kind === "part")?.id;
+        if (on) handles.set(on, [...(handles.get(on) ?? []), { item, place }]);
+      }
   for (const { part, u, v, w, h } of flats) {
     const color = part.role === "back" ? shade(colorOf(rows.get(part.id)), 0.93) : colorOf(rows.get(part.id));
     sheet.add(rect(ox + u * s, oy - (v + h) * s, w * s, h * s, `data-part="${part.id}" data-no="${rows.get(part.id)!.no}" fill="${color}" stroke="${INK}" stroke-width="${HAIR}"`));
+    // In its true place and size, right on its front: a door before a drawer covers the handle too.
+    for (const { item, place } of handles.get(part.id) ?? []) {
+      const { x, y, w, h } = place.box;
+      sheet.add(rect(ox + x * s, oy - (y + h) * s, w * s, h * s, `data-place="${place.id}" data-key="${item.key}" rx=".15" fill="${INK}"`));
+    }
   }
+
+  const covers = (f: Flat, x: number, y: number) => x > f.u && x < f.u + f.w && y > f.v && y < f.v + f.h;
+  const shown = flats.flatMap((own) => (handles.get(own.part.id) ?? []).filter(({ place: { at } }) => !flats.some((f) => f.near > own.near + 1 && covers(f, at[0], at[1]))));
+  const words = shown.length > 0 ? t.explode.drawing.handles([...new Set(shown.map(({ item }) => item.size))].join(", "), shown.length) : "";
+  if (words && textWidth(words) + 12 < width - ox) sheet.text(words, ox, height - 2, { anchor: "start", color: "#565b61", weight: 560 });
 
   // Clear heights inside every opening, from the boards that are really there.
   if (!doors) {

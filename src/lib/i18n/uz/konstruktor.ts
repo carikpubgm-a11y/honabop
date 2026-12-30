@@ -13,6 +13,13 @@ export const konstruktor = {
     kitchen: "Oshxona",
   } satisfies Record<FurnitureKind, string>,
 
+  others: {
+    open: "Boshqa mebel",
+    title: "Boshqa mebel",
+    now: (kind: string) => `${kind}. Boshqa mebel`,
+    current: "hozirgi",
+    text: (kind: string) => `Hozirgi ${kind} shu qurilmada saqlanib turadi, istagan payt qaytasiz.`,
+  },
   soon: {
     title: (kind: string) => `${kind} tez kunda`,
     text: "Bu turdagi mebelni hali buyurtma qilib boʻlmaydi. Hisob-kitobi tayyor boʻlgach, shu yerda ochiladi.",
@@ -46,6 +53,11 @@ export const konstruktor = {
     inside: "Ichi",
     sizes: "Oʻlchamlar",
     explode: "Detallar",
+  },
+  explode: {
+    hint: "Detalni bosing: yonadi, chizmasi ochiladi.",
+    live: "Oʻlchamni oʻzgartirsangiz, detallar ham oʻzgaradi.",
+    loading: "Detallar tayyorlanyapti.",
   },
   stage: {
     label: (kind: string, size: string) => `${kind}, ${size}. Sudrab aylantirsa boʻladi.`,

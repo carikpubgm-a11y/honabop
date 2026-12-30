@@ -9,9 +9,17 @@ Topshiriq: `docs/XONABOP_V2_PROMPT.md`. Har modul alohida oynada, lead hammasini
 | To'lqin | Modul | Holat |
 |---|---|---|
 | A | Audit, shartnomalar, dizayn tizimi, menyu | Tayyor. Lint, typecheck, 293 unit, 42 brauzer testi, build o'tdi. Dizayn tanqidchisi hali ko'rmagan: sahifalar C to'lqinda qayta quriladi |
-| B | 1 engine, 2 explode, 3 render, 4 konstruktor | Topshirig'i yozildi |
-| C | 5 bosh sahifa, 6 katalog, 7 usta kabineti, 8 xona va hisobim, 9 ustalar va matnlar | Kutmoqda |
-| D | 10 tanqidchi, 11 QA, tuzatish | Kutmoqda |
+| B | 1 engine | Qo'shildi. Mahkamlagich sonlarini usta tasdiqlamagan (`docs/v2/engine.md` 7) |
+| B | 2 explode | Qo'shildi. Baho 7,86, darvozadan o'tmagan: kontakt soya, oshxona kichik telefonda. Detallar joylashuvi muzlatilgan (bosh sahifa kadrlari unga bog'liq) |
+| B | 3 render | 79 tadan 15 tasi qo'shildi, qolgani chizilmoqda. Baho 7,7, o'tmagan |
+| B | 4 konstruktor | Qo'shildi. Uch ko'rinish bilan 8,0; "Detallar" bilan 7,7, explode'dan keyin qayta baholanadi |
+| C | 5 bosh sahifa | Ishlanmoqda (PR 13) |
+| C | 6 katalog | Qo'shildi. /katalog 8,0, namuna 8,1; /namunalar 7,6 va /materiallar 7,4 o'tmagan, rasmlar kelgach qayta baholanadi |
+| C | 7 usta kabineti | Qo'shildi, 8,0 dan 8,4 gacha |
+| C | 8 xona va hisobim | Ishlanmoqda |
+| C | 9 ustalar va matnlar | Qo'shildi, 8,0 dan 8,1 gacha |
+| C | Jahon mahsulotlari bilan solishtirish | Ishlanmoqda, ro'yxatlar sahifa egalariga beriladi |
+| D | 10 tanqidchi, 11 QA, tuzatish | Kutmoqda. 8 dan o'tmagan modul ochiq turadi |
 
 Eslatma: bosh sahifada divan hali turibdi, C to'lqinda olinadi.
 
