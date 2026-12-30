@@ -7,13 +7,14 @@ import type { Finish, FurnitureKind, HardwareType, PartName, RoomStyle, Vec3 } f
  */
 export interface Scene {
   id: string;
-  kind: FurnitureKind;
+  /** null: not furniture, a close-up of a material. */
+  kind: FurnitureKind | null;
   /** Outer size of the furniture. */
   size: { w: number; h: number; d: number };
   pieces: ScenePiece[];
   fittings: SceneFitting[];
   things: Thing[];
-  stage: RoomStage | EmberStage;
+  stage: RoomStage | EmberStage | SwatchStage;
   camera: Camera;
   image: { width: number; height: number; widths: number[]; samples: number };
   /** Every random choice of the picture comes from here. */
@@ -66,6 +67,8 @@ export interface SceneFitting {
   box: Box;
   offset: Vec3;
   turn?: Turn;
+  /** Exploded pictures: degrees it has turned while flying past the camera. */
+  tumble?: Vec3;
 }
 
 /** What people keep in and around furniture. Decoration only, always inside a free cell. */
@@ -120,6 +123,11 @@ export interface RoomStage {
 
 export interface EmberStage {
   type: "ember";
+}
+
+/** Close-up of one material: boards of the real thickness, one with a banded edge, one sawn. */
+export interface SwatchStage {
+  type: "swatch";
 }
 
 export interface Camera {

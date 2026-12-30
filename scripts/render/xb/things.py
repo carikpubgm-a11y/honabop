@@ -166,7 +166,7 @@ def folded(thing, palette, extra):
     colors = palette["cloth"][:]
     rng.shuffle(colors)
     while top - y > 22:
-        item = min(top - y, rng.uniform(30, 48))
+        item = min(top - y, rng.uniform(34, 62))
         material = mat.cloth(colors[k % len(colors)], rng.choice([45, 60, 80]))
         iw, dd = w * rng.uniform(0.93, 1), d * rng.uniform(0.94, 1)
         ix = x + (w - iw) * rng.random()

@@ -10,11 +10,11 @@ from .base import MM, box, dice, grid, lathe, link, mesh_object, mix, p, soften,
 from .things import PALETTES, leaf_mesh, picture, put_leaf, shade, soft_box, stem_path, turned, uv_box, wood_box
 
 STYLES = {
-    "light": dict(wall="#ece7dd", floor=("planks", "floor-oak", 0.42), ceiling="#f7f5f0", rug="#e4dccd", rug2="#b9a88e", curtain="#f4efe6", trim="#f5f2ea", sun=(3.4, "#fff0dc", 38), sky=(1.0, "#dfeaf5"), seat="#d8cdb9", accent="#b77f62", exposure=0.15),
-    "terracotta": dict(wall="#c4836a", wall2="#b46f55", floor=("herringbone", "floor-oak", 0.4), ceiling="#f1e6da", rug="#ecdfcb", rug2="#a9512f", curtain="#efe3d0", trim="#c4836a", sun=(4.2, "#ffd9ae", 29), sky=(0.9, "#efe6da"), seat="#e7d8c1", accent="#7a3b28", exposure=0.2),
-    "sage": dict(wall="#a7ad98", floor=("planks", "floor-oak", 0.42), ceiling="#f0efe7", rug="#e9e5d6", rug2="#7f8f78", curtain="#f0ede2", trim="#a7ad98", panels=True, sun=(3.2, "#fff2df", 42), sky=(1.0, "#e2ebee"), seat="#cfc6b0", accent="#5f7059", exposure=0.2),
-    "night": dict(wall="#4d5761", floor=("planks", "walnut", 0.4), ceiling="#8d939a", rug="#8b8d90", rug2="#39434d", curtain="#8f959b", trim="#4d5761", sun=(0.0, "#a8c0e0", 25), sky=(0.32, "#7f9fd0"), seat="#8a6f5a", accent="#a0643f", glow=5.0, exposure=0.5),
-    "loft": dict(wall="concrete", floor=("planks", "walnut", 0.45), ceiling="#b9b6b0", rug="#c9c3b7", rug2="#54504a", curtain="#d8d3c8", trim="#2b2d30", loft=True, sun=(3.6, "#ffe9cf", 34), sky=(0.95, "#dbe6f0"), seat="#7d4f33", accent="#2b2d30", exposure=0.2),
+    "light": dict(wall="#ece7dd", floor=("planks", "floor-oak", 0.42), ceiling="#f7f5f0", rug="#e4dccd", rug2="#b9a88e", curtain="#f4efe6", trim="#f5f2ea", sun=(3.4, "#fff0dc", 38), sky=(1.0, "#dfeaf5"), seat="#d8cdb9", accent="#b77f62", exposure=-0.1),
+    "terracotta": dict(wall="#c99580", wall2="#bd846d", floor=("herringbone", "floor-oak", 0.4), ceiling="#f1e6da", rug="#ecdfcb", rug2="#a9512f", curtain="#efe3d0", trim="#c48d77", sun=(4.2, "#ffd9ae", 29), sky=(0.9, "#efe6da"), seat="#e7d8c1", accent="#7a3b28", exposure=0.0),
+    "sage": dict(wall="#a7ad98", floor=("planks", "floor-oak", 0.42), ceiling="#f0efe7", rug="#e9e5d6", rug2="#7f8f78", curtain="#f0ede2", trim="#a7ad98", panels=True, sun=(3.2, "#fff2df", 42), sky=(1.0, "#e2ebee"), seat="#cfc6b0", accent="#5f7059", exposure=0.0),
+    "night": dict(wall="#65707b", floor=("planks", "walnut", 0.4), ceiling="#b4b8bc", rug="#8b8d90", rug2="#39434d", curtain="#8f959b", trim="#65707b", sun=(0.0, "#a8c0e0", 25), sky=(0.55, "#8fa9d0"), seat="#8a6f5a", accent="#a0643f", glow=5.0, exposure=0.75),
+    "loft": dict(wall="concrete", floor=("planks", "walnut", 0.45), ceiling="#b9b6b0", rug="#c9c3b7", rug2="#54504a", curtain="#d8d3c8", trim="#2b2d30", loft=True, sun=(3.6, "#ffe9cf", 34), sky=(1.25, "#dbe6f0"), seat="#7d4f33", accent="#2b2d30", exposure=0.45),
 }
 
 
@@ -137,15 +137,23 @@ class Room:
                     x += length
                 z += width
         else:
-            width, length = 110.0, 660.0
-            step = width * math.sqrt(2)
-            run = length / math.sqrt(2)
-            for i in range(int((x1 - x0) / run) + 3):
-                for k in range(int(z1 / step) + 12):
-                    cx = x0 + i * run
-                    cz = k * step - 400
-                    sign = 1 if i % 2 == 0 else -1
-                    plank(cx, cz + (0 if sign == 1 else step / 2 * 0), length, width, sign * math.pi / 4)
+            # In a grid turned by 45 degrees: row r holds a lying plank from column r on,
+            # the next n columns are covered by standing ones.
+            n, width = 6, 105.0
+            length = n * width
+            c45 = math.sqrt(0.5)
+            cx, cz = (x0 + x1) / 2, z1 / 2
+            reach = int(math.hypot(x1 - x0, z1) / width / 2) + 2 * n
+
+            def put(gx, gz, angle):
+                x, z = (gx - gz) * c45 + cx, (gx + gz) * c45 + cz
+                if x0 - length < x < x1 + length and -length < z < z1 + length:
+                    plank(x, z, length, width, angle)
+
+            for r in range(-reach, reach):
+                for m in range(-reach // (2 * n) - 1, reach // (2 * n) + 2):
+                    put((r + 2 * n * m + n / 2) * width, (r + 0.5) * width, math.pi / 4)
+                    put((r + 0.5) * width, (r - 2 * n + 1 + n / 2 + 2 * n * m) * width, 3 * math.pi / 4)
         for face in f:
             uv += [uv_of[i] for i in face]
         obj = mesh_object("floor", v, f, material, uvs=uv)
@@ -234,7 +242,7 @@ class Room:
         bpy.context.scene.world = world
         if energy:
             sun = bpy.data.lights.new("sun", "SUN")
-            sun.energy = energy * 2.6
+            sun.energy = energy * 2.0
             sun.color = srgb(color)[:3]
             sun.angle = math.radians(1.1)
             lamp = link(bpy.data.objects.new("sun", sun))
@@ -243,15 +251,20 @@ class Room:
             side = math.radians(self.rng.uniform(24, 34))
             way = (self.into * math.cos(side) * math.cos(up), -math.sin(up), -math.sin(side) * math.cos(up))
             aim(lamp, way)
+        # What one sees through the panes: only bright haze, as in a photo exposed for the room.
+        xs = self.x0 - 1500 if self.left else self.x1 + 1500
+        haze = mat.light(mix(s["sky"][1], "#ffffff", 0.35), 5.0 if not self.glow else 0.5)
+        pane = mesh_object("haze", [p(xs, -600, -600), p(xs, -600, self.z1 + 2500), p(xs, 4200, self.z1 + 2500), p(xs, 4200, -600)], [(0, 1, 2, 3)], haze)
+        pane.visible_diffuse = pane.visible_shadow = pane.visible_transmission = False
         for a, b in self.openings:
             # Light of the sky, sent in through the opening.
             x = (self.x0 - 40) if self.left else (self.x1 + 40)
-            self.area("sky", (x, (self.sill + self.head) / 2, (a + b) / 2), (self.into, -0.12, 0), b - a - 60, self.head - self.sill - 60, s["sky"][0] * 105, s["sky"][1])
+            self.area("sky", (x, (self.sill + self.head) / 2, (a + b) / 2), (self.into, -0.12, 0), b - a - 60, self.head - self.sill - 60, s["sky"][0] * 78, s["sky"][1])
         # The rest of the flat behind the photographer: a wide, weak, warm glow.
         cx = (self.x0 + self.x1) / 2
-        self.area("fill", (cx, self.top * 0.62, self.z1 - 60), (0, -0.05, -1), (self.x1 - self.x0) * 0.8, self.top * 0.7, 16 if not self.glow else 9, "#ffe9d2")
+        self.area("fill", (cx, self.top * 0.62, self.z1 - 60), (0, -0.05, -1), (self.x1 - self.x0) * 0.8, self.top * 0.7, 9 if not self.glow else 30, "#ffe9d2")
         if self.glow:
-            self.area("ceiling", (self.w / 2, self.top - 30, self.d + 900), (0, -1, -0.25), 1500, 700, 26, "#ffc48a")
+            self.area("ceiling", (self.w / 2, self.top - 30, self.d + 900), (0, -1, -0.25), 2600, 1300, 120, "#ffdcb4")
         bpy.context.scene.view_settings.exposure = s["exposure"]
 
     def area(self, name, at, way, w, h, energy, color):
@@ -295,13 +308,14 @@ class Room:
         tree(x, self.front(rng.uniform(330, 420)), rng, self.palette, rng.uniform(1350, 1700) if self.h > 1300 else rng.uniform(1250, 1500))
 
     def put_pouf(self, rng):
-        x = self.w * (0.7 if self.left else 0.3) + rng.uniform(-150, 150)
-        pouf(x, self.d + rng.uniform(880, 1050), rng, self.style["seat"], self.style["accent"])
+        x = self.w * (0.12 if self.left else 0.88) + rng.uniform(-150, 100)
+        pouf(x, self.d + rng.uniform(700, 900), rng, self.style["seat"], self.style["accent"])
 
     def put_bench(self, rng):
-        w = 1150
-        x = self.w * (0.62 if self.left else 0.38) - w / 2
-        bench(x, self.d + 800, w, rng, self.style["seat"], self.style["accent"])
+        w = 1050
+        # On the window side, clear of the fronts the camera looks at.
+        x = -250 - w * 0.35 if self.left else self.w + 250 - w * 0.65
+        bench(x, self.d + 620, w, rng, self.style["seat"], self.style["accent"])
 
     def put_chair(self, rng):
         desk = self.scene["kind"] == "desk"

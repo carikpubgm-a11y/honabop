@@ -8,6 +8,7 @@ import {
   type FurnitureBuild,
   type HardwarePlace,
   type HardwareType,
+  type MaterialId,
   type Part,
   type RoomStyle,
   type TierSelection,
@@ -15,10 +16,10 @@ import {
 } from "@/lib/contracts";
 import { buildFurniture, materialCutList, numberParts, specForSelection } from "@/lib/engine";
 import { cellsOf } from "./cells";
-import { frame } from "./camera";
+import { corners, frame } from "./camera";
 import { dress } from "./dress";
-import { random, seedOf } from "./random";
-import type { Box, Face, RoomStage, Scene, SceneFitting, ScenePiece, Turn } from "./types";
+import { random, seedOf, type Random } from "./random";
+import type { Box, Camera, Face, RoomStage, Scene, SceneFitting, ScenePiece, Turn } from "./types";
 
 export * from "./types";
 export { cellsOf } from "./cells";
@@ -243,6 +244,7 @@ function defaultFloor(kind: Scene["kind"], other: boolean): RoomStage["floor"] {
     case "desk":
       return ["rug", "chair", "plant"];
     case "kitchen":
+    case null:
       return ["rug"];
   }
 }
@@ -268,34 +270,99 @@ export function emberScene(options: EmberOptions): Scene {
   };
   const { pieces, fittings } = furniture(build, design.selection, { offset, turn: () => undefined });
   const boards: Box[] = pieces.map((piece) => ({ ...piece, x: piece.x + piece.offset[0], y: piece.y + piece.offset[1], z: piece.z + piece.offset[2] }));
-  const at100: Box = {
-    x: plan.bounds.min[0],
-    y: plan.bounds.min[1],
-    z: plan.bounds.min[2],
-    w: plan.bounds.max[0] - plan.bounds.min[0],
-    h: plan.bounds.max[1] - plan.bounds.min[1],
-    d: plan.bounds.max[2] - plan.bounds.min[2],
-  };
+  const apart = (t100: number): Vec3[] =>
+    build.parts.flatMap((part) => {
+      const move = plan.moves[part.id];
+      const [x, y, z] = move ? offsetAt(move, t100) : STILL;
+      return corners({ ...part, x: part.x + x, y: part.y + y, z: part.z + z });
+    });
   const tall = shape.width < shape.height;
-  const camera = frame(options.steady ? at100 : around(boards), {
-    yaw: options.yaw ?? -32,
-    pitch: options.pitch ?? 13,
-    lens: 62,
+  const view = {
+    yaw: options.yaw ?? -44,
+    pitch: options.pitch ?? 17,
+    lens: 60,
     aspect: shape.width / shape.height,
-    fill: tall ? { width: 1.02, height: 0.8 } : { width: 0.9, height: 0.9 },
+    fill: tall ? { width: 0.94, height: 0.8 } : { width: 0.86, height: 0.88 },
     aperture: 2.2,
-  });
+  };
+  const camera = frame(around(boards), view, apart(options.steady ? 1 : t));
   return {
     id,
     kind: kindOf(build.spec),
     size: { w: build.spec.width, h: build.spec.height, d: build.spec.depth },
     pieces,
-    fittings,
+    fittings: t > 0.4 ? flyPast(fittings, camera, shape, random(seed), Math.min(1, (t - 0.4) / 0.4)) : fittings,
     things: [],
     stage: { type: "ember" },
     camera,
     image: { ...shape, samples: 128 },
     seed,
+  };
+}
+
+const NEAR_TYPES: HardwareType[] = ["confirmat", "handle-screw", "hinge-screw", "dowel", "shelf-pin", "leg-screw", "board-screw"];
+/** Spots in the picture, -1..1 from the middle, that hold no furniture: corners and edges. And the share of the way to the furniture. */
+const NEAR_SPOTS = [
+  [-0.86, 0.6, 0.17],
+  [0.82, 0.72, 0.15],
+  [-0.72, -0.78, 0.14],
+  [0.24, -0.84, 0.2],
+  [0.9, -0.5, 0.21],
+  [-0.94, -0.12, 0.23],
+  [0.46, 0.86, 0.25],
+] as const;
+
+/**
+ * A few of the real fasteners fly close past the camera and are out of focus.
+ * They are taken from the furniture, not added: the counts stay those of the list.
+ */
+function flyPast(fittings: SceneFitting[], camera: Camera, shape: Shape, dice: Random, way: number): SceneFitting[] {
+  const long = fittings.filter((item) => NEAR_TYPES.includes(item.type) && item.length >= 12);
+  if (long.length < 40) return fittings;
+  const chosen = new Map<string, readonly [number, number, number]>();
+  const kinds = [...new Set(long.map((item) => item.type))];
+  NEAR_SPOTS.forEach((spot, i) => {
+    // Mostly the long screws, they are the ones one recognises.
+    const type = kinds.includes("confirmat") && i % 3 !== 2 ? "confirmat" : kinds[i % kinds.length]!;
+    const free = long.filter((item) => item.type === type && !chosen.has(item.id));
+    if (free.length > 0) chosen.set(dice.pick(free).id, spot);
+  });
+  const back: Vec3 = [camera.at[0] - camera.to[0], camera.at[1] - camera.to[1], camera.at[2] - camera.to[2]];
+  const distance = Math.hypot(...back);
+  const n: Vec3 = [back[0] / distance, back[1] / distance, back[2] / distance];
+  const flat = Math.hypot(n[0], n[2]);
+  const right: Vec3 = [n[2] / flat, 0, -n[0] / flat];
+  const up: Vec3 = [n[1] * right[2] - n[2] * right[1], n[2] * right[0] - n[0] * right[2], n[0] * right[1] - n[1] * right[0]];
+  const half = 18 / camera.lens;
+  return fittings.map((item) => {
+    const spot = chosen.get(item.id);
+    if (!spot) return item;
+    const [u, v, share] = spot;
+    const depth = distance * share;
+    const goal = [0, 1, 2].map((i) => camera.at[i]! - n[i]! * depth + right[i]! * u * half * depth + up[i]! * v * ((half * shape.height) / shape.width) * depth);
+    const middle = [0, 1, 2].map((i) => item.at[i]! + (item.axis[i]! * item.length) / 2);
+    const offset = item.offset.map((from, i) => Math.round((from + (goal[i]! - middle[i]! - from) * way) * 10) / 10) as unknown as Vec3;
+    return { ...item, offset, tumble: [dice.whole(-70, 70), dice.whole(-70, 70), dice.whole(-70, 70)] };
+  });
+}
+
+/** Two boards of one material and one lying across, close enough to see pores, banding and core. */
+export function swatchScene({ id, finish, shape }: { id: string; finish: MaterialId; shape: Shape }): Scene {
+  const thick = finish === "hdf" ? 3 : finish === "worktop-oak" || finish === "worktop-stone" ? 38 : finish === "mirror" ? 4 : 16;
+  const piece = (no: number, box: Box, grain: ScenePiece["grain"], banded: Face[], turn?: Turn): ScenePiece => ({
+    id: `${finish}-${no}`, no, name: finish === "glass-alu" ? "door" : "shelf", finish, grain, banded, ...box, offset: STILL, ...(turn && { turn }),
+  });
+  const standing = finish === "glass-alu" ? 16 : thick;
+  const pieces = [
+    piece(1, { x: -330, y: 0, z: -standing, w: 420, h: 560, d: standing }, "y", ["x-", "x+", "y-", "y+"]),
+    piece(2, { x: 60, y: 0, z: 20, w: 330, h: 400, d: standing }, "y", ["x-", "x+", "y-", "y+"], { x: 60, z: 20, angle: -16 }),
+    // Lying in front, its sawn end towards the viewer. Glass and mirrors are never sawn.
+    ...(finish === "glass-alu" ? [] : [piece(3, { x: -250, y: 0, z: 150, w: 460, h: thick, d: 210 }, "x", ["x-", "x+"], { x: -250, z: 150, angle: 9 })]),
+  ];
+  const box: Box = { x: -300, y: 0, z: -20, w: 620, h: 470, d: 340 };
+  const camera = frame(box, { yaw: 24, pitch: 20, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.0, height: 0.98 }, aperture: 5.6 });
+  return {
+    id, kind: null, size: { w: 620, h: 560, d: 400 }, pieces, fittings: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 96 }, seed: seedOf(id),
   };
 }
 

@@ -122,7 +122,7 @@ def plain(name, color, roughness, grain_mm=0.0, coat=0.0, sheen=0.0, metallic=0.
 @lru_cache(None)
 def metal(name, color, roughness, brushed=0.0):
     n = Nodes(name)
-    n.set(Base_Color=srgb(color), Metallic=1.0, Roughness=n.range(n.noise(30, 3), 0.3, 0.7, max(0.02, roughness - 0.05), roughness + 0.06))
+    n.set(Base_Color=srgb(color), Metallic=1.0, Roughness=n.range(n.noise(30, 3), 0.3, 0.7, max(0.02, roughness - 0.015), roughness + 0.02))
     if brushed:
         n.set(Anisotropic=brushed)
     return n.material
@@ -167,7 +167,7 @@ def smoked():
     """Grey glass of an aluminium-framed door: thin, slightly mirrored."""
     n = Nodes("glass-alu")
     tree = n.tree
-    clear = n.add("BsdfTransparent", {"Color": srgb("#b9c5c6")})
+    clear = n.add("BsdfTransparent", {"Color": srgb("#e3e9e9")})
     gloss = n.add("BsdfAnisotropic", {"Color": (1, 1, 1, 1), "Roughness": 0.02})
     factor = n.add("Fresnel", {"IOR": 1.5}).outputs[0]
     both = n.add("MixShader", {0: factor})
@@ -214,10 +214,10 @@ def limewash(color, other):
 
 
 @lru_cache(None)
-def concrete(color="#a9a7a2"):
+def concrete(color="#b3b0aa"):
     n = Nodes("concrete")
     grey = n.image("concrete", n.place(2400), color=False, box=True)
-    n.set(Base_Color=n.blend(n.range(grey, 0.25, 0.85, 0, 1), srgb(mix(color, "#3a3936", 0.45)), srgb(mix(color, "#ffffff", 0.18))), Roughness=0.78, Specular_IOR_Level=0.3)
+    n.set(Base_Color=n.blend(n.range(grey, 0.25, 0.85, 0, 1), srgb(mix(color, "#3a3936", 0.14)), srgb(mix(color, "#ffffff", 0.2))), Roughness=0.78, Specular_IOR_Level=0.3)
     return n.bump(grey, 1.0).material
 
 

@@ -106,6 +106,10 @@ def main():
         place.build()
         for thing in scene["things"]:
             things.build(thing, stage["style"], place.glow)
+    elif stage["type"] == "swatch":
+        from xb import swatch
+
+        swatch.build(scene)
     else:
         from xb import ember
 
