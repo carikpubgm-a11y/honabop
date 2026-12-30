@@ -45,7 +45,7 @@ export function Rooms() {
             <div className="mt-4 grid items-start gap-x-16 gap-y-8 lg:-mt-10 lg:grid-cols-[auto_auto] lg:justify-start lg:gap-x-24">
               <div className="grid justify-items-start gap-5 lg:pt-12">
                 <p className="max-w-[40ch] text-lg">{text.empty}</p>
-                <ButtonLink href="/xona">{text.start}</ButtonLink>
+                <ButtonLink href="/xona" tone="secondary">{text.start}</ButtonLink>
               </div>
               <Link href="/xona?reja=namuna" className="group block">
                 <Picture plan={example} u={u} />
@@ -63,7 +63,7 @@ export function Rooms() {
                       <span className="mt-3 block max-w-72 truncate text-lg font-semibold underline-offset-4 group-hover:underline">{plan.name}</span>
                     </Link>
                     <p className="text-sm tabular-nums">
-                      {plan.width} × {plan.length} mm, {text.items(plan.items.length, plan.taken.length)}
+                      {plan.width} × {plan.length} mm, {text.items(plan.items.length, plan.taken.map(({ name }) => name))}
                       {errors > 0 ? <span className="font-semibold text-danger">, {text.problems(errors)}</span> : null}
                     </p>
                     <div className="flex items-center gap-5">
@@ -87,10 +87,10 @@ export function Rooms() {
                 );
               })}
               {plans.length < MAX_ROOMS ? (
-                <li className="self-end max-lg:w-full lg:pb-26">
+                <li className="grow self-end max-lg:w-full lg:pb-26">
                   <Link
                     href="/xona?reja=yangi"
-                    className="grid min-h-13 place-content-center border-2 border-dashed border-graphite-soft bg-white text-lg font-semibold hover:border-graphite hover:bg-paper lg:h-[calc(var(--metre)*3.6)] lg:w-[calc(var(--metre)*2.8)]"
+                    className="grid min-h-13 place-content-center border-2 border-dashed border-graphite-soft bg-white text-lg font-semibold hover:border-graphite hover:bg-paper lg:h-[calc(var(--metre)*3.6)] lg:min-w-60"
                   >
                     {text.more}
                   </Link>

@@ -102,7 +102,7 @@ function OrderRow({ order }: { order: PublicOrder }) {
   const reached = ORDER_STATUSES.indexOf(order.status);
   const { spec, selection } = order;
   return (
-    <li className="relative grid items-center gap-x-10 gap-y-5 border-b border-line py-6 lg:grid-cols-[19rem_1fr_auto]">
+    <li className="relative grid items-center gap-x-10 gap-y-5 border-b border-line py-6 lg:grid-cols-[23rem_1fr_auto]">
       <div className="flex items-center gap-4">
         <Mini spec={spec} selection={selection} className="h-20 w-20 shrink-0" />
         <div className="min-w-0">

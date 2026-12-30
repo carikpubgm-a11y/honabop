@@ -38,7 +38,7 @@ export function Account() {
 
 function Title({ empty, count }: { empty: boolean; count: number | null }) {
   return (
-    <header className="page-x flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-7 pt-6 lg:pb-9 lg:pt-10">
+    <header className="page-x flex flex-wrap items-end justify-between gap-x-10 gap-y-3 pb-5 pt-5 lg:pb-9 lg:pt-10">
       <div>
         <h1 className="text-poster">{empty ? text.emptyTitle : text.title}</h1>
         <p className="mt-3 max-w-[60ch] lg:text-lg">
@@ -49,7 +49,9 @@ function Title({ empty, count }: { empty: boolean; count: number | null }) {
           </Link>
         </p>
       </div>
-      {empty || count === null ? null : (
+      {count === null ? null : empty ? (
+        <ButtonLink href={ORDER_PATH}>{text.first}</ButtonLink>
+      ) : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <p className="text-graphite-soft">{text.count(count, MAX_PROJECTS)}</p>
           <ButtonLink href={ORDER_PATH} tone="secondary">
@@ -174,9 +176,9 @@ interface ChosenProps {
 function Chosen({ piece, total, full, onRename, onCopy, onSave, onRemove }: ChosenProps) {
   const { name, design, project } = piece;
   return (
-    <section aria-label={name} className="grid items-end gap-x-10 gap-y-5 py-7 lg:grid-cols-[1fr_auto] lg:py-9">
-      <div className="grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(16rem,24rem)_auto] lg:justify-start">
-        <div>
+    <section aria-label={name} className="flex flex-wrap items-baseline-last justify-between gap-x-10 gap-y-4 pb-7 pt-3 lg:py-9">
+      <div className="flex flex-wrap items-baseline-last gap-x-10 gap-y-2 max-lg:w-full">
+        <div className="w-full lg:w-88">
           <p className="text-sm text-graphite-soft">{project ? `${text.piece.name}, ${text.piece.changed(formatDate(todayIso(new Date(project.updatedAt))))}` : text.unfinished}</p>
           {project ? (
             <input

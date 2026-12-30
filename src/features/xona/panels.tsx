@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button, Segmented, TextField } from "@/components/ui";
+import { TopView } from "./Drawing";
 import { NumberInput, TextButton } from "@/features/konstruktor/controls";
 import { readMm, readSize } from "@/features/konstruktor/logic/number";
 import { Mini } from "@/features/konstruktor/panels";
@@ -39,7 +40,7 @@ export function RoomSize({ room }: { room: RoomState }) {
         {(["width", "length", "height"] as const).map((axis, i) => (
           <div key={axis} className="flex items-end gap-1.5 lg:gap-2">
             {i > 0 ? (
-              <span aria-hidden className="display pb-2 text-3xl text-graphite-soft">
+              <span aria-hidden className="pb-2 text-xl leading-none text-graphite-soft lg:pb-4">
                 ×
               </span>
             ) : null}
@@ -59,7 +60,7 @@ export function RoomSize({ room }: { room: RoomState }) {
             </span>
           </div>
         ))}
-        <span aria-hidden className="pb-1.5 text-sm text-graphite-soft">
+        <span aria-hidden className="pb-2 text-sm leading-none text-graphite-soft lg:pb-3.5">
           mm
         </span>
       </div>
@@ -152,7 +153,7 @@ export function Verdict({ room, nameOf, onSelect }: Omit<ProblemListProps, "prob
     <section aria-live="polite">
       <h2 className={cx("text-head", errors > 0 && "text-danger")}>{problems.length === 0 ? text.problems.good : text.problems.count(errors, problems.length - errors)}</h2>
       {problems.length === 0 ? (
-        <p className="mt-1 text-graphite-soft">{door ? text.problems.goodText : text.problems.goodNoDoor}</p>
+        <p className="mt-1 text-graphite-soft max-lg:text-sm">{door ? text.problems.goodText : text.problems.goodNoDoor}</p>
       ) : (
         <div className="mt-3">
           <ProblemList room={room} problems={problems} nameOf={nameOf} onSelect={onSelect} />
@@ -191,8 +192,8 @@ export function BodyList({ room, priceOf, onSelect }: ListProps) {
   return (
     <div>
       <p aria-hidden className="flex justify-between gap-4 pb-1.5 text-sm text-graphite-soft">
-        <span className="pl-[7.75rem]">{text.list.sizes}</span>
-        <span>{text.list.price}</span>
+        <span className="whitespace-nowrap pl-[7.75rem]">{text.list.sizes}</span>
+        <span className="whitespace-nowrap max-lg:hidden">{text.list.price}</span>
       </p>
       <ul aria-label={text.list.title} className="divide-y divide-line border-y border-line">
       {plan.items.map((item, i) => {
@@ -222,7 +223,7 @@ export function OpeningList({ room, onSelect }: { room: RoomState; onSelect: (id
       {room.plan.openings.map((one) => (
         <li key={one.id}>
           <button type="button" onClick={() => onSelect(one.id)} className="w-full py-2 text-left hover:bg-paper-deep">
-            <span className="block font-semibold">{text.opening.of(text.opening[one.kind], text.walls[one.wall]!)}</span>
+            <span className="block font-semibold underline decoration-line decoration-2 underline-offset-4">{text.opening.of(text.opening[one.kind], text.walls[one.wall]!)}</span>
             <span className="block text-sm tabular-nums text-graphite-soft">
               {one.width} × {one.height} mm
             </span>
@@ -298,24 +299,6 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
             {text.edit.constructor}
           </Link>
         ) : null}
-        <TextButton
-          onClick={() => {
-            const next = copyOf(plan, id);
-            if (!next) return;
-            edit(() => next.plan);
-            onSelect(next.id);
-          }}
-        >
-          {text.edit.copy}
-        </TextButton>
-        <TextButton
-          onClick={() => {
-            onSelect(null);
-            edit((old) => remove(old, id));
-          }}
-        >
-          {text.edit.remove}
-        </TextButton>
       </div>
       {mine.length > 0 ? <ProblemList room={room} problems={mine} nameOf={nameOf} /> : null}
 
@@ -326,7 +309,7 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
           {gap("up", "lg:col-start-2")}
           {gap("left", "lg:col-start-1 lg:row-start-2")}
           <span className="col-start-2 row-start-2 grid place-items-center rounded-md bg-paper-deep p-2 max-lg:hidden">
-            {item ? <Mini spec={item.spec} selection={item.selection} className="h-20 w-full lg:h-28" /> : taken ? <Own taken={taken} /> : null}
+            {item ? <TopView item={item} className="h-28 w-full" /> : taken ? <Own taken={taken} /> : null}
           </span>
           {gap("right", "lg:col-start-3 lg:row-start-2")}
           {gap("down", "lg:col-start-2 lg:row-start-3")}
@@ -359,6 +342,26 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
           ))}
         </fieldset>
       ) : null}
+      <div className="flex items-center gap-x-6 text-graphite-soft">
+        <TextButton
+          onClick={() => {
+            const next = copyOf(plan, id);
+            if (!next) return;
+            edit(() => next.plan);
+            onSelect(next.id);
+          }}
+        >
+          {text.edit.copy}
+        </TextButton>
+        <TextButton
+          onClick={() => {
+            onSelect(null);
+            edit((old) => remove(old, id));
+          }}
+        >
+          {text.edit.remove}
+        </TextButton>
+      </div>
     </section>
   );
 }

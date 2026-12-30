@@ -10,6 +10,7 @@ import { ROOM_LOOKS } from "@/features/viewer3d/room-styles";
 import { FLOOR_TILE_MM, floorTexture } from "@/features/viewer3d/room-textures";
 import { createThings } from "@/features/viewer3d/room-things";
 import { createSurfaces, type Surfaces } from "@/features/viewer3d/surfaces";
+import { t } from "@/lib/i18n";
 import type { Opening, Plan } from "@/lib/projects";
 import { bodiesOf, builtOf, fromFront, itemRect, roomRect, swingOf, turnOf, wallLength, type Body } from "./logic/geometry";
 
@@ -124,6 +125,15 @@ function hatchTexture() {
   texture.anisotropy = 8;
   return texture;
 }
+const SHADE_MM = 130;
+/** A soft dark spot, stretched under each piece. */
+const shadeTexture = () =>
+  drawn(128, 128, (c) => {
+    c.shadowColor = "rgb(255 255 255 / 0.8)";
+    c.shadowBlur = 16;
+    c.shadowOffsetX = 256;
+    c.fillRect(13 - 256, 13, 102, 102);
+  });
 /** A pale sky with something green far below: more than a grey pane, less than a view nobody has. */
 const skyTexture = () =>
   drawn(4, 128, (c) => {
@@ -292,8 +302,8 @@ export class RoomModel {
       const solids = solidParts(length, H, openings);
       add(full, wallGeometry(length, H, openings), inner[wall]!, false);
       // The cut through the walls is dark, as on the plan.
-      add(full, box(-WALL_MM, H, -WALL_MM, length + 2 * WALL_MM, 6, WALL_MM), cut, false);
-      for (const x of [-WALL_MM, length]) add(full, box(x, 0, -WALL_MM, WALL_MM, H, WALL_MM - 1), inner[wall]!, false);
+      add(full, box(-WALL_MM, H, -WALL_MM, length + 2 * WALL_MM, 6, WALL_MM), cut, false).receiveShadow = false;
+      for (const x of [-WALL_MM, length]) add(full, box(x, 0, -WALL_MM, WALL_MM, H, WALL_MM - 1), cut, false).receiveShadow = false;
       const doors = openings.filter(({ kind }) => kind === "door");
       const low = solidParts(length, STUB_MM, doors.map((one) => ({ ...one, sill: 0, height: STUB_MM })));
       add(stub, mergeGeometries([...low.map(({ x, w }) => box(x, 0, -WALL_MM, w, STUB_MM, WALL_MM)), box(-WALL_MM, 0, -WALL_MM, WALL_MM, STUB_MM, WALL_MM), box(length, 0, -WALL_MM, WALL_MM, STUB_MM, WALL_MM)])!, cut, false);
@@ -362,13 +372,22 @@ export class RoomModel {
       this.made.push({ dispose }, things);
     }
     const own = paint("#e4e0d5", 0.9);
+    const frame = paint("#b7b1a3", 0.9);
     // The same hatching as on the plan: this place is taken, nobody has drawn what stands here.
     const hatched = keep(hatchTexture());
     const lid = keep(new MeshStandardMaterial({ map: hatched, roughness: 0.9, envMapIntensity: 0.5 }));
+    // Where a piece meets the floor hardly any light comes: without this it seems to float.
+    const under = keep(new MeshBasicMaterial({ map: keep(shadeTexture()), transparent: true, depthWrite: false, toneMapped: false, color: "#1d150c" }));
+    for (const { rect } of this.pinned)
+      add(this.root, new PlaneGeometry(rect.w + 2 * SHADE_MM, rect.h + 2 * SHADE_MM).rotateX(-Math.PI / 2).translate(rect.x + rect.w / 2, 2, rect.y + rect.h / 2), under, false).receiveShadow = false;
     for (const body of this.pinned)
       if (!body.item) {
-        add(this.root, boardGeometry({ id: body.id, w: body.rect.w, h: body.high, d: body.rect.h, grain: "x" }, 30).translate(body.rect.x + body.rect.w / 2, body.high / 2, body.rect.y + body.rect.h / 2), own);
-        const top = new PlaneGeometry(body.rect.w - 24, body.rect.h - 24);
+        // A bed is known to have a mattress; of the rest only the size is known.
+        const bed = body.name === t.xona.taken.kinds.bed && body.high >= 300;
+        if (bed) add(this.root, boardGeometry({ id: `${body.id}m`, w: body.rect.w - 60, h: body.high * 0.55, d: body.rect.h - 60, grain: "x" }, 70).translate(body.rect.x + body.rect.w / 2, body.high * 0.725, body.rect.y + body.rect.h / 2), own);
+        add(this.root, boardGeometry({ id: body.id, w: body.rect.w, h: bed ? body.high * 0.42 : body.high, d: body.rect.h, grain: "x" }, 30).translate(body.rect.x + body.rect.w / 2, bed ? body.high * 0.21 : body.high / 2, body.rect.y + body.rect.h / 2), bed ? frame : own);
+        const inset = bed ? 210 : 24;
+        const top = new PlaneGeometry(body.rect.w - inset, body.rect.h - inset);
         const uv = top.getAttribute("uv");
         for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * body.rect.w) / HATCH_MM, (uv.getY(i) * body.rect.h) / HATCH_MM);
         add(this.root, top.rotateX(-Math.PI / 2).translate(body.rect.x + body.rect.w / 2, body.high + 1, body.rect.y + body.rect.h / 2), lid, false);
@@ -399,7 +418,8 @@ export class RoomModel {
     const wall = plan.openings.find(({ kind }) => kind === "window")?.wall ?? 0;
     // Out of the room through that wall, a little from the side.
     const out = [[0, -1], [1, 0], [0, 1], [-1, 0]][wall]!;
-    const sun = new Vector3(out[0]! - out[1]! * 0.42, 0.72, out[1]! + out[0]! * 0.42);
+    // From the side that sends the light to the right or down in the plan.
+    const sun = new Vector3(out[0]! || -0.42, 0.72, out[1]! || -0.42);
     const sky = new Vector3(0.2, 1, 0.3);
     if (n > 0) {
       const [a, b, c, d] = [halton(n, 2), halton(n, 3), halton(n, 5), halton(n, 7)];

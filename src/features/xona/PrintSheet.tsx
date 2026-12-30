@@ -5,7 +5,7 @@ import type { PublicQuote } from "@/lib/contracts";
 import { formatDate, formatNumber, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Opening, Plan, PlanItem } from "@/lib/projects";
-import { Dimension, Drawing, RoomLines } from "./Drawing";
+import { Dimension, Drawing, Fronts, RoomLines } from "./Drawing";
 import { bodiesOf, roomRect, toFront, turnOf, wallLength, type Body } from "./logic/geometry";
 import type { Problem } from "./logic/issues";
 import { wordsOf } from "./panels";
@@ -14,14 +14,14 @@ import "./print.css";
 const text = t.xona;
 const words = text.print;
 /** The width of an A4 page between its margins, mm, and what is left of its height without a table. */
-const PAPER = { w: 186, h: 217 };
+const PAPER = { w: 186, h: 214 };
 const ROW = 7;
 /** A longer table goes on to a second page rather than make the plan smaller than this. */
 const LEAST = 120;
 const SCALES = [20, 25, 30, 40, 50, 75, 100, 125, 150];
 const PX = 25.4 / 96;
 /** Lines around the plan, px: openings first, then the whole room. */
-const LINES = { openings: 24, room: 48, all: 72 };
+const LINES = { openings: 40, room: 62, all: 84 };
 
 /** The largest usual scale that leaves room on the page for this many lines of text under the plan. */
 export function scaleFor({ width, length }: Pick<Plan, "width" | "length">, lines: number): number {
@@ -66,8 +66,9 @@ export function PrintSheet({ plan, problems, priceOf, total }: PrintSheetProps) 
       </p>
       <svg viewBox={`${-edge} ${-edge} ${w} ${h}`} style={{ width: `${w / scale}mm`, height: `${h / scale}mm` }} className="mx-auto mb-5 mt-1 block">
         <Drawing plan={plan} u={u} mode="print" problems={problems} />
+        <Fronts plan={plan} u={u} />
         <OpeningChains plan={plan} u={u} />
-        <RoomLines plan={plan} u={u} near={LINES.room} letter={Math.max(50 / u, 9)} dark />
+        <RoomLines plan={plan} u={u} near={LINES.room} letter={100 / u + 11} dark />
       </svg>
 
       <table className="w-full border-collapse">

@@ -94,18 +94,20 @@ export function Planner() {
   const adders = (
     <fieldset className="flex gap-1.5">
       <legend className="sr-only">{text.add.legend}</legend>
-      <button type="button" onClick={() => setSheet("furniture")} className={cx("min-h-11 whitespace-nowrap rounded-md px-4 font-semibold max-lg:grow lg:min-h-12 lg:px-5", empty ? "bg-paper-deep hover:bg-line lg:bg-paper lg:outline lg:outline-line lg:hover:bg-white" : "bg-graphite text-paper hover:bg-graphite-deep")}>
+      {empty ? null : (
+      <button type="button" onClick={() => setSheet("furniture")} className="min-h-11 whitespace-nowrap rounded-md bg-graphite px-4 font-semibold text-paper hover:bg-graphite-deep max-lg:grow lg:min-h-12 lg:px-5">
         + {text.add.furniture}
       </button>
+      )}
       {(
         [
-          [wide ? text.add.taken : text.add.takenShort, () => setSheet("own")],
+          [text.add.taken, () => setSheet("own")],
           [text.add.door, () => addWall("door")],
           [text.add.window, () => addWall("window")],
         ] as const
-      ).map(([label, onClick]) => (
+      ).filter(([label]) => !empty || label !== text.add.taken).map(([label, onClick]) => (
         <button key={label} type="button" onClick={onClick} className="min-h-11 rounded-md bg-paper-deep px-2.5 font-semibold hover:bg-line min-[380px]:px-3 lg:min-h-12 lg:bg-paper lg:px-4 lg:outline lg:outline-line lg:hover:bg-white">
-          {label}
+          {empty ? `+ ${label}` : label}
         </button>
       ))}
     </fieldset>
@@ -117,7 +119,7 @@ export function Planner() {
         {dataMode === "demo" ? <DemoBanner /> : null}
         <Top room={room} />
         <main id="main" className="flex min-h-0 grow flex-col lg:flex-row">
-          <div className={cx("relative h-[46svh] shrink-0 lg:h-auto lg:min-w-0 lg:shrink lg:grow", LOW.stage)}>
+          <div className={cx("relative h-[45svh] shrink-0 lg:h-auto lg:min-w-0 lg:shrink lg:grow", LOW.stage)}>
             {view === "plan" ? (
               <Stage room={room} selected={chosen} onSelect={setSelected} inset={wide ? INSET.plan.wide : INSET.plan.phone} wide={wide} className="h-full" />
             ) : (
@@ -139,7 +141,7 @@ export function Planner() {
           </div>
 
           <div className="flex min-h-0 grow flex-col lg:w-[27.5rem] lg:shrink-0 lg:grow-0 lg:border-l lg:border-line">
-            <div key={chosen ?? "room"} className="grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto overscroll-contain px-4 py-3.5 lg:gap-7 lg:px-7 lg:py-6">
+            <div key={chosen ?? "room"} className="grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain px-4 py-3.5 lg:gap-7 lg:px-7 lg:py-6">
               <Notices room={room} />
               {opening ? (
                 <OpeningEditor room={room} opening={opening} onSelect={setSelected} />
@@ -158,9 +160,12 @@ export function Planner() {
                   {plan.openings.length > 0 ? <OpeningList room={room} onSelect={setSelected} /> : null}
                 </>
               )}
+              {/* What goes on below fades out instead of being cut. */}
+              <div aria-hidden className="pointer-events-none sticky -bottom-3.5 -mx-1 -mb-3.5 h-8 bg-gradient-to-t from-paper lg:-bottom-6 lg:-mb-6 lg:h-12" />
             </div>
 
-            <section aria-label={text.total.label} className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 border-t border-line bg-paper px-4 py-3 lg:grid lg:justify-stretch lg:px-7 lg:py-5">
+            {empty ? null : (
+            <section aria-label={text.total.label} className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 border-t border-line bg-paper px-4 py-2 lg:grid lg:justify-stretch lg:px-7 lg:py-5">
               {error ? (
                 <div className="flex flex-wrap items-center gap-x-3 text-sm">
                   <p role="alert">{error}</p>
@@ -170,21 +175,21 @@ export function Planner() {
                 <p className="text-graphite-soft">{text.total.none}</p>
               ) : (
                 <div aria-live="polite" aria-busy={total === null} className="lg:flex lg:items-end lg:justify-between">
-                  <p data-testid="room-total" className={cx("display text-4xl transition-opacity lg:text-6xl", total === null && "opacity-45")}>
+                  <p data-testid="room-total" className={cx("display text-[2rem] transition-opacity lg:text-6xl", total === null && "opacity-45")}>
                     {formatNumber(total ?? 0)} <span className="text-xl lg:text-2xl">{t.common.som}</span>
                   </p>
-                  <p className="mt-1 flex items-center gap-2 text-sm lg:block lg:text-right">
+                  <p className="flex items-center gap-2 text-sm lg:mt-1 lg:block lg:text-right">
                     <SamplePriceTag />
                     <span className="lg:mt-1 lg:block">{text.total.of(plan.items.length)}</span>
                   </p>
                 </div>
               )}
-              {empty ? null : (
-                <Button onClick={() => window.print()} className="min-h-13 shrink-0 lg:text-lg">
-                  {text.print.action}
-                </Button>
-              )}
+              {/* A plan with mistakes in it can be printed, but that is not the next thing to do. */}
+              <Button tone={problems.some(({ level }) => level === "error") ? "secondary" : "primary"} onClick={() => window.print()} className="min-h-12 shrink-0 lg:min-h-13 lg:text-lg">
+                {text.print.action}
+              </Button>
             </section>
+            )}
           </div>
         </main>
       </div>

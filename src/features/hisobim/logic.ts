@@ -56,6 +56,8 @@ export interface Row {
   values: string[];
   /** Said under a value that is better than the others. */
   notes?: (string | null)[];
+  /** The closed front is shown with it: a material is seen better than read. */
+  fronts?: boolean;
 }
 /** Everything that is compared, in the constructor's own words and from the engine's own boards. */
 export function rowsOf(designs: readonly Design[], quotes: readonly (PublicQuote | null)[]): Row[] {
@@ -66,7 +68,7 @@ export function rowsOf(designs: readonly Design[], quotes: readonly (PublicQuote
   return [
     { name: compare.size, values: designs.map(sizeOf) },
     { name: compare.inside, values: designs.map(({ spec }) => counted(insideText(spec))) },
-    { name: compare.material, values: designs.map(({ spec, selection }) => lookName(spec, selection)) },
+    { name: compare.material, values: designs.map(({ spec, selection }) => lookName(spec, selection)), fronts: true },
     { name: compare.days, values: days.map((value) => (value === null ? "" : t.konstruktor.price.days(value))), notes: days.map((value) => (differ && value === fastest ? compare.fastest : null)) },
   ];
 }

@@ -9,7 +9,7 @@ import { MATERIALS, kindOf, type Finish, type MaterialId } from "@/lib/contracts
 import { appliancesOf } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import type { Opening, Plan, PlanItem } from "@/lib/projects";
-import { alongWall, bodiesOf, bottom, builtOf, doorEnds, extentOf, fromFront, right, roomRect, swingOf, turnOf, wallLength, type Body, type Rect } from "./logic/geometry";
+import { alongWall, bodiesOf, bottom, builtOf, doorEnds, extentOf, fromFront, itemRect, right, roomRect, swingOf, turnOf, wallLength, type Body, type Rect } from "./logic/geometry";
 import type { Problem } from "./logic/issues";
 import { gapsOf } from "./logic/place";
 
@@ -52,6 +52,36 @@ function seenOf(item: PlanItem): Seen {
 
 const wood = (finish: Finish): finish is MaterialId => finish in MATERIALS && MATERIALS[finish as MaterialId].look === "wood";
 const plain = (finish: Finish) => (finish in MATERIALS ? MATERIALS[finish as MaterialId].color : "#9da1a3");
+
+function Woods({ uid, items, plain: noPictures = false }: { uid: string; items: PlanItem[]; plain?: boolean }) {
+  const ids = [...new Set(items.flatMap((item) => piecesOf(builtOf(item), item.selection).map(({ finish }) => finish)))].filter(wood);
+  return ids.flatMap((id) =>
+    (["", "x"] as const).map((along) => (
+      <pattern key={id + along} id={`${uid}${id}${along}`} width="620" height="2600" patternUnits="userSpaceOnUse" patternTransform={along ? "rotate(90)" : undefined}>
+        <rect width="620" height="2600" fill={MATERIALS[id].color} />
+        {noPictures ? null : <image href={`/textures/${id}.webp`} width="620" height="2600" preserveAspectRatio="none" />}
+      </pattern>
+    )),
+  );
+}
+
+/** One piece from above on its own, turned as it stands in the room. */
+export function TopView({ item, className }: { item: PlanItem; className?: string }) {
+  const uid = useId();
+  const rect = itemRect({ ...item, x: 0, y: 0 });
+  const u = Math.max(rect.w / 150, rect.h / 100);
+  return (
+    <svg aria-hidden viewBox={`${rect.x - 2 * u} ${rect.y - 2 * u} ${rect.w + 4 * u} ${rect.h + 4 * u}`} className={className}>
+      <defs>
+        <Woods uid={uid} items={[item]} />
+      </defs>
+      <g transform={frameOf(rect, item.turn)}>
+        <FromAbove item={item} uid={uid} print={false} u={u} />
+      </g>
+      <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill="none" stroke={INK} strokeWidth={1.5 * u} />
+    </svg>
+  );
+}
 
 /** One piece from above, from the engine's own boards. */
 const FromAbove = memo(function FromAbove({ item, uid, print, u }: { item: PlanItem; uid: string; print: boolean; u: number }) {
@@ -111,10 +141,19 @@ const FromAbove = memo(function FromAbove({ item, uid, print, u }: { item: PlanI
   );
 });
 
-/** A shadow falls to the right and down, longer behind a tall piece. */
+/** The light comes in at the first window and goes a little to the right or down, as in the 3D view. Shadows go the same way. */
+function shadowWay(plan: Plan): { x: 1 | -1; y: 1 | -1 } {
+  const wall = plan.openings.find(({ kind }) => kind === "window")?.wall;
+  return { x: wall === 1 ? -1 : 1, y: wall === 2 ? -1 : 1 };
+}
+/** Longer behind a tall piece. */
 const shadowOf = ({ high }: Pick<Body, "high">) => Math.round(30 + Math.min(high, 2400) * 0.05);
-function shadowPath(r: Rect, by: number): string {
-  return `M${r.x} ${bottom(r)}l${by} ${by}h${r.w}v${-r.h}l${-by} ${-by}v${r.h}z`;
+function shadowPath(r: Rect, by: number, way: { x: number; y: number }): string {
+  // Two corners stay at the piece, the rest is its own shape moved aside.
+  const [near, far] = way.x > 0 ? [r.x, right(r)] : [right(r), r.x];
+  const [low, high] = way.y > 0 ? [bottom(r), r.y] : [r.y, bottom(r)];
+  const [dx, dy] = [by * way.x, by * way.y];
+  return `M${near} ${low}L${near + dx} ${low + dy}H${far + dx}V${high + dy}L${far} ${high}V${low}z`;
 }
 
 export interface DrawingEvents {
@@ -154,11 +193,18 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
   const number = new Map(bodies.map(({ id }, i) => [id, i + 1]));
   const wrong = new Map<string, Problem["level"]>();
   for (const { bodies: ids, level } of problems) for (const id of ids) if (wrong.get(id) !== "error") wrong.set(id, level);
-  const woods = [...new Set(plan.items.flatMap((item) => piecesOf(builtOf(item), item.selection).map(({ finish }) => finish)))].filter(wood);
-  // All the names or none: a few of them would look like a mistake.
-  const named = !print && bodies.every((body) => nameFits(body, u, 62));
   const interactive = Boolean(onBodyDown);
   const chosen = bodies.find(({ id }) => id === selected);
+  const way = shadowWay(plan);
+  /** Behind something as wide as half of the window no light reaches the floor. */
+  const shaded = (window: Opening) => {
+    const zone = alongWall(plan, window.wall, window.offset, window.width, 400);
+    const flat = window.wall % 2 === 0;
+    return bodies.some(({ rect }) => {
+      const [w, h] = [Math.min(right(rect), right(zone)) - Math.max(rect.x, zone.x), Math.min(bottom(rect), bottom(zone)) - Math.max(rect.y, zone.y)];
+      return w > 0 && h > 0 && (flat ? w : h) > window.width / 2;
+    });
+  };
 
   return (
     <g>
@@ -166,14 +212,7 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
         <pattern id={`${uid}floor`} width="1600" height="3200" patternUnits="userSpaceOnUse">
           <Planks />
         </pattern>
-        {woods.flatMap((id) =>
-          (["", "x"] as const).map((along) => (
-            <pattern key={id + along} id={`${uid}${id}${along}`} width="620" height="2600" patternUnits="userSpaceOnUse" patternTransform={along ? "rotate(90)" : undefined}>
-              <rect width="620" height="2600" fill={MATERIALS[id].color} />
-              {small ? null : <image href={`/textures/${id}.webp`} width="620" height="2600" preserveAspectRatio="none" />}
-            </pattern>
-          )),
-        )}
+        <Woods uid={uid} items={plan.items} plain={small} />
         <pattern id={`${uid}own`} width={9 * u} height={9 * u} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width={9 * u} height={9 * u} fill={print ? "#fff" : "#f3f1ea"} />
           <path d={`M0 0V${9 * u}`} stroke={INK} strokeOpacity={print ? 0.45 : 0.22} strokeWidth={1.4 * u} />
@@ -197,7 +236,7 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
       <g clipPath={`url(#${uid}room)`}>
         {print ? null : (
           <>
-            {plan.openings.filter(({ kind }) => kind === "window").map((window) => <Sunlight key={window.id} plan={plan} window={window} fill={`url(#${uid}sun${window.wall})`} />)}
+            {plan.openings.filter((one) => one.kind === "window" && !shaded(one)).map((window) => <Sunlight key={window.id} plan={plan} window={window} fill={`url(#${uid}sun${window.wall})`} />)}
             {/* The far and the left wall stand between the light and the floor. */}
             <path d={`M0 0H${W}V110H110V${L}H0z`} fill="#2a2016" opacity="0.16" />
           </>
@@ -224,7 +263,7 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
           : {};
         return (
           <g key={id} {...handlers}>
-            {print ? null : <path d={shadowPath(rect, shadowOf(body))} fill="#2a2016" opacity="0.28" clipPath={`url(#${uid}room)`} />}
+            {print ? null : <path d={shadowPath(rect, shadowOf(body), way)} fill="#2a2016" opacity="0.28" clipPath={`url(#${uid}room)`} />}
             {item ? (
               <g transform={frameOf(rect, item.turn)}>
                 <FromAbove item={item} uid={uid} print={print} u={u} />
@@ -265,10 +304,10 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
         {lines.map(({ axis, at }) => (
           <path key={`${axis}${at}`} d={axis === "x" ? `M${at} 0V${L}` : `M0 ${at}H${W}`} stroke={BLUE} strokeWidth={1.4 * u} strokeDasharray={`${5 * u} ${4 * u}`} />
         ))}
-        {small ? bodies.map((body) => (nameFits(body, u) ? <Name key={body.id} body={body} u={u} /> : null)) : (
+        {small ? bodies.map((body) => <Name key={body.id} body={body} u={u} />) : (
           <>
             {bodies.map((body) => (
-              <Label key={body.id} body={body} n={number.get(body.id)!} u={u} print={print} words={named && body.id !== selected} />
+              <Label key={body.id} body={body} n={number.get(body.id)!} u={u} print={print} words={!print && body.id !== selected} wrong={wrong.has(body.id)} />
             ))}
             {chosen && !print ? <Gaps plan={plan} body={chosen} u={u} /> : null}
           </>
@@ -303,10 +342,11 @@ const Planks = memo(function Planks() {
   );
 });
 
-/** What the window lights on the floor, two metres deep and a little aside. */
+/** What the window lights on the floor, almost two metres deep and a little aside. */
 function Sunlight({ plan, window: { wall, offset, width }, fill }: { plan: Plan; window: Opening; fill: string }) {
   const half = width / 2;
-  const middle = wallLength(plan, wall) / 2 > offset + half ? 1 : -1;
+  // To the right or down in the plan, whichever way the wall is measured.
+  const middle = wall < 2 ? 1 : -1;
   const pane = (from: number, to: number) => {
     const points = [[from, 0], [to, 0], [to + middle * 420, 1700], [from + middle * 420, 1700]] as const;
     const at = points.map(([x, y]) => fromFront(roomRect(plan), turnOf(wall), { x, y, w: 0, h: 0 }));
@@ -376,29 +416,58 @@ function Wrong({ area, fill, u, soft }: { area: Rect; fill: string; u: number; s
   );
 }
 
-const nameFits = ({ name, rect }: Body, u: number, high = 24) => rect.w / u > name.length * 8.4 + 8 && rect.h / u > high;
-const Name = ({ body: { name, rect }, u, down = 0 }: { body: Body; u: number; /** Below the middle of the piece, px. */ down?: number }) => (
-  <text x={rect.x + rect.w / 2} y={rect.y + rect.h / 2 + down * u} dy="0.355em" textAnchor="middle" fontFamily="var(--font-sans)" fontSize={15 * u} fontWeight="600" fill={INK} stroke="#fff" strokeOpacity="0.9" strokeWidth={4 * u} paintOrder="stroke" strokeLinejoin="round">
-    {name}
-  </text>
-);
-
-function Label({ body, n, u, print, words }: { body: Body; n: number; u: number; print: boolean; words: boolean }) {
-  const { rect } = body;
-  const r = (print ? 10 : 13) * u;
+/** The name along a piece or, on a narrow one, up its side. Nothing where it would not fit. `badge`: px kept for the number above it. */
+function Name({ body: { name, rect }, u, badge = 0, plate = false }: { body: Body; u: number; badge?: number; plate?: boolean }) {
+  const long = name.length * 7.7;
+  const [w, h] = [rect.w / u, rect.h / u];
+  const lies = w > long + 6 && h > 20 + badge;
+  if (!lies && !(w > 20 && h > long + 6 + badge)) return null;
   const x = rect.x + rect.w / 2;
-  const y = rect.y + rect.h / 2 - (words ? 10 * u : 0);
+  const y = rect.y + rect.h / 2 + (badge / 2) * u;
+  return (
+    <g transform={`translate(${x} ${y})${lies ? "" : " rotate(-90)"}`}>
+      {plate ? <rect x={(-long / 2 - 5) * u} y={-11 * u} width={(long + 10) * u} height={22 * u} rx={3 * u} fill="#fff" /> : null}
+      <text dy="0.355em" textAnchor="middle" fontFamily="var(--font-sans)" fontSize={14 * u} fontWeight="600" fill={INK} stroke="#fff" strokeOpacity="0.9" strokeWidth={4 * u} paintOrder="stroke" strokeLinejoin="round">
+        {name}
+      </text>
+    </g>
+  );
+}
+
+function Label({ body, n, u, print, words, wrong }: { body: Body; n: number; u: number; print: boolean; words: boolean; wrong: boolean }) {
+  const { rect, name } = body;
+  const r = (print ? 10 : 13) * u;
+  const [w, h] = [rect.w / u, rect.h / u];
+  const long = name.length * 7.7;
+  const lies = w > long + 6 && h > 50;
+  const stands = !lies && w > 20 && h > long + 36;
+  const x = rect.x + rect.w / 2;
+  const y = rect.y + rect.h / 2 - (words ? (lies ? 12 : stands ? long / 2 + 3 : 0) : 0) * u;
   return (
     <g textAnchor="middle" fontFamily="var(--font-sans)">
+      {words && (lies || stands) ? <Name body={body} u={u} badge={30} plate={wrong} /> : null}
       <circle cx={x} cy={y} r={r} fill={BLUE} stroke="#fff" strokeWidth={1.8 * u} />
       <text x={x} y={y} dy="0.355em" fontSize={(print ? 12 : 15) * u} fontWeight="700" fill="#fff">
         {n}
       </text>
-      {words ? (
-        <Name body={body} u={u} down={16} />
-      ) : null}
     </g>
   );
+}
+
+/** What is free in front of every piece, for the sheet that a maker takes to the room. */
+export function Fronts({ plan, u }: { plan: Plan; u: number }) {
+  return bodiesOf(plan).map(({ id, item, rect }) => {
+    if (!item) return null;
+    const gaps = gapsOf(plan, id);
+    const side = (["down", "left", "up", "right"] as const)[item.turn / 90]!;
+    const value = gaps[side];
+    if (value < 100) return null;
+    const flat = side === "left" || side === "right";
+    // Off the middle, where the number of the piece behind it may stand.
+    const at = flat ? rect.y + rect.h * 0.3 : rect.x + rect.w * 0.3;
+    const [from, to] = side === "down" ? [bottom(rect), bottom(rect) + value] : side === "up" ? [rect.y - value, rect.y] : side === "left" ? [rect.x - value, rect.x] : [right(rect), right(rect) + value];
+    return <Dimension key={id} chip axis={flat ? "x" : "y"} at={at} from={from} to={to} u={u} value={value} />;
+  });
 }
 
 /** A line with ticks at both ends and its length on it. */
@@ -407,7 +476,7 @@ export function Dimension({ from, to, at, axis, u, value, chip = false, side = -
   const middle = (from + to) / 2;
   const [x, y] = axis === "x" ? [middle, at] : [at, middle];
   const text = String(value);
-  const size = (small ? 13 : chip ? 19 : 22) * u;
+  const size = (small ? 17 : chip ? 19 : 22) * u;
   const path = axis === "x" ? `M${from} ${at}H${to}M${from} ${at - tick}V${at + tick}M${to} ${at - tick}V${at + tick}` : `M${at} ${from}V${to}M${at - tick} ${from}H${at + tick}M${at - tick} ${to}H${at + tick}`;
   // A short gap has its number beside the line.
   const beside = chip && Math.abs(to - from) < (axis === "x" ? text.length * 9 + 14 : 24) * u;
@@ -418,13 +487,13 @@ export function Dimension({ from, to, at, axis, u, value, chip = false, side = -
       <path d={path} stroke={BLUE} strokeWidth={1.5 * u} fill="none" />
       {chip ? <rect x={tx - (text.length * 4.5 + 5) * u} y={ty - 11 * u} width={(text.length * 9 + 10) * u} height={22 * u} rx={4 * u} fill="#fff" /> : null}
       <text
-        transform={chip ? `translate(${tx} ${ty})` : axis === "x" ? `translate(${x + aside * u} ${y + side * (small ? 9 : 14) * u})` : `translate(${x + side * (small ? 9 : 14) * u} ${y + aside * u}) rotate(-90)`}
+        transform={chip ? `translate(${tx} ${ty})` : axis === "x" ? `translate(${x + aside * u} ${y + side * (small ? 10 : 14) * u})` : `translate(${x + side * (small ? 10 : 14) * u} ${y + aside * u}) rotate(-90)`}
         dy="0.355em"
         textAnchor="middle"
         fontSize={size}
         fontWeight="700"
         fill={BLUE}
-        fontFamily={small ? "var(--font-sans)" : "var(--font-display)"}
+        fontFamily="var(--font-display)"
       >
         {text}
       </text>

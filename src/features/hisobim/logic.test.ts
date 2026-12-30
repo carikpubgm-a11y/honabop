@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import type { SavedProject } from "@/lib/contracts";
+import { MAX_PROJECTS } from "@/lib/projects";
+import { KINDS, copied, counted, putBack, rowsOf, sizeOf, startOf } from "./logic";
+
+const AT = "2026-12-30T00:00:00.000Z";
+const project = (id: string, i = 0): SavedProject => ({ id, name: `Mebel ${id}`, ...startOf(KINDS[i % KINDS.length]!), createdAt: AT, updatedAt: AT });
+const three = ["a", "b", "c"].map(project);
+
+describe("account", () => {
+  it("puts a copy next to the original and stops at the limit", () => {
+    const next = copied(three, "b")!;
+    expect(next.projects.map(({ name }) => name)).toEqual(["Mebel a", "Mebel b", "Mebel b, nusxa", "Mebel c"]);
+    expect(next.projects[2]).toMatchObject({ id: next.id, spec: three[1]!.spec, selection: three[1]!.selection });
+    expect(new Set(next.projects.map(({ id }) => id)).size).toBe(4);
+    expect(copied(three, "yoʻq")).toBeNull();
+    expect(copied(Array.from({ length: MAX_PROJECTS }, (_, i) => project(`${i}`, i)), "0")).toBeNull();
+  });
+
+  it("puts a deleted piece back where it was, once", () => {
+    const left = three.filter(({ id }) => id !== "b");
+    expect(putBack(left, three[1]!, 1)).toEqual(three);
+    expect(putBack(three, three[1]!, 1)).toBe(three);
+  });
+
+  it("says a repeated thing once with its number", () => {
+    expect(counted("Ilgich, Tokcha, Ilgich")).toBe("2 ta ilgich, tokcha");
+    expect(counted("Ilgich")).toBe("Ilgich");
+  });
+
+  it("compares by the engine's sizes and marks the fastest only when they differ", () => {
+    const quote = (leadDays: number) => ({ leadDays }) as Parameters<typeof rowsOf>[1][number];
+    const [size, , , days] = rowsOf(three, [quote(7), quote(10), quote(10)]);
+    expect(size!.values).toEqual(three.map(({ spec }) => `${spec.width} × ${spec.height} × ${spec.depth}`));
+    expect(size!.values[0]).toBe(sizeOf(three[0]!));
+    expect(days!.notes!.map(Boolean)).toEqual([true, false, false]);
+    expect(rowsOf(three, [quote(7), quote(7), quote(7)])[3]!.notes!.some(Boolean)).toBe(false);
+    expect(rowsOf(three, [quote(7), null, quote(9)])[3]!.notes!.some(Boolean)).toBe(false);
+  });
+});

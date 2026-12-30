@@ -34,12 +34,12 @@ export function Front({ design, scale, open = false, className }: { design: Desi
 }
 
 /** A plain wall with the floor in front of it, and paper under both for the words. `--m` is one metre, `--words` the height of the paper. */
-const SCENE = "relative isolate [--m:4.75rem] lg:[--m:8.75rem]";
+const SCENE = "relative isolate [--m:4.75rem] lg:[--m:7.25rem]";
 const PAINT = "absolute inset-x-0 bottom-(--words) top-0 -z-10 bg-[#cfcabd] bg-[linear-gradient(104deg,transparent_18%,rgb(255_250_235/0.34)_18.2%,rgb(255_250_235/0.26)_34%,transparent_34.2%,transparent_36%,rgb(255_250_235/0.26)_36.2%,rgb(255_250_235/0.16)_52%,transparent_52.2%)]";
 /** The floor begins a little above the feet of the furniture and ends below them. */
 const FLOOR = "absolute inset-x-0 bottom-(--words) -z-10 h-14 border-t-[6px] border-[#f4f2ea] lg:h-18";
 const FEET = "pt-13 lg:pt-17";
-const ROW = "page-x flex min-w-max items-end gap-9 pt-10 lg:gap-16 lg:pt-16";
+const ROW = "page-x flex min-w-max items-end gap-9 pt-9 lg:gap-12 lg:pt-16";
 const SHADOW = "drop-shadow-[10px_3px_9px_rgb(35_30_20/0.38)]";
 
 /** Boards that lie along the wall; the nearer to us, the wider they look. */
@@ -76,7 +76,7 @@ interface WallProps {
 /** Everything the customer has made, side by side at one scale, as it would stand in a room. */
 export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) {
   return (
-    <Row className="[--words:8.25rem] lg:[--words:8.5rem]">
+    <Row className="[--words:7.25rem] lg:[--words:8rem]">
       {pieces.map((piece) => {
         const on = piece.id === selected;
         return (
@@ -108,14 +108,15 @@ export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) 
 /** Nothing is saved yet: what could stand here, each a way into the constructor. */
 export function EmptyWall() {
   return (
-    <Row className="[--words:6rem] lg:[--m:7.25rem] lg:[--words:6.5rem]">
+    <Row className="[--words:7rem] lg:[--words:8rem]">
       {KINDS.map((kind) => (
         <li key={kind}>
           <Link href={`/konstruktor/${KIND_SLUGS[kind]}`} className="group grid justify-items-center rounded-sm focus-visible:outline-paper">
             <Front design={startOf(kind)} scale="var(--m)" className={SHADOW} />
             <span className={cx("grid min-w-28 content-start text-center font-semibold lg:text-lg", FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
               {t.konstruktor.kinds[kind]}
-              <span className="text-base underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-graphite">{text.choose}</span>
+              <span className="text-sm font-normal tabular-nums text-graphite-soft">{sizeOf(startOf(kind))}</span>
+              <span className="mt-1 text-base underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-graphite">{text.choose}</span>
             </span>
           </Link>
         </li>
@@ -130,7 +131,9 @@ function Row({ className, children }: { className: string; children: ReactNode }
   const [more, setMore] = useState({ left: false, right: false });
   const look = () => {
     const { scrollLeft = 0, clientWidth = 0, scrollWidth = 0 } = strip.current ?? {};
-    const next = { left: scrollLeft > 8, right: scrollLeft + clientWidth < scrollWidth - 8 };
+    // The margin at both ends is not worth an arrow.
+    const margin = 72;
+    const next = { left: scrollLeft > margin, right: scrollLeft + clientWidth < scrollWidth - margin };
     setMore((old) => (old.left === next.left && old.right === next.right ? old : next));
   };
   useEffect(() => {
@@ -156,7 +159,7 @@ function Row({ className, children }: { className: string; children: ReactNode }
             type="button"
             aria-label={text.scroll[side]}
             onClick={() => go(side === "left" ? -1 : 1)}
-            className={cx("absolute top-[38%] grid size-12 place-items-center rounded-full bg-paper text-graphite shadow-[0_2px_10px_rgb(35_30_20/0.3)] hover:bg-white", side === "left" ? "left-2 lg:left-4" : "right-2 lg:right-4")}
+            className={cx("absolute top-[38%] grid max-lg:hidden size-12 place-items-center rounded-full bg-paper text-graphite shadow-[0_2px_10px_rgb(35_30_20/0.3)] hover:bg-white", side === "left" ? "left-2 lg:left-4" : "right-2 lg:right-4")}
           >
             <svg aria-hidden viewBox="0 0 24 24" className={cx("size-6", side === "left" && "-scale-x-100")} fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="m9 5 7 7-7 7" />

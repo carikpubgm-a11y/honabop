@@ -36,7 +36,7 @@ export function samplePlan(name: string): Plan {
   };
   put(addItem(plan, kinds.wardrobe, wardrobe), 270, 0, 0);
   put(addItem(plan, kinds.desk, { spec: defaultSpec("desk", { width: 1200, depth: 600 }), selection: { tier: "economy", variant: 2 } }), 180, 1500, 2800);
-  put(addItem(plan, kinds.chest, { spec: defaultSpec("chest", { width: 900 }), selection: { tier: "medium", variant: 1 } }), 90, 3750, 0);
+  put(addItem(plan, kinds.chest, { spec: defaultSpec("chest", { width: 900 }), selection: { tier: "medium", variant: 1 } }), 270, 0, 2400);
   put(addTaken(plan, t.xona.taken.kinds.bed, { width: 1600, depth: 2000, height: 500 }), null, 1450, 0);
   return plan;
 }
