@@ -43,6 +43,8 @@ describe("what the privacy page reads from the browser", () => {
   it("knows every key the site writes", () => {
     expect(kindOf("xonabop.draft.v1.demo")).toBe("draft");
     expect(kindOf("xonabop.last-order.v1.usta-1")).toBe("last-order");
+    expect(kindOf("xonabop.konstruktor.v1.shkaf")).toBe("design");
+    expect(kindOf("xonabop.projects.v2")).toBe("design");
     expect(kindOf("xonabop.demo.requests")).toBe("requests");
     expect(kindOf("xonabop.something-new")).toBe("other");
   });

@@ -202,6 +202,7 @@ export const pages = {
       size: (kb: string) => `${kb} KB`,
       kinds: {
         draft: "Yozib tugatilmagan buyurtma: oʻlchamlar, ism, telefon, manzil",
+        design: "Konstruktorda yigʻilgan mebellaringiz",
         photos: "Siz qoʻshgan xona rasmlari",
         "last-order": "Oxirgi buyurtma havolasi",
         orders: "Demo buyurtmalar",

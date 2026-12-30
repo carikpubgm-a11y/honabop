@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 const OURS = "xonabop.";
 const CHANGED = "xonabop:stored";
 
-export type StoredKind = "draft" | "photos" | "last-order" | "orders" | "maker" | "remnants" | "events" | "site" | "requests" | "other";
+export type StoredKind = "draft" | "design" | "photos" | "last-order" | "orders" | "maker" | "remnants" | "events" | "site" | "requests" | "other";
 const DEMO: StoredKind[] = ["orders", "maker", "remnants", "events", "site", "requests"];
 export interface Stored {
   kind: StoredKind;
@@ -16,6 +16,7 @@ export interface Stored {
 export function kindOf(key: string): StoredKind {
   const [, first, second] = key.split(".");
   if (first === "draft" || first === "photos" || first === "last-order") return first;
+  if (first === "konstruktor" || first === "projects") return "design";
   return first === "demo" && DEMO.includes(second as StoredKind) ? (second as StoredKind) : "other";
 }
 
