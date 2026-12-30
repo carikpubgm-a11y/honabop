@@ -42,6 +42,15 @@ describe("kitchen", () => {
     expect(build.hardwareItems.find((i) => i.type === "wall-bracket")!.qty).toBeGreaterThanOrEqual(2 * base.upper.length);
   });
 
+  it("the lower ends of the upper sides are banded, those behind the plinth are not", () => {
+    const { parts, cutList } = buildFurniture(base);
+    const banded = new Set(cutList.filter((item) => item.edges.b2 > 0).flatMap((item) => item.partIds));
+    const sides = parts.filter((part) => part.name === "side");
+    expect(sides.some((part) => part.y > 1000)).toBe(true);
+    for (const side of sides) expect(banded.has(side.id), side.id).toBe(side.y > 1000);
+    expect(parts.filter((part) => part.name !== "side" && part.role === "body" && banded.has(part.id))).toEqual([]);
+  });
+
   it("says what is wrong with the row, and the advice works", () => {
     const wrong = (patch: Partial<KitchenSpec>) => buildKitchen({ ...base, ...patch }).errors.map((e) => e.code);
     expect(wrong({ width: 2900 })).toContain("modules-width");

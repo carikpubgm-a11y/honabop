@@ -177,6 +177,17 @@ function openEnds(part: Part, parts: Part[]): number {
   return Number(shown(part.x, -1)) + Number(shown(part.x + part.w, 1));
 }
 
+/** Furniture on legs, and a TV unit hung as low, is seen from above: nobody looks at the lower ends of its sides. */
+const HANGS_FROM = 150;
+
+/** A side of a wall unit shows its sawn lower end, unless it stands on another board. */
+const hangs = (part: Part, parts: Part[]) =>
+  part.y > HANGS_FROM &&
+  !parts.some(
+    (other) =>
+      other.role !== "metal" && other.y + other.h === part.y && other.x < part.x + part.w && part.x < other.x + other.w && other.z < part.z + part.d && part.z < other.z + other.d,
+  );
+
 function edgesOf(part: Part, parts: Part[]): Edges {
   if (part.role === "front" || part.role === "door" || part.role === "worktop")
     return { a1: FRONT_EDGE, a2: FRONT_EDGE, b1: FRONT_EDGE, b2: FRONT_EDGE };
@@ -188,6 +199,7 @@ function edgesOf(part: Part, parts: Part[]): Edges {
     const [one, two] = [open > 0 ? BODY_EDGE : 0, open > 1 ? BODY_EDGE : 0];
     return alongGrain ? { a1: front, a2: 0, b1: one, b2: two } : { a1: one, a2: two, b1: front, b2: 0 };
   }
+  if (part.name === "side" && alongGrain && hangs(part, parts)) return { a1: front, a2: 0, b1: 0, b2: BODY_EDGE };
   return { a1: alongGrain ? front : 0, a2: 0, b1: alongGrain ? 0 : front, b2: 0 };
 }
 

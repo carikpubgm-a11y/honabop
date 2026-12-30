@@ -48,8 +48,9 @@ test("no sideways scroll at 360, 390, 768 and 1440 on every route", async ({ pag
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         await page.waitForTimeout(300);
         if (path === "/") {
-          await page.getByRole("heading", { name: "Enini oʻzgartirib koʻring" }).scrollIntoViewIfNeeded();
-          await expect(page.getByText("Oʻz oʻlchamimni kiritish")).toBeVisible();
+          const live = page.locator("section", { has: page.getByRole("heading", { name: "Enini oʻzgartirib koʻring" }) });
+          await live.scrollIntoViewIfNeeded();
+          await expect(live.getByRole("link", { name: "Oʻzimga moslash" })).toBeVisible();
         }
       }
       await expect.poll(() => page.evaluate(tooWide), { message: `${path} at ${width}` }).toEqual([]);
