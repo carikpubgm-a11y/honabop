@@ -5,7 +5,7 @@ import { boxesOf, isRound, letterOf } from "@/lib/explode/shapes";
 import { t } from "@/lib/i18n";
 import { placeBubbles, type BubbleWish } from "./bubbles";
 import { INK, LINE, PAPER, Sheet, n, path, scaleText } from "./svg";
-import { cornersOf, facesOf, hull, look, paintOrder, parallelView, solidOf, type Point, type Solid } from "./view";
+import { cornersOf, facesOf, hull, look, paintOrder, parallelView, solidOf, stamp, type Point, type Solid } from "./view";
 
 /** Around the furniture, for bubbles that stand beside it. */
 const MARGIN = 9;
@@ -131,12 +131,23 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
   const letters: BubbleWish[] = build.hardwareItems
     .map((item, i) => ({ key: `h${letterOf(i)}`, ids: fresh(item.places.map((p) => p.id)), radius: BUBBLE * 0.9 }))
     .filter((wish) => wish.ids.length > 0);
-  const { bubbles } = placeBubbles(seen, [...numbers, ...letters], { must: (key) => key[0] === "n" });
+  const wishes = [...numbers, ...letters];
+  // In a step every number of its list is on the drawing; what a board hides is shown by a dashed ring.
+  const rule = now ? { must: () => true, keep: 2.2, minSpot: 0.3 } : { must: (key: string) => key[0] === "n" };
+  let { bubbles, hidden } = placeBubbles(seen, wishes, rule);
+  const behind = new Set<string>();
+  const taken = new Set<number>();
+  for (let round = 0; now && round < 2 && hidden.length > 0; round++) {
+    for (const wish of wishes.filter(({ key }) => hidden.includes(key)))
+      for (const id of [...new Set([0, 0.25, 0.5, 0.75].map((k) => wish.ids[Math.floor(k * wish.ids.length)]!))])
+        if (stamp(seen, solids.find((s) => s.id === id)!, view.project, taken)) behind.add(wish.key);
+    ({ bubbles, hidden } = placeBubbles(seen, wishes, rule));
+  }
   for (const { key, id, x, y, radius, target } of bubbles) {
     const name = key.slice(1);
     const no = Number(name);
     if (key[0] === "n") sheet.bubble(name, x, y, radius, { target, label: { no, partId: id }, data: ` data-no="${no}"` });
-    else sheet.bubble(name, x, y, radius, { target, label: { partId: id }, tone: "hardware", data: ` data-letter="${name}"` });
+    else sheet.bubble(name, x, y, radius, { target, label: { partId: id }, tone: "hardware", behind: behind.has(key), data: ` data-letter="${name}"` });
   }
   sheet.text(scaleText(denominator), width, height - 2, { anchor: "end", color: "#565b61", weight: 560 });
   return sheet.done(width, height, scale, t.explode.drawing.exploded(boards.length));

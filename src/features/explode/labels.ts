@@ -1,6 +1,6 @@
 import type { FurnitureBuild, NumberedPart } from "@/lib/contracts";
 import { placeBubbles, type BubbleWish } from "@/lib/drawing/bubbles";
-import { look, paintOrder, solidOf, type Solid } from "@/lib/drawing/view";
+import { look, paintOrder, solidOf, stamp, type Solid } from "@/lib/drawing/view";
 import { boxesOf, letterOf } from "@/lib/explode/shapes";
 import type { World } from "./world";
 
@@ -14,6 +14,8 @@ export interface Label {
   y: number;
   radius: number;
   target?: { x: number; y: number };
+  /** Something stands in front of it: the ring shows where it is. */
+  behind?: boolean;
 }
 
 interface Wanted {
@@ -22,18 +24,27 @@ interface Wanted {
   /** Fasteners of the step that is shown, after its boards. */
   extra: { key: string; placeIds: string[] }[];
   mode: "parts" | "hardware";
+  /** One step of the assembly: what stands already may be crossed by lines. */
+  step: boolean;
   /** The chosen number or key: gets its place first and a bigger bubble. */
   chosen: number | string | null;
   /** How many numbers at most. */
   few: number;
   /** Part of the canvas free of words, px. */
   area: { x: number; y: number; w: number; h: number };
+  /** Buttons and words over the picture, px: no number may lie under them. */
+  avoid?: { x: number; y: number; w: number; h: number }[];
 }
 
-const RADIUS = 14;
+const LARGE = 14;
+const SMALL = 12;
+/** Free way between a line and the dot of another number, px. */
+const KEEP = 8;
 
 /** Bubbles over the 3D picture. Same rule as on paper: a number touches only its own part. */
-export function labelsFor(world: World, { build, parts, extra, mode, chosen, few, area }: Wanted): Label[] {
+export function labelsFor(world: World, { build, parts, extra, mode, step, chosen, few, area, avoid = [] }: Wanted): Label[] {
+  // Smaller on a phone, where more of them have to find a place. They are not the only way: every part is in the list as well.
+  const RADIUS = area.w < 640 ? SMALL : LARGE;
   const solids: Solid[] = [];
   for (const part of build.parts) {
     const o = world.offset(part.id);
@@ -43,12 +54,19 @@ export function labelsFor(world: World, { build, parts, extra, mode, chosen, few
   if (mode === "hardware" || extra.length > 0)
     for (const item of build.hardwareItems)
       // Some copies are enough to point at; all of them would only slow a phone down.
-      for (const place of thin(mode === "hardware" ? item.places : item.places.filter((p) => inStep.get(item.key)?.has(p.id)), item.key === chosen ? 40 : 14)) {
+      for (const place of thin(mode === "hardware" ? item.places : item.places.filter((p) => inStep.get(item.key)?.has(p.id)), item.key === chosen || step ? 40 : 14)) {
         const o = world.offset(place.id);
         if (o) for (const box of boxesOf(item, place)) solids.push(solidOf(place.id, box, o));
       }
   const { order } = paintOrder(solids, { project: world.project, eye: { at: world.eye() } });
-  const seen = look(order, area, area.w < 640 ? 2.5 : 2);
+  // Screws of a step are thinner than the points looked at otherwise.
+  const seen = look(order, area, step ? 1.25 : area.w < 640 ? 2.5 : 2);
+
+  for (const box of avoid)
+    for (let i = 0; i < seen.room.length; i++) {
+      const [x, y] = [seen.x0 + (i % seen.columns) * seen.cell, seen.y0 + Math.floor(i / seen.columns) * seen.cell];
+      if (x > box.x - RADIUS && x < box.x + box.w + RADIUS && y > box.y - RADIUS && y < box.y + box.h + RADIUS) seen.room[i] = 0;
+    }
 
   const wishes: BubbleWish[] =
     mode === "parts"
@@ -60,14 +78,29 @@ export function labelsFor(world: World, { build, parts, extra, mode, chosen, few
   const first = wishes.filter((w) => w.key === String(chosen));
   const rest = wishes.filter((w) => w.key !== String(chosen));
   const waiting = extra.length > 0 ? rest : biggest(rest, seen);
-  const all = first.length + waiting.length <= few;
-  const place = (wishes: BubbleWish[]) => placeBubbles(seen, wishes, { gap: 3, minSpot: 1, ...(chosen !== null && { lead: String(chosen) }), ...(!all && { longest: area.w < 640 ? 64 : 130 }), must: (key) => key === String(chosen) });
+  const complete = first.length + waiting.length <= few;
+  const place = (wishes: BubbleWish[], all = false) => placeBubbles(seen, wishes, { gap: 3, minSpot: all ? 0.3 : 1, keep: KEEP, over: 8, solid: mode === "parts" && !step, ...(chosen !== null && { lead: String(chosen) }), grid: 6, longest: area.w < 640 ? (complete ? 100 : 64) : complete && mode === "parts" ? 190 : 130, must: (key) => all || key === String(chosen) });
   // A number without a good place gives its turn to the next largest part.
   let own = [...first, ...waiting.splice(0, few - first.length)];
   let { bubbles, hidden } = place(own);
   for (let round = 0; round < 4 && hidden.length > 0 && waiting.length > 0; round++) {
-    own = [...own.filter((w) => !hidden.includes(w.key)), ...waiting.splice(0, hidden.length)];
+    own = [...own.filter((w) => w.key === String(chosen) || !hidden.includes(w.key)), ...waiting.splice(0, hidden.length)];
     ({ bubbles, hidden } = place(own));
+  }
+  // In a step every number of the list is on the picture, if need be with a longer line. What was chosen always is.
+  const asked = () => (step ? hidden : hidden.filter((key) => key === String(chosen)));
+  const behind = new Set<string>();
+  const taken = new Set<number>();
+  if (step && hidden.length > 0) ({ bubbles, hidden } = place(own, true));
+  // A handle screw sits behind the front it holds: the ring then shows where, and is dashed.
+  // Twice: the spot of one may lie on the last that was seen of another.
+  for (let round = 0; round < 2 && asked().length > 0; round++) {
+    for (const key of asked()) {
+      const ids = wishes.find((w) => w.key === key)!.ids;
+      const some = thin(solids.filter((s) => ids.includes(s.id)), 5);
+      if (some.filter((s) => stamp(seen, s, world.project, taken)).length > 0) behind.add(key);
+    }
+    ({ bubbles, hidden } = place(own, step));
   }
   const letters = new Map(build.hardwareItems.map((item, i) => [item.key, letterOf(i)]));
   return bubbles.map(({ key, x, y, radius, target }) => ({
@@ -78,6 +111,7 @@ export function labelsFor(world: World, { build, parts, extra, mode, chosen, few
     y,
     radius,
     ...(target && { target }),
+    ...(behind.has(key) && { behind: true }),
   }));
 }
 

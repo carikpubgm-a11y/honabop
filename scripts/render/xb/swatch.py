@@ -8,7 +8,7 @@ from .base import grid, link, mesh_object, p, srgb
 
 
 def build(scene):
-    paper = mat.plain("table", "#b99f88", 0.85, 0.1, specular=0.2)
+    paper = mat.plain("table", "#b3a28a", 0.85, 0.1, specular=0.2)
 
     def cove(i, j):
         # Floor that bends up into a background without an edge.
@@ -17,10 +17,10 @@ def build(scene):
         x = -2600 + 5200 * j / 20
         t = i / 39
         if t < 0.5:
-            return (x, -0.4, 1600 - 2300 * t * 2)
+            return (x * 2.5, -0.4, 14000 - 14700 * (1 - (1 - 2 * t) ** 3))
         a = min(1, (t - 0.5) / 0.3) * math.pi / 2
         rest = max(0, (t - 0.8) / 0.2)
-        return (x, -0.4 + 500 * (1 - math.cos(a)) + 1800 * rest, -700 - 500 * math.sin(a))
+        return (x * 2.5, -0.4 + 500 * (1 - math.cos(a)) + 1800 * rest, -700 - 500 * math.sin(a))
 
     grid("table", 40, 21, cove, paper)
     world = bpy.data.worlds.new("day")
@@ -29,7 +29,7 @@ def build(scene):
     node.inputs[0].default_value = srgb("#e8edf2")
     node.inputs[1].default_value = 0.35
     bpy.context.scene.world = world
-    target = Vector(p(0, 180, 50))
+    target = Vector(p(20, 130, 90))
 
     def area(name, at, w, h, energy, color):
         light = bpy.data.lights.new(name, "AREA")
@@ -46,8 +46,10 @@ def build(scene):
     # Something for glass and mirror to reflect: a tall bright window with a bar.
     for x in (-620, -200):
         mesh_object("pane", [p(x + a, b, 2600) for a, b in ((0, 100), (380, 100), (380, 1700), (0, 1700))], [(0, 1, 2, 3)], mat.light("#f4f7fb", 2.2))
-    if scene["pieces"][0]["finish"] in ("mirror", "glass-alu", "worktop-stone"):
+    if scene["pieces"][0]["finish"] in ("mirror", "glass-alu"):
         from .things import PROFILES, turned
 
-        turned("cup", PROFILES[1], 150, 5, 275, 38, 92, mat.ceramic("#a9512f"))
-    bpy.context.scene.view_settings.exposure = 0.1
+        # The mirror shows it twice, the glass lets it through.
+        x, z = (-60, 105) if scene["pieces"][0]["finish"] == "mirror" else (-110, -120)
+        turned("cup", PROFILES[1], x, 0, z, 46, 112, mat.ceramic("#a8644a"))
+    bpy.context.scene.view_settings.exposure = 0.35

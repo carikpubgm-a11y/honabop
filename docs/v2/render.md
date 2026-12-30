@@ -22,3 +22,86 @@ Mijoz namunani telefonda ko'radi va 3 soniyada "shu mening xonamda ham turishi m
 
 ## 5. Tayyorlik mezoni
 `docs/v2/topshiriq/B3-render.md` dagi ro'yxat. Baholar va farqlar shu faylning oxirida.
+
+## 6. Mustaqil baho (`design-critic`)
+
+### 1-aylana: O'TMADI, o'rtacha 7,0
+| Mezon | Baho |
+|---|---|
+| Birinchi taassurot | 8 |
+| Tasvir sifati | 7 (xonalar 8, ajratilgan 6) |
+| Ierarxiya | 7 |
+| Bo'shliq va ritm | 7 |
+| Aniqlik | 7 |
+| O'ziga xoslik | 7 |
+| Telefon | 6 |
+
+Topilgan va tuzatilgan:
+- Ajratilgan ko'rinishda eshiklar tortmalarni yopardi: kamera yonroqdan qaraydi (−52°), oshxona kadrda yirikroq.
+- Uchib o'tayotgan vintlar juda xira edi: diafragma va masofa o'zgardi, ularga alohida kuchsiz chiroq berildi. Soni dvigatel ro'yxatiga teng qoladi: ular qo'shilmaydi, ko'chiriladi.
+- Telefonda mebel kichik, shift katta edi: ko'z balandligi pasaydi, keng mebel yon tomondan kesiladi, chetda yarim kesilgan chiroq va stul yo'q.
+- Taxlangan kiyim plastik plitaga o'xshardi: endi har qatlam alohida shaklda, old bukilishi yumaloq.
+- Deraza ortidagi kulrang blok o'rniga fokusdan tashqaridagi osmon va daraxtlar.
+- Xonalar bir xil edi: yorug' uslubda 4 xil devor rangi, har uslubda 2-4 xil gilam, 2 ta namuna boshqa uslubga o'tdi, tumba karavot yonida turadi.
+- Sotib olingan ish yuzasining old qirrasi xom DSP bo'lib chiqqan edi: u tayyor qirra bilan keladi, tuzatildi.
+
+### 2-aylana: O'TMADI, o'rtacha 7,4
+| Mezon | Baho |
+|---|---|
+| Birinchi taassurot | 8 |
+| Tasvir sifati | 7 |
+| Ierarxiya | 8 |
+| Bo'shliq va ritm | 7 |
+| Aniqlik | 7 |
+| O'ziga xoslik | 8 |
+| Telefon | 7 |
+
+Topilgan va tuzatilgan:
+- Telefondagi ajratilgan shkaf chetda kesilardi va eshiklar tortmalarni yopardi: hamma detal kadr ichida, eshiklar yon tomonda.
+- Ajratilgan oshxonada ish yuzasi butun edi, xonada esa moyka bor edi: endi moyka va plita teshigi dvigateldagi o'lchamda ochiladi. Soya yumshadi, fon to'qroq.
+- Telefonda uzun oshxona ikki tomondan kesilardi: telefon kadrida 2 metrlik oshxona turadi.
+- Uchayotgan vintlar taxtalar ustiga tushardi: bo'sh joy hisoblab tanlanadi.
+- Stul stolning oldini yopardi, karavot tumbani yopardi: yonga surildi. Noutbuk ekrani o'chiq.
+- Bir xil puf va savat takrorlanardi: kreslo, chiroq, skameyka almashib turadi, 4 ta kadr deyarli to'g'ridan.
+- To'q shkaf to'q devorda yo'qolardi: u endi och beton xonada.
+
+### 3-aylana: O'TMADI, o'rtacha 7,6
+| Mezon | Baho |
+|---|---|
+| Birinchi taassurot | 8 |
+| Tasvir sifati | 7 |
+| Ierarxiya | 8 |
+| Bo'shliq va ritm | 8 |
+| Aniqlik | 7 |
+| O'ziga xoslik | 8 |
+| Telefon | 7 |
+
+Topilgan va tuzatilgan:
+- Deraza romi burchagida qora dog': ikki bo'lak bir tekislikda ustma-ust tushgan edi, endi yotiq bo'lak tiklar orasida.
+- Gilam charmga o'xshardi: endi ip qatorlari ko'rinadi. Katta barglar silliq, tuvakda tuproq, kiyim yelkasi yumaloq.
+- Tortma tutqichlari old panel ortida qolardi. Sababi ajratish rejasida edi (B2 tuzatdi), sahnada ham tekshiruv bor.
+- Bosh sahifaning telefon kadrida tortmalar endi eshiklardan ajralib turadi.
+- Oq fasadlar pushti ko'rinardi: terrakota xonadagi nur neytralroq.
+
+### 4-aylana (oxirgisi): O'TMADI, o'rtacha 7,7
+| Mezon | Baho |
+|---|---|
+| Birinchi taassurot | 8 |
+| Tasvir sifati | 7 |
+| Ierarxiya | 8 |
+| Bo'shliq va ritm | 8 |
+| Aniqlik | 7 |
+| O'ziga xoslik | 8 |
+| Telefon | 8 |
+
+Darvoza 8, demak modul o'tmagan. Quyidagilar bahodan **keyin** tuzatildi, qayta baholanmagan (qoida bo'yicha ko'pi bilan 4 aylana). Mustaqil qayta baho D to'lqinda kerak.
+- Taxlangan kiyimning yoni qop-qora edi: uchlari ochiq qolgan ekan, endi yopiq va bukilgan qatlami ko'rinadi.
+- Osilgan kiyim naychaga o'xshardi: notekis burma, to'lqinli etak, har yeng boshqacha, uzun kiyim kamroq.
+- Devor bo'laklari orasidagi ingichka chok yo'q. Eshiklar kengroq ochiladi, telefonda kamera to'g'riroq qaraydi.
+- Idish yuvish mashinasi va havo tortgichda tirqish, tugma va ekran bor. Noutbuk ekrani qora emas.
+- Ajratilgan ko'rinishda to'ldiruvchi nur kuchaydi.
+
+Qolgan ma'lum kamchiliklar:
+- Ajratilgan oshxonaning o'ng pastida tortmalar zich turadi.
+- Oshxonada devor ramkasi osma shkafga yaqin tugaydi.
+- Duxovka oynasi qora, aks kam.

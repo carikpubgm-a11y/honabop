@@ -50,9 +50,7 @@ def laptop(thing, palette, extra):
     tall = min(h - 12, 212) / math.cos(lean)
     before = set(bpy.data.objects)
     box("lid", x, y + 10, zb - 6, w, tall, 7, alu, 3, 3)
-    box("glass", x + 5, y + 16, zb + 0.4, w - 10, tall - 12, 1.2, black_glass(), 0.3)
-    lit = mat.light("#dfe6ea", 0.55)
-    box("page", x + 14, y + 26, zb + 1.2, w - 28, tall - 34, 0.6, lit, 0)
+    box("glass", x + 5, y + 16, zb + 0.4, w - 10, tall - 12, 1.2, mat.plain("laptop glass", "#33383c", 0.22), 0.3)
     pivot = p(0, y + 10, zb)
     for obj in set(bpy.data.objects) - before:
         # Leans back, away from the keys.
@@ -87,19 +85,24 @@ def pencils(thing, palette, extra):
         tube("pencil", [(cx - math.cos(a) * k, y + 8, cz - math.sin(a) * k), top], 3.4, color, resolution=1)
 
 
+def cutout(x, y, z, w, h, d):
+    """Opening through every worktop that meets this box."""
+    cut = box("cutout", x, y, z, w, h, d, None, 0)
+    for obj in list(bpy.data.objects):
+        if obj.get("part") == "worktop":
+            m = obj.modifiers.new("cutout", "BOOLEAN")
+            m.operation, m.object, m.solver = "DIFFERENCE", cut, "EXACT"
+            # After the corners are joined, before the edges are rounded.
+            obj.modifiers.move(len(obj.modifiers) - 1, max(0, obj.modifiers.find("bevel")))
+    cut.hide_render = cut.hide_viewport = True
+
+
 def sink(thing, palette, extra):
     """Steel bowl let into the worktop, with a tall tap behind it."""
     x, y, z, w, h, d = corner(thing)
     deep = 185
     top = y + deep
-    cut = box("sink cut", x + 9, y, z + 9, w - 18, deep + 60, d - 18, None, 0)
-    for obj in list(bpy.data.objects):
-        if obj.get("part") == "worktop":
-            m = obj.modifiers.new("sink", "BOOLEAN")
-            m.operation, m.object, m.solver = "DIFFERENCE", cut, "EXACT"
-            # After the corners are joined, before the edges are rounded.
-            obj.modifiers.move(obj.modifiers.find("sink"), max(0, obj.modifiers.find("bevel")))
-    cut.hide_render = cut.hide_viewport = True
+    cutout(x + 9, y, z + 9, w - 18, deep + 60, d - 18)
     s = steel()
     t = 1.6
     for args in ((x, top, z, w, 1.6, 12), (x, top, z + d - 12, w, 1.6, 12), (x, top, z, 12, 1.6, d), (x + w - 12, top, z, 12, 1.6, d)):
@@ -147,7 +150,11 @@ def oven(thing, palette, extra):
 def dishwasher(thing, palette, extra):
     x, y, z, w, h, d = corner(thing)
     s = steel()
-    box("dishwasher door", x, y, z, w, h - 74, d, s, 2)
+    box("dishwasher door", x, y, z, w, h - 76, d, s, 2)
+    box("dishwasher slit", x + 3, y + h - 78, z, w - 6, 10, d - 12, black_glass(), 0)
+    box("dishwasher clock", x + w / 2 - 34, y + h - 48, z + d, 68, 24, 0.8, black_glass(), 0.3)
+    for k in range(4):
+        box("dishwasher button", x + w * 0.72 + k * 26, y + h - 42, z + d, 13, 13, 2.2, mat.metal("button", "#d4d6d7", 0.3), 1)
     box("dishwasher panel", x, y + h - 70, z, w, 70, d, s, 2)
     tube("dishwasher handle", [(x + 60, y + h - 120, z + d + 34), (x + w - 60, y + h - 120, z + d + 34)], 7, s)
     for bx in (x + 80, x + w - 80):
@@ -158,6 +165,8 @@ def hood(thing, palette, extra):
     x, y, z, w, h, d = corner(thing)
     s = steel()
     box("hood", x, y, z, w, h, d, s, 1.5)
+    for k in range(4):
+        box("hood button", x + w / 2 - 45 + k * 26, y + h / 2 - 5, z + d, 14, 10, 2.2, black_glass(), 1)
     mesh = mat.metal("filter", "#8d9092", 0.45)
     for k in (0, 1):
         box("filter", x + 30 + k * (w / 2 - 20), y - 1.2, z + 40, w / 2 - 44, 1.5, d - 80, mesh, 0.4)
