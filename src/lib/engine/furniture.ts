@@ -10,7 +10,7 @@ import {
   type SpecOf,
 } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
-import { buildWardrobe } from "./build";
+import { buildWardrobe } from "./kinds/wardrobe";
 
 type Builder<K extends FurnitureKind> = (spec: SpecOf<K>, rules?: HardwareRules) => FurnitureBuild;
 
