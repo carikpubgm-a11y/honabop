@@ -76,8 +76,8 @@ describe("drawer liners", () => {
     const selection = { tier: "medium", variant: 1 } as const;
     const rows = partRows(buildWardrobe(spec), selection);
     const liner = rows.find((row) => row.item.name === "drawer-liner")!;
-    expect(liner).toMatchObject({ name: "Tortma yon taxtasi", material: "ldsp-white", onPlan: true, item: { qty: 2 } });
-    expect(partsCsv([{ number: "X-1001", rows }])).toContain(";Tortma yon taxtasi;Oq LDSP;");
+    expect(liner).toMatchObject({ name: "Rels taxtasi", material: "ldsp-white", onPlan: true, item: { qty: 2 } });
+    expect(partsCsv([{ number: "X-1001", rows }])).toContain(";Rels taxtasi;Oq LDSP;");
   });
 });
 

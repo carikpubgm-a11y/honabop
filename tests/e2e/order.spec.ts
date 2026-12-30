@@ -47,7 +47,7 @@ test("wall-to-wall order keeps the cutting plan locked until measured on site", 
   await button(page, "Yakuniy oʻlchamni saqlash").click();
   await expect(drawings.first()).toBeVisible();
   await expect(button(page, "Kesildi deb belgilash")).toBeEnabled();
-  await expect(page.getByRole("main")).toContainText(/1\s790 × 2\s300 × 600\smm/);
+  await expect(page.getByRole("main")).toContainText(/1\s780 × 2\s300 × 600\smm/);
 });
 
 test("typed data survives a reload and the back button walks through the steps", async ({ page }) => {

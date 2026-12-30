@@ -11,7 +11,7 @@ export const engine = {
     divider: "Oraliq devor",
     shelf: "Tokcha",
     rail: "Kiyim ilgich shtangasi",
-    "drawer-liner": "Tortma yon taxtasi",
+    "drawer-liner": "Rels taxtasi",
     "drawer-front": "Tortma oldi",
     "drawer-side": "Tortma yoni",
     "drawer-inner-front": "Tortma ichki oldi",
