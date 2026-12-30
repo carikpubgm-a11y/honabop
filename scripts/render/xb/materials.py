@@ -199,7 +199,15 @@ def basin():
 def steel():
     """Fronts of kitchen machines: even, softly blurred."""
     n = Nodes("steel")
-    n.set(Base_Color=srgb("#b9bbbc"), Metallic=1.0, Roughness=0.34)
+    n.set(Base_Color=srgb("#b4babf"), Metallic=0.82, Roughness=0.36)
+    return n.material
+
+
+@lru_cache(None)
+def nickel():
+    """Pressed and plated steel of hinges: bright from every side."""
+    n = Nodes("nickel")
+    n.set(Base_Color=srgb("#c6c8c9"), Metallic=0.6, Roughness=0.32)
     return n.material
 
 
@@ -257,7 +265,7 @@ def limewash(color, other):
 def concrete(color="#b3b0aa"):
     n = Nodes("concrete")
     grey = n.math("ADD", n.math("MULTIPLY", n.image("concrete", n.place(1500), color=False, box=True), 0.72), n.math("MULTIPLY", n.noise(34, 6), 0.28))
-    n.set(Base_Color=n.blend(n.range(grey, 0.25, 0.85, 0, 1), srgb(mix(color, "#3a3936", 0.14)), srgb(mix(color, "#ffffff", 0.2))), Roughness=0.78, Specular_IOR_Level=0.3)
+    n.set(Base_Color=n.blend(n.range(grey, 0.25, 0.85, 0, 1), srgb(mix(color, "#3a3936", 0.09)), srgb(mix(color, "#ffffff", 0.13))), Roughness=0.78, Specular_IOR_Level=0.3)
     return n.bump(grey, 1.0).material
 
 

@@ -282,11 +282,11 @@ def build(items):
         elif kind == "slide-pair":
             runner(item, zinc)
         elif kind == "hinge":
-            hinge(item, mat.finish("metal-light"))
+            hinge(item, mat.nickel())
         elif kind == "leg":
             leg(item, material)
         elif kind == "wall-bracket":
-            bracket(item, zinc)
+            bracket(item, mat.plain("hanger", "#dedbd4", 0.45))
         elif kind == "rail-holder":
             holder(item, mat.finish("metal-light"))
         else:

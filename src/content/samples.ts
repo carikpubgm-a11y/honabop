@@ -84,7 +84,7 @@ const ALL: Sample[] = [
     slug: "toq-kulrang-shkaf",
     title: "Toʻq kulrang baland shkaf",
     text: "Boʻyalgan mat MDF, shiftgacha 2650 mm. Eng yuqori tokcha mavsumiy narsalar uchun.",
-    room: "night",
+    room: "loft",
     style: "klassik",
     spec: { width: 2600, height: 2650, depth: 620, sections: ["rail", "drawers", "shelves", "rail"], doors: true, mount: "wall-to-wall" },
     selection: { tier: "premium", variant: 1 },

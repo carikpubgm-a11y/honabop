@@ -18,7 +18,7 @@ import type { RenderEntry } from "@/content/renders";
 import { allShots } from "./shots";
 
 /** Raise when the look of the Python side changes on purpose: everything is made again. */
-const LOOK = 3;
+const LOOK = 4;
 
 const root = path.resolve(import.meta.dirname, "../..");
 const cache = path.join(import.meta.dirname, ".cache");

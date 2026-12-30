@@ -283,9 +283,9 @@ class Room:
             self.area("sky", (x, (self.sill + self.head) / 2, (a + b) / 2), (self.into, -0.12, 0), b - a - 60, self.head - self.sill - 60, s["sky"][0] * 78, s["sky"][1])
         # The rest of the flat behind the photographer: a wide, weak, warm glow.
         cx = (self.x0 + self.x1) / 2
-        self.area("fill", (cx, self.top * 0.62, self.z1 - 60), (0, -0.05, -1), (self.x1 - self.x0) * 0.8, self.top * 0.7, 9 if not self.glow else 30, "#ffe9d2")
+        self.area("fill", (cx, self.top * 0.62, self.z1 - 60), (0, -0.05, -1), (self.x1 - self.x0) * 0.8, self.top * 0.7, 30 if self.glow else 18 if s.get("loft") else 9, "#ffe9d2")
         if self.glow:
-            self.area("ceiling", (self.w / 2, self.top - 30, self.d + 900), (0, -1, -0.25), 2600, 1300, 120, "#ffdcb4")
+            self.area("ceiling", (self.w / 2, self.top - 30, self.d + 900), (0, -1, -0.25), 2600, 1300, 120, "#ffe9d2")
         bpy.context.scene.view_settings.exposure = s["exposure"]
 
     def area(self, name, at, way, w, h, energy, color):
@@ -336,19 +336,20 @@ class Room:
     def put_bench(self, rng):
         w = 1050
         # On the window side, clear of the fronts the camera looks at.
-        x = -250 - w * 0.35 if self.left else self.w + 250 - w * 0.65
+        x = -400 - w * 0.35 if self.left else self.w + 400 - w * 0.65
         bench(x, self.d + 620, w, rng, self.style["seat"], self.style["accent"])
 
     def put_chair(self, rng):
         desk = self.scene["kind"] == "desk"
-        # At a desk almost pushed in, so only the space for the knees is hidden.
-        x = self.w * (0.34 if desk else 0.72)
-        chair(x, self.d + (70 if desk else 800), rng, self.style["seat"], 0.22 if desk else (0.5 if self.left else -0.5), not desk)
+        # Beside the furniture, turned to the room: it hides neither drawers nor shelves.
+        side = 1 if self.left else -1
+        x = (self.w if self.left else 0) + side * (430 if desk else 520)
+        chair(x, 330 if desk else self.d + 160, rng, self.style["seat"], math.pi + side * 0.55, not desk)
 
     def put_bed(self, rng):
         """The edge of a bed next to a bedside cabinet, cut off by the picture."""
         s = self.style
-        w, length, gap = 1500, 2050, 70
+        w, length, gap = 1500, 2050, 210
         x = self.w + gap if self.left else -gap - w
         linen, cover = mat.cloth("#f0e9dc", 60), mat.cloth(mix(s["accent"], s["seat"], 0.45), 50, 0.3, variant=4)
         soft_box("headboard", x - 20, 120, 8, w + 40, 760, 95, mat.cloth(s["seat"], 34, 0.4), 34, 4, 3, 16)
@@ -362,7 +363,7 @@ class Room:
             box("bed leg", lx, 0, length - 40, 40, 112, 40, mat.finish("metal-dark"), 3)
 
     def put_lamp(self, rng):
-        x = self.side_x(False, 200)
+        x = self.side_x(False, 320)
         z = self.front(260)
         steel = mat.finish("metal-dark")
         lathe("lamp base", [(0, 0), (138, 0), (140, 4), (138, 14), (12, 18), (0, 18)], steel, (x, 0, z))
@@ -377,8 +378,8 @@ class Room:
 
     def put_mirror(self, rng):
         """Round mirror above low furniture."""
-        r = min(430, self.w * 0.3)
-        x, y = self.w * 0.5, self.h + 260 + r
+        r = min(330, self.w * 0.3)
+        x, y = self.w * 0.5, self.h + 170 + r
         ring = [(x + r * math.cos(a), y + r * math.sin(a), 14) for a in np.linspace(0, 2 * math.pi, 96, endpoint=False)]
         tube("mirror frame", ring, 9, mat.finish("metal-dark") if self.scene["seed"] % 2 else mat.metal("brass", "#b8935a", 0.3), closed=True)
         mesh_object("mirror glass", [p(*q) for q in ring], [tuple(range(len(ring)))], mat.mirror())
@@ -406,7 +407,7 @@ def outside(seed, evening):
     yy, xx = np.mgrid[0:h, 0:w]
     up = yy / h
     picture = np.zeros((h, w, 4), np.float32)
-    top, low = ((0.30, 0.40, 0.62), (0.62, 0.55, 0.58)) if evening else ((2.7, 3.0, 3.5), (3.6, 3.5, 3.3))
+    top, low = ((0.16, 0.25, 0.5), (0.85, 0.55, 0.42)) if evening else ((2.7, 3.0, 3.5), (3.6, 3.5, 3.3))
     for c in range(3):
         picture[..., c] = low[c] + (top[c] - low[c]) * np.clip(up * 1.5 - 0.3, 0, 1)
     trees = np.zeros((h, w))

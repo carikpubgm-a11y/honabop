@@ -13,15 +13,15 @@ export interface Shot {
 const STAGING: Record<string, Partial<RoomOptions>> = {
   "eman-yotoqxona-shkafi": { doors: "some", window: "left" },
   "devordan-devorgacha-oq": { doors: "some", window: "left", floor: ["rug", "bench"] },
-  "ochiq-eman-shkaf": { window: "right" },
+  "ochiq-eman-shkaf": { window: "right", floor: ["rug", "chair", "plant"] },
   "mat-yashil-shkaf": { doors: "closed", window: "right", floor: ["rug", "pouf", "plant"] },
   "kozguli-yolak-shkafi": { doors: "closed", window: "right", yaw: -24, floor: ["bench", "basket"] },
-  "shpon-kechki-shkaf": { doors: "some", window: "right", floor: ["rug", "lamp", "pouf"] },
+  "shpon-kechki-shkaf": { doors: "some", window: "right", floor: ["rug", "lamp"] },
   "shisha-eshikli-garderob": { doors: "closed", window: "right" },
   "bolalar-shkafi": { doors: "open", window: "left", yaw: 8, floor: ["rug", "basket"] },
   // Built between walls: from too far aside the near wall hides its end.
   "kiyim-xonasi-eman": { window: "left", yaw: 10 },
-  "kichik-kiyim-burchagi": { window: "left", floor: ["rug", "lamp"] },
+  "kichik-kiyim-burchagi": { window: "left", yaw: 3, floor: ["rug", "lamp"] },
   "yashil-oshxona": { window: "left", yaw: 9 },
   // Too narrow to share its place with a chair.
   "tor-kitob-javoni": { floor: ["rug", "lamp", "plant"] },
@@ -29,8 +29,11 @@ const STAGING: Record<string, Partial<RoomOptions>> = {
   "ish-stoli-tortmali": { window: "left", yaw: 22 },
   "yotoq-tumbasi": { window: "right", floor: ["bed"], seed: 12 },
   "past-tv-tumba": { window: "right", floor: ["rug", "plant"] },
-  "past-javon": { floor: ["rug", "plant"] },
-  "toq-kulrang-shkaf": { doors: "some", window: "left", floor: ["rug", "pouf"] },
+  "past-javon": { yaw: 2, window: "left", floor: ["rug", "plant", "mirror"] },
+  "toq-kulrang-shkaf": { doors: "some", window: "left", floor: ["rug", "lamp"] },
+  "kiyim-xonasi-oq": { window: "left", yaw: 12, floor: ["rug", "bench"] },
+  "uy-kutubxonasi": { window: "right", yaw: -4, floor: ["rug", "plant"] },
+  "yashil-komod": { window: "right", floor: ["rug", "plant"] },
 };
 
 /** The picture of a kind: one of its samples with another crop, seen from another side. */
@@ -56,7 +59,7 @@ export function allShots(): Shot[] {
   const story = samples.find((sample) => sample.slug === STORY)!;
   for (const [suffix, shape] of [["", SHAPES.screen], ["-telefon", SHAPES.phone]] as const) {
     // Same camera in all three, so one picture turns into the next.
-    const steady = { shape, steady: true, seed: 5, ...(suffix && { spread: [0.75, 1.7, 0.62] as [number, number, number], pitch: 20 }) };
+    const steady = { shape, steady: true, seed: 5, ...(suffix && { spread: [0.8, 1.7, 0.72] as [number, number, number], yaw: -58, pitch: 23 }) };
     add(`bosh-1-yigilgan${suffix}`, ember(story, 0, steady));
     add(`bosh-2-yarim${suffix}`, ember(story, 0.5, steady));
     add(`bosh-3-ajratilgan${suffix}`, ember(story, 1, steady));
@@ -70,12 +73,15 @@ export function allShots(): Shot[] {
   }
 
   for (const kind of FURNITURE_KINDS) {
-    const sample = samples.find((item) => item.slug === FACES[kind] && kindOf(item.spec) === kind);
-    if (!sample) continue;
-    for (const [suffix, shape] of [["", SHAPES.screen], ["-telefon", SHAPES.phone]] as const)
+    for (const [suffix, shape] of [["", SHAPES.screen], ["-telefon", SHAPES.phone]] as const) {
+      // On a phone the long kitchen would lose both ends, the small one fits.
+      const slug = suffix && kind === "kitchen" ? "kichik-oq-oshxona" : FACES[kind];
+      const sample = samples.find((item) => item.slug === slug && kindOf(item.spec) === kind);
+      if (!sample) continue;
       add(`tur-${KIND_SLUGS[kind]}${suffix}`, (id) =>
         roomScene({ id, design: sample, shape, room: sample.room, ...STAGING[sample.slug], ...(kind === "wardrobe" && { doors: "some" as const }), window: "left", yaw: sample.spec.mount === "wall-to-wall" ? 9 : 16, seed: 40 }),
       );
+    }
   }
 
   for (const finish of Object.keys(MATERIALS) as MaterialId[]) add(`material-${finish}`, (id) => swatchScene({ id, finish, shape: SHAPES.square }));

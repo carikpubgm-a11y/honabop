@@ -114,7 +114,10 @@ def main():
 
         swatch.build(scene)
     else:
-        from xb import ember
+        from xb import appliances, ember
+
+        for hole in scene.get("cutouts", []):
+            appliances.cutout(*(hole[k] for k in "xyzwhd"))
 
         ember.build(scene)
     camera(scene, scene["image"])

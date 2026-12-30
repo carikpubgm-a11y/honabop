@@ -14,7 +14,7 @@ import {
   type TierSelection,
   type Vec3,
 } from "@/lib/contracts";
-import { buildFurniture, drillHoles, materialCutList, numberParts, specForSelection } from "@/lib/engine";
+import { appliancesOf, buildFurniture, drillHoles, materialCutList, numberParts, specForSelection } from "@/lib/engine";
 import { cellsOf } from "./cells";
 import { corners, frame } from "./camera";
 import { dress } from "./dress";
@@ -187,19 +187,21 @@ export function roomScene(options: RoomOptions): Scene {
   if (options.doors === "some") {
     // Whole sections, on the far side of the camera: an open leaf then hides nothing.
     const cells = cellsOf(build).filter((cell) => cell.doors.length > 0);
-    const starts = [...new Set(cells.map((cell) => cell.doors.join()))];
+    const starts = [...new Set(cells.sort((a, b) => a.x - b.x).map((cell) => cell.doors.join()))];
     if (yaw < 0) starts.reverse();
     // Never two neighbours: their leaves would meet.
     const skip = starts.length > 2 ? 1 : 0;
     for (let i = skip; i < Math.max(skip + 1, starts.length - (starts.length > 3 ? 1 : 0)); i += 2) for (const door of (starts[i] ?? "").split(",")) open.add(door);
     open.delete("");
   }
+  // Between walls the outer doors stop at the wall.
+  const wall = build.spec.mount === "wall-to-wall";
   const turns = new Map<string, Turn>();
   for (const door of doors) {
     if (!open.has(door.id)) continue;
     const left = (door.hinge ?? "left") === "left";
     const outer = left ? door.x < 20 : door.x + door.w > width - 20;
-    turns.set(door.id, { x: left ? door.x : door.x + door.w, z: door.z + door.d, angle: (left ? -1 : 1) * (outer ? 106 : options.doors === "open" ? 88 : 98) });
+    turns.set(door.id, { x: left ? door.x : door.x + door.w, z: door.z + door.d, angle: (left ? -1 : 1) * (outer ? (wall ? 90 : 112) : options.doors === "open" ? 88 : 98) });
   }
 
   const { pieces, fittings } = furniture(build, design.selection, { offset: () => STILL, turn: (partId) => turns.get(partId) });
@@ -301,18 +303,21 @@ export function emberScene(options: EmberOptions): Scene {
     pitch: options.pitch ?? 17,
     lens: 60,
     aspect: shape.width / shape.height,
-    fill: tall ? { width: 1.02, height: 0.82 } : { width: 0.9, height: 0.92 },
+    fill: tall ? { width: 0.92, height: 0.86 } : { width: 0.9, height: 0.92 },
     // Everything of the furniture is sharp, only what flies near the lens is a little soft.
     aperture: 20,
   };
   const camera = frame(around(boards), view, apart(options.steady ? 1 : t));
+  const [, up, forth] = build.parts.filter((part) => part.name === "worktop").map((part) => offset(part.id))[0] ?? STILL;
+  const cutouts = appliancesOf(build).filter((item) => item.cutout).map(({ x, y, z, w, h, d }): Box => ({ x: x + 9, y: y + up, z: z + forth + 9, w: w - 18, h: h + 60, d: d - 18 }));
   return {
     id,
     kind: kindOf(build.spec),
     size: { w: build.spec.width, h: build.spec.height, d: build.spec.depth },
     pieces,
-    fittings: t > 0.4 ? flyPast(fittings, camera, shape, random(seed), Math.min(1, (t - 0.4) / 0.4)) : fittings,
+    fittings: t > 0.4 ? flyPast(fittings, boards, camera, shape, random(seed), Math.min(1, (t - 0.4) / 0.4)) : fittings,
     holes: t > 0 ? drillHoles(build).map(({ partId, face, at, diameter }) => ({ piece: partId, face, at, diameter })) : [],
+    ...(cutouts.length > 0 && { cutouts }),
     things: [],
     stage: { type: "ember" },
     camera,
@@ -322,32 +327,29 @@ export function emberScene(options: EmberOptions): Scene {
 }
 
 const NEAR_TYPES: HardwareType[] = ["confirmat", "handle-screw", "hinge-screw", "dowel", "shelf-pin", "leg-screw", "board-screw"];
-/** Spots in the picture, -1..1 from the middle, that hold no furniture: corners and edges. And the share of the way to the furniture. */
+/** Spots along the edges of the picture, -1..1 from the middle, and the share of the way to the furniture. The first free ones are used. */
 const NEAR_SPOTS = [
-  [-0.8, 0.68, 0.085],
-  [0.8, 0.76, 0.1],
-  [-0.76, -0.7, 0.07],
-  [0.34, -0.84, 0.13],
-  [0.84, -0.62, 0.078],
+  [-0.8, 0.74, 0.085],
+  [0.8, 0.78, 0.09],
+  [-0.78, -0.72, 0.07],
+  [0.84, -0.66, 0.078],
   [-0.9, -0.04, 0.13],
-  [0.3, 0.86, 0.16],
+  [0.3, 0.86, 0.15],
+  [0.3, -0.86, 0.12],
+  [0.9, 0.08, 0.13],
+  [-0.3, -0.88, 0.13],
+  [-0.32, 0.88, 0.14],
+  [0.62, -0.88, 0.12],
+  [-0.92, 0.36, 0.14],
 ] as const;
 
 /**
  * A few of the real fasteners fly close past the camera and are out of focus.
  * They are taken from the furniture, not added: the counts stay those of the list.
  */
-function flyPast(fittings: SceneFitting[], camera: Camera, shape: Shape, dice: Random, way: number): SceneFitting[] {
+function flyPast(fittings: SceneFitting[], boards: Box[], camera: Camera, shape: Shape, dice: Random, way: number): SceneFitting[] {
   const long = fittings.filter((item) => NEAR_TYPES.includes(item.type) && item.length >= 12);
   if (long.length < 40) return fittings;
-  const chosen = new Map<string, readonly [number, number, number]>();
-  const kinds = [...new Set(long.map((item) => item.type))];
-  NEAR_SPOTS.forEach((spot, i) => {
-    // Mostly the long screws, they are the ones one recognises.
-    const type = kinds.includes("confirmat") && i % 3 !== 2 ? "confirmat" : kinds[i % kinds.length]!;
-    const free = long.filter((item) => item.type === type && !chosen.has(item.id));
-    if (free.length > 0) chosen.set(dice.pick(free).id, spot);
-  });
   const back: Vec3 = [camera.at[0] - camera.to[0], camera.at[1] - camera.to[1], camera.at[2] - camera.to[2]];
   const distance = Math.hypot(...back);
   const n: Vec3 = [back[0] / distance, back[1] / distance, back[2] / distance];
@@ -355,17 +357,45 @@ function flyPast(fittings: SceneFitting[], camera: Camera, shape: Shape, dice: R
   const right: Vec3 = [n[2] / flat, 0, -n[0] / flat];
   const up: Vec3 = [n[1] * right[2] - n[2] * right[1], n[2] * right[0] - n[0] * right[2], n[0] * right[1] - n[1] * right[0]];
   const half = 18 / camera.lens;
+  const chosen = new Map<string, readonly [number, number, number]>();
+  const kinds = [...new Set(long.map((item) => item.type))];
+  const tall = (half * shape.height) / shape.width;
+  /** Where a corner of a board is in the picture. */
+  const seen = (point: Vec3): [number, number] => {
+    const v = [0, 1, 2].map((i) => point[i]! - camera.at[i]!);
+    const dot = (a: Vec3) => v[0]! * a[0] + v[1]! * a[1] + v[2]! * a[2];
+    const depth = -dot(n);
+    return [dot(right) / depth / half, dot(up) / depth / tall];
+  };
+  const shadows = boards.map((board) => corners(board).map(seen));
+  const free = NEAR_SPOTS.filter(([u, v]) => !shadows.some((points) => covers(points, u, v, 0.09))).slice(0, 7);
+  free.forEach((spot, i) => {
+    // Mostly the long screws, they are the ones one recognises.
+    const type = kinds.includes("confirmat") && i % 3 !== 2 ? "confirmat" : kinds[i % kinds.length]!;
+    const left = long.filter((item) => item.type === type && !chosen.has(item.id));
+    if (left.length > 0) chosen.set(dice.pick(left).id, spot);
+  });
   return fittings.map((item) => {
     const spot = chosen.get(item.id);
     if (!spot) return item;
     const [u, v, share] = spot;
     // Measured in millimetres, not in shares, so a screw is as big before a kitchen as before a chest.
     const depth = Math.min(distance, 7000) * share;
-    const goal = [0, 1, 2].map((i) => camera.at[i]! - n[i]! * depth + right[i]! * u * half * depth + up[i]! * v * ((half * shape.height) / shape.width) * depth);
+    const goal = [0, 1, 2].map((i) => camera.at[i]! - n[i]! * depth + right[i]! * u * half * depth + up[i]! * v * tall * depth);
     const middle = [0, 1, 2].map((i) => item.at[i]! + (item.axis[i]! * item.length) / 2);
     const offset = item.offset.map((from, i) => Math.round((from + (goal[i]! - middle[i]! - from) * way) * 10) / 10) as unknown as Vec3;
     return { ...item, offset, tumble: [dice.whole(-70, 70), dice.whole(-70, 70), dice.whole(-70, 70)] };
   });
+}
+
+/** Whether a spot lies on the shape around these points, or nearer to it than `air`. */
+function covers(points: [number, number][], u: number, v: number, air: number): boolean {
+  for (let k = 0; k < 24; k++) {
+    const [c, s] = [Math.cos((k * Math.PI) / 12), Math.sin((k * Math.PI) / 12)];
+    // A line with all points on one side and the spot on the other keeps them apart.
+    if (points.every(([x, y]) => (x - u) * c + (y - v) * s > air)) return false;
+  }
+  return true;
 }
 
 /** Two boards of one material and one lying across, close enough to see pores, banding and core. */
