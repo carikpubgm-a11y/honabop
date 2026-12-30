@@ -1,0 +1,63 @@
+"use client";
+import dynamic from "next/dynamic";
+import { useState, type ReactNode } from "react";
+import { Button, RenderImage, Slider } from "@/components/ui";
+import type { FurnitureSpec, TierSelection } from "@/lib/contracts";
+import { t } from "@/lib/i18n";
+
+const text = t.katalog.sample;
+const LiveApart = dynamic(() => import("./LiveApart").then((m) => m.LiveApart), {
+  ssr: false,
+  loading: () => <p className="ember-stage grid h-full place-content-center">{t.common.loading}</p>,
+});
+
+interface ApartPictureProps {
+  /** Render of the furniture taken apart. */
+  id: string;
+  /** SVG of the exact drawing, when there is no render yet. */
+  drawing: string | null;
+  spec: FurnitureSpec;
+  selection: TierSelection;
+  alt: string;
+  children: ReactNode;
+}
+
+/** The exploded picture; on request the real pieces, moved by hand. */
+export function ApartPicture({ id, drawing, spec, selection, alt, children }: ApartPictureProps) {
+  const [live, setLive] = useState(false);
+  const [share, setShare] = useState(100);
+  return (
+    <div className="ember-stage relative overflow-hidden [--glow-y:135%]">
+      <div className="page-x relative z-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-10 md:pt-14">
+        <div>{children}</div>
+        <Button tone={live ? "ghost" : "light"} onClick={() => setLive(!live)}>
+          {live ? text.backToPicture : text.tryApart}
+        </Button>
+      </div>
+      {live ? (
+        <>
+          <div className="h-[70svh] min-h-[26rem]">
+            <LiveApart spec={spec} selection={selection} t={share / 100} />
+          </div>
+          <Slider
+            tone="ember"
+            className="page-x pb-8 pt-2"
+            label={t.explode.slider}
+            from={t.explode.assembled}
+            to={t.explode.apart}
+            valueText={t.explode.percent(share)}
+            value={share}
+            onChange={setShare}
+          />
+        </>
+      ) : drawing ? (
+        <figure className="page-x relative pb-10 pt-6">
+          <div role="img" aria-label={alt} className="mx-auto max-w-[60rem] [&_svg]:h-auto [&_svg]:max-h-[80svh] [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: drawing }} />
+          <figcaption className="absolute bottom-3 right-5 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.katalog.drawing}</figcaption>
+        </figure>
+      ) : (
+        <RenderImage id={id} alt={alt} sizes="(min-width: 768px) 100vw, 130vw" className="md:-mt-12 max-md:[&_img]:scale-112 [&_img]:[mask-image:linear-gradient(transparent,#000_16%)]" />
+      )}
+    </div>
+  );
+}
