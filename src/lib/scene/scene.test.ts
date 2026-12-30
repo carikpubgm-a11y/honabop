@@ -52,7 +52,7 @@ describe("scenes for Blender", () => {
     });
   });
 
-  it.each(cases)("%s: all boards are inside the picture", (_slug, sample) => {
+  it.each(cases)("%s: all boards and legs are inside the picture", (_slug, sample) => {
     for (const scene of [roomOf(sample, "closed"), emberOf(sample)]) {
       const { at, to, lens, level } = scene.camera;
       const back = [at[0] - to[0], level ? 0 : at[1] - to[1], at[2] - to[2]];
@@ -61,7 +61,8 @@ describe("scenes for Blender", () => {
       const flat = Math.hypot(n[0]!, n[2]!);
       const right = [n[2]! / flat, 0, -n[0]! / flat];
       const half = 18 / lens;
-      for (const piece of scene.pieces)
+      const legs = scene.fittings.filter((item) => item.type === "leg").map(({ id, box, offset }) => ({ id, ...box, offset }));
+      for (const piece of [...scene.pieces, ...legs])
         for (const i of [0, 1])
           for (const j of [0, 1])
             for (const k of [0, 1]) {
