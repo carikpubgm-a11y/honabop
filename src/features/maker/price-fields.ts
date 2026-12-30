@@ -9,9 +9,15 @@ import {
   type PriceEntry,
   type PriceList,
   type Tier,
+  type WardrobeSpec,
 } from "@/lib/contracts";
 import { formatMm, formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
+
+/** The wardrobe that the price page and the fastener page count with. */
+export const SAMPLE_SPEC: WardrobeSpec = {
+  width: 1800, height: 2300, depth: 600, sections: ["shelves", "rail", "drawers"], doors: true, mount: "freestanding",
+};
 
 const text = t.maker.prices;
 

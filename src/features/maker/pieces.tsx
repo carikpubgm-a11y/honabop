@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { SamplePriceTag } from "@/components/ui";
 import { MATERIALS, type MaterialId } from "@/lib/contracts";
 import { formatSom } from "@/lib/format";
@@ -70,6 +70,32 @@ export function UndoNote({ note, className }: { note: Undoable | null; className
 }
 /** Where the note stands when nothing else is said: over the phone menu, in the corner of a wide screen. */
 export const NOTE_PLACE = "fixed inset-x-4 bottom-20 z-20 lg:inset-x-auto lg:bottom-8 lg:right-10";
+
+/** "I confirm": until then the lists and prices carry their label. */
+export function ConfirmSwitch({ label, hint, confirmed, disabled, onChange }: { label: string; hint: string; confirmed: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className={cx("rounded-md p-4", confirmed ? "bg-paper-deep" : "bg-oak-pale")}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={confirmed}
+        aria-describedby={id}
+        disabled={disabled}
+        onClick={() => onChange(!confirmed)}
+        className="flex min-h-11 w-full items-center justify-between gap-4 text-left text-lg font-semibold disabled:cursor-not-allowed"
+      >
+        {label}
+        <span aria-hidden className={cx("flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-graphite p-0.5", confirmed ? "justify-end bg-graphite" : "bg-white")}>
+          <span className={cx("size-6 rounded-full", confirmed ? "bg-paper" : "bg-graphite")} />
+        </span>
+      </button>
+      <p id={id} className="mt-2">
+        {hint}
+      </p>
+    </div>
+  );
+}
 
 export function Section({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (

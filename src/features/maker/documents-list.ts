@@ -27,7 +27,7 @@ export function documentDrawings(work: OrderWork, { selection }: Pick<Order, "se
     ...rows
       // Bought metal is only cut to length: its row in the table says it all.
       .filter(({ material }) => material !== null)
-      .map(({ no, name }): DocumentDrawing => ({ key: `part-${no}`, group: "parts", title: text.names.part(no, name), draw: () => partSheets(input, no) })),
+      .map(({ no, name, item }): DocumentDrawing => ({ key: `part-${no}`, group: "parts", title: text.names.part(no, name, item.qty), draw: () => partSheets(input, no) })),
     ...sheetsOf(plans).map(
       ({ key, material, index, total }): DocumentDrawing => ({
         key,
@@ -37,6 +37,28 @@ export function documentDrawings(work: OrderWork, { selection }: Pick<Order, "se
       }),
     ),
   ];
+}
+
+/** Room under the header of an A4 page, mm. */
+const PAGE_MM = 256;
+/** A name over a drawing and the air under it. */
+const CAPTION_MM = 12;
+
+/** Puts drawings under each other as long as they fit at their real size. The order never changes. */
+export function packPages<T extends { height: number; group: DocumentGroup }>(items: T[]): T[][] {
+  const pages: T[][] = [];
+  let used = Infinity;
+  for (const item of items) {
+    const need = item.height + CAPTION_MM;
+    // An overview has the page for itself.
+    if (used + need > PAGE_MM || item.group === "overview") {
+      pages.push([]);
+      used = 0;
+    }
+    pages.at(-1)!.push(item);
+    used += need;
+  }
+  return pages;
 }
 
 /** Lines of a table that fit on one A4 page under its header. */

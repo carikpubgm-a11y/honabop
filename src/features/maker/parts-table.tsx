@@ -12,7 +12,7 @@ const text = t.maker.parts;
 const MAX_HANDLE_DEPTH_MM = DRAWER_HANDLE_SPACE_MM - 5;
 
 /** A rail has only a length. */
-const sizeOf = (a: number, b: number) => (b > 0 ? pairText(a, b) : formatMm(a));
+export const sizeOf = (a: number, b: number) => (b > 0 ? pairText(a, b) : formatMm(a));
 
 export function PartsLegend() {
   return <p className="mb-4 max-w-3xl text-graphite-soft print:text-black">{text.legend}</p>;
@@ -113,16 +113,20 @@ function NotOnPlan({ material }: { material: MaterialId | null }) {
   );
 }
 
-/** Every fastener the engine placed, and the metres of banding. */
-export function HardwareList({ build, selection }: { build: FurnitureBuild; selection: TierSelection }) {
-  const { cutList, edgeMm } = materialCutList(build, selection);
-  const drawersBehindDoors = cutList.some((item) => item.name === "drawer-liner");
-  const items = [
-    ...build.hardwareItems.map(({ key, qty, type, size }) => ({ key, qty: formatNumber(qty), name: t.engine.hardware[type], size })),
+/** Every fastener the engine placed, and the metres of banding. The page, the documents and the tests read this. */
+export function hardwareRows(build: FurnitureBuild, selection: TierSelection) {
+  const { edgeMm } = materialCutList(build, selection);
+  return [
+    ...build.hardwareItems.map(({ key, qty, type, size }) => ({ key, qty: formatNumber(qty), name: t.engine.hardware[type], size: size.replace(".", ",") })),
     ...([["body", text.edgeBody], ["front", text.edgeFront]] as const)
       .filter(([key]) => edgeMm[key] > 0)
       .map(([key, name]) => ({ key, qty: formatDecimal(edgeMm[key] / 1000), name, size: text.metre })),
   ];
+}
+
+export function HardwareList({ build, selection }: { build: FurnitureBuild; selection: TierSelection }) {
+  const drawersBehindDoors = materialCutList(build, selection).cutList.some((item) => item.name === "drawer-liner");
+  const items = hardwareRows(build, selection);
   return (
     <>
       <ul className="grid gap-x-10 sm:grid-cols-2 xl:grid-cols-3 print:grid-cols-2 print:gap-x-8">

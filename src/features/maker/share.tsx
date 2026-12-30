@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
 import { downloadFile } from "./csv";
 import { formatPhone } from "./describe";
-import { PageHeading, Section } from "./pieces";
+import { Page, PageHeading, Section } from "./pieces";
 import { useCabinet } from "./shell";
 import { useAction } from "./use-data";
 
@@ -26,7 +26,7 @@ export function MakerShare() {
     );
 
   return (
-    <div className="grid gap-10">
+    <Page className="grid grid-cols-[minmax(0,1fr)] gap-12">
       <div className="print:hidden">
         <PageHeading title={text.title} intro={repo.mode === "demo" ? text.demoIntro : text.intro} />
         {repo.mode === "demo" ? (
@@ -47,7 +47,7 @@ export function MakerShare() {
       <Section title={text.profileTitle} className="print:hidden">
         <Profile />
       </Section>
-    </div>
+    </Page>
   );
 }
 

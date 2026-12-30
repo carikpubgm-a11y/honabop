@@ -2,13 +2,13 @@
 
 import { useMemo, type FormEvent } from "react";
 import { Button, Message, SamplePriceTag, TextField } from "@/components/ui";
-import { TIERS, type PriceList, type WardrobeSpec } from "@/lib/contracts";
+import { TIERS, type PriceList } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { buildWardrobe, quote } from "@/lib/engine";
 import { formatDate, formatNumber, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { sizeText, variantName } from "./describe";
-import { MaterialName, PageHeading, Price, Section } from "./pieces";
+import { ConfirmSwitch, MaterialName, Page, PageHeading, Price, Section } from "./pieces";
 import {
   applyDraft,
   confirmPrices,
@@ -17,6 +17,7 @@ import {
   parseWhole,
   PRICE_GROUPS,
   PRICE_PATHS,
+  SAMPLE_SPEC,
   staleDays,
   type PriceDraft,
   type PriceField,
@@ -25,10 +26,7 @@ import { useCabinet } from "./shell";
 
 const text = t.maker.prices;
 
-const SAMPLE: WardrobeSpec = {
-  width: 1800, height: 2300, depth: 600, sections: ["shelves", "rail", "drawers"], doors: true, mount: "freestanding",
-};
-const sampleBuild = buildWardrobe(SAMPLE);
+const sampleBuild = buildWardrobe(SAMPLE_SPEC);
 
 /** Typed numbers become readable once the person leaves the field. */
 const tidy = (value: string) => {
@@ -64,12 +62,15 @@ export function MakerPrices() {
             : "");
 
   return (
+    <Page className="pb-0 lg:pb-0">
     <form onSubmit={submit}>
       <PageHeading title={text.title} intro={text.intro} />
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_20rem] lg:items-start lg:gap-14">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-14">
         <aside className="grid gap-8 lg:sticky lg:top-6 lg:order-last">
           <ConfirmSwitch
+            label={text.confirm}
+            hint={list.confirmed ? text.confirmOn : text.confirmOff}
             confirmed={list.confirmed}
             disabled={invalid}
             onChange={(on) => save((saved) => (on ? confirmPrices(saved, today) : { ...saved, confirmed: false }))}
@@ -134,6 +135,7 @@ export function MakerPrices() {
         isError={Boolean(error) || invalid}
       />
     </form>
+    </Page>
   );
 }
 
@@ -210,43 +212,13 @@ function dateText(updatedAt: string | null, stale: number | null, today: string)
   return stale ? text.stale(formatDate(updatedAt), stale) : text.checked(formatDate(updatedAt));
 }
 
-function ConfirmSwitch({ confirmed, disabled, onChange }: { confirmed: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <div className={cx("rounded-md p-4", confirmed ? "bg-paper-deep" : "bg-oak-pale")}>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={confirmed}
-        aria-describedby="confirm-hint"
-        disabled={disabled}
-        onClick={() => onChange(!confirmed)}
-        className="flex min-h-11 w-full items-center justify-between gap-4 text-left text-lg font-semibold disabled:cursor-not-allowed"
-      >
-        {text.confirm}
-        <span
-          aria-hidden
-          className={cx(
-            "flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-graphite p-0.5",
-            confirmed ? "justify-end bg-graphite" : "bg-white",
-          )}
-        >
-          <span className={cx("size-6 rounded-full", confirmed ? "bg-paper" : "bg-graphite")} />
-        </span>
-      </button>
-      <p id="confirm-hint" className="mt-2">
-        {confirmed ? text.confirmOn : text.confirmOff}
-      </p>
-    </div>
-  );
-}
-
 function SampleCost({ priceList, queueDays }: { priceList: PriceList; queueDays: number }) {
   return (
     <section aria-labelledby="sample-cost">
       <h2 id="sample-cost" className="text-head">
         {text.sampleTitle}
       </h2>
-      <p className="mt-1 text-graphite-soft">{text.sampleAbout(sizeText(SAMPLE), SAMPLE.sections.length)}</p>
+      <p className="mt-1 text-graphite-soft">{text.sampleAbout(sizeText(SAMPLE_SPEC), SAMPLE_SPEC.sections.length)}</p>
       <dl className="mt-3 border-b border-line">
         {TIERS.map((tier) => {
           const selection = { tier, variant: 1 } as const;
@@ -271,7 +243,7 @@ function SampleCost({ priceList, queueDays }: { priceList: PriceList; queueDays:
 /** Always in reach on a phone, with the sample cost changing while typing. */
 function SaveBar({ total, sample, status, isError }: { total: number; sample: boolean; status: string; isError: boolean }) {
   return (
-    <div className="sticky bottom-0 -mx-4 mt-10 border-t border-graphite bg-paper px-4 py-3 sm:-mx-6 sm:px-6">
+    <div className="sticky bottom-16 z-10 -mx-4 mt-10 border-t border-graphite bg-paper px-4 py-3 sm:-mx-8 sm:px-8 lg:bottom-0 lg:-mx-10 lg:px-10">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="min-w-0 lg:invisible">
           <span className="block text-sm text-graphite-soft">{text.sampleTitle}</span>

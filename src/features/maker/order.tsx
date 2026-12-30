@@ -365,7 +365,7 @@ function Customer({ order: { customer, images, token, spec } }: { order: Order }
   ] as const;
   return (
     <section aria-label={text.customerTitle} className="grid gap-x-14 gap-y-6 lg:grid-cols-2 print:hidden">
-      <dl className="border-b border-line">
+      <dl className={cx("border-b border-line", !images.length && "lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-x-14")}>
         {details.map(([name, value]) => (
           <div key={name} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 border-t border-line py-2.5">
             <dt className="text-graphite-soft">{name}</dt>
@@ -477,7 +477,7 @@ function PriceLines({ order: { quote } }: { order: Order }) {
               {text.total}
             </th>
             <td className="py-3 text-right">
-              <Price amount={quote.total} sample={quote.isSample} className="justify-end font-[inherit]" />
+              <Price amount={quote.total} sample={quote.isSample} className="justify-end [&_[data-testid=sample-price]]:font-sans [&_[data-testid=sample-price]]:leading-normal" />
             </td>
           </tr>
         </tfoot>
