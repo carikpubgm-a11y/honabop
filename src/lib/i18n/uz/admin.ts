@@ -22,11 +22,10 @@ export const admin = {
   sampleMaker: "namuna",
   noShop: "sahifasini hali bezamagan",
   noMakers: "Usta hali yoʻq.",
-  makersCount: (count: number) => `${count} ta usta`,
   samplesText: "Saytdagi tayyor loyihalar. Oʻlchami, detallari va narxi har safar qayta hisoblanadi.",
   samplesCount: (count: number) => `${count} ta namuna`,
   parts: (count: number) => `${count} ta detal`,
-  rendered: "Render bor",
-  drawn: "Render yoʻq, jonli 3D",
+  rendered: "Rasm tayyor",
+  drawn: "Rasm yoʻq, 3D koʻrsatiladi",
   broken: "Bugungi qoidalar bilan yasalmaydi",
 } as const;
