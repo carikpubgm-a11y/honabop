@@ -17,10 +17,25 @@
 10. Yangi buyurtma haqida ustaga xabar qanday borsin: Telegram, SMS? Hozir xabar yo'q.
 11. Mijozning telefoni va manzili qancha vaqt saqlansin? Hozir o'zi o'chmaydi.
 
+## V2: mahkamlagichlar va yangi turlar, mebel ustasidan so'rang
+Javob kelguncha saytda "tasdiqlanmagan" yozuvi turadi.
+12. Konfirmat 7×50 va 300 mm oraliq to'g'rimi? Oraliq devorga konfirmat boshi ko'rinsa ham maylimi?
+13. Eksentrik qo'yasizmi yoki hammasi konfirmatmi? Ko'rinadigan boshga qopqoq yopasizmi?
+14. Petlya soni qaysi bo'ydan oshganda ko'payadi? 5 ta petlyali eshik yasaysizmi?
+15. Relslar qaysi uzunliklarda sotiladi, yonida 13 mm yetadimi? 45 mm balandlikdagisi bormi?
+16. Oshxona oyog'i 100 mm mi, tsokol qisqichi bilanmi?
+17. Osma shkafga oddiy burchak yetadimi yoki ilgich-reyka (navesnoy) kerakmi? 560 mm oraliq odatiymi?
+18. Stol usti 38 mm mi, 28 mm mi? Uzunligi 4 metr bittada keladimi?
+19. HDF orqani mix bilanmi, vint bilanmi, yoki pazgami?
+20. Tortma old paneli balandligi eng ko'pi 400 mm to'g'rimi?
+21. Televizor tumbasi devorga osilsa, qaysi mahkamlagich va eng katta yuk qancha?
+22. Shkafning devor burchagi alohida pul bo'lsinmi?
+23. Yozuv stoli ustki taxtasi 16 mm yetadimi yoki 32 mm (ikki qavat) kerakmi?
+
 ## Aloqa va huquqiy sahifalar (V2)
-12. **Aloqa uchun telefon, Telegram va manzil.** Hozir `/aloqa` da "tasdiqlangach chiqadi" deb turibdi.
-13. **Sayt egasi kim?** Yuridik nom (YaTT yoki MChJ), STIR. `/shartlar` va `/maxfiylik` da faqat "Xonabop" yozilgan.
-14. **Yurist ko'rigi.** Ikkala sahifada "Yurist tekshirsin" belgisi turibdi, ko'rilmaguncha olinmaydi.
-15. **Usta uchun dastur narxi.** `/ustalar` da "narxi hali e'lon qilinmagan" deyilgan. Narx qanday bo'ladi?
-16. **Demo so'rovi va savollarga kim javob beradi, qancha vaqtda?** Serverda ular saqlanadi, lekin xabar yuborilmaydi: kimdir bazani ochib qarashi kerak.
-17. **So'rovlar qancha saqlansin?** Buyurtma kabi ular ham o'zi o'chmaydi (11-savol).
+24. **Aloqa uchun telefon, Telegram va manzil.** Hozir `/aloqa` da "tasdiqlangach chiqadi" deb turibdi.
+25. **Sayt egasi kim?** Yuridik nom (YaTT yoki MChJ), STIR. `/shartlar` va `/maxfiylik` da faqat "Xonabop" yozilgan.
+26. **Yurist ko'rigi.** Ikkala sahifada "Yurist tekshirsin" belgisi turibdi, ko'rilmaguncha olinmaydi.
+27. **Usta uchun dastur narxi.** `/ustalar` da "narxi hali e'lon qilinmagan" deyilgan. Narx qanday bo'ladi?
+28. **Demo so'rovi va savollarga kim javob beradi, qancha vaqtda?** Serverda ular saqlanadi, lekin xabar yuborilmaydi: kimdir bazani ochib qarashi kerak.
+29. **So'rovlar qancha saqlansin?** Buyurtma kabi ular ham o'zi o'chmaydi (11-savol).

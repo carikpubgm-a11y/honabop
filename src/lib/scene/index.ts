@@ -205,14 +205,14 @@ export function roomScene(options: RoomOptions): Scene {
   const low = height < 1300;
   const box = outside(build);
   // Room for things standing on low furniture, or a screen on the wall over it.
-  const reach = things.filter((thing) => thing.kind === "screen").reduce((most, thing) => Math.max(most, thing.y + thing.h + 120), Math.max(height + 650, 1250));
+  const reach = things.filter((thing) => thing.kind === "screen").reduce((most, thing) => Math.max(most, thing.y + thing.h + 120), Math.max(height + 800, 1250));
   const framed = low ? { ...box, h: reach } : box;
   const camera = frame(framed, {
     yaw,
     pitch: 0,
     lens: shape.width < shape.height ? 30 : 34,
     aspect: shape.width / shape.height,
-    fill: shape.width < shape.height ? { width: 0.86, height: 0.62 } : { width: low ? 0.62 : 0.66, height: 0.8 },
+    fill: shape.width < shape.height ? { width: 0.86, height: 0.62 } : { width: kind === "kitchen" || kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
     eye: low ? 1120 : 1320,
   });
   const floor = options.floor ?? defaultFloor(kind, dice.chance(0.5));
@@ -226,7 +226,7 @@ export function roomScene(options: RoomOptions): Scene {
     things,
     stage: { type: "room", style, niche: build.spec.mount === "wall-to-wall", window: side, floor },
     camera,
-    image: { ...shape, samples: 48 },
+    image: { ...shape, samples: 28 },
     seed,
   };
 }
@@ -261,6 +261,9 @@ export interface EmberOptions extends Common {
   steady?: boolean;
 }
 
+/** No furniture needs more room to come apart. A longer way is an error in the plan, not a picture. */
+const FAR = 15_000;
+
 /** Furniture coming apart in warm light. Every board and screw is one of the engine. */
 export function emberScene(options: EmberOptions): Scene {
   const { id, design, shape, plan, t } = options;
@@ -270,6 +273,8 @@ export function emberScene(options: EmberOptions): Scene {
     const move = plan.moves[key];
     return move ? offsetAt(move, t) : STILL;
   };
+  const farthest = Math.max(...build.parts.map((part) => Math.max(...offset(part.id).map(Math.abs))));
+  if (farthest > FAR) throw new Error(`${id}: a board moves ${farthest} mm, the explode plan is broken`);
   const { pieces, fittings } = furniture(build, design.selection, { offset, turn: () => undefined });
   const boards: Box[] = pieces.map((piece) => ({ ...piece, x: piece.x + piece.offset[0], y: piece.y + piece.offset[1], z: piece.z + piece.offset[2] }));
   const apart = (t100: number): Vec3[] =>
@@ -298,7 +303,7 @@ export function emberScene(options: EmberOptions): Scene {
     things: [],
     stage: { type: "ember" },
     camera,
-    image: { ...shape, samples: 96 },
+    image: { ...shape, samples: 56 },
     seed,
   };
 }
@@ -365,7 +370,7 @@ export function swatchScene({ id, finish, shape }: { id: string; finish: Materia
   const box: Box = { x: -300, y: 0, z: -20, w: 620, h: 470, d: 340 };
   const camera = frame(box, { yaw: 24, pitch: 16, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.14, height: 1.12 }, aperture: 5.6 });
   return {
-    id, kind: null, size: { w: 620, h: 560, d: 400 }, pieces, fittings: [], holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 96 }, seed: seedOf(id),
+    id, kind: null, size: { w: 620, h: 560, d: 400 }, pieces, fittings: [], holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 64 }, seed: seedOf(id),
   };
 }
 

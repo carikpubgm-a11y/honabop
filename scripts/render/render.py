@@ -100,8 +100,10 @@ def main():
     start = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     settings(scene, args)
-    furniture(scene)
     stage = scene["stage"]
+    if stage["type"] == "ember":
+        mat.TONE = 1.0
+    furniture(scene)
     if stage["type"] == "room":
         place = room.Room(scene)
         place.build()

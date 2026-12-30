@@ -21,6 +21,9 @@ export const DRAWER_BACK_SPACE = 24;
 /** Hinge plate and arm reach this far back from the front edge of the side. Drawer liners start behind them. */
 const HINGE_ZONE = 70;
 
+/** Width of the boards that hold a worktop. */
+const STRETCHER = 80;
+
 const text = t.engine.issues;
 
 export interface Cell {
@@ -34,6 +37,8 @@ export interface Carcass {
   cells: Cell[];
   bottom: Part;
   top: Part | null;
+  /** Instead of a top, front one first. */
+  stretchers: Part[];
   /** Clear space inside. */
   floorY: number;
   ceilingY: number;
@@ -59,8 +64,11 @@ export function carcass(
     bodyFront: number;
     z?: number;
     base: "plinth" | "none";
-    /** "over": lies on the sides and reaches forward to `topFront`. "none": open, for worktops. */
-    top?: "between" | "over" | "none";
+    /**
+     * "over": lies on the sides and reaches forward to `topFront`. For worktops there
+     * is no top but two stretchers, "flat" or on "edge" where a sink or hob hangs through.
+     */
+    top?: "between" | "over" | "flat" | "edge";
     topFront?: number;
     /** false: no back, e.g. behind a sink. */
     back?: boolean;
@@ -76,14 +84,14 @@ export function carcass(
   const between = width - 2 * BOARD;
   const bottomY = base === "plinth" ? y + PLINTH : y;
   const sideHeight = top === "over" ? height - BOARD : height;
-  const ceilingY = top === "none" ? end : end - BOARD;
+  const ceilingY = end - (top === "edge" ? STRETCHER : BOARD);
   const floorY = bottomY + BOARD;
   const own = { unit };
 
   const left = plan.add("side", "body", [x, y, zBack], [BOARD, sideHeight, depth], own);
   const right = plan.add("side", "body", [x + width - BOARD, y, zBack], [BOARD, sideHeight, depth], own);
   const lid =
-    top === "none"
+    top === "flat" || top === "edge"
       ? null
       : top === "over"
         ? plan.add("top", "body", [x, ceilingY, z], [width, BOARD, o.topFront! - z], own)
@@ -95,6 +103,12 @@ export function carcass(
     else if (lid) plan.fix({ kind: "joint", face: side, edge: lid });
     plan.fix({ kind: "joint", face: side, edge: bottom });
   }
+  const stretchers = lid
+    ? []
+    : [bodyFront - (top === "flat" ? STRETCHER : BOARD), zBack].map((at) =>
+        plan.add("stretcher", "body", [x + BOARD, ceilingY, at], top === "flat" ? [between, BOARD, STRETCHER] : [between, STRETCHER, BOARD], own),
+      );
+  for (const edge of stretchers) for (const face of sides) plan.fix({ kind: "joint", face, edge });
   if (base === "plinth") {
     const plinth = plan.add("plinth", "body", [x + BOARD, y, bodyFront - PLINTH_SETBACK], [between, PLINTH, BOARD], own);
     for (const side of sides) plan.fix({ kind: "joint", face: side, edge: plinth });
@@ -128,7 +142,8 @@ export function carcass(
     plan.fix({ kind: "joint", face: bottom, edge: divider });
     if (lid) plan.fix({ kind: "joint", face: lid, edge: divider, hidden: top === "over" });
   }
-  const frame = [...sides, ...(lid && top === "between" ? [lid] : []), bottom, ...dividers];
+  // A nail is longer than a stretcher on edge is thick.
+  const frame = [...sides, ...(lid && top === "between" ? [lid] : []), ...(top === "flat" ? stretchers : []), bottom, ...dividers];
   for (const board of backs) plan.fix({ kind: "back", board, onto: frame });
 
   const uprights = [left, ...dividers, right];
@@ -136,6 +151,7 @@ export function carcass(
     cells: widths.map((w, i) => ({ x: starts[i]!, w, panels: [uprights[i]!, uprights[i + 1]!] })),
     bottom,
     top: lid,
+    stretchers,
     floorY,
     ceilingY,
     bodyFront,

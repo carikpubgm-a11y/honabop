@@ -18,7 +18,7 @@ import type { RenderEntry } from "@/content/renders";
 import { allShots } from "./shots";
 
 /** Raise when the look of the Python side changes on purpose: everything is made again. */
-const LOOK = 1;
+const LOOK = 2;
 
 const root = path.resolve(import.meta.dirname, "../..");
 const cache = path.join(import.meta.dirname, ".cache");
@@ -44,7 +44,15 @@ if (!flags.has("--list")) run("textures.py");
 let made = 0;
 for (const shot of allShots()) {
   if (words.length > 0 && !words.some((word) => shot.id.includes(word))) continue;
-  const json = JSON.stringify(shot.scene());
+  let json: string;
+  try {
+    json = JSON.stringify(shot.scene());
+  } catch (error) {
+    // One broken order must not stop the other pictures, and must not pass unseen either.
+    console.error(`left out: ${error instanceof Error ? error.message : error}`);
+    process.exitCode = 1;
+    continue;
+  }
   const hash = createHash("sha256").update(`${LOOK}\n${json}`).digest("hex").slice(0, 16);
   const done = readJson<Record<string, string>>(manifestFile, {})[shot.id] === hash;
   if (flags.has("--list")) {
