@@ -6,6 +6,12 @@
 
 Rasm sifati, 3D sahna, jonli chizg'ich va chizma yaxshi: ularga tegilmaydi. Muammo **tartib va yo'lda**: mijoz nima sotilishini 5,6 ekrandan keyin ko'radi, hikoya ichida menyu yo'q, uning uchdan birida hech qanday so'z yo'q, va hech qayerda "buyurtma qanday bo'ladi" degan tushuntirish yo'q.
 
+## Maket: sahifa shunday turishi kerak
+
+[Kompyuter](maket/bosh-sahifa-kompyuter.webp) · [Telefon](maket/bosh-sahifa-telefon.webp) · [HTML](maket/bosh-sahifa.html)
+
+O'z rasmlarimiz va sahifadagi haqiqiy raqamlardan yig'ilgan. Bu joylashuv namunasi, tayyor kod emas: hikoyadan bitta sahna ko'rsatilgan, o'lcham chiziqlari va belgi uchlari rasmga ko'z bilan qo'yilgan, saytda ular kameradan hisoblanadi. HTML rasmlarni `public/render` va `public/hero` dan oladi: PR #13 birlashgach to'liq ochiladi. Ikki joyda ro'yxatdagi ikki variantdan biri tanlangan: materiallar jonli bo'lakning ostida (8-band), namunalar uchta (hozir to'rtta). Maketdagi uzunlik 8 850 px, hikoya `360svh` bilan ~11 200 px (hozir 12 979).
+
 ## O'lchov
 
 | | Bizda | Tylko |
