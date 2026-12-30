@@ -4,7 +4,7 @@ import { buildFurniture, defaultSpec, materialCutList, numberParts, planCutting,
 import { ANY_ORDER, anySpec, seeded } from "@/lib/engine/testing";
 import { explode } from "@/lib/explode";
 import { letterOf } from "@/lib/explode/shapes";
-import { drawings, stepDrawing } from ".";
+import { drawings, explodedSheet, stepDrawing } from ".";
 import { partCard, partSheets } from "./part";
 import { PAPER, spread } from "./svg";
 import { paintOrder, parallelView, solidOf, type Solid } from "./view";
@@ -71,6 +71,40 @@ function readable(drawing: Drawing) {
   expect(drawing.height).toBeLessThanOrEqual(PAPER.height);
   expect(drawing.svg).not.toMatch(/NaN|undefined|Infinity|<script|href/);
 }
+
+describe("exploded drawing for print, numbers in rows", () => {
+  const all = cases.map((input) => ({ input, drawing: explodedSheet(input), spec: input.build.spec }));
+
+  it("has every number once, no letters, and nothing overlaps", () => {
+    for (const { input, drawing, spec } of all) {
+      readable(drawing);
+      noOverlaps(drawing, spec);
+      expect(drawing.labels.map((l) => l.no).sort((a, b) => a! - b!), JSON.stringify(spec)).toEqual(input.parts.map((r) => r.no));
+    }
+  });
+
+  it("keeps them in straight rows around the picture and points at the right part", () => {
+    for (const { input, drawing, spec } of all) {
+      const shapes = painted(drawing.svg);
+      const { labels, width, height } = drawing;
+      const inset = Math.min(...labels.flatMap((l) => [l.x, width - l.x, l.y, height - l.y]));
+      for (const l of labels) {
+        expect([l.x, width - l.x, l.y, height - l.y].some((v) => Math.abs(v - inset) < 0.01), `${l.text} is out of its row ${JSON.stringify(spec)}`).toBe(true);
+        expect(input.parts.find((r) => r.no === l.no)!.partIds).toContain(l.partId);
+        expect(topmost(shapes, l.target!.x, l.target!.y)?.part, `${l.text} ${JSON.stringify(spec)}`).toBe(l.partId);
+      }
+    }
+  });
+
+  it("crosses no two lines", () => {
+    const side = (o: { x: number; y: number }, p: { x: number; y: number }, q: { x: number; y: number }) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+    for (const { drawing: { labels }, spec } of all)
+      labels.forEach((a, i) => {
+        for (const b of labels.slice(i + 1))
+          if (side(a, a.target!, b) * side(a, a.target!, b.target!) < -1e-6 && side(b, b.target!, a) * side(b, b.target!, a.target!) < -1e-6) expect.fail(`${a.text} crosses ${b.text} ${JSON.stringify(spec)}`);
+      });
+  });
+});
 
 describe("exploded drawing, 200 wardrobes and 30 of every other kind", () => {
   const all = cases.map((input) => ({ input, drawing: drawings.exploded(input), spec: input.build.spec }));

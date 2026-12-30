@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { Button, Segmented, Slider } from "@/components/ui";
 import { kindOf, type ExplodePlan, type FurnitureBuild, type MaterialCutPlan, type TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { drawings, mm, partCard } from "@/lib/drawing";
+import { drawings, mm, partCard, type DocumentInfo } from "@/lib/drawing";
 import { planCutting } from "@/lib/engine";
 import { explode } from "@/lib/explode";
 import { formatNumber } from "@/lib/format";
@@ -29,6 +29,8 @@ export interface ExplodeViewProps {
   plans?: MaterialCutPlan[];
   /** Number of the order, printed on every page. */
   orderRef?: string;
+  /** What the printed title block says beside the number: workshop, revision, measured room. The unknown stays empty. */
+  about?: DocumentInfo;
   /** The way out of this screen. */
   back?: { href: string; label?: string };
 }
@@ -100,7 +102,7 @@ function usePlay(start: number) {
 }
 
 /** The whole furniture apart: the picture, every board, every fastener and the way together. */
-export function ExplodeView({ build, selection, plans, orderRef, back }: ExplodeViewProps) {
+export function ExplodeView({ build, selection, plans, orderRef, about, back }: ExplodeViewProps) {
   const { tier, variant } = selection;
   const own = useMemo(() => ({ tier, variant }), [tier, variant]);
   const plan = useMemo(() => explode(build), [build]);
@@ -298,7 +300,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
           </div>
         </div>
       </section>
-      {paper ? <Paper input={input} plan={plan} cutting={cutting} table={table} title={kind} size={size} {...(orderRef !== undefined && { orderRef })} /> : null}
+      {paper ? <Paper input={input} plan={plan} cutting={cutting} table={table} title={kind} size={size} about={{ ...(orderRef !== undefined && { number: orderRef }), ...about }} /> : null}
     </>
   );
 }

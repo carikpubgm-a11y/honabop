@@ -9,3 +9,6 @@ export const drawings: Drawings = { front, side, exploded, part, sheet };
 export { drillingPlans, partCard, partSheets } from "./part";
 export { mm } from "./svg";
 export { stepDrawing } from "./exploded";
+export { generalSheet } from "./general";
+export { titleBlock, titleLine, type DocumentInfo } from "./title-block";
+export { explodedSheet } from "./exploded";

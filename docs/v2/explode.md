@@ -71,6 +71,26 @@ Teshik markazidagi yarim millimetr (289,5; 1 965,5) xato emas: petlya kosasi che
 - taxtaning tor cheti yuzidan toʻqroq, qadamda turgan korpus endi kulrang emas;
 - 360×640 da oshxona: "Pastki qator / Tepa qator", raqamlari bilan sahna enining 80% dan koʻpi (testda), roʻyxatdan tanlangan detal oʻz qatorini ochadi, tanlangan tur ikkala qatorda boʻlsa soni yonida yoziladi.
 
+### Jahon qoidalari boʻyicha chizma (`solishtirish/chizma.md`, 1–8-bandlar; **hali baholanmagan**)
+
+- **Umumiy varaq** (`general.ts`): eshikli old koʻrinish, ichi, A–A kesim va tepadan koʻrinish bitta yotiq A4 da, bitta masshtabda, bitta pol chizigʻida; tepadan koʻrinish old koʻrinishning tagida. Devor shtrixi, tsokol, eshik ochilish joyi, devorga mahkamlash balandligi, materiallar bor. Eshik yoʻq boʻlsa "Ichi" alohida chizilmaydi: ikkalasi bir xil.
+- Kesim tortmali boʻlimdan oʻtadi, tortma boʻlmasa shtangalidan, u ham boʻlmasa eng kengidan.
+- **Oʻlcham** ISO 129-1 boʻyicha: son chiziq ustida, tik son oʻngdan oʻqiladi. Son sigʻmaydigan tor joyda oʻlcham yozilmaydi (detallar jadvalida bor).
+- **Burchak jadvali** (`title-block.ts`): ISO 7200 maydonlari. Bilinmagani boʻsh turadi, "Tasdiqladi" ni usta qoʻl bilan toʻldiradi.
+- **Bosma**: birinchi bet umumiy varaq; ajratilgan rasmda faqat detal raqamlari, toʻrt chiziqda, chiziqlar kesishmaydi (`around.ts`); harflar faqat qadamlarda; teshiksiz detallar bitta jadvalda. Shkaf 18 oʻrniga 15 bet, oshxona 45 oʻrniga 39 bet.
+
+Boshqa oynalar uchun (`@/lib/drawing`):
+
+| Eksport | Nima beradi |
+|---|---|
+| `generalSheet(input, info?)` | umumiy varaq, 273×186 mm. Chop etishda yotiq sahifa kerak: `@page nom { size: A4 landscape }` va elementga `page: nom` |
+| `explodedSheet({ ...input, plan })` | raqamlari tekis qatorda turgan ajratilgan chizma, harfsiz |
+| `titleBlock(info, width?)` | burchak jadvalining oʻzi, SVG |
+| `titleLine(info)` | bitta qator: raqam, nom, sana, oʻzgarish, varaq |
+| `DocumentInfo` | hammasi ixtiyoriy: `owner, number, title, type, date, drawnBy, approvedBy, revision, sheet, scale, status, room` |
+
+`<ExplodeView about={info} />`: shu maʼlumot bosmaga tushadi. Oʻzgarish raqamini va joyda oʻlchangan eni-boʻyini usta kabineti beradi, hozir ular boʻsh.
+
 ### Tuzatishlar roʻyxati (`topshiriq/D-tuzatishlar.md`)
 
 1, 2, 4, 6, 7, 8-bandlar bajarildi (8: old koʻrinishda tutqichlar oʻz oʻrni va oʻlchamida). 3-band: metall, xira panel va hajm bor, kontakt soya 3-aylanada qoʻshildi. 5-band: tanlangan harf doim koʻrinadi, oshxona kichik telefonda qator-qator.
@@ -78,6 +98,7 @@ Teshik markazidagi yarim millimetr (289,5; 1 965,5) xato emas: petlya kosasi che
 ### Rasmlar
 
 - `maket/explode-*-1440.jpg`, `maket/explode-390.jpg`, `maket/explode-oshxona-360.jpg`: hozirgi holat.
+- `maket/explode-umumiy-varaq.jpg` (oshxona, PDF dan), `maket/explode-bosma-raqamlar.jpg`: bosma.
 - `maket/explode-chizma-solishtirish.jpg`: chapda `2-aniq-chizma.png`, oʻngda bizniki. `maket/explode-ekran-solishtirish.jpg`: chapda `3-ekran-namunasi.png`.
 
 ### `2-aniq-chizma.png` bilan farq
@@ -90,12 +111,13 @@ Oʻlcham va son farqlari `audit.md` da. Chizmaning oʻzidagi farqlar:
 | 15 raqam | 17 raqam | Rels taxtasi qoʻshilgan; chap chetki eshik 1 mm keng, alohida qator |
 | Orqa devor uzoqda | Yaqinroq | Varaqda masshtab yiriklashadi: M 1:33 |
 | Masshtab yoʻq | Har chizmada M 1:N, 1 birlik = 1 mm qogʻoz | Chizgʻich bilan oʻlchasa boʻladi |
-| Bitta old koʻrinish | Eshiksiz, eshikli va yon kesim, har detal teshiklari bilan, kesish listlari | 4-boʻlim |
+| Bitta old koʻrinish | Umumiy varaqda eshikli, ichi, A–A kesim va tepadan; har detal teshiklari bilan, kesish listlari | 4-boʻlim |
 
 ### Sinovlar
 
 - `src/lib/explode`: 200 shkaf va boshqa har turdan 60 tadan. Hammasi bitta qadamda, 0 da yigʻilgan, teskarisi aynan, detallar toʻqnashmaydi, tutqich oʻz eshigi oldida.
 - `src/lib/drawing`: raqam va yozuvlar ustma-ust tushmaydi (200 dan ortiq buyurtma); old koʻrinishda har tutqich bir marta, oʻz oʻlchamida.
+- `src/lib/drawing/general.test.ts`: har turdan 40 ta buyurtma va eng kichik, eng katta oʻlchamlar. Varaqdagi har son dvigatel chetlari orasidagi masofaga teng va masshtabda chizilgan, yozuvlar tegmaydi, hammasi ramka ichida, jadval ustiga chiqmaydi.
 - `src/features/explode/labels.test.ts`: 217 buyurtma, telefon va kompyuter oʻlchamida chiziq boshqa raqam, nuqta yoki begona detal ustidan oʻtmaydi; 7 turning har qadamida roʻyxatdagi har belgi rasmda bor.
 - `src/features/explode/table.test.ts`: 27 namunada har mahkamlagich va detal soni 3D, roʻyxat, chizma, qadamlar va CSV da bir xil.
 - `src/features/explode/shade.test.ts`: burchak soyasi oʻz taxtasidan chiqmaydi, pol soyasi chetda yoʻqoladi, oshxona qatorlari har detal va mahkamlagichni oladi.
