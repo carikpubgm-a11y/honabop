@@ -63,8 +63,10 @@ export class Player {
       for (let name = queue.shift(); name && !this.stop.signal.aborted; name = queue.shift()) {
         try {
           const answer = await fetch(framePath(this.options.shape, name), { signal: this.stop.signal });
-          if (!answer.ok) continue;
-          this.files.set(name, await answer.blob());
+          const file = await answer.blob();
+          // A sign-in page of a public network also answers "ok".
+          if (!answer.ok || !file.type.startsWith("image/")) continue;
+          this.files.set(name, file);
           this.refresh();
         } catch {
           // A frame that did not arrive is left out, its neighbour is shown.

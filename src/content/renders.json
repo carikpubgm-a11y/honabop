@@ -2,6 +2,7 @@
   {"id":"aloqa-stol","width":1920,"height":1900,"widths":[768,1440,1920],"color":"#c8a687"},
   {"id":"aloqa-stol-telefon","width":1200,"height":4800,"widths":[480,800,1200],"color":"#c8a789"},
   {"id":"bosh-1-xona","width":1920,"height":1080,"widths":[960,1440,1920],"color":"#c3af9d"},
+  {"id":"bosh-1-xona-telefon","width":900,"height":1800,"widths":[480,720,900],"color":"#c4b0a0"},
   {"id":"bosh-2-ochilgan","width":1600,"height":900,"widths":[960,1440,1600],"color":"#a96134"},
   {"id":"bosh-2-ochilgan-telefon","width":900,"height":1800,"widths":[480,720,900],"color":"#a5592a"},
   {"id":"bosh-3-ajratilgan","width":1600,"height":900,"widths":[960,1440,1600],"color":"#a65e34"},

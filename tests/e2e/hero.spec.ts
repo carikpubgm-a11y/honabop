@@ -1,11 +1,15 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers";
 
-const story = "[data-canvas]";
+const story = "[data-story]";
 
 async function openStory(page: Page) {
   await page.goto("/");
-  await page.waitForSelector('[data-canvas="ready"]', { timeout: 60_000 });
+  await expect(page.locator(`${story} canvas`)).toBeAttached();
+  // The frames are fetched at the first movement.
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.scrollTo(0, 40));
+  await page.waitForSelector('[data-complete="true"]', { timeout: 60_000 });
 }
 
 const scrollTo = (page: Page, share: number) =>
@@ -17,9 +21,10 @@ const scrollTo = (page: Page, share: number) =>
     [story, share] as const,
   );
 
-/** The scroll scrub eases out: wait until two pictures in a row are identical. */
+/** The picture eases after the scroll: wait until two in a row are identical. */
 async function settled(page: Page): Promise<Buffer> {
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(500);
+  await page.waitForSelector('[data-moving="false"]');
   let previous = await page.screenshot();
   for (let i = 0; i < 40; i++) {
     await page.waitForTimeout(250);
@@ -30,13 +35,10 @@ async function settled(page: Page): Promise<Buffer> {
   throw new Error("The scene did not come to rest");
 }
 
-test("scrolling back returns exactly the same pictures", async ({ page }, info) => {
-  test.setTimeout(150_000);
-  // Same wide layout, a third of the pixels for the software renderer.
-  if (info.project.name === "desktop") await page.setViewportSize({ width: 1000, height: 640 });
+test("scrolling back returns exactly the same pictures", async ({ page }) => {
   await openStory(page);
-  // Two moments in the middle of a movement and one at rest.
-  const points = [0.1, 0.43, 0.62];
+  // In the middle of every movement and at rest.
+  const points = [0, 0.1, 0.22, 0.35, 0.48, 0.62, 0.78, 0.9, 0.96];
   const down: Buffer[] = [];
   for (const point of points) {
     await scrollTo(page, point);
@@ -44,7 +46,7 @@ test("scrolling back returns exactly the same pictures", async ({ page }, info) 
   }
   await scrollTo(page, 1);
   await settled(page);
-  for (const i of [2, 1, 0]) {
+  for (const i of [8, 7, 6, 5, 4, 3, 2, 1, 0]) {
     await scrollTo(page, points[i]!);
     expect((await settled(page)).equals(down[i]!), `picture at ${points[i]! * 100}%`).toBe(true);
   }
@@ -52,8 +54,6 @@ test("scrolling back returns exactly the same pictures", async ({ page }, info) 
 
 test("scene texts never show two at once", async ({ page }) => {
   await openStory(page);
-  // Only the text matters here: an invisible canvas is not drawn, which saves minutes.
-  await page.addStyleTag({ content: `${story} canvas { display: none !important; }` });
   const seen = new Set<number>();
   for (let share = 0; share <= 1.0001; share += 0.02) {
     await scrollTo(page, share);
@@ -72,7 +72,7 @@ test("scene texts never show two at once", async ({ page }) => {
 
 /** Four different pictures, really decoded, one under the other, each with its text. */
 async function expectStaticStory(page: Page) {
-  const pictures = page.locator("[data-copy] img");
+  const pictures = page.locator("[data-scene] img");
   await expect(pictures).toHaveCount(4);
   const sources = new Set<string>();
   let bottom = -Infinity;
@@ -86,7 +86,7 @@ async function expectStaticStory(page: Page) {
     bottom = await picture.evaluate((img) => img.getBoundingClientRect().bottom + window.scrollY);
   }
   expect(sources.size).toBe(4);
-  for (const title of ["Gʻoyangizni yuboring", "3D modelini quramiz", "Oʻzingizga moslang", "Tayyor mebelni oling"])
+  for (const title of ["Oʻlchamingizga mos mebel", /^Bitta shkaf, \d+\sta\sdetal$/, "Har biri hisoblangan", "Usta yigʻadi, xonangizga qoʻyadi"])
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.locator(`${story} canvas`)).toHaveCount(0);
 }
@@ -99,6 +99,37 @@ test.describe("reduced motion", () => {
   });
 });
 
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("four static pictures and the first button", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-scene] img")).toHaveCount(4);
+    for (const scene of await page.locator("[data-scene]").all()) {
+      await scene.scrollIntoViewIfNeeded();
+      await expect(scene.locator("img")).toBeVisible();
+      await expect(scene.getByRole("heading")).toBeVisible();
+    }
+    await expect(page.locator(story).getByRole("link", { name: "Shkaf yigʻish" })).toBeVisible();
+  });
+});
+
+test("frames that cannot be had give way to four static pictures", async ({ page }) => {
+  // What a public network answers before one has signed in.
+  await page.route("**/hero/**/*.webp", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<p>Wi-Fi</p>" }));
+  await page.goto("/");
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.scrollTo(0, 40));
+  await expect(page.locator('[data-mode="static"]')).toBeVisible({ timeout: 15_000 });
+  await expectStaticStory(page);
+});
+
+test("no frame is fetched before the first movement", async ({ page }) => {
+  const frames: string[] = [];
+  page.on("request", (request) => request.url().includes("/hero/") && frames.push(request.url()));
+  await page.goto("/", { waitUntil: "networkidle" });
+  expect(frames).toEqual([]);
+});
+
 test.describe("without WebGL", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -108,10 +139,15 @@ test.describe("without WebGL", () => {
       } as typeof original;
     });
   });
-  test("four static pictures", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.locator('[data-mode="static"]')).toBeVisible({ timeout: 15_000 });
-    await expectStaticStory(page);
+  test("the story moves all the same and the live piece is a flat drawing", async ({ page }) => {
+    await openStory(page);
+    await page.getByRole("heading", { name: "Enini oʻzgartirib koʻring" }).scrollIntoViewIfNeeded();
+    const live = page.locator("section", { has: page.getByRole("heading", { name: "Enini oʻzgartirib koʻring" }) });
+    await expect(live.locator("svg").first()).toBeVisible();
+    const parts = live.locator("dd").first();
+    const before = await parts.textContent();
+    await live.getByRole("slider", { name: "Shkaf eni" }).fill("2600");
+    await expect(parts).not.toHaveText(before!);
   });
   test("the configurator draws the front view instead", async ({ page }) => {
     await page.goto("/demo");
