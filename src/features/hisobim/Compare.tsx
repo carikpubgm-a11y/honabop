@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ButtonLink, SamplePriceTag } from "@/components/ui";
 import { designPath } from "@/lib/share";
 import { TextButton } from "@/features/konstruktor/controls";
@@ -16,7 +17,7 @@ const text = t.hisobim.compare;
 
 /** A light wall, so that a white plinth does not vanish. */
 const SCENE =
-  "bg-[linear-gradient(104deg,transparent_22%,rgb(255_250_235/0.32)_22.2%,rgb(255_250_235/0.22)_44%,transparent_44.2%,transparent_47%,rgb(255_250_235/0.22)_47.2%,rgb(255_250_235/0.12)_68%,transparent_68.2%),linear-gradient(to_top,#c6a987_0_17px,#ab8d6c_17px_18px,#cdb495_18px_31px,#b1946f_31px_32px,#c9ae8e_32px_40px,#f4f2ea_40px_46px,#cfcabd_46px)] pb-5";
+  "[background-size:100%_calc(100%-46px),100%_100%] bg-no-repeat bg-[linear-gradient(104deg,transparent_22%,rgb(255_250_235/0.32)_22.2%,rgb(255_250_235/0.22)_44%,transparent_44.2%,transparent_47%,rgb(255_250_235/0.22)_47.2%,rgb(255_250_235/0.12)_68%,transparent_68.2%),linear-gradient(to_top,#c6a987_0_17px,#ab8d6c_17px_18px,#cdb495_18px_31px,#b1946f_31px_32px,#c9ae8e_32px_40px,#f4f2ea_40px_46px,#cfcabd_46px)] pb-5";
 /** What this one is better at. */
 const NOTE = "inline-block whitespace-nowrap rounded-sm bg-paper-deep px-2 py-0.5 text-sm font-medium max-lg:mt-1 max-lg:block max-lg:w-fit lg:ml-3";
 /** Between the closed and the open picture of one piece, mm. */
@@ -41,6 +42,14 @@ function bodyOf({ spec, selection }: Design): string | null {
   return (isWardrobe(spec) ? (door ?? front) : front) === body ? null : text.body(t.engine.materials[body]);
 }
 
+/** One piece drawn twice is still one piece: a word over each picture says which of its two states it is. */
+const State = ({ name, children }: { name: string; children: ReactNode }) => (
+  <span className="block">
+    <span className="mb-2 block text-center text-sm font-medium">{name}</span>
+    {children}
+  </span>
+);
+
 /** Two or three pieces measured against each other: drawn at one scale, then row by row. */
 export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: (PublicQuote | null)[]; onClear: () => void }) {
   const designs = pieces.map(({ design }) => design);
@@ -58,7 +67,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
   const stacked = !twice && !three && designs.every(hasDoors);
   const label = "max-lg:hidden w-40 pr-6 text-left align-baseline font-normal text-graphite-soft";
   return (
-    <section aria-labelledby="compare" className="page-x scroll-mt-4 pb-12 pt-8 lg:pb-20 lg:pt-12" id="yonma-yon">
+    <section aria-labelledby="compare" className="page-x scroll-mt-4 max-lg:-scroll-mt-3 pb-12 pt-8 lg:pb-20 lg:pt-12" id="yonma-yon">
       <div className="flex items-end justify-between gap-6">
         <h2 id="compare" className="text-title">
           {text.title}
@@ -73,7 +82,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                 {pieces.map(({ id, design }) => (
                   <td key={id} className={cx(SCENE, "overflow-hidden px-2 pt-4 align-bottom")}>
                     <span className="@container block [--tall:11rem]">
-                      <Standing><Front design={design} scale={metre} className={SHADOW} /></Standing>
+                      <State name={text.closed}><Standing><Front design={design} scale={metre} className={SHADOW} /></Standing></State>
                     </span>
                   </td>
                 ))}
@@ -82,16 +91,16 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
             <tr>
               <td className="w-40 max-lg:hidden" />
               {pieces.map(({ id, design }) => (
-                <th key={id} scope="col" className={cx(SCENE, "overflow-hidden px-2 pt-4 text-left align-bottom font-normal lg:px-4 lg:pt-8")}>
+                <th key={id} scope="col" className={cx(SCENE, "overflow-hidden px-2 pt-4 text-left align-bottom font-normal lg:px-4 lg:pt-6")}>
                   <span className="block [--tall:11rem] lg:[--tall:21rem]">
                     <span className="@container grid items-end justify-items-start">
                       {twice && hasDoors(design) ? (
                         <span className="flex items-end" style={{ gap: `calc(${metre} * ${BETWEEN / 1000})` }}>
-                          <Standing><Front design={design} scale={metre} className={SHADOW} /></Standing>
-                          <Standing><Front design={design} scale={metre} doors="open" full className={SHADOW} /></Standing>
+                          <State name={text.closed}><Standing><Front design={design} scale={metre} className={SHADOW} /></Standing></State>
+                          <State name={text.open}><Standing><Front design={design} scale={metre} doors="open" full className={SHADOW} /></Standing></State>
                         </span>
                       ) : (
-                        <Standing><Front design={design} scale={metre} doors={hasDoors(design) ? "open" : "closed"} full className={SHADOW} /></Standing>
+                        <State name={hasDoors(design) ? text.open : ""}><Standing><Front design={design} scale={metre} doors={hasDoors(design) ? "open" : "closed"} full className={SHADOW} /></Standing></State>
                       )}
                     </span>
                   </span>

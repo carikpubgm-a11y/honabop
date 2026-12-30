@@ -144,3 +144,26 @@ test("the panel under the wall is about a piece that can be seen on it", async (
   await expect(page.getByRole("region", { name: "TV devor" })).toBeVisible();
   await expect(page.getByRole("button", { name: "TV devorni tanlash" })).toHaveAttribute("aria-pressed", "true");
 });
+
+test("an order opens with its picture, whose doors open and close", async ({ page }) => {
+  await placeOrder(page);
+  await page.goto("/hisobim");
+  const picture = page.getByRole("group", { name: /xonada$/ });
+  await expect(picture).toBeVisible();
+  await expect(picture).toContainText("3D tasvir");
+  await button(page, "Eshikni ochish").click();
+  await button(page, "Eshikni yopish").click();
+  await expect(button(page, "Eshikni ochish")).toBeVisible();
+});
+
+test("on a phone two marked pieces are one tap away from their comparison", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones only");
+  await seed(page);
+  await page.goto("/hisobim");
+  await page.getByRole("checkbox").nth(0).check();
+  await page.getByRole("checkbox").nth(1).check();
+  const link = page.getByRole("link", { name: "Yonma-yon koʻrish" });
+  await expect(link).toBeInViewport();
+  await link.click();
+  await expect(heading(page, "Yonma-yon")).toBeInViewport();
+});

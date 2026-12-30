@@ -55,14 +55,6 @@ function Floor() {
   );
 }
 
-/** The same wall and floor behind one piece on its own. `children` stand on the floor. */
-export const Corner = ({ className, children }: { className?: string; children: ReactNode }) => (
-  <div aria-hidden className={cx(SCENE, "flex flex-col justify-end overflow-hidden rounded-md pb-11 [--words:0px] lg:pb-13", className)}>
-    <div className={PAINT} />
-    <Floor />
-    {children}
-  </div>
-);
 /** A piece that stands on that floor. */
 export const Standing = ({ children }: { children: ReactNode }) => <span className={STAND}>{children}</span>;
 export { SHADOW };
@@ -234,8 +226,11 @@ export function EmptyWall() {
       <ul aria-label={text.kinds} className="page-x mt-1 grid grid-cols-2 gap-x-5">
         {KINDS.map((kind) => (
           <li key={kind} className="border-b border-line last:odd:col-span-2">
-            <Link href={`/konstruktor/${KIND_SLUGS[kind]}`} className="flex min-h-13 items-center justify-between gap-2 font-semibold">
-              {t.konstruktor.kinds[kind]}
+            <Link href={`/konstruktor/${KIND_SLUGS[kind]}`} className="flex min-h-16 items-center justify-between gap-2 font-semibold">
+              <span>
+                {t.konstruktor.kinds[kind]}
+                <span className="block whitespace-nowrap text-sm font-normal text-graphite-soft">{sizeOf(startOf(kind))}</span>
+              </span>
               <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0 text-graphite-soft" fill="none" stroke="currentColor" strokeWidth="2.2">
                 <path d="m9 5 7 7-7 7" />
               </svg>

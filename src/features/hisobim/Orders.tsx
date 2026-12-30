@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, ButtonLink, SamplePriceTag, TextField } from "@/components/ui";
 import { TextButton } from "@/features/konstruktor/controls";
 import { Mini } from "@/features/konstruktor/panels";
+import { RoomStage } from "@/features/viewer3d/room-stage";
 import { ORDER_STATUSES, kindOf, type PublicOrder } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { getRepository } from "@/lib/data";
@@ -12,9 +13,9 @@ import { dataMode } from "@/lib/data/mode";
 import { addWorkingDays } from "@/lib/engine";
 import { formatDate, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { Front, hasDoors, heightOf } from "./Front";
+import { coveredOf, hasDoors } from "./Front";
 import { sizeOf } from "./logic";
-import { Corner, SHADOW, Standing } from "./Wall";
+import { useScreenWidth } from "./useScreenWidth";
 import { forgetOrder, orderLinks, rememberOrder, tokenFrom, type OrderLink } from "@/lib/projects";
 
 const text = t.hisobim.orders;
@@ -177,14 +178,13 @@ const Facts = ({ order }: { order: PublicOrder }) => (
   </>
 );
 
-/** Between the closed and the open picture of the piece, mm. */
-const BETWEEN = 200;
-
 /** The order that is being made now: how far it is, what it is and what comes next. */
 function Current({ order, children }: { order: PublicOrder; children: ReactNode }) {
-  const twice = hasDoors(order);
-  const wide = (twice ? 2 : 1) * order.spec.width + (twice ? BETWEEN : 0);
-  const metre = `min(${100000 / wide}cqw, ${1000 / heightOf(order)} * var(--tall))`;
+  const narrow = useScreenWidth() < 1024;
+  const [open, setOpen] = useState(false);
+  const { spec, selection } = order;
+  const build = useMemo(() => coveredOf({ spec, selection }), [spec, selection]);
+  const what = t.konstruktor.kinds[kindOf(spec)];
   return (
     <div className="grid gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-y-8">
       <div>
@@ -193,26 +193,22 @@ function Current({ order, children }: { order: PublicOrder; children: ReactNode 
           <span className="text-graphite-soft">{text.number(order.number)}</span>
         </p>
         <h1 id="orders" className={TITLE}>
-          {text.now[order.status](t.konstruktor.kinds[kindOf(order.spec)])}
+          {text.now[order.status](what)}
         </h1>
         <p className="mt-3 lg:text-xl">{whenOf(order)}.</p>
         {dataMode === "demo" ? <p className="mt-2 font-semibold">{text.trial}</p> : null}
       </div>
-      {/* Closed, as it will stand, and open, as it was ordered. */}
-      <Corner className="px-5 pt-7 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:px-9 lg:pt-10">
-        <div className="@container [--tall:12rem] lg:[--tall:26rem]">
-          <div className="flex items-end justify-center" style={{ gap: `calc(${metre} * ${BETWEEN / 1000})` }}>
-            <Standing>
-              <Front design={order} scale={metre} className={SHADOW} />
-            </Standing>
-            {twice ? (
-              <Standing>
-                <Front design={order} scale={metre} doors="open" full className={SHADOW} />
-              </Standing>
-            ) : null}
-          </div>
-        </div>
-      </Corner>
+      {/* In the same room as in the constructor. A finger over it scrolls the page, a mouse turns it. */}
+      <div className="relative h-80 overflow-hidden rounded-md bg-paper-deep max-lg:-mx-5 max-lg:rounded-none lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:h-auto lg:min-h-144">
+        <RoomStage build={build} selection={selection} style="sage" doors={open ? "open" : "closed"} pad={narrow ? { x: 160, top: 160, bottom: 200 } : { x: 200, top: 220, bottom: 260 }} lite={narrow} turnable={!narrow} label={text.picture(what, sizeOf(order))} className="absolute! inset-0">
+          <span className="pointer-events-none absolute bottom-3 left-3 rounded-sm bg-paper px-2 py-0.5 text-sm">{t.common.render}</span>
+          {hasDoors(order) ? (
+            <button type="button" onClick={() => setOpen(!open)} className="absolute bottom-3 right-3 min-h-11 rounded-md bg-paper px-4 font-semibold hover:bg-white lg:bottom-auto lg:right-4 lg:top-4">
+              {open ? t.konstruktor.stage.close : t.konstruktor.stage.open}
+            </button>
+          ) : null}
+        </RoomStage>
+      </div>
       <ul aria-label={text.title}>
         <li className="grid gap-6 lg:gap-8">
           <Track order={order} large />

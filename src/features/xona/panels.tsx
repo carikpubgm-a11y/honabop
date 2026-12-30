@@ -167,6 +167,12 @@ export function Verdict({ room, nameOf, onSelect }: Omit<ProblemListProps, "prob
     <section aria-live="polite">
       <h2 className={cx("flex items-center gap-3 text-head", errors > 0 && "text-danger")}>
         {problems.length > 0 && errors === 0 ? <span aria-hidden className={cx("size-6 shrink-0 border-2", HATCH)} /> : null}
+        {problems.length === 0 ? (
+          <svg aria-hidden viewBox="0 0 28 28" className="size-7 shrink-0" fill="none">
+            <circle cx="14" cy="14" r="14" fill="var(--color-graphite)" />
+            <path d="m8 14.5 4.2 4.2L20.2 10" stroke="var(--color-paper)" strokeWidth="2.8" />
+          </svg>
+        ) : null}
         {problems.length === 0 ? text.problems.good : text.problems.count(errors, problems.length - errors)}
       </h2>
       {problems.length === 0 ? (
@@ -209,7 +215,7 @@ export function BodyList({ room, priceOf, onSelect }: ListProps) {
   );
   return (
     <div>
-      <p aria-hidden className="flex max-lg:hidden justify-between gap-4 pb-1.5 text-sm text-graphite-soft">
+      <p aria-hidden className="flex justify-between gap-4 pb-1.5 text-sm text-graphite-soft">
         <span className="whitespace-nowrap pl-[7.25rem]">{text.list.sizes}</span>
         <span className="whitespace-nowrap">
           {text.list.price}

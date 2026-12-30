@@ -56,8 +56,7 @@ export function Rooms() {
   // On a phone the plans are drawn smaller.
   const screen = useScreenWidth();
   const u = 1000 / Math.min(1000 / wide, (screen - 40 - LINES) / most);
-  // A little smaller there, so that they still stand on their pieces.
-  const names = screen < 1024 ? 0.82 : 1;
+  const names = 1;
   const example = useMemo(() => (plans.length === 0 ? samplePlan(t.xona.sampleName) : null), [plans.length]);
   const title = (
     <h2 id="rooms" className="text-title">

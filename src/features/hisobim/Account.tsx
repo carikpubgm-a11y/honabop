@@ -65,10 +65,12 @@ function Title({ empty, count, under = false }: { empty: boolean; count: number 
       </div>
       {count === null || empty ? null : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 max-lg:w-full">
-          <p className="text-graphite-soft max-lg:basis-full">{text.count(count, MAX_PROJECTS)}</p>
-          <span className="max-lg:order-last lg:-ml-2">
-            <SamplePriceTag />
-          </span>
+          <div className="text-graphite-soft max-lg:basis-full lg:text-right">
+            <p>{text.count(count, MAX_PROJECTS)}</p>
+            <p className="mt-1">
+              {text.prices} <SamplePriceTag />
+            </p>
+          </div>
           <ButtonLink href={ORDER_PATH} tone="secondary">
             {text.newOne}
           </ButtonLink>
@@ -141,10 +143,18 @@ function Mine() {
     <>
       {ordered ? <Orders orders={orders} first /> : null}
       <Title empty={pieces.length === 0} count={pieces.length} under={ordered} />
-      {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} panel={panel} priceOf={({ design }) => priceOf(design)?.total ?? null} field={chosen ? <NameField key={chosen.id} piece={chosen} onRename={rename} /> : null} />}
+      {pieces.length === 0 ? <EmptyWall /> : <div><Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} panel={panel} priceOf={({ design }) => priceOf(design)?.total ?? null} field={chosen ? <NameField key={chosen.id} piece={chosen} onRename={rename} /> : null} />
+        {/* On a phone the comparison is a screen or two below: this stays in sight until the list ends. */}
+        {compared.length > 0 ? (
+          <div className="page-x sticky bottom-0 z-10 flex min-h-16 items-center justify-between gap-4 bg-graphite text-paper lg:hidden">
+            <p className="font-medium">{compared.length === 1 ? text.compare.one : text.compare.chosen(compared.length)}</p>
+            {compared.length > 1 ? <a href="#yonma-yon" className="min-h-11 shrink-0 content-center rounded-md bg-paper px-4 font-semibold text-graphite">{text.compare.show}</a> : null}
+          </div>
+        ) : null}
+      </div>}
       <div className="page-x">
         <div aria-live="polite">
-          {compared.length === 1 ? <p className="py-3 font-medium">{text.compare.one}</p> : compared.length > 1 ? <p className="sr-only">{text.compare.chosen(compared.length)}</p> : null}
+          {compared.length === 1 ? <p className="py-3 font-medium max-lg:sr-only">{text.compare.one}</p> : compared.length > 1 ? <p className="sr-only">{text.compare.chosen(compared.length)}</p> : null}
           {failed ? (
             <Message tone="warning" className="mt-5">
               {failed}

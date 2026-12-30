@@ -11,7 +11,8 @@ import { MATERIALS, kindOf, type Design, type FurnitureBuild, type MaterialId } 
 import { cx } from "@/lib/cx";
 import { appliancesOf, specForSelection } from "@/lib/engine";
 
-const coveredOf = ({ spec, selection }: Design) => buildOf(specForSelection(spec, selection));
+/** With its doors, handles and appliances. */
+export const coveredOf = ({ spec, selection }: Design) => buildOf(specForSelection(spec, selection));
 export const heightOf = (design: Design) => topOf(coveredOf(design));
 export const hasDoors = (design: Design) => coveredOf(design).parts.some(({ name }) => name === "door");
 
