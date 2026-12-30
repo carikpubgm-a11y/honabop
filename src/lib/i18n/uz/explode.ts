@@ -111,8 +111,10 @@ export const explode = {
     boxes: (count: number) => `${count} ta tortma qutisini yigʻing, relslarini mahkamlang.`,
     box: "Tortma qutisini yigʻing.",
     fronts: "Tortmalarni relsga qoʻying, old taxtasi va tutqichini mahkamlang.",
-    hang: (many: boolean, height: string) => `${many ? "Korpuslarni" : "Korpusni"} oʻrniga qoʻying va burchaklaridan devorga mahkamlang: vintlar poldan ${height} mm balandda.`,
+    hang: (many: boolean, height: string, loose: boolean) =>
+      `${many ? "Korpuslarni" : "Korpusni"} oʻrniga qoʻying va burchaklaridan devorga mahkamlang: vintlar poldan ${height} mm balandda.${loose ? " Hali oxirigacha qotirmang." : ""}`,
     join: "Korpuslarni yonma-yon qoʻyib, bir-biriga torting.",
+    joinHung: "Korpuslarni tekislab, bir-biriga torting, keyin devor vintlarini oxirigacha qotiring.",
     cover: "Stol ustini qoʻying va pastdan mahkamlang.",
     plinth: "tsokol",
     backsplash: "devor paneli",
@@ -137,6 +139,8 @@ export const explode = {
     hole: (diameter: string, depth: string | null, count: number, side: "near" | "far" | "edge") =>
       `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
     signs: { through: "teshib oʻtadi", blind: "chuqurcha", far: "orqa yuzidan", edge: "chetidan" },
+    behind: "Orqadan",
+    everyAlike: "hammasida shunday",
     alike: (count: number) => `${count} tasi bir xil`,
     grain: (arrow: string) => `naqsh ${arrow}`,
     handles: (size: string, count: number) => `Tutqich ${size}: ${count} ta`,

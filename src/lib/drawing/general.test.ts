@@ -134,7 +134,7 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
   it("shows how it stands, on free paper only", () => {
     let shown = 0;
     for (const { name, drawing } of sheets) {
-      const [, x, y, w, h] = drawing.svg.match(/data-view="space" x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)"/) ?? [];
+      const [, x, y, w, h] = drawing.svg.match(/data-view="space"><svg x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)"/) ?? [];
       if (!x) continue;
       shown++;
       const box = { l: Number(x), t: Number(y), r: Number(x) + Number(w), b: Number(y) + Number(h) };

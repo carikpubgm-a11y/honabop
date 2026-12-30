@@ -147,8 +147,14 @@ export function partPatterns(input: DrawingInput, no: number): { variants: Varia
   const { plans, variants } = named(input, row);
   return plans.map((plan, i) => {
     const half = scaleFor([plan.U, plan.V], [HALF.width - sidesOf(plan), HALF.height]) <= SMALLEST;
-    return { variants: variants[i]!, half, drawing: drawPart(input, no, [i, i + 1], { width: half ? HALF.width : PAPER.width, height: half ? HALF.height : 38, alone: true }) };
+    return { variants: variants[i]!, half, drawing: drawPart(input, no, [i, i + 1], { width: half ? HALF.width : PAPER.width, height: half ? HALF.height : crowd(plan) ? 50 : 39.8, alone: true }) };
   });
+}
+/** Signs that run into each other at the usual height of a drawing: this board gets more paper. */
+function crowd(plan: Plan): boolean {
+  const s = 1 / scaleFor([plan.U, plan.V], [PAPER.width - sidesOf(plan), 39.8]);
+  const flat = plan.marks.filter((m) => m.from === "near" || m.from === "far");
+  return flat.some((a, i) => flat.slice(i + 1).some((b) => Math.hypot(a.u - b.u, a.v - b.v) * s < 1.25));
 }
 /** Words and numbers left and right of a board that has the page for itself, mm. Heights stand in two columns. */
 const sidesOf = ({ marks }: Pick<Plan, "marks">) => LEFT + 8.4 + 2 * Math.max(4, ...distances({ marks })[1].map((v) => textWidth(mmHalf(v)))) + 1.6;
@@ -237,7 +243,9 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   const [us, vs] = small && crowdedCard(plan) ? [[], []] : distances(plan);
   const [w, h] = [U * s, V * s];
   const ox = LEFT;
-  let y0 = top + (alone ? 11.1 : 12);
+  // The ends of a wide board are named on the line of its size, those of a narrow one over it.
+  const level = alone === true && w > 2 * Math.max(textWidth(`${ends.left} ←`), textWidth(`→ ${ends.right}`)) + textWidth(mm(U)) + 6;
+  let y0 = top + (level ? 9.2 : alone ? 11.1 : 12);
   if (several) {
     const words = variants.map((own) => text.variant(own.name, own.partIds.length, own.where, own.mirrored)).join("  ·  ");
     const note = fold(words, page - 16);
@@ -301,8 +309,8 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   // Overall sizes above and on the left, places of holes below and on the right, all from one corner.
   sheet.dimension(ox, ox + w, y0 - 5, U);
   sheet.dimension(y0, oy, ox - 6, V, { upright: true });
-  sheet.text(`${ends.left} ←`, ox - 1, y0 - 9.6, { anchor: "start", color: soft, weight: 520 });
-  sheet.text(`→ ${ends.right}`, ox + w + 1, y0 - 9.6, { anchor: "end", color: soft, weight: 520 });
+  sheet.text(`${ends.left} ←`, ox - 1, y0 - (level ? 7.6 : 9.6), { anchor: "start", color: soft, weight: 520 });
+  sheet.text(`→ ${ends.right}`, ox + w + 1, y0 - (level ? 7.6 : 9.6), { anchor: "end", color: soft, weight: 520 });
   // Several boards on one page: heights in two columns, so they take half the room.
   const columns = several || alone ? 2 : 1;
   const apart = STEP / columns;
@@ -340,6 +348,15 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   if (small) {
     sheet.text([text.seenFrom(plan.seen), ...(grained ? [text.grain(plan.grainAlong ? "↔" : "↕")] : [])].join(", "), 0, bottom + 3, { anchor: "start", color: soft, weight: 520 });
     return marks.length > 0 ? signs(sheet, marks, 0, bottom + 8, page) + 1.5 : bottom + 6;
+  }
+  // A short board leaves half of the line free: what to drill stands there, and the page holds more boards.
+  const [wx, wr] = [ox + w + 7.2 + (vs.length > 0 ? 2 * wide : 0) + 5, page];
+  if (alone && wr - wx >= 58) {
+    let y = y0 + 1;
+    if (marks.length > 0) y = legend(sheet, marks, wx, y, wx + 58) + 4;
+    y = summary(sheet, plan, row, wx, y, wx + 58, true) + 4.8;
+    sheet.text(scaleText(1 / s), wx, y, { anchor: "start", color: soft, weight: 560 });
+    return Math.max(bottom, y + 1.5);
   }
   if (marks.length > 0 && !crowded) bottom = legend(sheet, marks, alone ? 0 : ox, bottom + 3.5, page);
   if (several) return bottom + 5;

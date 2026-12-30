@@ -92,7 +92,7 @@ export function labelsFor(world: World, { build, parts, extra, mode, step, chose
     ({ bubbles, hidden } = place(own));
   }
   // All but a few found a place: a little smaller, these fit on their own part.
-  if (!step && complete && hidden.length > 0 && hidden.length <= 3) {
+  if (!step && complete && hidden.length > 0 && hidden.length <= 4) {
     own = own.map((w) => (hidden.includes(w.key) ? { ...w, radius: Math.min(w.radius, SMALLEST) } : w));
     const more = place(own);
     if (more.hidden.length < hidden.length) ({ bubbles, hidden } = more);

@@ -185,7 +185,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   lamp.shadow.bias = -0.0006;
   lamp.shadow.normalBias = lite ? 14 : 8;
   Object.assign(lamp.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: reach * 4 });
-  const rim = new DirectionalLight("#fff5ec", 1.75);
+  const rim = new DirectionalLight("#fff5ec", 1.3);
   rim.position.copy(middle).add(new Vector3(1.4, 0.25, -0.5).multiplyScalar(reach));
   rim.target.position.copy(middle);
   // Close by, so every board is brighter at the end that is nearer to it: flat white would look like paper.
@@ -304,7 +304,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const foreground = new Scene();
   foreground.environment = studio.texture;
   foreground.environmentIntensity = 0.9;
-  const closeLamp = new DirectionalLight("#fff1e0", 3.2);
+  const closeLamp = new DirectionalLight("#fff1e0", 2.2);
   closeLamp.position.set(-1, 1.2, 1);
   // The room itself is orange, and metal shows it.
   const glow = new DirectionalLight("#ff6a2a", 6);
@@ -411,7 +411,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     for (const batch of backs) batch.receiveShadow = state.step !== null || state.t < 0.5;
     fade.value = state.fasteners ? 0.5 : 0;
     // Apart, boards throw shadows far onto others, and those read as stains.
-    lamp.shadow.intensity = state.step === null ? 0.72 - 0.32 * smooth(state.t / 0.6) : 0.5;
+    lamp.shadow.intensity = state.step === null ? 0.76 - 0.22 * smooth(state.t / 0.6) : 0.5;
     const line = rims.geometry.getAttribute("position") as BufferAttribute;
     for (const [n, slot] of slots.entries()) {
       const { piece, batch, index, centre } = slot;

@@ -1,7 +1,7 @@
 import type { Drawing, DrawingInput, HardwareItem, HardwarePlace, NumberedPart, Part } from "@/lib/contracts";
 import { appliancesOf } from "@/lib/engine";
 import { t } from "@/lib/i18n";
-import { colorOf, GLASS, isGlass, plainView } from "./exploded";
+import { colorOf, GLASS, isGlass, nested, plainView } from "./exploded";
 import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, scaleText, textWidth } from "./svg";
 import { BLOCK, drawBlock, type DocumentInfo } from "./title-block";
 
@@ -161,20 +161,22 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
     const p = (along: number, across: number) => (upright ? `${n(across)} ${n(along)}` : `${n(along)} ${n(across)}`);
     const words = mm(span[1] - span[0]);
     const long = textWidth(words);
-    const inside = b - a >= long + 0.8;
+    const inside = b - a >= long + (upright ? 0.8 : 1.6);
     // Too short for its number: the line goes on, and the number stands there.
     const lying = !inside && upright && !after && b - a >= 3;
-    if (!inside && !lying && !after) return;
-    const end = inside || lying ? b : b + long + 1.6;
+    // A short width has its number upright, past the line.
+    const turned = !inside && !upright && !after && !plain && edge !== undefined && b - a >= 3;
+    if (!inside && !lying && !turned && !after) return;
+    const end = inside || lying || turned ? b : b + long + 1.6;
     const tick = (v: number) => (upright ? `M${n(at - 0.8)} ${n(v + 0.8)}L${n(at + 0.8)} ${n(v - 0.8)}` : `M${n(v - 0.8)} ${n(at + 0.8)}L${n(v + 0.8)} ${n(at - 0.8)}`);
     const away = edge === undefined ? "" : [a, b].map((v) => `M${p(v, edge + Math.sign(at - edge) * 0.8)}L${p(v, at + Math.sign(at - edge) * 0.8)}`).join("");
     sheet.add(
       `<g data-dim="${axis}" data-from="${span[0]}" data-to="${span[1]}" data-paper="${n(b - a)}" stroke="${MEASURE}"><path d="M${p(a, at)}L${p(end, at)}${away}" stroke-width="${HAIR}"/><path d="${tick(a)}${tick(b)}" stroke-width=".35"/></g>`,
     );
-    const middle = inside || lying ? (a + b) / 2 : b + 1 + long / 2;
-    const [x, y] = upright ? [at - (lying ? long / 2 + 1 : OVER), middle] : [middle, at - OVER];
+    const middle = inside || lying || turned ? (a + b) / 2 : b + 1 + long / 2;
+    const [x, y] = upright ? [at - (lying ? long / 2 + 1 : OVER), middle] : [middle, turned ? at + Math.sign(at - edge!) * (long / 2 + 1.3) : at - OVER];
     if (plain) sheet.add(`<rect x="${n(x - (lying ? long : 2.6) / 2 - 0.3)}" y="${n(y - (lying ? 2.6 : long) / 2 - 0.3)}" width="${n((lying ? long : 2.6) + 0.6)}" height="${n((lying ? 2.6 : long) + 0.6)}" fill="#fff"/>`);
-    sheet.text(words, x, y, { color: MEASURE, turn: upright && !lying });
+    sheet.text(words, x, y, { color: MEASURE, turn: (upright && !lying) || turned });
   };
 
   const handles = new Map<string, { item: HardwareItem; place: HardwarePlace }[]>();
@@ -264,8 +266,10 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
   sheet.add(`</g><path d="M${n(sx - 3)} ${n(floor)}H${n(wall + HATCH)}" stroke="${INK}" stroke-width=".5"/>`);
   dim({ axis: "z", span: Z }, sx, wall, top - STEP - 3, { edge: top, after: true });
   const deep = (name: Part["name"][]) => all.filter((p) => touches(p) && name.includes(p.name)).sort((a, b) => b.y - a.y || b.d - a.d)[0];
-  const depth = deep(["shelf"]) ?? deep(["top", "bottom"]);
+  // The carcass itself, without its doors: a kitchen has two of them.
+  const [depth, base] = [deep(["top", "bottom", "shelf"]), upper && all.filter((p) => touches(p) && p.name === "bottom").sort((a, b) => a.y - b.y)[0]];
   if (depth && depth.d !== D) dim({ axis: "z", span: zOf(depth) }, z(depth.z + depth.d), z(depth.z), top - 3.2, { edge: top, after: true });
+  if (base && base !== depth) dim({ axis: "z", span: zOf(base) }, z(base.z + base.d), z(base.z), floor + 5.2, { edge: floor, after: true });
   caption(text.cut, sx + (D * s) / 2, floor + layout.under - 4.5);
   // Where it was cut, and which way one looks.
   const mark = inside.x(cut);
@@ -338,12 +342,17 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
   }
 
   /* How it stands, where the paper is free: nobody has to put three views together in their head. */
-  const [fx, room] = [wall + HATCH + 9, { width: LYING.width - PAD - (wall + HATCH + 9), height: layout.floor - PAD - 6 }];
-  if (room.width >= 46) {
-    const view = plainView({ ...input, plan: { moves: {}, bounds: { min: [X[0], 0, Z[0]], max: [X[1], H, Z[1]] }, steps: [] } }, room);
-    const [w, h] = [view.width, view.height];
-    sheet.add(view.svg.replace("<svg ", `<svg data-view="space" x="${n(fx + (room.width - w) / 2)}" y="${n(floor - h)}" width="${n(w)}" height="${n(h)}" `).replace(/ role="img" aria-label="[^"]*"| data-(part|place|no|key)="[^"]*"/g, ""));
-    caption(text.space, fx + room.width / 2, floor + layout.under - 4.5);
+  const places = [
+    { x: wall + HATCH + 9, y: PAD + 6, width: LYING.width - PAD - (wall + HATCH + 9), height: layout.floor - PAD - 6, under: layout.under - 4.5, least: 46 },
+    // Under the view from above, beside the block.
+    { x: PAD, y: layout.plan + layout.view + 1, width: LYING.width - layout.width - 2 * PAD - 2, height: LYING.height - PAD - 6 - (layout.plan + layout.view + 1), under: 5, least: layout.beside ? 60 : Infinity },
+  ];
+  const free = places.find((own) => own.width >= own.least && own.height >= 22);
+  if (free) {
+    const view = plainView({ ...input, plan: { moves: {}, bounds: { min: [X[0], 0, Z[0]], max: [X[1], H, Z[1]] }, steps: [] } }, free);
+    const ground = free === places[0] ? floor : free.y + free.height;
+    sheet.add(`<g data-view="space">${nested(view, free.x + (free.width - view.width) / 2, ground - view.height, true)}</g>`);
+    caption(text.space, free.x + free.width / 2, ground + free.under);
   }
 
   /* 5. Notes and the block in the lower right corner. */

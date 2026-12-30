@@ -42,7 +42,7 @@ export interface ExplodeStageProps {
 }
 
 /** Numbers that fit between fingers on a phone. Closer up there is room for more. */
-export const FEW = 13;
+export const FEW = 16;
 /** More than this hides a kitchen behind its own numbers. The rest come closer up or when they are chosen. */
 export const MANY = 32;
 /** Name and size of the furniture, over the picture in the upper left corner. */

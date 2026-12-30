@@ -109,16 +109,19 @@ export function assemblySteps(build: FurnitureBuild): AssemblyStep[] {
   }
 
   const items = new Map(build.hardwareItems.map((item) => [item.key, item]));
+  // Cabinets on the wall are drawn together first and only then tightened: the screws stay a little loose.
+  const stages = new Set([...slots.values()].filter((own) => own.hardware.size > 0).map((own) => own.stage));
+  const loose = stages.has("hang") && stages.has("join");
   const hangTitle = (ids: string[]) => {
     const own = ids.map((id) => places.get(id)!.place);
     const heights = [...new Set(own.map((place) => place.at[1]))].sort((a, b) => a - b);
-    return text.hang(new Set(own.map((place) => place.unit)).size > 1, heights.map(formatNumber).join(", "));
+    return text.hang(new Set(own.map((place) => place.unit)).size > 1, heights.map(formatNumber).join(", "), loose);
   };
   return [...slots]
     .sort(([a], [b]) => a - b)
     .map(([, { stage, unit, parts, hardware }], i) => ({
       no: i + 1,
-      title: stage === "hang" ? hangTitle([...hardware.values()].flatMap((own) => own.placeIds)) : titleOf(stage, parts, new Set([...hardware.keys()].map((key) => items.get(key)!.type))),
+      title: stage === "hang" ? hangTitle([...hardware.values()].flatMap((own) => own.placeIds)) : stage === "join" && loose ? text.joinHung : titleOf(stage, parts, new Set([...hardware.keys()].map((key) => items.get(key)!.type))),
       ...(unit !== undefined && { unit: t.explode.unit(String(units.indexOf(unit) + 1)) }),
       partIds: parts.map((p) => p.id),
       hardware: [...hardware.values()].map(({ key, placeIds }) => {

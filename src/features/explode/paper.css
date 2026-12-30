@@ -44,7 +44,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 6mm;
-    margin-bottom: 4mm;
+    margin-bottom: 3mm;
     border-bottom: 0.4mm solid #17191c;
     padding-bottom: 1.5mm;
   }
@@ -158,7 +158,7 @@
   .paper-patterns {
     display: grid;
     grid-template-columns: 90mm 90mm;
-    gap: 3.5mm 6mm;
+    gap: 2.5mm 6mm;
   }
   .paper-patterns > section {
     grid-column: span 2;

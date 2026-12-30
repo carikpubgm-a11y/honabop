@@ -5,16 +5,19 @@ import { boxesOf, isRound, letterOf } from "@/lib/explode/shapes";
 import { t } from "@/lib/i18n";
 import { placeAround, slotsAround } from "./around";
 import { placeBubbles, type BubbleWish } from "./bubbles";
-import { INK, LINE, PAPER, Sheet, n, path, scaleText } from "./svg";
+import { variantsOf } from "./part";
+import { INK, LINE, MEASURE, PAPER, Sheet, n, path, scaleText, textWidth } from "./svg";
 import { cornersOf, facesOf, hull, look, paintOrder, parallelView, solidOf, stamp, type Point, type Solid } from "./view";
+
+const text = t.explode.drawing;
 
 /** Around the furniture, for bubbles that stand beside it. */
 const MARGIN = 9;
 const HEIGHT = 158;
 export const BUBBLE = 3.1;
 
-/** Light on the three faces that are seen. */
-const SHADE = { "y+": 1, "z+": 0.95, "x+": 0.84 } as const;
+/** Light on the faces that are seen, from the front or from behind. */
+const SHADE = { "y+": 1, "z+": 0.95, "z-": 0.95, "x+": 0.84 } as const;
 export const shade = (hex: string, k: number) =>
   `#${[1, 3, 5].map((i) => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, "0")).join("")}`;
 
@@ -55,41 +58,56 @@ const WALL = 160;
  * already is pale, the pieces of this step wait beside it with their numbers.
  */
 export function stepDrawing(input: Input, no: number, page: { width: number; height: number }): Drawing {
-  const boxes = boxesIn(input, no);
-  if (!boxes) return drawStep(input, no, page);
+  const ids = new Set(input.plan.steps[no - 1]?.partIds);
+  const own = input.build.parts.filter((p) => ids.has(p.id));
+  const nameOf = new Map(input.parts.flatMap((row) => variantsOf(input, row)).flatMap(({ name, partIds }) => partIds.map((id) => [id, name] as const)));
+  const doors = own.length > 0 && own.every((p) => p.name === "door");
+  const fronts = own.length > 0 && own.every((p) => p.name === "drawer-front");
+  if (!doors && !fronts && !own.some((p) => p.name === "drawer-side")) return drawStep(input, no, page);
+
   // Four boxes in a wardrobe are a smudge: one of each kind is drawn large, where they go stands small beside it.
-  const main = drawStep(input, no, { width: page.width - INSET - 2, height: page.height }, { only: boxes.shown });
-  return beside(main, drawStep(input, no, { width: INSET, height: page.height }, { bare: true }), page.width, boxes.times > 1 ? t.explode.drawing.alike(boxes.times) : "");
-}
-
-/** Width of the small picture beside the large one, mm. */
-const INSET = 27;
-
-/**
- * One drawer of each kind that is put together in this step, with everything that is screwed to it.
- * The same for their fronts, and for doors when all of them are of one size.
- */
-function boxesIn({ build, parts, plan }: Input, no: number): { shown: Set<string>; times: number } | null {
-  const step = plan.steps[no - 1];
-  const ids = new Set(step?.partIds);
-  const own = build.parts.filter((p) => ids.has(p.id));
-  const doors = own.length > 1 && own.every((p) => p.name === "door");
-  if (!doors && !own.some((p) => p.name === "drawer-side") && !own.every((p) => p.name === "drawer-front")) return null;
-  const noOf = new Map(parts.flatMap((row) => row.partIds.map((id) => [id, row.no] as const)));
-  const boxes = new Map<string, Part[]>();
+  const things = new Map<string, Part[]>();
   for (const p of own) {
     const key = doors ? p.id : [p.unit, p.section, p.drawer].join("/");
-    boxes.set(key, [...(boxes.get(key) ?? []), p]);
+    things.set(key, [...(things.get(key) ?? []), p]);
   }
+  const full = (thing: Part[]) => thing.map((p) => nameOf.get(p.id) ?? p.id).sort().join();
   const kinds = new Map<string, Part[]>();
-  for (const box of boxes.values()) {
-    const key = box.map((p) => noOf.get(p.id)).sort().join();
-    if (!kinds.has(key)) kinds.set(key, box);
+  for (const thing of things.values()) {
+    // Doors open to the left or to the right. For a box its numbers are enough.
+    const key = doors ? full(thing) : thing.map((p) => parseInt(nameOf.get(p.id) ?? "0")).sort().join();
+    if (!kinds.has(key)) kinds.set(key, thing);
   }
-  if (own.length === 0 || (doors && kinds.size > 1)) return null;
-  const shown = new Set([...kinds.values()].flat().map((p) => p.id));
+  const alike = new Set([...things.values()].map(full)).size === 1;
+  // Hinges are on the side nobody sees from the front.
+  const turned = doors;
+  const names = new Map(turned ? own.flatMap((p) => (/\d$/.test(nameOf.get(p.id) ?? "0") ? [] : [[p.id, nameOf.get(p.id)!] as const])) : []);
+  const say = (count: number) => [turned ? text.behind : "", count > 1 ? text.alike(count) : ""].filter(Boolean).join(", ");
+
+  if (doors && kinds.size > 3) {
+    // Many doors: all of them with their numbers, and one from behind for what is screwed on.
+    const reach = [...things.values()].map((thing) => heldBy(input, no, thing)).reduce((best, one) => (keysOf(input, one).size > keysOf(input, best).size ? one : best));
+    const whole = drawStep(input, no, page, { mute: keysOf(input, reach) });
+    const one = drawStep(input, no, { width: page.width, height: 46 }, { only: reach, turned, mute: new Set(input.parts.map((row) => String(row.no))) });
+    return compose(page.width, [{ drawing: whole, x: 0, y: 0 }, { drawing: one, x: 0, y: whole.height + HEAD }], [{ words: `${text.behind}, ${text.everyAlike}`, y: whole.height + 3 }]);
+  }
+  const main = drawStep(input, no, { width: page.width - INSET - 2, height: page.height - HEAD }, { only: heldBy(input, no, [...kinds.values()].flat()), turned, names });
+  const small = drawStep(input, no, { width: INSET, height: page.height - HEAD }, { bare: true });
+  const words = say(alike ? things.size : 1);
+  const top = words ? HEAD : 0;
+  const height = Math.max(main.height, small.height);
+  return compose(page.width, [{ drawing: main, x: 0, y: top }, { drawing: small, x: page.width - INSET, y: top + height - small.height, quiet: true }], words ? [{ words, y: 3 }] : []);
+}
+
+/** Width of the small picture beside the large one, and height of the words over them, mm. */
+const INSET = 27;
+const HEAD = 6;
+
+/** These boards with everything that is screwed to them in this step. */
+function heldBy({ build, plan }: Input, no: number, boards: Part[]): Set<string> {
+  const shown = new Set(boards.map((p) => p.id));
   const places = build.hardwareItems.flatMap((item) => item.places);
-  const now = new Set(step!.hardware.flatMap((line) => line.placeIds));
+  const now = new Set(plan.steps[no - 1]!.hardware.flatMap((line) => line.placeIds));
   // A runner is on the box, its screws are on the runner.
   for (let grown = true; grown; ) {
     grown = false;
@@ -99,26 +117,31 @@ function boxesIn({ build, parts, plan }: Input, no: number): { shown: Set<string
       grown = true;
     }
   }
-  return { shown, times: kinds.size === 1 ? boxes.size : 1 };
+  return shown;
+}
+const keysOf = ({ build }: Input, ids: ReadonlySet<string>) => new Set(build.hardwareItems.filter((item) => item.places.some((p) => ids.has(p.id))).map((item) => item.key));
+
+/** Several drawings as one, each at its own scale. `quiet`: only a picture, nothing in it is counted. */
+function compose(width: number, pieces: { drawing: Drawing; x: number; y: number; quiet?: boolean }[], lines: { words: string; y: number }[]): Drawing {
+  const height = Math.max(...pieces.map(({ drawing, y }) => y + drawing.height));
+  const sheet = new Sheet();
+  for (const { drawing, x, y, quiet } of pieces) {
+    sheet.add(nested(drawing, x, y, quiet));
+    for (const label of drawing.labels) sheet.labels.push({ ...label, x: label.x + x, y: label.y + y, ...(label.target && { target: { x: label.target.x + x, y: label.target.y + y } }) });
+  }
+  for (const { words, y } of lines) sheet.text(words, 1, y, { anchor: "start", weight: 720 });
+  const [first] = pieces;
+  return { ...sheet.done(width, height, first!.drawing.scale, first!.drawing.svg.match(/aria-label="([^"]*)"/)?.[1] ?? ""), minText: Math.min(...pieces.map(({ drawing }) => drawing.minText)) };
 }
 
-/** Two drawings as one: the small one stands to the right of the large one, on its floor. */
-function beside(main: Drawing, small: Drawing, width: number, times: string): Drawing {
-  const height = Math.max(main.height, small.height);
-  const inset = small.svg.replace("<svg ", `<svg x="${n(width - small.width)}" y="${n(height - small.height)}" width="${n(small.width)}" height="${n(small.height)}" `).replace(/ role="img" aria-label="[^"]*"| data-(part|place|no|key)="[^"]*"/g, "");
-  const words = new Sheet();
-  if (times) words.text(times, 1, 4, { anchor: "start", weight: 720 });
-  const svg = main.svg
-    .replace(/viewBox="[^"]*"/, `viewBox="0 0 ${n(width)} ${n(height)}"`)
-    .replace(/--w:[\d.]+mm/, `--w:${n(width)}mm`)
-    .replace(/<\/svg>$/, `${words.out.join("")}${inset}</svg>`);
-  return { ...main, svg, width, height, labels: [...main.labels, ...words.labels] };
-}
+/** A drawing inside another one. */
+export const nested = ({ svg, width, height }: Drawing, x: number, y: number, quiet = false) =>
+  svg.replace("<svg ", `<svg x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}" `).replace(quiet ? / role="img" aria-label="[^"]*"| data-(part|place|no|key)="[^"]*"/g : / role="img" aria-label="[^"]*"/g, "");
 
 /** Only a picture, without numbers: how it stands, for a free corner of the general sheet. */
 export const plainView = (input: Input, page: { width: number; height: number }): Drawing => draw(input, { t: 0, bare: true }, page);
 
-function drawStep(input: Input, no: number, page: { width: number; height: number }, { only, bare }: { only?: ReadonlySet<string>; bare?: boolean } = {}): Drawing {
+function drawStep(input: Input, no: number, page: { width: number; height: number }, { only, ...how }: How & { only?: ReadonlySet<string> } = {}): Drawing {
   const { build, plan, parts } = input;
   const { at, stepOf } = assembly(build, plan);
   // While one carcass is built the others would only make it small.
@@ -138,7 +161,7 @@ function drawStep(input: Input, no: number, page: { width: number; height: numbe
       parts: parts.map((row) => ({ ...row, partIds: row.partIds.filter(here) })).filter((row) => row.partIds.length > 0),
       plan: { ...plan, moves: Object.fromEntries(Object.entries(plan.moves).map(([id, move]) => [id, { ...move, offset: at(id, no, 1) ?? move.offset, from: 0, to: 1 }])) },
     },
-    { now, bare },
+    { now, ...how },
     page,
   );
 }
@@ -148,8 +171,20 @@ const unitsIn = ({ build, plan }: Input, no: number) => {
   return [...build.parts, ...build.hardwareItems.flatMap((item) => item.places)].filter((piece) => ids.has(piece.id)).map((piece) => piece.unit);
 };
 
-function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: number; now?: Set<string>; aligned?: boolean; bare?: boolean }, page: { width: number; height: number } = { width: PAPER.width, height: HEIGHT }): Drawing {
-  const { t: share = 1, highlight, now, aligned = false, bare = false } = options;
+interface How {
+  /** Without numbers. */
+  bare?: boolean;
+  /** Seen from behind. */
+  turned?: boolean;
+  /** Numbers and keys that are left out here. */
+  mute?: ReadonlySet<string>;
+  /** Words over some boards. */
+  names?: ReadonlyMap<string, string>;
+}
+
+function draw({ build, parts, plan }: Input, options: How & { t?: number; highlight?: number; now?: Set<string>; aligned?: boolean }, page: { width: number; height: number } = { width: PAPER.width, height: HEIGHT }): Drawing {
+  const { t: share = 1, highlight, now, aligned = false, bare = false, turned = false, mute, names } = options;
+  const yaw = turned ? Math.PI - VIEW.yaw : VIEW.yaw;
   const margin = bare ? 1 : aligned ? 4 * BUBBLE : MARGIN;
   const rowOf = new Map(parts.flatMap((row) => row.partIds.map((id) => [id, row] as const)));
   const offset = (id: string) => (plan.moves[id] ? offsetAt(plan.moves[id], share) : ([0, 0, 0] as const));
@@ -165,7 +200,7 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
     }
 
   // Paper millimetres: measure at 1:1, then choose the scale that fills the sheet.
-  const flat = parallelView(VIEW.yaw, VIEW.pitch, 1);
+  const flat = parallelView(yaw, VIEW.pitch, 1);
   const extent = (points: Point[]) => {
     const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
     return points.length ? { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) } : { x: 0, y: 0, w: 1, h: 1 };
@@ -183,7 +218,7 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
   const width = page.width;
   const height = Math.min(page.height, real.h * scale + 2 * margin);
   const [dx, dy] = [(width - real.w * scale) / 2 - real.x * scale, (height - real.h * scale) / 2 - real.y * scale];
-  const base = parallelView(VIEW.yaw, VIEW.pitch, scale);
+  const base = parallelView(yaw, VIEW.pitch, scale);
   const view = {
     ...base,
     project: (p: Vec3): Point => {
@@ -227,10 +262,24 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
     return rowOf.get(id)?.role === "metal" ? { ...placed, outline: rodOutline(placed.solid) } : placed;
   });
   const seen = look(drawn, { x: 0, y: 0, w: width, h: height }, 0.5);
+  // Names stand over their boards, and no bubble on them.
+  const titles = solids.flatMap((solid) => {
+    const name = names?.get(solid.id);
+    if (!name) return [];
+    const [x] = view.project([(solid.min[0] + solid.max[0]) / 2, solid.max[1], solid.max[2]]);
+    return [{ id: solid.id, name, x, y: Math.min(...cornersOf(solid).map((c) => view.project(c)[1])) - 1.8 }];
+  });
+  for (const { name, x, y } of titles)
+    for (let i = 0; i < seen.room.length; i++) {
+      const [cx, cy] = [seen.x0 + (i % seen.columns) * seen.cell, seen.y0 + Math.floor(i / seen.columns) * seen.cell];
+      if (Math.abs(cx - x) < textWidth(name) / 2 + BUBBLE + 0.5 && Math.abs(cy - y) < BUBBLE + 2) seen.room[i] = 0;
+    }
   const fresh = (ids: string[]) => (now ? ids.filter((id) => now.has(id)) : ids);
-  const numbers: BubbleWish[] = parts.map((row) => ({ key: `n${row.no}`, ids: fresh(row.partIds), radius: BUBBLE })).filter((wish) => wish.ids.length > 0);
+  const numbers: BubbleWish[] = parts.map((row) => ({ key: `n${row.no}`, ids: fresh(row.partIds), radius: BUBBLE })).filter((wish) => wish.ids.length > 0 && !mute?.has(wish.key.slice(1)));
   const letters: BubbleWish[] = build.hardwareItems
-    .map((item, i) => ({ key: `h${letterOf(i)}`, ids: fresh(item.places.map((p) => p.id)), radius: BUBBLE * 0.9 }))
+    .map((item, i) => ({ item, i }))
+    .filter(({ item }) => !mute?.has(item.key))
+    .map(({ item, i }) => ({ key: `h${letterOf(i)}`, ids: fresh(item.places.map((p) => p.id)), radius: BUBBLE * 0.9 }))
     .filter((wish) => wish.ids.length > 0);
   const wishes = aligned ? numbers : [...numbers, ...letters];
   // In a step every number of its list is on the drawing; what a board hides is shown by a dashed ring.
@@ -244,6 +293,7 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
         if (stamp(seen, solids.find((s) => s.id === id)!, view.project, taken)) behind.add(wish.key);
     ({ bubbles, hidden } = placeBubbles(seen, wishes, rule));
   }
+  for (const { id, name, x, y } of titles) sheet.text(name, x, y, { color: MEASURE, weight: 760, label: { partId: id } });
   for (const { key, id, x, y, radius, target } of bubbles) {
     const name = key.slice(1);
     const no = Number(name);
