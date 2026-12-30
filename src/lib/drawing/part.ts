@@ -1,0 +1,210 @@
+import type { DrawingInput, Drawing, Drawings, DrillHole, NumberedPart, Part, Vec3 } from "@/lib/contracts";
+import { drillHoles } from "@/lib/engine";
+import { t } from "@/lib/i18n";
+import { colorOf } from "./exploded";
+import { HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, path, scaleFor, scaleText, spread, textWidth } from "./svg";
+
+const text = t.explode.drawing;
+const AXES = ["x", "y", "z"] as const;
+type Axis = 0 | 1 | 2;
+/** Names of the ends of each axis, so nobody has to guess which way up a board is drawn. */
+const ENDS = { 0: [text.ends.left, text.ends.right], 1: [text.ends.down, text.ends.up], 2: [text.ends.back, text.ends.front] } as const;
+const STEP = 4.3;
+
+interface Mark {
+  u: number;
+  v: number;
+  diameter: number;
+  depth: number;
+  through: boolean;
+  /** "near": drilled from the face that is shown. "far": from the other face. Otherwise from an edge. */
+  from: "near" | "far" | "u-" | "u+" | "v-" | "v+";
+}
+
+interface Plan {
+  partIds: string[];
+  /** Same board seen in a mirror. */
+  mirrored: string[];
+  U: number;
+  V: number;
+  marks: Mark[];
+  ends: { left: string; right: string; top: string; bottom: string };
+  /** Banding in mm on the four sides as drawn. */
+  bands: { left: number; right: number; top: number; bottom: number };
+  /** The grain runs along the paper. */
+  grainAlong: boolean;
+}
+
+/** One board flat on the table, seen from the face with more holes. Never mirrored: it is what the maker sees. */
+function planOf(part: Part, row: NumberedPart, holes: DrillHole[]): Omit<Plan, "partIds" | "mirrored"> {
+  const size: Vec3 = [part.w, part.h, part.d];
+  const start: Vec3 = [part.x, part.y, part.z];
+  const grain = AXES.indexOf(part.grain) as Axis;
+  const thin = ([0, 1, 2] as const).filter((a) => a !== grain).reduce((best, a) => (size[a] < size[best] ? a : best));
+  const across = (3 - grain - thin) as Axis;
+  const [u, v]: [Axis, Axis] = size[grain] >= size[across] ? [grain, across] : [across, grain];
+  const face = (side: "-" | "+") => holes.filter((h) => h.face === `${AXES[thin]}${side}`).length;
+  const toward = face("-") > face("+") ? -1 : 1;
+  // Right hand rule: with `v` up and the shown face towards the reader, does `u` run to the right?
+  const cyclic = (v + 1) % 3 === thin ? 1 : -1;
+  const right = toward * cyclic === 1;
+  const uOf = (p: Vec3) => (right ? p[u] - start[u] : start[u] + size[u] - p[u]);
+  const marks = holes.map((h): Mark => {
+    const axis = AXES.indexOf(h.face[0] as "x") as Axis;
+    const plus = h.face[1] === "+";
+    const from = axis === thin ? (plus === (toward === 1) ? "near" : "far") : axis === v ? (plus ? "v+" : "v-") : plus === right ? "u+" : "u-";
+    return { u: uOf(h.at), v: h.at[v] - start[v], diameter: h.diameter, depth: h.depth, through: h.through, from };
+  });
+  const { a1, a2, b1, b2 } = row.edges;
+  // a1, b1 are the ends towards the front, the top or the right.
+  const [vPlus, vMinus, uPlus, uMinus] = u === grain ? [a1, a2, b1, b2] : [b1, b2, a1, a2];
+  return {
+    U: size[u],
+    V: size[v],
+    marks,
+    ends: { left: ENDS[u][right ? 0 : 1], right: ENDS[u][right ? 1 : 0], top: ENDS[v][1], bottom: ENDS[v][0] },
+    bands: { top: vPlus, bottom: vMinus, left: right ? uMinus : uPlus, right: right ? uPlus : uMinus },
+    grainAlong: u === grain,
+  };
+}
+
+const keyOf = (marks: Mark[], turn: (m: Mark) => Mark = (m) => m) =>
+  marks
+    .map(turn)
+    .map((m) => [m.from, Math.round(m.u * 2), Math.round(m.v * 2), m.diameter, m.depth, m.through].join())
+    .sort()
+    .join(";");
+
+/** Boards with one number are sawn alike, but may be drilled differently: every pattern is drawn. */
+export function drillingPlans({ build }: Pick<DrawingInput, "build">, row: NumberedPart): Plan[] {
+  const byId = new Map(build.parts.map((p) => [p.id, p]));
+  const plans: (Plan & { key: string; flipped: string })[] = [];
+  for (const id of row.partIds) {
+    const part = byId.get(id);
+    if (!part) continue;
+    const plan = planOf(part, row, drillHoles(build, id));
+    const key = keyOf(plan.marks);
+    const flipped = keyOf(plan.marks, (m) => ({ ...m, u: plan.U - m.u, from: m.from === "u-" ? "u+" : m.from === "u+" ? "u-" : m.from }));
+    const same = plans.find((p) => p.key === key);
+    const mirror = plans.find((p) => p.flipped === key);
+    if (same) same.partIds.push(id);
+    else if (mirror) mirror.mirrored.push(id);
+    else plans.push({ ...plan, partIds: [id], mirrored: [], key, flipped });
+  }
+  return plans;
+}
+
+export const part: Drawings["part"] = (input, no): Drawing => {
+  const row = input.parts.find((p) => p.no === no);
+  const sheet = new Sheet();
+  if (!row) return sheet.done(PAPER.width, 10, 1, text.part(no, ""));
+  const title = text.part(no, t.engine.parts[row.name]);
+  if (row.role === "metal") {
+    const s = 1 / scaleFor([row.a, row.thickness], [PAPER.width - 34, 20]);
+    const [x, y] = [17, 14];
+    const w = row.a * s;
+    const h = Math.max(1.2, row.thickness * s);
+    sheet.add(`<rect x="${x}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx=".4" fill="${colorOf(row)}" stroke="${INK}" stroke-width="${LINE}"/>`);
+    sheet.dimension(x, x + w, 8, row.a);
+    sheet.text(`Ø${row.thickness}`, x + w + 2, y + h / 2, { anchor: "start", color: MEASURE });
+    sheet.text(scaleText(1 / s), PAPER.width, y + h + 8, { anchor: "end", color: "#565b61", weight: 560 });
+    return sheet.done(PAPER.width, y + h + 11, s, title);
+  }
+  const plans = drillingPlans(input, row);
+  const room = plans.length === 1 ? 92 : plans.length === 2 ? 78 : Math.max(24, (PAPER.height - 20) / plans.length - 46);
+  const s = 1 / scaleFor([plans[0]!.U, plans[0]!.V], [PAPER.width - 38, room]);
+  let y = 0;
+  for (const plan of plans) y = board(sheet, plan, row, s, y, plans.length > 1);
+  return sheet.done(PAPER.width, y, s, title);
+};
+
+function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: number, several: boolean): number {
+  const { U, V, marks, ends, bands } = plan;
+  const count = (list: number[]) => [...new Set(list.map((v) => Math.round(v * 2) / 2))].sort((a, b) => a - b);
+  const us = count(marks.map((m) => m.u));
+  const vs = count(marks.map((m) => m.v));
+  const [w, h] = [U * s, V * s];
+  const ox = 19;
+  let y0 = top + 12;
+  if (several || plan.mirrored.length > 0) {
+    const notes = [text.pieces(plan.partIds.length), ...(plan.mirrored.length > 0 ? [text.mirrored(plan.mirrored.length)] : [])];
+    sheet.text(notes.join(", "), 0, top + 3, { anchor: "start", weight: 720 });
+    y0 += 5;
+  }
+  const oy = y0 + h;
+  const X = (u: number) => ox + u * s;
+  const Y = (v: number) => oy - v * s;
+
+  sheet.add(`<rect x="${n(ox)}" y="${n(y0)}" width="${n(w)}" height="${n(h)}" fill="${colorOf(row)}" fill-opacity=".55" stroke="${INK}" stroke-width="${LINE}"/>`);
+  // Banded sides: a thick line outside the board with the thickness of the band.
+  const band = (value: number, x1: number, y1: number, x2: number, y2: number) => {
+    if (value > 0) sheet.add(`<path d="${path([[x1, y1], [x2, y2]], false)}" stroke="${INK}" stroke-width="${value >= 1 ? 1.1 : 0.7}"/>`);
+  };
+  band(bands.top, ox, y0 - 0.9, ox + w, y0 - 0.9);
+  band(bands.bottom, ox, oy + 0.9, ox + w, oy + 0.9);
+  band(bands.left, ox - 0.9, y0, ox - 0.9, oy);
+  band(bands.right, ox + w + 0.9, y0, ox + w + 0.9, oy);
+
+  for (const m of marks) {
+    const r = Math.max(0.55, (m.diameter * s) / 2);
+    if (m.from === "near" || m.from === "far") {
+      const dash = m.from === "far" ? ` stroke-dasharray=".6 .5"` : "";
+      sheet.add(`<circle data-hole="" cx="${n(X(m.u))}" cy="${n(Y(m.v))}" r="${n(r)}" fill="${m.through ? INK : "#fff"}" stroke="${INK}" stroke-width="${HAIR + 0.07}"${dash}/>`);
+    } else {
+      const deep = m.depth * s;
+      const [x, y] = [X(m.u), Y(m.v)];
+      const box = m.from === "u-" ? [ox, y - r, deep, 2 * r] : m.from === "u+" ? [ox + w - deep, y - r, deep, 2 * r] : m.from === "v-" ? [x - r, oy - deep, 2 * r, deep] : [x - r, y0, 2 * r, deep];
+      sheet.add(`<rect data-hole="" x="${n(box[0]!)}" y="${n(box[1]!)}" width="${n(box[2]!)}" height="${n(box[3]!)}" fill="#fff" fill-opacity=".7" stroke="${INK}" stroke-width="${HAIR}" stroke-dasharray=".8 .4"/>`);
+    }
+  }
+
+  // Which way up: words inside the board where they fit.
+  const soft = "#565b61";
+  if (h > 24 && w > 34 && marks.length === 0) {
+    sheet.text(ends.top, ox + w / 2, y0 + 4, { color: soft, weight: 520 });
+    sheet.text(ends.bottom, ox + w / 2, oy - 4, { color: soft, weight: 520 });
+  }
+
+  // Overall sizes above and on the left, places of holes below and on the right, all from one corner.
+  sheet.dimension(ox, ox + w, y0 - 5, U);
+  sheet.dimension(y0, oy, ox - 6, V, { upright: true });
+  sheet.text(`${ends.left} ←`, ox - 1, y0 - 7.6, { anchor: "start", color: soft, weight: 520 });
+  sheet.text(`→ ${ends.right}`, ox + w + 1, y0 - 7.6, { anchor: "end", color: soft, weight: 520 });
+  let bottom = oy + 3;
+  if (us.length > 0) {
+    const capacity = Math.floor((PAPER.width - ox) / STEP);
+    const layers = Math.ceil(us.length / capacity);
+    const reach = Math.max(...us.map((u) => textWidth(mmHalf(u))));
+    for (let layer = 0; layer < layers; layer++) {
+      const own = us.filter((_, i) => i % layers === layer);
+      const at = spread(own.map(X), STEP, ox - 2, PAPER.width - 3);
+      const start = oy + 7.5 + layer * (reach + 2);
+      own.forEach((u, i) => {
+        sheet.add(`<path d="M${n(X(u))} ${n(oy + 1.8)}V${n(oy + 3)}L${n(at[i]!)} ${n(oy + 6)}V${n(start - 0.7)}" stroke="${MEASURE}" stroke-width="${HAIR}"/>`);
+        sheet.text(mmHalf(u), at[i]!, start, { color: MEASURE, anchor: "end", turn: true });
+      });
+      bottom = start + reach + 1;
+    }
+  }
+  if (vs.length > 0) {
+    const at = spread(vs.map(Y), STEP, y0 - 2, Math.max(oy + 2, y0 - 2 + (vs.length - 1) * STEP));
+    vs.forEach((v, i) => {
+      sheet.add(`<path d="M${n(ox + w + 1.8)} ${n(Y(v))}h1.2L${n(ox + w + 5.5)} ${n(at[i]!)}h1" stroke="${MEASURE}" stroke-width="${HAIR}"/>`);
+      sheet.text(mmHalf(v), ox + w + 7.2, at[i]!, { color: MEASURE, anchor: "start" });
+      bottom = Math.max(bottom, at[i]! + 3);
+    });
+  }
+  sheet.text(`${ends.top} ↑`, 0, y0 + 2, { anchor: "start", color: soft, weight: 520 });
+  sheet.text(scaleText(1 / s), PAPER.width, bottom + 3, { anchor: "end", color: soft, weight: 560 });
+  if (row.material && plan.grainAlong !== undefined) grain(sheet, plan, row, ox, bottom + 3);
+  return bottom + 6;
+}
+
+const mmHalf = (value: number) => (Number.isInteger(value) ? mm(value) : `${mm(Math.floor(value))},5`);
+
+function grain(sheet: Sheet, { grainAlong, bands }: Plan, row: NumberedPart, x: number, y: number) {
+  const words = [`A ${grainAlong ? "↔" : "↕"} ${mm(row.a)}, B ${grainAlong ? "↕" : "↔"} ${mm(row.b)}`, `${row.thickness} mm`];
+  const banded = [...new Set(Object.values(bands).filter((b) => b > 0))];
+  if (banded.length > 0) words.push(text.band(banded.map((b) => String(b).replace(".", ",")).join(", ")));
+  sheet.text(words.join("  ·  "), x, y, { anchor: "start", weight: 560 });
+}
