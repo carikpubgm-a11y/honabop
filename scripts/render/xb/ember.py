@@ -59,20 +59,26 @@ def build(scene):
         obj.rotation_mode = "QUATERNION"
         obj.rotation_quaternion = (at + way * 0.55 - obj.location).to_track_quat("-Z", "Y")
         obj.visible_camera = False
-    if any(piece["finish"] == "mirror" for piece in scene["pieces"]):
-        # A mirror shows what it looks at: give it a tall bright sheet instead of the dark studio.
+    shiny = {piece["finish"] for piece in scene["pieces"]} & {"mirror", "glass-alu"}
+    if shiny:
+        # Mirror and glass show what they look at: give them a tall bright sheet instead of the dark
+        # studio. Glass throws back only a small part of it, so for glass the sheet is brighter.
         look = Vector((way.x, -way.y, way.z))
         middle = to + look * size * 1.1
         across = look.cross(Vector((0, 0, 1))).normalized()
         above = across.cross(look)
         n = mat.Nodes("mirror sheet")
         q = n.add("SeparateXYZ", {"Vector": n.uv()})
-        ramp = n.add("ValToRGB", {"Fac": n.math("ADD", n.math("MULTIPLY", q.outputs[0], 0.65), n.math("MULTIPLY", q.outputs[1], 0.35))})
-        ramp.color_ramp.interpolation = "B_SPLINE"
+        across_sheet = n.math("ADD", n.math("MULTIPLY", q.outputs[0], 0.65), n.math("MULTIPLY", q.outputs[1], 0.35))
+        # Slanted streaks, as of tall windows: an even sheet would make a mirror look like a white board.
+        ramp = n.add("ValToRGB", {"Fac": n.math("FRACT", n.math("MULTIPLY", across_sheet, 7.0))})
+        ramp.color_ramp.interpolation = "EASE"
         stops = ramp.color_ramp.elements
-        stops[0].position, stops[0].color = 0.28, srgb("#a5573a")
-        stops[1].position, stops[1].color = 0.72, srgb("#f6e7d6")
-        n.tree.links.new(n.add("Emission", {"Color": ramp.outputs[0], "Strength": 1.0}).outputs[0], n.tree.nodes["Material Output"].inputs["Surface"])
+        stops[0].position, stops[0].color = 0.0, srgb("#f6e7d6")
+        stops[1].position, stops[1].color = 1.0, srgb("#f6e7d6")
+        for at, tone in ((0.34, "#f6e7d6"), (0.4, "#9a5238"), (0.72, "#7d4029"), (0.78, "#f6e7d6")):
+            stops.new(at).color = srgb(tone)
+        n.tree.links.new(n.add("Emission", {"Color": ramp.outputs[0], "Strength": 1.35 if "mirror" in shiny else 1.9}).outputs[0], n.tree.nodes["Material Output"].inputs["Surface"])
         spots = [middle + (across * a + above * b) * size * 0.9 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         sheet = mesh_object("mirror sheet", [tuple(c) for c in spots], [(0, 1, 2, 3)], n.material, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
         sheet.visible_camera = sheet.visible_diffuse = sheet.visible_shadow = False

@@ -35,6 +35,8 @@ export const SHAPES = {
   wide: { width: 1920, height: 1280, widths: [640, 1280, 1920] },
   screen: { width: 1920, height: 1080, widths: [640, 1280, 1920] },
   phone: { width: 1080, height: 1920, widths: [640, 1080] },
+  /** Exploded pictures on a phone. */
+  upright: { width: 1080, height: 1350, widths: [640, 1080] },
   square: { width: 1280, height: 1280, widths: [640, 1280] },
 } as const satisfies Record<string, Shape>;
 
@@ -192,8 +194,9 @@ export function roomScene(options: RoomOptions): Scene {
     const cells = cellsOf(build).filter((cell) => cell.doors.length > 0);
     const starts = [...new Set(cells.sort((a, b) => a.x - b.x).map((cell) => cell.doors.join()))];
     if (yaw < 0) starts.reverse();
-    // Never two neighbours: their leaves would meet.
-    const skip = starts.length > 2 ? 1 : 0;
+    // Never two neighbours: their leaves would meet. A bay with a rail goes first, hanging clothes tell most.
+    const hanging = (bay: string) => cells.some((cell) => cell.rail && cell.doors.join() === bay);
+    const skip = starts.length > 2 && !hanging(starts[0]!) ? 1 : 0;
     for (let i = skip; i < Math.max(skip + 1, starts.length - (starts.length > 3 ? 1 : 0)); i += 2) for (const door of (starts[i] ?? "").split(",")) open.add(door);
     open.delete("");
   }
@@ -272,8 +275,8 @@ export interface EmberOptions extends Common {
   pitch?: number;
   /** Share of the way the boards fly. The order stays, wide furniture stays bigger in the picture. */
   spread?: Vec3;
-  /** Past this many mm towards the viewer the way counts for less. The order stays, the gap before the doors shrinks. */
-  reach?: number;
+  /** Past `from` mm towards the viewer only this share of the way counts. The order stays, the gap before the doors shrinks. */
+  reach?: { from: number; share: number };
   /** Keep the camera of the fully exploded picture, so a sequence does not jump. */
   steady?: boolean;
 }
@@ -286,12 +289,12 @@ export function emberScene(options: EmberOptions): Scene {
   const { id, design, shape, plan, t } = options;
   const build = madeOf(design);
   const seed = options.seed ?? seedOf(id);
-  const { spread = [1, 1, 1], reach = Infinity } = options;
+  const { spread = [1, 1, 1], reach = { from: Infinity, share: 1 } } = options;
   const at = (key: string, when: number): Vec3 => {
     const move = plan.moves[key];
     const [x, y, z] = move ? offsetAt(move, when) : STILL;
     const forward = z * spread[2];
-    return [x * spread[0], y * spread[1], forward > reach ? Math.round(reach + (forward - reach) * 0.52) : forward];
+    return [x * spread[0], y * spread[1], forward > reach.from ? Math.round(reach.from + (forward - reach.from) * reach.share) : forward];
   };
   const offset = (key: string) => at(key, t);
   const farthest = Math.max(...build.parts.map((part) => Math.max(...offset(part.id).map(Math.abs))));
