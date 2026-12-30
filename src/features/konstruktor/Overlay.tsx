@@ -36,6 +36,12 @@ interface OverlayProps {
   onPick: (section: number, shelf: number | null) => void;
 }
 
+/** Whether the numbers under the bays would touch each other. */
+export function crowded(bays: { at: number; px: number; digits: number }[], wide: boolean): boolean {
+  const plate = ({ px, digits }: (typeof bays)[number]) => (wide ? 12 + digits * 9.6 : px < 28 ? 6 + digits * 6.7 : 12 + digits * 7.8);
+  return bays.some((bay, i) => i > 0 && bay.at - bays[i - 1]!.at < (plate(bay) + plate(bays[i - 1]!)) / 2 + 2);
+}
+
 /** The value after one key, or null when the key is not for moving. */
 export function keyed(event: KeyboardEvent, value: number): number | null {
   const step = event.shiftKey ? STEP / 10 : STEP;
@@ -136,8 +142,8 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
 
   // On a narrow screen the two rows of widths need more air than the furniture's scale gives them.
   const near = mm(wide ? 26 : 14);
-  // The narrowest phones show the outer sizes only, and inside the width of the chosen bay with them.
-  const few = view.width < 380;
+  // Where the numbers would touch, on a narrow phone or a narrow piece, the outer sizes stay, and inside the width of the chosen bay with them.
+  const few = view.width < 380 || crowded(sections.map((s) => ({ at: at(s.x + s.w / 2, -near).x, px: s.w * scale, digits: formatNumber(s.w).length })), wide);
   const far = mm(wide ? 66 : few ? (editable ? 42 : 22) : 50);
   // In the plane of what is up there: hanging cabinets stand back from the worktop.
   const top = topDepthOf(build);
@@ -157,7 +163,7 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
   const heights =
     (few && !canEdit) || !(wardrobe || spec.kind === "walk-in") || (editable && !wide)
       ? []
-      : measured.flatMap((k) => freeGaps(spec, k).map((gap, i) => ({ key: `${k}-${i}`, x: sections[k]!.x + mm(wide ? 20 : 13), from: floor + gap.from, to: floor + gap.to })));
+      : measured.filter((k) => !wide || sections[k]!.w * scale > 52).flatMap((k) => freeGaps(spec, k).map((gap, i) => ({ key: `${k}-${i}`, x: sections[k]!.x + mm(wide ? 20 : 13), from: floor + gap.from, to: floor + gap.to })));
 
   // Beside the line of the height and the number on it, on the floor, as tall as the furniture's own scale makes them.
   const stand = left - mm(wide ? 74 : 36) - PERSON_MM.width / 2;

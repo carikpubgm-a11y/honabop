@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Segmented, Slider } from "@/components/ui";
 import { Swatch } from "@/features/materiallar/Swatch";
 import { FlatFront } from "@/features/viewer3d/room-flat";
@@ -8,7 +8,7 @@ import { topOf } from "@/features/viewer3d/room-shape";
 import { selectionKey, type Quotes } from "@/features/configurator/logic/quotes";
 import {
   LIMITS, VARIANTS, isWardrobe, mountSchema, sectionKindSchema, tierSchema,
-  type FurnitureBuild, type FurnitureSpec, type MaterialId, type TierSelection, type VariantIndex, type WardrobeSpec,
+  type FurnitureBuild, type FurnitureSpec, type MaterialId, type TierSelection, type WardrobeSpec,
 } from "@/lib/contracts";
 import { PAGES } from "@/lib/site-map";
 import { cx } from "@/lib/cx";
@@ -16,7 +16,7 @@ import { addWorkingDays, specForSelection } from "@/lib/engine";
 import { formatDate, formatNumber, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { HelpLink, NumberInput, SmallButton, Stepper, TextButton } from "./controls";
-import { addShelf, attempt, buildOf, evenShelves, evenWidths, insideOf, removeSection, removeShelf, setDrawers, setSectionKind, splitSection, type Axis, type Outcome } from "./logic/edit";
+import { addShelf, attempt, buildOf, evenShelves, evenWidths, insideOf, reachOf, removeSection, removeShelf, setDrawers, setSectionKind, splitSection, type Axis, type Outcome } from "./logic/edit";
 import { limitsOf } from "./logic/bays";
 import { readMm, readSize } from "./logic/number";
 import { isLeast, leastOf } from "./logic/least";
@@ -76,8 +76,8 @@ function Surface({ spec, selection }: { spec: FurnitureSpec; selection: TierSele
   const { front, body } = useMemo(() => surfacesOf(spec, selection), [spec, selection]);
   return (
     // The word for rendered pictures stands once under the group: three times it would hide them.
-    <span className="flex aspect-[5/3] [@media(max-height:700px)_and_(orientation:portrait)]:aspect-[7/2] w-full lg:aspect-[4/3] gap-0.5 overflow-hidden rounded-md [&_figcaption]:sr-only">
-      <Swatch id={front} sizes="180px" className={cx("min-w-0 flex-1", NEAR[front] ?? "[&_img]:origin-[52%_88%] [&_img]:scale-[1.55]")} />
+    <span className="flex aspect-[5/3] [@media(max-height:700px)_and_(orientation:portrait)]:aspect-[7/2] w-full lg:aspect-[3/2] gap-0.5 overflow-hidden rounded-md [&_figcaption]:sr-only">
+      <Swatch id={front} sizes="180px" className={cx("min-w-0 flex-1", NEAR[front] ?? "[&_img]:origin-[52%_88%] [&_img]:scale-[1.55] [@media(max-height:700px)_and_(orientation:portrait)]:[&_img]:origin-[72%_60%]! [@media(max-height:700px)_and_(orientation:portrait)]:[&_img]:scale-[2.6]!")} />
       {body ? <Swatch id={body} sizes="180px" className="w-1/4! shrink-0 [&_img]:origin-[60%_0%] [&_img]:object-[20%_0%]! [&_img]:scale-[2]" /> : null}
     </span>
   );
@@ -107,8 +107,10 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
   const { tier } = selection;
   // Two colours need two kinds of sheets, so a small piece may cost less all in wood. That looks like a mistake unless it is said.
   const twoSheets = !isWardrobe(spec) && tier === "economy" && quotes !== null && quotes[selectionKey({ tier, variant: 3 })]!.total < quotes[selectionKey({ tier, variant: 2 })]!.total;
+  const [plain, mirror] = [quotes?.[selectionKey({ tier: "medium", variant: 1 })], quotes?.[selectionKey({ tier: "medium", variant: 3 })]];
+  const mirrorSaves = quotes && plain && mirror && VARIANTS.medium[3].door === "mirror" && mirror.total < plain.total && (tier === "medium" || (tier === "economy" && !isLeast(quotes, tier)));
   return (
-    <div className="grid gap-4 lg:gap-5">
+    <div className="grid gap-4">
       <fieldset className="min-w-0">
         <legend className="display text-head max-lg:sr-only">{text.look.material}</legend>
         <div role="radiogroup" aria-label={text.look.tier} className="grid grid-cols-3 border-b border-line lg:mt-3">
@@ -133,20 +135,20 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
             // Not another material but another build, so it stands apart and shows itself.
             const bare = isWardrobe(spec) && VARIANTS[tier][variant].door === null;
             return (
-              <label key={variant} className={cx("grid cursor-pointer content-start gap-2", bare && "relative before:absolute before:-left-1.5 min-[380px]:before:-left-2 before:inset-y-0 before:w-px before:bg-line", "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-measure")}>
+              <label key={variant} className={cx("grid cursor-pointer grid-cols-[minmax(0,1fr)] content-start gap-2", bare && "relative before:absolute before:-left-1.5 min-[380px]:before:-left-2 before:inset-y-0 before:w-px before:bg-line", "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-measure")}>
                 <input type="radio" name="variant" className="sr-only" checked={on} onChange={() => select({ tier, variant })} />
                 <span className={cx("block rounded-md", on && "outline-3 outline-offset-2 outline-graphite")}>
                   {bare ? (
-                    <span className="grid aspect-[5/3] [@media(max-height:700px)_and_(orientation:portrait)]:aspect-[7/2] [@media(max-height:700px)_and_(orientation:portrait)]:p-0.5 place-items-center rounded-md bg-paper-deep p-2 lg:aspect-[4/3]">
+                    <span className="grid aspect-[5/3] [@media(max-height:700px)_and_(orientation:portrait)]:aspect-[7/2] [@media(max-height:700px)_and_(orientation:portrait)]:p-0.5 place-items-center rounded-md bg-paper-deep p-2 lg:aspect-[3/2]">
                       <Mini spec={spec} selection={{ tier, variant }} className="h-full w-full" />
                     </span>
                   ) : (
                     <Surface spec={spec} selection={{ tier, variant }} />
                   )}
                 </span>
-                <span className={cx("text-[13px] leading-snug min-[380px]:text-sm", on && "font-semibold")}>
+                <span className={cx("text-[13px] leading-snug min-[380px]:text-sm max-[379px]:tracking-[-0.035em]", on && "font-semibold")}>
                   {bare ? text.look.open : shortLook(spec, { tier, variant })}
-                  <span className="block min-h-5 font-normal tabular-nums text-graphite-soft">{price === undefined ? null : formatSom(price)}</span>
+                  <span className="block min-h-5 font-normal tabular-nums whitespace-nowrap text-graphite-soft max-[379px]:text-xs max-[379px]:leading-5">{price === undefined ? null : formatSom(price)}</span>
                   {bare ? <span className="block font-normal text-graphite-soft">{text.look.noDoors}</span> : null}
                 </span>
               </label>
@@ -162,15 +164,16 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
       </fieldset>
       <p className="text-sm text-graphite-soft">
         {tier === "economy" ? text.look.economy(quotes !== null && isLeast(quotes, tier)) : names.tiers[tier].why} {twoSheets ? `${text.look.sheets} ` : null}
+        {mirrorSaves ? `${text.look.mirror} ` : null}
         {text.look.delivery}
       </p>
       <div className="flex items-center gap-4 border-t border-line pt-3">
-        <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:h-20 lg:w-20" />
-        <dl className="grid grow gap-1 text-sm">
+        <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:hidden" />
+        <dl className="relative grid grow gap-1 text-sm">
           <Row name={text.look.inside}>{insideText(spec).toLowerCase()}</Row>
           <Row name={text.look.parts}>{text.look.pieces(buildOf(specForSelection(spec, selection)).parts.length)}</Row>
           {leadDays === null ? null : <Row name={text.look.ready}>{text.look.by(formatDate(addWorkingDays(todayIso(), leadDays)))}</Row>}
-          <div>
+          <div className="lg:absolute lg:-bottom-3 lg:right-0">
             <TextButton onClick={onInside}>{text.look.change}</TextButton>
           </div>
         </dl>
@@ -323,9 +326,26 @@ export function InsidePanel({ design, section, shelf, onPick }: InsidePanelProps
   );
 }
 
-export function SizesPanel({ design, build }: { design: DesignState; build: FurnitureBuild }) {
-  const { spec, edit, move, settle } = design;
+const reaches = (spec: FurnitureSpec) => {
   const limits = limitsOf(spec);
+  return { width: reachOf(spec, "width", limits.width), height: reachOf(spec, "height", limits.height), depth: reachOf(spec, "depth", limits.depth) };
+};
+
+/** What can be reached with the inside as it is. It is counted when the hand rests, so that the slider does not change under a finger. */
+function useReach(spec: FurnitureSpec) {
+  const [reach, setReach] = useState(() => reaches(spec));
+  const first = useRef(spec);
+  useEffect(() => {
+    if (first.current === spec) return;
+    const timer = setTimeout(() => setReach(reaches(spec)), 250);
+    return () => clearTimeout(timer);
+  }, [spec]);
+  return Object.fromEntries(AXES.map((axis) => [axis, { min: Math.min(reach[axis].min, spec[axis]), max: Math.max(reach[axis].max, spec[axis]) }])) as typeof reach;
+}
+
+export function SizesPanel({ design, build, why }: { design: DesignState; build: FurnitureBuild; why: string | null }) {
+  const { spec, edit, move, settle } = design;
+  const limits = useReach(spec);
   return (
     <div className="grid lg:gap-7">
       {AXES.map((axis) => (
@@ -355,6 +375,12 @@ export function SizesPanel({ design, build }: { design: DesignState; build: Furn
           </div>
         </div>
       ))}
+      {/* Below the sliders, so that nothing moves under the hand. */}
+      {why ? (
+        <p role="status" className="rounded-md bg-clay-pale px-4 py-3 text-sm font-medium">
+          {why}
+        </p>
+      ) : null}
       <HelpLink href={PAGES.measure.href} className="justify-self-start">
         {text.size.how}
       </HelpLink>

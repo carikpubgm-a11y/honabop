@@ -45,7 +45,7 @@ export const konstruktor = {
     text: "Sizga yuborilgan dizayn ochildi. Avvalgi ishingiz Variantlarda turibdi.",
     sample: "Namuna ochildi, endi uni oʻzingizga moslang. Avvalgi ishingiz Variantlarda turibdi.",
     kept: "Avvalgi ishim",
-    mine: "Oldingi ishingiz ochildi, u saqlanib turgan edi.",
+    mine: "Oldingi ishingiz ochildi.",
     pictured: "Rasmdagini ochish",
   },
 
@@ -100,6 +100,14 @@ export const konstruktor = {
     height: "Boʻyi",
     depth: "Chuqurligi",
     range: (min: string, max: string) => `${min} dan ${max} gacha`,
+    /** Where the engine speaks of one cabinet or of the order as a whole, while the outer size was asked for. */
+    stops: {
+      min: (what: string, min: string) => `${what} ${min} mm dan kichik boʻlmaydi`,
+      max: (what: string, max: string) => `${what} ${max} mm dan katta boʻlmaydi`,
+      narrow: (min: string) => ({ message: `Hozirgi shkafchalar bilan eni ${min} mm dan kichik boʻlmaydi`, fix: "Torroq qilish uchun “Ichi” boʻlimida bitta shkafchani olib tashlang" }),
+      wide: (max: string) => ({ message: `Hozirgi shkafchalar bilan eni ${max} mm dan katta boʻlmaydi`, fix: "Kengroq qilish uchun “Ichi” boʻlimida shkafchani ikkiga boʻling" }),
+      stand: (max: string) => ({ message: `Tumbaning oʻzi ${max} mm dan baland boʻlmaydi`, fix: "Balandroq qilish uchun “Ichi” boʻlimida ekran tepasiga tokcha yoki shkafcha qoʻshing" }),
+    },
     mount: "Qayerda turadi?",
     mounts: { freestanding: "Alohida", "wall-to-wall": "Devordan devorgacha" },
     notNumber: "Faqat raqam yozing, masalan 1 800",
@@ -118,6 +126,7 @@ export const konstruktor = {
     /** Of the first level. That it is the least is said only when it is true for this furniture. */
     economy: (least: boolean) => `LDSP, oddiy petlya va rels. ${least ? "Eng arzoni va eng tez" : "Eng tez"} tayyor boʻladigani.`,
     sheets: "Taxta butun list bilan sotib olinadi: ikki rangga ikki xil list ketadi.",
+    mirror: "Koʻzgu taxtadan kesilmaydi, shuning uchun bu oʻlchamda koʻzguli eshik arzonroq.",
     delivery: "Narxga yetkazish va oʻrnatish kiradi.",
     inside: "Ichida",
     parts: "Detallar",

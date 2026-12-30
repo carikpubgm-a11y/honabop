@@ -209,7 +209,8 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
           {explode ? <ExplodePane build={apart} selection={selection} lit={lit} onLit={setLit} wide={wide} /> : null}
 
           <Tabs view={view} onView={show} />
-          {why && wide ? (
+          {/* Over the sizes it would cover the lines: there it stands beside the sizes. */}
+          {why && wide && view !== "sizes" ? (
             <p role="status" className="absolute left-8 top-26 max-w-sm rounded-md bg-clay-pale px-4 py-3 font-medium">
               {why}
             </p>
@@ -302,7 +303,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
                 <OptionsPanel design={design} bay={section} onPick={(next) => pick(next, null)} />
               )}
               {explode ? <ExplodePanel build={covered} selection={selection} lit={lit} onLit={setLit} /> : null}
-              {view === "sizes" ? <SizesPanel design={design} build={covered} /> : null}
+              {view === "sizes" ? <SizesPanel design={design} build={covered} why={wide ? why : null} /> : null}
             </div>
           )}
 
@@ -379,7 +380,7 @@ function Notices({ design, flat, makerMissing }: { design: ReturnType<typeof use
   return (
     <>
       {arrival ? (
-        <Message tone={arrival === "bad-link" ? "error" : "info"} className="grid justify-items-start gap-1">
+        <Message tone={arrival === "bad-link" ? "error" : "info"} className={arrival === "mine" ? "flex flex-wrap items-center gap-x-6" : "grid justify-items-start gap-1"}>
           {arrival === "bad-link" ? <p className="font-semibold">{text.badLink.title}</p> : null}
           <p>{arrival === "bad-link" ? text.badLink.text : arrival === "sample" ? text.shared.sample : arrival === "mine" ? text.shared.mine : text.shared.text}</p>
           <span className="flex flex-wrap gap-x-6">

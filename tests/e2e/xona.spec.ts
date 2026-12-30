@@ -31,7 +31,7 @@ test("dragging, arrow keys and a typed number put a piece in the same place, and
   await page.goto("/xona");
   const piece = body(page, 1);
   await piece.click();
-  await expect(field(page, "Chapda, mm")).toHaveValue("1800");
+  await expect(field(page, "Chapda, mm")).toHaveValue(/^1\s800$/);
   const start = await at(page);
   const undo = page.getByRole("button", { name: "Orqaga qaytarish" }).filter({ visible: true });
 
@@ -50,10 +50,10 @@ test("dragging, arrow keys and a typed number put a piece in the same place, and
   expect((dragged.x - start.x) % 10).toBe(0);
   expect(dragged.y).toBe(start.y);
   const left = await field(page, "Chapda, mm").inputValue();
-  expect(Number(left)).toBe(1800 + dragged.x - start.x);
+  expect(Number(left.replace(/\s/g, ""))).toBe(1800 + dragged.x - start.x);
 
   await undo.click();
-  await expect(field(page, "Chapda, mm")).toHaveValue("1800");
+  await expect(field(page, "Chapda, mm")).toHaveValue(/^1\s800$/);
   expect(await at(page)).toEqual(start);
 
   await field(page, "Chapda, mm").fill(left);
@@ -74,7 +74,7 @@ test("dragging, arrow keys and a typed number put a piece in the same place, and
   // What is kept is what is seen after a reload.
   await page.reload();
   await body(page, 1).click();
-  await expect(field(page, "Chapda, mm")).toHaveValue("1800");
+  await expect(field(page, "Chapda, mm")).toHaveValue(/^1\s800$/);
 });
 
 test("says what is wrong, shows it and finds a place", async ({ page }) => {

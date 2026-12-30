@@ -36,6 +36,9 @@ test("from an empty page to an order", async ({ page }) => {
   await expect(page.getByText("namuna narx").first()).toBeVisible();
   await type(width(page), "2 metr");
   await expect(width(page)).toHaveValue(/^2\s000$/);
+  // Read with a space, edited without one.
+  await width(page).click();
+  await expect(width(page)).toHaveValue("2000");
   await tab(page, "Ichi").click();
   await choose(page, "Ilgich");
   await tab(page, "Koʻrinishi").click();
@@ -331,7 +334,7 @@ test("the picture that is pressed on the start page is what opens, one's own wor
   await expect(width(page)).toHaveValue(/^1\s400$/);
   await expect(page.getByRole("button", { name: "Rasmdagini ochish" })).toHaveCount(0);
   await page.getByRole("button", { name: "Variantlar" }).click();
-  await expect(page.getByText("Avvalgi ishim")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /Avvalgi ishim/ })).toBeVisible();
 });
 
 test("somebody stands beside the furniture in the sizes only, the help opens beside the work", async ({ page, context }) => {

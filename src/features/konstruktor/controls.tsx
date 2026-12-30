@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -22,10 +22,16 @@ interface NumberInputProps {
   single?: boolean;
 }
 
-/** A number that is typed, or moved with the arrow keys. It counts when Enter is pressed or the field is left. */
+/** A number that is typed, or moved with the arrow keys. Read as "4 200", edited as "4200". It counts when Enter is pressed or the field is left. */
 export function NumberInput({ label, value, read, onChange, onStep, onSettle, onFocus, className, single }: NumberInputProps) {
   const [typed, setTyped] = useState<string | null>(null);
   const [bad, setBad] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  // After the space is gone from the number, or the choice would be lost with it.
+  useLayoutEffect(() => {
+    if (editing) field.current?.select();
+  }, [editing]);
   const take = () => {
     if (typed === null) return;
     const next = read(typed);
@@ -36,6 +42,7 @@ export function NumberInput({ label, value, read, onChange, onStep, onSettle, on
   return (
     <span className="relative inline-block">
       <input
+        ref={field}
         type="text"
         inputMode="decimal"
         enterKeyHint="done"
@@ -43,18 +50,25 @@ export function NumberInput({ label, value, read, onChange, onStep, onSettle, on
         maxLength={16}
         aria-label={label}
         aria-invalid={bad ? true : undefined}
-        value={typed ?? formatNumber(value)}
-        onFocus={(event) => {
-          event.target.select();
+        value={typed ?? (editing ? String(value) : formatNumber(value))}
+        onFocus={() => {
+          setEditing(true);
           onFocus?.();
         }}
+        onClick={() => setEditing(true)}
         onChange={(event) => {
           setBad(false);
           setTyped(event.target.value);
         }}
-        onBlur={take}
+        onBlur={() => {
+          setEditing(false);
+          take();
+        }}
         onKeyDown={(event) => {
-          if (event.key === "Enter") return take();
+          if (event.key === "Enter") {
+            setEditing(false);
+            return take();
+          }
           if (event.key === "Escape") return setTyped(null);
           if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
           event.preventDefault();

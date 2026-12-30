@@ -1,5 +1,7 @@
-import { isWardrobe, type FurnitureBuild, type FurnitureSpec, type Interior, type Issue, type KitchenSpec, type SectionKind, type WardrobeSpec } from "@/lib/contracts";
+import { KIND_LIMITS, LIMITS, isWardrobe, kindOf, type FurnitureBuild, type FurnitureSpec, type Interior, type Issue, type KitchenSpec, type SectionKind, type WardrobeSpec } from "@/lib/contracts";
 import { buildFurniture, interiorOf } from "@/lib/engine";
+import { formatNumber } from "@/lib/format";
+import { t } from "@/lib/i18n";
 
 export type Axis = "width" | "height" | "depth";
 
@@ -69,12 +71,32 @@ function rescale(widths: number[], total: number): number[] {
 const FIXED = ["oven", "dishwasher", "hood"];
 
 type Module = { type: string; width: number };
-function fitRow<M extends Module>(row: M[], total: number): M[] {
+/** The engine's least widths; a test holds them against it. */
+export const LEAST: Partial<Record<string, number>> = { door: 170, drawers: 232, sink: 400, hob: 400, hood: 500 };
+export const [NARROWEST, WIDEST] = [150, 1000];
+
+/** Widths with the same proportions and this sum. A cabinet at its limit stays there and the others take the rest. */
+function share(widths: number[], total: number, least: number[]): number[] {
+  const held = new Map<number, number>();
+  for (;;) {
+    const free = widths.flatMap((_, i) => (held.has(i) ? [] : [i]));
+    const rest = total - [...held.values()].reduce((a, b) => a + b, 0);
+    const own = rescale(free.map((i) => widths[i]!), rest);
+    // Those too narrow and those too wide pull in opposite directions, so only one of the two is held at a time.
+    const short = free.reduce((sum, i, k) => sum + Math.max(0, least[i]! - own[k]!) - Math.max(0, own[k]! - WIDEST), 0);
+    const over = free.filter((i, k) => (short >= 0 ? own[k]! < least[i]! : own[k]! > WIDEST));
+    if (over.length === 0 || over.length === free.length) return widths.map((_, i) => held.get(i) ?? own[free.indexOf(i)]!);
+    for (const i of over) held.set(i, short >= 0 ? least[i]! : WIDEST);
+  }
+}
+
+function fitRow<M extends Module>(row: M[], total: number, above: Module[] = []): M[] {
   const loose = row.filter((module) => !FIXED.includes(module.type));
   const own = loose.reduce((sum, module) => sum + module.width, 0);
   const wanted = total - (row.reduce((sum, module) => sum + module.width, 0) - own);
   if (loose.length === 0 || wanted <= 0) return row;
-  const widths = rescale(loose.map((module) => module.width), wanted);
+  const least = loose.map((module) => Math.max(LEAST[module.type] ?? NARROWEST, LEAST[above[row.indexOf(module)]?.type ?? ""] ?? NARROWEST));
+  const widths = share(loose.map((module) => module.width), wanted, least);
   return row.map((module) => (FIXED.includes(module.type) ? module : { ...module, width: widths[loose.indexOf(module)]! }));
 }
 /** Cupboards over cabinets of the same widths stay in line with them. */
@@ -84,8 +106,9 @@ const inLine = ({ lower, upper }: KitchenSpec) => lower.length === upper.length 
 function resize<S extends FurnitureSpec>(old: S, axis: Axis, value: number): S {
   const spec = { ...old, [axis]: value };
   if (spec.kind === "kitchen" && axis === "width") {
-    const lower = fitRow(spec.lower, value);
-    const upper = inLine(spec) ? spec.upper.map((module, i) => ({ ...module, width: lower[i]!.width })) : fitRow(spec.upper, value);
+    const together = inLine(spec);
+    const lower = fitRow(spec.lower, value, together ? spec.upper : []);
+    const upper = together ? spec.upper.map((module, i) => ({ ...module, width: lower[i]!.width })) : fitRow(spec.upper, value);
     return { ...spec, lower, upper };
   }
   if (spec.kind === "kitchen" && axis === "height" && spec.upper.length === 0) return { ...spec, counterHeight: value };
@@ -160,6 +183,26 @@ function moved<S extends FurnitureSpec>(spec: S, target: Target, value: number):
   return { ...spec, interior: { ...spec.interior, shelves } };
 }
 
+/** The engine speaks of the cabinet that stopped it. Who typed the width of the whole kitchen has to hear about the kitchen. */
+function sizeWords(spec: FurnitureSpec, target: Target, wanted: number, last: number): Partial<Issue> {
+  if (target.type !== "size") return {};
+  const { axis } = target;
+  const { narrow, wide, stand, ...stops } = t.konstruktor.size.stops;
+  const kind = kindOf(spec);
+  const { min, max } = (kind === "wardrobe" ? LIMITS : KIND_LIMITS[kind])[axis];
+  // Only the end that was reached: both together would not agree with what is written under the size.
+  if (last === min || last === max) return { message: stops[last === min ? "min" : "max"](t.konstruktor.size[axis], formatNumber(last)), fix: "" };
+  if (spec.kind === "kitchen" && axis === "width") return (wanted < last ? narrow : wide)(formatNumber(last));
+  if (spec.kind === "tv" && axis === "height" && spec.upper === "none" && wanted > last) return stand(formatNumber(last));
+  return {};
+}
+
+/** How far a size can go with the inside as it is now, within what is made at all. */
+export function reachOf(spec: FurnitureSpec, axis: Axis, { min, max }: { min: number; max: number }): { min: number; max: number } {
+  const to = (value: number) => place(spec, { type: "size", axis }, value).spec[axis];
+  return { min: to(min), max: to(max) };
+}
+
 /**
  * The one way to move anything: a finger, the arrow keys, a typed number and
  * the assistant all end here. When the engine refuses the value, the board
@@ -180,7 +223,8 @@ export function place<S extends FurnitureSpec>(spec: S, target: Target, wanted: 
     else good = middle;
   }
   const last = good === now ? spec : moved(spec, target, good);
-  return { spec: last, reason: problem(moved(spec, target, bad)) ?? reason };
+  const why = problem(moved(spec, target, bad)) ?? reason;
+  return { spec: last, reason: { ...why, ...sizeWords(spec, target, value, good) } };
 }
 
 /** A change that either works as a whole or changes nothing. */

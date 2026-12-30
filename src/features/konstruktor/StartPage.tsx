@@ -87,7 +87,7 @@ export function StartPage() {
     <>
       <SiteHeader />
       <main id="main" className="page-x pb-20 pt-3 lg:pb-28">
-        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-2 pb-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-2 pb-3">
           <h1 className="text-title">{text.start.title}</h1>
           <p className="max-w-[46ch] text-lg text-graphite-soft">{text.start.text}</p>
         </div>
@@ -104,7 +104,7 @@ export function StartPage() {
                     className={cx(
                       "relative block overflow-hidden rounded-md [container-type:size] lg:aspect-auto",
                       shape,
-                      i < 3 ? "lg:h-[clamp(16rem,30svh,24rem)]" : "lg:h-[clamp(12.5rem,23.5svh,19rem)]",
+                      i < 3 ? "lg:h-[clamp(16rem,29.8svh,24rem)]" : "lg:h-[clamp(12.5rem,23.2svh,19rem)]",
                     )}
                     style={{ "--at": `${at[0] * 100}% ${at[1] * 100}%` } as CSSProperties}
                   >
