@@ -38,6 +38,7 @@ interface Wanted {
 
 const LARGE = 14;
 const SMALL = 12;
+const SMALLEST = 10.5;
 /** Free way between a line and the dot of another number, px. */
 const KEEP = 8;
 
@@ -82,13 +83,25 @@ export function labelsFor(world: World, { build, parts, extra, mode, step, chose
   const rest = wishes.filter((w) => w.key !== String(chosen));
   const waiting = extra.length > 0 ? rest : biggest(rest, seen);
   const complete = first.length + waiting.length <= few;
-  const place = (wishes: BubbleWish[], all = false) => placeBubbles(seen, wishes, { gap: 3, minSpot: all ? 0.3 : 1, keep: KEEP, over: 8, solid: mode === "parts" && !step, ...(chosen !== null && { lead: String(chosen) }), grid: 6, longest: area.w < 640 ? (complete ? 100 : 64) : complete && mode === "parts" ? 190 : 130, must: (key) => all || key === String(chosen) });
+  const place = (wishes: BubbleWish[], all = false, eager = false) => placeBubbles(seen, wishes, { gap: 3, minSpot: all ? 0.3 : eager ? 0.6 : 1, keep: eager ? 5 : KEEP, over: 8, solid: mode === "parts" && !step, ...(chosen !== null && { lead: String(chosen) }), grid: 6, longest: area.w < 640 ? (eager ? 150 : complete ? 100 : 64) : complete && mode === "parts" ? 190 : 130, must: (key) => all || key === String(chosen) });
   // A number without a good place gives its turn to the next largest part.
   let own = [...first, ...waiting.splice(0, few - first.length)];
   let { bubbles, hidden } = place(own);
   for (let round = 0; round < 4 && hidden.length > 0 && waiting.length > 0; round++) {
     own = [...own.filter((w) => w.key === String(chosen) || !hidden.includes(w.key)), ...waiting.splice(0, hidden.length)];
     ({ bubbles, hidden } = place(own));
+  }
+  // All but a few found a place: a little smaller, these fit on their own part.
+  if (!step && complete && hidden.length > 0 && hidden.length <= 4) {
+    own = own.map((w) => (hidden.includes(w.key) ? { ...w, radius: Math.min(w.radius, SMALLEST) } : w));
+    const more = place(own);
+    if (more.hidden.length < hidden.length) ({ bubbles, hidden } = more);
+  }
+  // Still not: all of them smaller, with longer lines and less of a part to point at.
+  if (!step && complete && mode === "parts" && hidden.length > 0 && hidden.length <= 4) {
+    const all = own.map((w) => ({ ...w, radius: Math.min(w.radius, w.key === String(chosen) ? w.radius : SMALLEST) }));
+    const more = place(all, false, true);
+    if (more.hidden.length < hidden.length) ({ bubbles, hidden } = more);
   }
   // In a step every number of the list is on the picture, if need be with a longer line. What was chosen always is.
   const asked = () => (step ? hidden : hidden.filter((key) => key === String(chosen)));

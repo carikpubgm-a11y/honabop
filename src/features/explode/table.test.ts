@@ -60,3 +60,18 @@ describe("words of the list", () => {
       }
   });
 });
+
+describe("names of drawer boards", () => {
+  it("says which drawer a board is of, by its number from below", () => {
+    let seen = 0;
+    for (const { build, table } of orders)
+      for (const row of table.rows) {
+        const own = build.parts.filter((p) => row.item.partIds.includes(p.id));
+        if (!/tortma$/.test(row.place) || own.some((p) => p.drawer === undefined)) continue;
+        seen++;
+        const said = row.place.match(/\d+/g)!.map(Number);
+        expect([...new Set(own.map((p) => p.drawer! + 1))].sort(), row.place).toEqual(said);
+      }
+    expect(seen).toBeGreaterThan(0);
+  });
+});

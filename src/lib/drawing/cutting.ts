@@ -16,6 +16,8 @@ export const sheet: Drawings["sheet"] = ({ parts, plan }, no): Drawing => {
   paper.add(
     `<rect x="${n(ox + trim * s)}" y="${n(oy + trim * s)}" width="${n((length - 2 * trim) * s)}" height="${n((width - 2 * trim) * s)}" stroke="${INK}" stroke-width="${HAIR}" stroke-dasharray="1.2 .8"/>`,
   );
+  /** Too small for words of their own size: said under the sheet. */
+  const small = new Map<string, string>();
   for (const piece of nest.sheets[no - 1]?.placements ?? []) {
     // Ids of a batch carry the order in front: "2/side-1".
     const id = piece.id.slice(piece.id.indexOf("/") + 1);
@@ -36,7 +38,10 @@ export const sheet: Drawings["sheet"] = ({ parts, plan }, no): Drawing => {
       const total = textWidth(number) + 2.5 + textWidth(size);
       paper.text(number, ...at(-total / 2 + textWidth(number) / 2, 0), { weight: 780, turn: upright, label });
       paper.text(size, ...at(total / 2 - textWidth(size) / 2, 0), { turn: upright });
-    } else paper.text(number, cx, cy, { weight: 780, turn: upright, label });
+    } else {
+      paper.text(number, cx, cy, { weight: 780, turn: upright, label });
+      small.set(number, size);
+    }
   }
   paper.dimension(ox, ox + length * s, oy - 3, length);
   paper.dimension(oy, oy + width * s, ox - 3.5, width, { upright: true });
@@ -47,5 +52,17 @@ export const sheet: Drawings["sheet"] = ({ parts, plan }, no): Drawing => {
     paper.add(`<path d="${path([[from, end], [from + 16, end]], false)}M${n(from + 1.5)} ${n(end - 1)}l-1.5 1l1.5 1M${n(from + 14.5)} ${n(end - 1)}l1.5 1l-1.5 1" stroke="${INK}" stroke-width="${HAIR}"/>`);
   }
   paper.text(scaleText(1 / s), PAPER.width, end, { anchor: "end", color: "#565b61", weight: 560 });
-  return paper.done(PAPER.width, end + 3, s, t.explode.drawing.sheet(t.engine.materials[material], no));
+  let bottom = end;
+  if (small.size > 0) {
+    bottom += 5;
+    let x = ox;
+    for (const [number, size] of [...small].sort((a, b) => Number(a[0]) - Number(b[0]))) {
+      const wide = textWidth(number) + 1.8 + textWidth(size) + 6;
+      if (x > ox && x + wide > PAPER.width) [x, bottom] = [ox, bottom + 4.8];
+      paper.text(number, x, bottom, { anchor: "start", weight: 780 });
+      paper.text(size, x + textWidth(number) + 1.8, bottom, { anchor: "start", weight: 560 });
+      x += wide;
+    }
+  }
+  return paper.done(PAPER.width, bottom + 3, s, t.explode.drawing.sheet(t.engine.materials[material], no));
 };

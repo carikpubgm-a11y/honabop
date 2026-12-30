@@ -4,15 +4,15 @@ import Link from "next/link";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Button, Segmented, Slider } from "@/components/ui";
-import { kindOf, type ExplodePlan, type FurnitureBuild, type MaterialCutPlan, type TierSelection } from "@/lib/contracts";
+import { kindOf, type DrawingInput, type ExplodePlan, type FurnitureBuild, type MaterialCutPlan, type TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { drawings, mm, partCard, type DocumentInfo } from "@/lib/drawing";
+import { drawings, mm, partCard, variantsOf, whereabouts, type DocumentInfo } from "@/lib/drawing";
 import { planCutting } from "@/lib/engine";
 import { explode } from "@/lib/explode";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { downloadCsv } from "@/features/maker/csv";
-import { ExplodeStage, FEW, MANY, ViewButton } from "./ExplodeStage";
+import { ExplodeStage, MANY, ViewButton } from "./ExplodeStage";
 import { downloadDrawing } from "./files";
 import { HardwareIcon } from "./HardwareIcon";
 import { Paper } from "./Paper";
@@ -38,16 +38,13 @@ export interface ExplodeViewProps {
 type Tab = "parts" | "hardware" | "steps";
 
 const WIDE = "(min-width: 1024px)";
-/** So low that half of the screen is too little for a whole kitchen. */
-const SHORT = "(max-width: 1023px) and (max-height: 51rem)";
 const watch = (rule: string) => (change: () => void) => {
   const query = matchMedia(rule);
   query.addEventListener("change", change);
   return () => query.removeEventListener("change", change);
 };
-const [watchWide, watchShort] = [watch(WIDE), watch(SHORT)];
+const watchWide = watch(WIDE);
 const useWide = () => useSyncExternalStore(watchWide, () => matchMedia(WIDE).matches, () => false);
-const useShort = () => useSyncExternalStore(watchShort, () => matchMedia(SHORT).matches, () => false);
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Plays `t` from here to there. Any touch of the slider stops it. */
@@ -123,9 +120,8 @@ export function ExplodeView({ build, selection, plans, orderRef, about, back }: 
   const [paper, setPaper] = useState(false);
   /** One row of a kitchen at a time, where both together would be tiny. */
   const rows = useMemo(() => rowsOf(build), [build]);
-  const short = useShort();
   const [row, setRow] = useState<KitchenRow>("lower");
-  const byRow = rows !== null && short && !big && tab !== "steps";
+  const byRow = rows !== null && !wide && !big && tab !== "steps";
   const chosenIds = useMemo(
     () => (tab === "hardware" ? build.hardwareItems.find((item) => item.key === hardware)?.places.map((place) => place.id) : table.rows.find((own) => own.no === selected)?.item.partIds) ?? [],
     [tab, build, hardware, table, selected],
@@ -189,7 +185,7 @@ export function ExplodeView({ build, selection, plans, orderRef, about, back }: 
 
   return (
     <>
-      <section data-explode={tab} style={{ "--stage": big ? "calc(100svh - 4.5rem)" : rows && short ? "calc(max(50svh, 19rem) + 2.75rem)" : "max(50svh, 19rem)" } as CSSProperties} className="relative bg-paper text-graphite lg:grid lg:h-dvh lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_29rem] print:hidden">
+      <section data-explode={tab} style={{ "--stage": big ? "calc(100svh - 4.5rem)" : rows && !wide ? "calc(max(50svh, 19rem) + 2.75rem)" : "max(50svh, 19rem)" } as CSSProperties} className="relative bg-paper text-graphite lg:grid lg:h-dvh lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_29rem] print:hidden">
         <div className="sticky top-0 z-10 h-(--stage) lg:relative lg:h-full">
           <ExplodeStage
             build={build}
@@ -205,10 +201,9 @@ export function ExplodeView({ build, selection, plans, orderRef, about, back }: 
             inset={wide ? { top: tab === "steps" ? 168 : 152, right: 72, bottom: 104, left: 32 } : { top: byRow ? 108 : 74, right: 14, bottom: 58, left: 14 }}
             row={byRow ? row : null}
             zoomButtons={wide || big}
-            tools={wide ? null : <ViewButton name={big ? text.smaller : text.bigger} path={big ? "M7 2v5H2M11 16v-5h5" : "M10 3h5v5M8 15H3v-5M15 3l-5 5M3 15l5-5"} onClick={() => setBig(!big)} />}
             className="h-full"
           />
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 bg-linear-to-b from-ember-night/85 from-60% to-transparent pt-3 pb-5 text-paper lg:from-ember-night/45 lg:from-0% lg:via-ember-night/20 lg:p-8">
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 bg-linear-to-b from-ember-night/95 from-65% to-transparent pt-3 pb-5 text-paper lg:from-ember-night/45 lg:from-0% lg:via-ember-night/20 lg:p-8">
             <div>
               <h1 className="whitespace-nowrap text-[1.5rem] lg:text-title">{kind}</h1>
               <p className="display mt-1 whitespace-nowrap text-[1.125rem] max-lg:inline lg:mt-2 lg:text-[1.75rem]">{size}</p>
@@ -225,14 +220,20 @@ export function ExplodeView({ build, selection, plans, orderRef, about, back }: 
               ) : null}
               <button
                 type="button"
-                className={onStage}
+                aria-label={text.print}
+                className={cx(onStage, "max-lg:w-11 max-lg:justify-center max-lg:px-0")}
                 onClick={() => {
                   flushSync(() => setPaper(true));
                   window.print();
                 }}
               >
-                {text.print}
+                <svg viewBox="0 0 18 18" className="size-5 lg:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                  <path d="M5 7V2.5h8V7M5 13H2.5V7h13v6H13M5 10.5h8v5H5z" />
+                </svg>
+                <span className="max-lg:hidden">{text.print}</span>
               </button>
+              {/* Up here it lies over nothing: at the bottom it covered legs and plinth. */}
+              {wide ? null : <ViewButton name={big ? text.smaller : text.bigger} path={big ? "M7 2v5H2M11 16v-5h5" : "M10 3h5v5M8 15H3v-5M15 3l-5 5M3 15l5-5"} onClick={() => setBig(!big)} />}
             </div>
           </div>
           {byRow ? (
@@ -274,7 +275,7 @@ export function ExplodeView({ build, selection, plans, orderRef, about, back }: 
           </div>
         </div>
 
-        <div ref={lists} className="flex flex-col max-lg:scroll-mt-(--stage) lg:h-full lg:min-h-0">
+        <div ref={lists} className="flex flex-col max-lg:scroll-mt-[calc(var(--stage)-4.5rem)] lg:h-full lg:min-h-0">
           <Segmented<Tab>
             label={text.tabs.label}
             hideLabel
@@ -289,7 +290,7 @@ export function ExplodeView({ build, selection, plans, orderRef, about, back }: 
           />
           {tab === "parts" ? <Parts rows={table.rows} selected={selected} onSelect={pickPart} onHardware={pickHardware} drawCard={drawCard} wide={wide} /> : null}
           {tab === "hardware" ? <Hardware table={table} chosen={hardware} onChoose={pickHardware} wide={wide} /> : null}
-          {tab === "steps" ? <Steps plan={plan} table={table} step={step} goTo={goTo} wide={wide} /> : null}
+          {tab === "steps" ? <Steps build={build} plan={plan} table={table} step={step} goTo={goTo} wide={wide} /> : null}
           <div className="flex shrink-0 flex-wrap gap-x-5 border-t border-line px-4 py-2 lg:px-6">
             <button type="button" className={FILE} onClick={() => downloadCsv(text.files.csvName(file), explodeCsv(table, orderRef))}>
               {text.files.csv}
@@ -348,8 +349,8 @@ function walk(event: KeyboardEvent<HTMLElement>) {
   if (next.getAttribute("aria-expanded") !== "true") next.click();
 }
 
-/** Rows stop right under the picture, which stays at the top of a phone. */
-const UNDER_STAGE = "max-lg:scroll-mt-(--stage)";
+/** Rows stop right under the picture, which stays at the top of a phone. The page itself keeps 4.5rem free for the menu, and there is none here. */
+const UNDER_STAGE = "max-lg:scroll-mt-[calc(var(--stage)-4.5rem)]";
 const SCROLL = "lg:min-h-0 lg:grow lg:overflow-y-auto lg:overscroll-contain lg:border-t lg:border-line lg:pb-20 lg:[mask-image:linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)]";
 
 interface PartsProps {
@@ -367,9 +368,9 @@ const Parts = memo(function Parts({ rows, selected, onSelect, onHardware, drawCa
   const row = rows.find((own) => own.no === selected);
   return (
     <>
-      {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="min-h-0 px-6 pb-3 lg:overflow-y-auto" /> : null}
-      {row ? null : <p className="px-4 pb-3 text-graphite-soft lg:px-6">{rows.length > (wide ? MANY : FEW) ? `${text.list.hint} ${text.closer}` : text.list.hint}</p>}
-      <div ref={list} className={cx(SCROLL, row && "lg:min-h-[8.75rem]! lg:shrink-0 lg:basis-[8.75rem]")} onKeyDown={walk}>
+      {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="mb-3.5 min-h-0 px-6 lg:overflow-y-auto" /> : null}
+      {row ? null : <p className="px-4 pb-3 text-graphite-soft lg:px-6">{rows.length > (wide ? MANY : 12) ? `${text.list.hint} ${text.closer}` : text.list.hint}</p>}
+      <div ref={list} className={cx(SCROLL, row && "lg:min-h-[7.75rem]! lg:shrink-0 lg:basis-[7.75rem]")} onKeyDown={walk}>
         <div aria-hidden hidden={row !== undefined && wide} data-head="" className={cx(LINE, "sticky top-0 z-[1] bg-paper py-1.5 text-sm text-graphite-soft max-lg:static")}>
           <span>{text.list.no}</span>
           <span>{text.list.name}</span>
@@ -477,32 +478,35 @@ function StepButtons({ step, all, goTo }: { step: number; all: number; goTo: (no
   );
 }
 
-const Steps = memo(function Steps({ plan, table, step, goTo, wide }: { plan: ExplodePlan; table: Table; step: number; goTo: (no: number) => void; wide: boolean }) {
+const Steps = memo(function Steps({ build, plan, table, step, goTo, wide }: { build: FurnitureBuild; plan: ExplodePlan; table: Table; step: number; goTo: (no: number) => void; wide: boolean }) {
   const list = useFollow(wide ? step : null, wide);
   // On a phone the words of the next step come back under the picture.
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!wide) card.current?.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
   }, [step, wide]);
+  // There only the steps around this one: forty lines that begin with the first say nothing about where one is.
+  const [all, setAll] = useState(false);
   const now = plan.steps[step - 1];
   if (!now) return null;
+  const close = (no: number) => all || (no >= step - 1 && no <= step + 3);
   return (
     <>
-      <div ref={card} className="scroll-mt-[calc(var(--stage)+4.75rem)] px-4 pb-5 lg:px-6 lg:pt-4" aria-live="polite">
+      <div ref={card} className="scroll-mt-[calc(var(--stage)+0.25rem)] px-4 pb-5 lg:px-6 lg:pt-4" aria-live="polite">
         <p className="flex items-end gap-3">
           <span className="display text-[5rem] leading-[0.8] text-measure">{step}</span>
           <span className="text-graphite-soft">{[text.assembly.of(plan.steps.length), now.unit].filter(Boolean).join(". ")}</span>
         </p>
         <p className="mt-4 text-xl font-semibold leading-snug">{now.title}</p>
-        <Needed step={now} table={table} />
+        <Needed step={now} table={table} input={{ build }} />
         <p className="mt-3 text-sm text-graphite-soft">{text.assembly.larger}</p>
       </div>
       <div ref={list} className={SCROLL} onKeyDown={walk}>
         <ol>
           {plan.steps.map(({ no, title, unit }, i) => (
             <Fragment key={no}>
-            {unit !== plan.steps[i - 1]?.unit ? <li className="border-t border-line bg-paper-deep px-4 py-1.5 font-semibold first:lg:border-t-0 lg:px-6">{unit ?? text.assembly.whole}</li> : null}
-            <li data-on={no === step ? "" : undefined} className={cx("border-t border-line first:lg:border-t-0", no === step && "max-lg:hidden")}>
+            {unit !== plan.steps[i - 1]?.unit ? <li className={cx("border-t border-line bg-paper-deep px-4 py-1.5 font-semibold first:lg:border-t-0 lg:px-6", !plan.steps.some((own) => own.unit === unit && own.no !== step && close(own.no)) && "max-lg:hidden")}>{unit ?? text.assembly.whole}</li> : null}
+            <li data-on={no === step ? "" : undefined} className={cx("border-t border-line first:lg:border-t-0", (no === step || !close(no)) && "max-lg:hidden")}>
               <button
                 type="button"
                 data-row={no}
@@ -511,41 +515,68 @@ const Steps = memo(function Steps({ plan, table, step, goTo, wide }: { plan: Exp
                 className={cx("grid min-h-12 w-full grid-cols-[2.25rem_minmax(0,1fr)] items-baseline gap-x-3 px-4 py-2 text-left leading-snug focus-visible:-outline-offset-3 lg:px-6", no === step ? "bg-measure text-white focus-visible:outline-white" : "hover:bg-paper-deep")}
               >
                 <span className={cx("display text-[1.5rem]", no !== step && "text-measure")}>{no}</span>
-                <span>{no === step ? text.assembly.now : title}</span>
+                <span>{title}</span>
               </button>
             </li>
             </Fragment>
           ))}
         </ol>
+        {all || plan.steps.length < 7 ? null : (
+          <button type="button" onClick={() => setAll(true)} className="min-h-12 w-full border-t border-line px-4 py-2 text-left font-semibold text-measure lg:hidden">
+            {`${text.assembly.all}, ${plan.steps.length}`}
+          </button>
+        )}
       </div>
     </>
   );
 });
 
-/** Boards and fasteners to take in hand for one step. The same on screen and on paper. */
-export function Needed({ step, table, children }: { step: ExplodePlan["steps"][number]; table: Table; children?: ReactNode }) {
+/** What a step needs, in words: its boards, then its fittings. */
+export function neededWords({ step, table, input }: { step: ExplodePlan["steps"][number]; table: Table; input: Pick<DrawingInput, "build"> }) {
   const ids = new Set(step.partIds);
   const rows = table.rows.flatMap((row) => {
     const count = row.item.partIds.filter((id) => ids.has(id)).length;
     return count > 0 ? [{ row, count }] : [];
   });
+  /** Which of the boards of one number: "2a chap, 2b oʻng". */
+  const named = (row: Row, count: number) => {
+    const all = variantsOf(input, row.item);
+    if (all.length < 2) return "";
+    const here = all.map((own) => ({ name: own.name, ids: own.partIds.filter((id) => ids.has(id)) })).filter((own) => own.ids.length > 0);
+    // More names than hands: the drawings of the boards say which goes where.
+    if (here.length > 4 && here.length < count) return "";
+    const where = here.length > 1 ? whereabouts(input.build, here.map((own) => own.ids), { unit: false }) : [];
+    return here.map((own, i) => [own.name, where[i]].filter(Boolean).join(" ")).join(", ");
+  };
+  return {
+    boards: rows.map(({ row, count }) => ({ no: row.no, words: [row.name, named(row, count) || (step.unit ? "" : row.place), text.pieces(count)].filter(Boolean).join(", ") })),
+    fittings: step.hardware.flatMap(({ key, qty }) => {
+      const line = table.lines.find((own) => own.item.key === key);
+      return line ? [{ key, line, words: `${line.name} ${line.size}, ${text.pieces(qty)}` }] : [];
+    }),
+  };
+}
+
+/** Boards and fasteners to take in hand for one step. The same on screen and on paper. */
+export function Needed({ step, table, input, children }: { step: ExplodePlan["steps"][number]; table: Table; input: Pick<DrawingInput, "build">; children?: ReactNode }) {
+  const { boards, fittings } = neededWords({ step, table, input });
   return (
-    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[0.9375rem] print:mt-1 print:gap-x-3 print:gap-y-1 print:text-[8.5pt]">
-      {rows.map(({ row, count }) => (
-        <li key={row.no} className="flex items-center gap-1.5">
-          <Num>{row.no}</Num>
-          {[row.name, row.place, text.pieces(count)].filter(Boolean).join(", ")}
+    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[0.9375rem] print:mt-1 print:gap-x-2.5 print:gap-y-0.5 print:text-[8pt]">
+      {boards.map(({ no, words }) => (
+        <li key={no} className="flex items-center gap-1.5">
+          <Num>{no}</Num>
+          {words}
         </li>
       ))}
-      {step.hardware.map(({ key, qty }) => {
-        const line = table.lines.find((own) => own.item.key === key);
-        return line ? (
-          <li key={key} className="flex items-center gap-1.5">
-            <Letter>{line.letter}</Letter>
-            {`${line.name} ${line.size}, ${text.pieces(qty)}`}
-          </li>
-        ) : null;
-      })}
+      {fittings.map(({ key, line, words }) => (
+        <li key={key} className="flex items-center gap-1.5">
+          <Letter>{line.letter}</Letter>
+          <span className="[&_svg]:h-5 [&_svg]:w-11 print:[&_svg]:h-3 print:[&_svg]:w-7">
+            <HardwareIcon item={line.item} />
+          </span>
+          {words}
+        </li>
+      ))}
       {children}
     </ul>
   );

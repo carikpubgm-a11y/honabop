@@ -50,6 +50,9 @@ export const explode = {
   live: "3D tasvir",
   inUnit: (list: string) => `${list}-korpus`,
   inSection: (list: string) => `${list}-boʻlim`,
+  inDrawer: (list: string) => `pastdan ${list}-tortma`,
+  middle: "oʻrta",
+  fromBelow: (list: string) => `pastdan ${list}-si`,
   hardwareList: {
     total: (count: string) => `${count} ta mahkamlagich`,
     hint: "Turini bosing: mebelda qayerdaligi yonadi. Rasmda vintlar 2 baravar katta.",
@@ -65,7 +68,6 @@ export const explode = {
     parts: "Shu qadamda",
     all: "Hamma qadamlar",
     whole: "Hammasi birga",
-    now: "Hozirgi qadam",
     larger: "Rasmda vintlar 2 baravar katta.",
   },
   csv: { place: "Joyi", thickness: "Qalinligi, mm", sheets: "Kesish listi", letter: "Belgi", fastener: "Mahkamlagich", size: "Oʻlchami", where: "Qayerda", note: "Izoh" },
@@ -79,7 +81,21 @@ export const explode = {
     details: "Detal chizmalari",
     sheets: "Kesish sxemasi",
     steps: "Yigʻish tartibi",
-    legend: "Raqam jadvaldagi detal. Mahkamlagichlar harfi yigʻish tartibida. Hamma oʻlcham mm da, naqsh doim A boʻylab.",
+    lowerRow: "Pastki qator",
+    upperRow: "Tepa qator",
+    twins: (list: string) => `Xuddi shunday: ${list}.`,
+    variants: "Bir raqamli detallarning oʻlchami bir xil, teshigi har xil boʻlsa harf qoʻshiladi: 2a, 2b. Harfni teshishdan oldin detal chetiga yozing.",
+    undrilled: (list: string) => `Teshiksiz detallar (${list}) bu yerda yoʻq, ular mahkamlagichlar betida.`,
+    thickLine: "Chizmadagi qalin chiziq: shu chetga kromka yopishtiriladi, qalinligi mm da yozilgan.",
+    mirrored: "koʻzgudagidek teskari",
+    apartSaw: "alohida",
+    /** Only what this order has: "HDF va shtanga". */
+    notNested: (names: string[]) => {
+      const words = names.length > 1 ? `${names.slice(0, -1).join(", ")} va ${names.at(-1)!}` : names[0];
+      return `${words ? `${words[0]!.toUpperCase()}${words.slice(1)} bu sxemada yoʻq, oʻlchamiga alohida kesiladi. ` : ""}List oʻlchami oʻzgarsa, sxema ham oʻzgaradi.`;
+    },
+    twin: (unit: string, step: number) => `${unit} (${step}-qadam)`,
+    legend: "Raqam jadvaldagi detal. Mahkamlagichlar harfi yigʻish tartibida. Hamma oʻlcham mm da, naqsh doim A boʻylab. Alohida: kesish sxemasida yoʻq.",
   },
   steps: {
     base: "Yon devor, tagi va tsokolni birlashtirib, korpus asosini yigʻing.",
@@ -87,19 +103,31 @@ export const explode = {
     dividers: "Oraliq devorlarni joyiga qoʻying va mahkamlang.",
     top: "Tepasini yoping va burchaklarni tekshiring: ikki diagonal teng boʻlsin.",
     back: "Orqa devorni qoqing, u korpusni toʻgʻri burchakda ushlaydi.",
-    stand: "Oyoq va devor burchaklarini mahkamlang, keyin korpusni turgʻizing.",
+    stand: "Oyoqlarni va tepasining ostiga, orqa chetiga devor burchaklarini mahkamlang, keyin korpusni turgʻizing.",
     legs: "Oyoqlarni mahkamlang va korpusni turgʻizing.",
-    brackets: "Tepasiga devor burchaklarini mahkamlang.",
-    shelves: "Tokchalarni joyiga qoʻying.",
+    brackets: "Tepasining ostiga, orqa chetiga devor burchaklarini mahkamlang.",
+    shelves: "Tokchalarni tutgichga qoʻying.",
+    fixedShelves: "Tokchalarni joyiga qoʻyib, vint bilan mahkamlang.",
+    someFixed: "Tokchalarni tutgichga qoʻying, vint teshigi borini mahkamlang.",
     rails: "Kiyim ilgich shtangasini iling.",
     runners: "Rels taxtalarini oʻrnating.",
-    inside: "Tokchalarni tutgichga qoʻying, shtangani iling.",
+    inside: (shelves: string) => `${shelves} Shtangani iling.`,
     boxes: (count: number) => `${count} ta tortma qutisini yigʻing, relslarini mahkamlang.`,
     box: "Tortma qutisini yigʻing.",
     fronts: "Tortmalarni relsga qoʻying, old taxtasi va tutqichini mahkamlang.",
+    hang: (many: boolean, height: string, loose: boolean) =>
+      `${many ? "Korpuslarni" : "Korpusni"} oʻrniga qoʻying va burchaklaridan devorga mahkamlang: vintlar poldan ${height} mm balandda.${loose ? " Hali oxirigacha qotirmang." : ""}`,
     join: "Korpuslarni yonma-yon qoʻyib, bir-biriga torting.",
+    joinHung: "Korpuslarni tekislab, bir-biriga torting, keyin devor vintlarini oxirigacha qotiring.",
     cover: "Stol ustini qoʻying va pastdan mahkamlang.",
-    panels: "Tsokol, devor paneli va toʻldirgichlarni oʻrnating.",
+    plinth: "tsokol",
+    backsplash: "devor paneli",
+    filler: "toʻldirgich",
+    /** "Tsokol va toʻldirgichni oʻrnating": only what this order has. */
+    panels: (names: string[]) => {
+      const words = names.length > 1 ? `${names.slice(0, -1).join(", ")} va ${names.at(-1)!}` : (names[0] ?? "panel");
+      return `${words[0]!.toUpperCase()}${words.slice(1)}ni oʻrnating.`;
+    },
     doors: "Eshiklarni petlyaga osing, tirqishini tekislang, tutqichini mahkamlang.",
   },
   drawing: {
@@ -114,12 +142,18 @@ export const explode = {
     seen: { x: ["chap yuzi", "oʻng yuzi"], y: ["ostki yuzi", "ustki yuzi"], z: ["orqa yuzi", "old yuzi"] },
     hole: (diameter: string, depth: string | null, count: number, side: "near" | "far" | "edge") =>
       `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
+    andEdges: (face: string) => `${face}, chetlar`,
     signs: { through: "teshib oʻtadi", blind: "chuqurcha", far: "orqa yuzidan", edge: "chetidan" },
+    behind: "Orqadan",
+    /** One door stands for all: only the fitting is alike, not the side it is on. */
+    everyAlike: "petlya hammasida shunday, tomoni eshik chizmasida",
+    oneEach: (count: number) => `Har xilidan bittasi, jami ${count} ta`,
+    alike: (count: number) => `${count} tasi bir xil`,
     grain: (arrow: string) => `naqsh ${arrow}`,
     handles: (size: string, count: number) => `Tutqich ${size}: ${count} ta`,
     morePatterns: (count: number) => `Teshigi boshqacha yana ${count} xili bor, ular alohida varaqlarda.`,
-    pieces: (count: number) => `${count} dona shunday`,
-    mirrored: (count: number) => `${count} dona koʻzgudagidek teskari`,
+    variant: (name: string, count: number, where: string, mirrored: boolean) => `${name}: ${count} ta${where ? `, ${where}` : ""}${mirrored ? " (koʻzgudagidek teskari)" : ""}`,
+    bandShort: (thickness: string) => `kromka ${thickness}`,
     band: (thickness: string) => `qalin chiziq: kromka ${thickness} mm`,
   },
   unit: (name: string) => `${name}-korpus`,
@@ -130,6 +164,7 @@ export const explode = {
     inside: "Ichi, eshiksiz",
     cut: "A–A kesim",
     above: "Tepadan koʻrinish",
+    space: "Fazoviy koʻrinish",
     notes: "Izohlar",
     units: "Hamma oʻlcham mm da. Oʻlcham yozuvdan olinadi, chizgʻichdan emas.",
     hinge: "Eshikdagi punktir uchi petlya tomonini koʻrsatadi.",
@@ -139,7 +174,13 @@ export const explode = {
     roomWidth: (width: string) => `eni ${width}`,
     roomHeight: (height: string) => `boʻyi ${height}`,
     check: "Kesishdan oldin joyida oʻlchab tekshiriladi.",
-    wall: (count: number, height: string) => `Devorga mahkamlanadi: ${count} ta burchak, poldan ${height} mm balandda.`,
+    place: (name: string) => `${name} oʻrni`,
+    /** Ordered as a finished door: the thickness is of all of it, not of the glass alone. */
+    panel: (name: string, thickness: string) => `${name}, tayyor panel, umumiy qalinligi ${thickness} mm`,
+    whole: (thickness: string) => `umumiy qalinligi ${thickness} mm`,
+    screen: "Televizor oʻrni",
+    cutout: (names: string) => `${names} oʻrni andozasi boʻyicha kesiladi.`,
+    wall: (count: number, height: string) => `Devorga mahkamlanadi: ${count} ta vint, poldan ${height} mm balandda.`,
   },
   /** Burchak jadvali, ISO 7200 boʻyicha. */
   block: {
