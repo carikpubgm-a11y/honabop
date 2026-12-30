@@ -58,7 +58,7 @@ export function VariantsSheet({ open, onClose, design, slug }: VariantsSheetProp
           </Message>
         ) : null}
         <ul className="grid auto-cols-[minmax(10rem,1fr)] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain pb-4 lg:auto-cols-[minmax(17rem,1fr)] lg:gap-8">
-          <VariantCard slug={slug} open={open} work={now} tallest={tallest} title={<p className="min-h-11 content-center font-semibold">{text.now}</p>} />
+          <VariantCard slug={slug} open={open} work={now} tallest={tallest} title={<p className="min-h-11 content-center border-b border-line font-semibold">{text.now}</p>} />
           {mine.map(({ project, work }) => (
             <VariantCard
               key={project.id}
