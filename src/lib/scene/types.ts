@@ -120,6 +120,10 @@ export type ThingKind =
 export interface Thing extends Box {
   kind: ThingKind;
   seed: number;
+  /** Set where one picture shows several of a kind, so no two look the same. */
+  variant?: number;
+  /** Clothes of a child. */
+  small?: true;
 }
 
 export interface RoomStage {
@@ -130,7 +134,7 @@ export interface RoomStage {
   /** Side the daylight comes from. */
   window: "left" | "right";
   /** Things standing on the floor next to the furniture. */
-  floor: ("rug" | "plant" | "pouf" | "chair" | "lamp" | "basket" | "bench" | "mirror" | "bed")[];
+  floor: ("rug" | "plant" | "pouf" | "chair" | "lamp" | "basket" | "bench" | "mirror" | "bed" | "toys")[];
 }
 
 export interface EmberStage {

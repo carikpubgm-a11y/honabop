@@ -102,7 +102,9 @@ class Room:
             for a, b in gaps:
                 # Clear of the furniture, so no frame disappears half behind it.
                 self.mouldings(a + (110 if a > 0 else 0), b - (110 if b <= 0 else 0), wall)
-        if self.h < 1300 and s.get("panels"):
+        # Nothing on the wall behind a hutch or a high shelf: a frame would push through its back.
+        tallest = max(piece["y"] + piece["h"] for piece in self.scene["pieces"])
+        if self.h < 1300 and tallest < 1000 and s.get("panels"):
             self.mouldings(0, self.w, wall, 1050, "mirror" in self.stage["floor"])
 
     def mouldings(self, a, b, paint, low=170, one=False):
@@ -277,7 +279,9 @@ class Room:
         # What one sees through the panes: only bright haze, as in a photo exposed for the room.
         xs = self.x0 - 2600 if self.left else self.x1 + 2600
         far, near, top = -9000, self.z1 + 5000, 5200
-        pane = mesh_object("haze", [p(xs, -600, far), p(xs, -600, near), p(xs, top, near), p(xs, top, far)], [(0, 1, 2, 3)], outside(self.scene["seed"], bool(self.glow)), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        # In the evening the street goes on far down, else the lower edge shows as a hard line.
+        low, v = (-7000, -6400 / (top + 600)) if self.glow else (-600, 0)
+        pane = mesh_object("haze", [p(xs, low, far), p(xs, low, near), p(xs, top, near), p(xs, top, far)], [(0, 1, 2, 3)], outside(self.scene["seed"], bool(self.glow)), uvs=[(0, v), (1, v), (1, 1), (0, 1)])
         pane.visible_diffuse = pane.visible_shadow = pane.visible_transmission = False
         for a, b in self.openings:
             # Light of the sky, sent in through the opening.
@@ -378,6 +382,29 @@ class Room:
         x = self.side_x(False, 240)
         basket({"seed": rng.randint(0, 9999), "x": x - 200, "y": 0, "z": self.front(120), "w": 400, "h": 380, "d": 400}, self.palette, {})
 
+    def put_toys(self, rng):
+        """A ball and a few wooden blocks on the rug."""
+        x, z = self.w * 0.5, self.d + 210
+        colors = [rng.choice(self.palette["clay"]), *self.palette["book"][:4]]
+        import bmesh
+
+        ball = bmesh.new()
+        bmesh.ops.create_uvsphere(ball, u_segments=48, v_segments=32, radius=0.1)
+        for face in ball.faces:
+            face.smooth = True
+            turn = math.atan2(face.calc_center_median().y, face.calc_center_median().x)
+            face.material_index = int((turn + math.pi) / (math.pi / 3)) % 2
+        mesh = bpy.data.meshes.new("ball")
+        ball.to_mesh(mesh)
+        for color in (colors[0], "#efe6d6"):
+            mesh.materials.append(mat.plain(f"ball {color}", color, 0.4))
+        obj = link(bpy.data.objects.new("ball", mesh))
+        obj.location = p(x, 112, z)
+        obj.rotation_euler = (0.7, 0.35, 0.4)
+        for k, (dx, y, dz) in enumerate(((250, 12, 60), (345, 12, 20), (292, 74, 42), (430, 12, 130))):
+            cube = box("block", x + dx, y, z + dz, 60, 60, 60, mat.plain(f"block {colors[1 + k]}", colors[1 + k], 0.5), 4, 3)
+            del cube
+
     def put_mirror(self, rng):
         """Round mirror above low furniture."""
         r = min(330, self.w * 0.3)
@@ -392,7 +419,7 @@ class Room:
         rng = dice(self.scene["seed"] + 5)
         w, h = 560, 760
         for k in (-1, 1):
-            picture(self.w / 2 + k * (w / 2 + 40) - w / 2, self.h + 300, 0, w, h, self.palette, rng, mat.wood("floor-oak", 0.45))
+            picture(self.w / 2 + k * (w / 2 + 40) - w / 2, self.h + 300, 0, w, h, self.palette, rng, mat.wood("floor-oak", 0.45), 0 if k < 0 else 2)
 
 
 def aim(obj, way):
@@ -418,8 +445,12 @@ def outside(seed, evening):
         trees = np.maximum(trees, np.clip(1.6 - np.hypot(xx - cx, (yy - cy) * 1.25) / r, 0, 1))
     leaf = (0.05, 0.07, 0.09) if evening else (0.95, 1.2, 0.8)
     for c in range(3):
-        picture[..., c] += (leaf[c] - picture[..., c]) * trees * (0.4 if evening else 0.85)
+        picture[..., c] += (leaf[c] - picture[..., c]) * trees * 0.85
     if evening:
+        # Below the crowns it only gets darker.
+        ground = np.clip(1.25 - up * 5, 0, 1)
+        for c in range(3):
+            picture[..., c] += (leaf[c] - picture[..., c]) * ground
         for _ in range(14):
             cx, cy = rng.uniform(0, w), rng.uniform(h * 0.12, h * 0.4)
             glow = np.clip(1.5 - np.hypot(xx - cx, yy - cy) / 5, 0, 1)
@@ -429,7 +460,7 @@ def outside(seed, evening):
     image.pixels.foreach_set(picture.ravel())
     n = mat.Nodes("outside")
     tex = n.add("TexImage", {"Vector": n.uv()})
-    tex.image, tex.interpolation = image, "Cubic"
+    tex.image, tex.interpolation, tex.extension = image, "Cubic", "EXTEND" if evening else "REPEAT"
     emit = n.add("Emission", {"Color": tex.outputs[0], "Strength": 1.0})
     n.tree.links.new(emit.outputs[0], n.tree.nodes["Material Output"].inputs["Surface"])
     return n.material

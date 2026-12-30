@@ -48,7 +48,7 @@ def build(scene):
     lamp("key", (0.7, 0.72, 0.95), 0.32, 0.32, 34, "#fff8f0")
     lamp("rim", (-0.9, 0.35, -0.75), 0.25, 0.9, 40, "#ffe6d6")
     lamp("strip", (-0.5, 0.8, 0.3), 0.9, 0.07, 7, "#ffe3c6")
-    lamp("fill", (-1.0, -0.1, 0.8), 0.9, 0.9, 7.5, "#ffe2cf", False)
+    lamp("fill", (-1.0, -0.1, 0.8), 0.9, 0.9, 11, "#ffe2cf", False)
     # Close to the lens and weak: it only reaches the screws that fly past the camera.
     for side, energy in ((-1, 1.3), (1, 0.8)):
         light = bpy.data.lights.new("near", "AREA")

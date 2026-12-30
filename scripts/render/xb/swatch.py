@@ -52,29 +52,30 @@ def build(scene):
         # The mirror shows it twice, the glass lets it through.
         x, z = (-60, 105) if scene["pieces"][0]["finish"] == "mirror" else (-110, -120)
         turned("cup", PROFILES[1], x, 0, z, 46, 112, mat.ceramic("#a8644a"))
-        if scene["pieces"][0]["finish"] == "mirror":
-            window(scene["pieces"][0]["id"])
+        window(scene["pieces"][0])
     bpy.context.scene.view_settings.exposure = 0.35
 
 
-def window(mirror):
-    """A mirror is only as good as what it sees: it leans back a little and looks at a window in a wall."""
+def window(piece):
+    """Mirror and glass are only as good as what they see: they lean back a little and look at a window in a wall."""
     import math
 
     from mathutils import Matrix
 
     bpy.context.view_layer.update()
-    obj = bpy.data.objects[mirror]
-    foot = Matrix.Translation(p(0, 0, 0))
-    obj.matrix_world = foot @ Matrix.Rotation(math.radians(-9), 4, "X") @ foot.inverted() @ obj.matrix_world
+    # Glass throws back only a small part, so its window is brighter.
+    bright = 1 if piece["finish"] == "mirror" else 9
+    lean = Matrix.Rotation(math.radians(-9), 4, "X")
+    for obj in [o for o in bpy.context.scene.objects if o.parent is None and (o.name.startswith(piece["id"]) or o.name.startswith("handle"))]:
+        obj.matrix_world = lean @ obj.matrix_world
     far, left, low = 2300, -1560, 60
 
     def sheet(name, x, y, w, h, z, material):
         flat = mesh_object(name, [p(x, y, z), p(x + w, y, z), p(x + w, y + h, z), p(x, y + h, z)], [(0, 1, 2, 3)], material)
         flat.visible_diffuse = flat.visible_shadow = flat.visible_camera = False
 
-    sheet("wall", left - 1500, -20, 3600, 2400, far + 4, mat.light("#a98f74", 0.75))
+    sheet("wall", left - 1500, -20, 3600, 2400, far + 4, mat.light("#a98f74", 0.75 if bright == 1 else 0.3))
     for i in range(2):
         for j in range(3):
-            sheet("glass", left + i * 330, low + j * 330, 306, 306, far, mat.light("#eef4fa", 1.7))
-    sheet("frame", left - 26, low - 26, 688, 1018, far + 2, mat.light("#f3ece0", 0.95))
+            sheet("glass", left + i * 330, low + j * 330, 306, 306, far, mat.light("#eef4fa", 1.7 * bright))
+    sheet("frame", left - 26, low - 26, 688, 1018, far + 2, mat.light("#f3ece0", 0.95 if bright == 1 else 2))

@@ -35,7 +35,7 @@ export const SHAPES = {
   wide: { width: 1920, height: 1280, widths: [640, 1280, 1920] },
   screen: { width: 1920, height: 1080, widths: [640, 1280, 1920] },
   phone: { width: 1080, height: 1920, widths: [640, 1080] },
-  /** Exploded pictures on a phone. */
+  /** Pictures of samples on a phone. */
   upright: { width: 1080, height: 1350, widths: [640, 1080] },
   square: { width: 1280, height: 1280, widths: [640, 1280] },
 } as const satisfies Record<string, Shape>;
@@ -167,11 +167,15 @@ const outside = ({ spec }: FurnitureBuild): Box => ({ x: 0, y: 0, z: 0, w: spec.
 
 export interface RoomOptions extends Common {
   room: RoomStyle;
-  /** Which doors stand open: none, those of some sections, or all. */
-  doors?: "closed" | "some" | "open";
+  /** Which doors stand open: none, those of one or some sections, or all. */
+  doors?: "closed" | "one" | "some" | "open";
   yaw?: number;
   window?: "left" | "right";
   floor?: RoomStage["floor"];
+  /** The clothes are those of a child. */
+  child?: boolean;
+  /** Share of the width of the picture the furniture takes. */
+  fill?: number;
 }
 
 /** Furniture standing in a lived-in room. */
@@ -189,7 +193,7 @@ export function roomScene(options: RoomOptions): Scene {
   const doors = build.parts.filter((part) => part.name === "door");
   const open = new Set<string>();
   if (options.doors === "open") for (const door of doors) open.add(door.id);
-  if (options.doors === "some") {
+  if (options.doors === "some" || options.doors === "one") {
     // Whole sections, on the far side of the camera: an open leaf then hides nothing.
     const cells = cellsOf(build).filter((cell) => cell.doors.length > 0);
     const starts = [...new Set(cells.sort((a, b) => a.x - b.x).map((cell) => cell.doors.join()))];
@@ -197,7 +201,8 @@ export function roomScene(options: RoomOptions): Scene {
     // Never two neighbours: their leaves would meet. A bay with a rail goes first, hanging clothes tell most.
     const hanging = (bay: string) => cells.some((cell) => cell.rail && cell.doors.join() === bay);
     const skip = starts.length > 2 && !hanging(starts[0]!) ? 1 : 0;
-    for (let i = skip; i < Math.max(skip + 1, starts.length - (starts.length > 3 ? 1 : 0)); i += 2) for (const door of (starts[i] ?? "").split(",")) open.add(door);
+    const last = options.doors === "one" ? skip + 1 : Math.max(skip + 1, starts.length - (starts.length > 3 ? 1 : 0));
+    for (let i = skip; i < last; i += 2) for (const door of (starts[i] ?? "").split(",")) open.add(door);
     open.delete("");
   }
   // Between walls the outer doors stop at the wall.
@@ -213,6 +218,7 @@ export function roomScene(options: RoomOptions): Scene {
   const { pieces, fittings } = furniture(build, design.selection, { offset: () => STILL, turn: (partId) => turns.get(partId) });
   const seeThrough = new Set(pieces.filter((piece) => piece.finish === "glass-alu").map((piece) => piece.id));
   const things = dress(build, cellsOf(build), (cell) => cell.doors.every((door) => open.has(door) || seeThrough.has(door)), dice);
+  if (options.child) for (const thing of things) if (thing.kind === "clothes") thing.small = true;
 
   const low = height < 1300;
   const box = outside(build);
@@ -226,7 +232,7 @@ export function roomScene(options: RoomOptions): Scene {
     lens: phone ? 30 : 34,
     aspect: shape.width / shape.height,
     // A phone shows a wide piece cut off at the sides rather than tiny between ceiling and floor.
-    fill: phone ? { width: low ? 1.12 : 1.3, height: 0.66 } : { width: kind === "kitchen" ? 0.88 : kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
+    fill: options.fill ? { width: options.fill, height: 0.8 } : phone ? { width: low ? 1.12 : 1.3, height: 0.66 } : { width: kind === "kitchen" ? 0.88 : kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
     eye: phone ? (low ? 900 : 1080) : low ? 1120 : 1320,
   });
   const floor = (options.floor ?? defaultFloor(kind, dice.chance(0.5)))
@@ -392,7 +398,11 @@ function flyPast(fittings: SceneFitting[], boards: Box[], camera: Camera, shape:
     return [dot(right) / depth / half, dot(up) / depth / tall];
   };
   const shadows = boards.map((board) => corners(board).map(seen));
-  const free = NEAR_SPOTS.filter(([u, v]) => !shadows.some((points) => covers(points, u, v, 0.09))).slice(0, 7);
+  // Every picture its own few, uneven: one or two close and very soft, the rest further off. A
+  // screw close to the lens is big, so it needs more air around it to keep the boards in sight.
+  const loose = NEAR_SPOTS.map(([u, v, share], i): [number, number, number] => [u + dice.between(-0.07, 0.07), v + dice.between(-0.07, 0.07), share * (i < 4 && dice.chance(0.4) ? 0.72 : dice.between(1, 1.9))]);
+  const air = (share: number) => 0.03 + 0.5 * 50 / (Math.min(distance, 7000) * share * half);
+  const free = loose.filter(([u, v, share]) => !shadows.some((points) => covers(points, u, v, air(share)))).slice(0, dice.whole(4, 6));
   free.forEach((spot, i) => {
     // Mostly the long screws, they are the ones one recognises.
     const type = kinds.includes("confirmat") && i % 3 !== 2 ? "confirmat" : kinds[i % kinds.length]!;
@@ -441,7 +451,8 @@ export function swatchScene({ id, finish, shape }: { id: string; finish: Materia
   const fittings: SceneFitting[] = door
     ? [{ id: "handle", type: "handle", size: "128 mm", diameter: 10, length: 136, finish: finishOf("handle", finish), at: [x, 230, 0], axis: [0, 0, -1], box: { x: x - 5, y: 162, z: 0, w: 10, h: 136, d: 32 }, offset: STILL }]
     : [];
-  const box: Box = { x: -130, y: -10, z: 0, w: 320, h: 320, d: 255 };
+  // Glass and mirror have no offcuts in front, so the camera comes nearer.
+  const box: Box = finish === "glass-alu" || finish === "mirror" ? { x: -150, y: 5, z: 0, w: 290, h: 300, d: 150 } : { x: -130, y: -10, z: 0, w: 320, h: 320, d: 255 };
   const camera = frame(box, { yaw: 30, pitch: 17, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.02, height: 1.02 }, aperture: 11 });
   return {
     id, kind: null, size: { w: 396, h: 700, d: 260 }, pieces, fittings, holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 64 }, seed: seedOf(id),

@@ -238,8 +238,9 @@ const ALL: Sample[] = [
     style: "zamonaviy",
     spec: {
       kind: "kitchen", width: 2800, height: 2250, depth: 600, counterHeight: 870, upperDepth: 320, mount: "wall-to-wall",
-      lower: [{ type: "drawers", width: 400 }, { type: "sink", width: 600 }, { type: "dishwasher", width: 600 }, { type: "oven", width: 600 }, { type: "hob", width: 600 }],
-      upper: [{ type: "door", width: 400 }, { type: "door", width: 600 }, { type: "open", width: 600 }, { type: "door", width: 600 }, { type: "hood", width: 600 }],
+      // Between walls: the drawers keep the hob an arm away from the side wall.
+      lower: [{ type: "sink", width: 600 }, { type: "dishwasher", width: 600 }, { type: "oven", width: 600 }, { type: "hob", width: 600 }, { type: "drawers", width: 400 }],
+      upper: [{ type: "door", width: 600 }, { type: "open", width: 600 }, { type: "door", width: 600 }, { type: "hood", width: 600 }, { type: "door", width: 400 }],
     },
     selection: { tier: "medium", variant: 1 },
   },
