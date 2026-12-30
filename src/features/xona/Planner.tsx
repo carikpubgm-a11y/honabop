@@ -149,10 +149,10 @@ export function Planner() {
             {/* In the middle of the bare floor, where one looks first. */}
             {view === "plan" && empty && !opening ? (
               <div className="pointer-events-none absolute inset-x-0 top-1/2 grid -translate-y-1/2 justify-items-center">
-                <div className="pointer-events-auto grid justify-items-center rounded-lg bg-white px-5 pb-1.5 pt-3 text-center lg:px-8 lg:pb-3 lg:pt-5">
+                <div className="pointer-events-auto grid justify-items-center rounded-lg bg-white px-3 pb-1 pt-2.5 text-center lg:px-8 lg:pb-3 lg:pt-5">
                   <p className="display text-[1.75rem] lg:text-head">{text.empty.room}</p>
                   <p className="mt-1 max-lg:text-sm lg:mt-2">{text.empty.how}</p>
-                  <TextButton onClick={furnish}>{text.empty.sample}</TextButton>
+                  <Button tone="secondary" onClick={furnish} className="my-1.5 whitespace-nowrap max-lg:px-3 max-lg:text-sm lg:my-2">{text.empty.sample}</Button>
                 </div>
               </div>
             ) : null}

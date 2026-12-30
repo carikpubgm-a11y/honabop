@@ -117,7 +117,30 @@ export function pillowsOf(plan: Plan, rect: Rect): Rect[] {
   });
 }
 /** Only the size of an own thing is known, but a bed has a mattress and pillows. */
-export const isBed = ({ item, name, high }: Pick<Body, "item" | "name" | "high">) => !item && name === t.xona.taken.kinds.bed && high >= 300;
+const LOW_MM = 300;
+export interface Sofa { back: Rect; arms: Rect[]; cushions: Rect[] }
+/** A sofa has its back to the nearer wall behind its long side. */
+export function sofaOf(plan: Plan, { item, name, high, rect }: Pick<Body, "item" | "name" | "high" | "rect">): Sofa | null {
+  if (item || name !== t.xona.taken.kinds.sofa || high < LOW_MM) return null;
+  const upright = rect.h >= rect.w;
+  const [long, deep] = upright ? [rect.h, rect.w] : [rect.w, rect.h];
+  if (long < 1000 || deep < 500) return null;
+  const last = upright ? plan.width - right(rect) < rect.x : plan.length - bottom(rect) < rect.y;
+  /** `along` the back from one end, `away` from the back. */
+  const put = (along: number, away: number, l: number, d: number): Rect => {
+    const across = last ? deep - away - d : away;
+    return upright ? { x: rect.x + across, y: rect.y + along, w: d, h: l } : { x: rect.x + along, y: rect.y + across, w: l, h: d };
+  };
+  const [back, arm] = [Math.round(deep * 0.24), 150];
+  const count = long >= 1900 ? 3 : 2;
+  const size = (long - 2 * arm) / count;
+  return {
+    back: put(0, 0, long, back),
+    arms: [put(0, back, arm, deep - back), put(long - arm, back, arm, deep - back)],
+    cushions: Array.from({ length: count }, (_, i) => put(arm + i * size, back, size, deep - back)),
+  };
+}
+export const isBed = ({ item, name, high }: Pick<Body, "item" | "name" | "high">) => !item && name === t.xona.taken.kinds.bed && high >= LOW_MM;
 
 export function itemRect(item: PlanItem): Rect {
   const { w, d } = extentOf(builtOf(item));

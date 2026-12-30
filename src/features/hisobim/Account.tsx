@@ -111,18 +111,6 @@ function Mine() {
     <>
       {ordered ? <Orders orders={orders} first /> : null}
       <Title empty={pieces.length === 0} count={pieces.length} under={ordered} />
-      {/* A phone shows one or two of them at a time: these are all of their names. */}
-      {pieces.length > 1 ? (
-        <ul aria-label={text.list} className="page-x -mt-1 flex flex-wrap gap-2 pb-4 lg:hidden">
-          {pieces.map(({ id, name }) => (
-            <li key={id} className="min-w-0">
-              <button type="button" aria-pressed={id === chosen?.id} onClick={() => setPicked(id)} className={cx("block min-h-11 max-w-60 truncate rounded-md border px-3 font-medium", id === chosen?.id ? "border-graphite bg-graphite text-paper" : "border-line bg-white")}>
-                {name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
       {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} />}
       <div className="page-x">
         <div aria-live="polite">
@@ -249,9 +237,11 @@ function Chosen({ piece, calm, total, full, onRename, onCopy, onSave, onRemove }
           <SamplePriceTag />
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <ButtonLink href={designPath(design)} tone={calm ? "secondary" : "primary"}>{text.piece.open}</ButtonLink>
-        <ButtonLink href={`/xona?mebel=${encodeURIComponent(piece.id)}`} tone="secondary">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 max-lg:w-full lg:gap-x-5">
+        <ButtonLink href={designPath(design)} tone={calm ? "light" : "primary"} className={cx("max-lg:grow max-lg:px-3", calm && "bg-graphite! text-paper! hover:bg-graphite-deep!")}>
+          {text.piece.openIn}
+        </ButtonLink>
+        <ButtonLink href={`/xona?mebel=${encodeURIComponent(piece.id)}`} tone="secondary" className="max-lg:grow max-lg:px-3">
           {text.piece.toRoom}
         </ButtonLink>
         {project ? (
@@ -259,7 +249,7 @@ function Chosen({ piece, calm, total, full, onRename, onCopy, onSave, onRemove }
             <TextButton onClick={onCopy} disabled={full}>
               {text.piece.copy}
             </TextButton>
-            <span className="font-normal text-graphite-soft lg:ml-3">
+            <span className="font-normal text-graphite-soft max-lg:ml-auto lg:ml-5">
               <TextButton onClick={onRemove}>{text.piece.remove}</TextButton>
             </span>
           </>

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button, Segmented, TextField } from "@/components/ui";
-import { TopView } from "./Drawing";
+import { Known, TopView, isKnown } from "./Drawing";
 import { NumberInput, TextButton } from "@/features/konstruktor/controls";
 import { readMm, readSize } from "@/features/konstruktor/logic/number";
 import { Mini } from "@/features/konstruktor/panels";
@@ -11,7 +11,7 @@ import type { PublicQuote } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { formatMm, formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { TAKEN_LIMITS, type Opening, type PlanItem, type Swing, type Taken } from "@/lib/projects";
+import { TAKEN_LIMITS, type Opening, type Plan, type PlanItem, type Swing, type Taken } from "@/lib/projects";
 import { designPath } from "@/lib/share";
 import type { Problem } from "./logic/issues";
 import { OPENING_LIMITS, ROOM_LIMITS, copyOf, doorSides, gapsOf, remove, rename, resizeRoom, resizeTaken, setGap, setOpening, settle, turnRound, type Gaps } from "./logic/place";
@@ -215,9 +215,18 @@ export function BodyList({ room, priceOf, onSelect }: ListProps) {
     </div>
   );
 }
-/** The place it takes, not a picture of it: nobody has told us what it looks like. */
+/** The place it takes. Of most things nobody has told us what they look like. */
 function Own({ taken }: { taken: Taken }) {
   const most = Math.max(taken.width, taken.depth);
+  const rect = { x: 0, y: 0, w: taken.width, h: taken.depth };
+  const alone = { width: taken.width, length: taken.depth } as Plan;
+  const body = { item: null, name: taken.name, high: taken.height, rect };
+  if (isKnown(alone, body))
+    return (
+      <svg aria-hidden viewBox={`-20 -20 ${rect.w + 40} ${rect.h + 40}`} style={{ width: `${(rect.w / most) * 52}px`, height: `${(rect.h / most) * 52}px` }}>
+        <Known plan={alone} body={body} u={most / 60} />
+      </svg>
+    );
   return (
     <span
       aria-hidden

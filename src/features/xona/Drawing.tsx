@@ -10,7 +10,7 @@ import { appliancesOf } from "@/lib/engine";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Opening, Plan, PlanItem } from "@/lib/projects";
-import { alongWall, bodiesOf, bottom, builtOf, doorEnds, extentOf, fromFront, hits, isBed, itemRect, pillowsOf, right, roomRect, swingOf, turnOf, wallLength, type Body, type Rect } from "./logic/geometry";
+import { alongWall, bodiesOf, bottom, builtOf, doorEnds, extentOf, fromFront, hits, isBed, itemRect, pillowsOf, sofaOf, right, roomRect, swingOf, turnOf, wallLength, type Body, type Rect } from "./logic/geometry";
 import type { Problem } from "./logic/issues";
 import { doorSides, gapsOf, type Gaps } from "./logic/place";
 
@@ -145,6 +145,32 @@ const FromAbove = memo(function FromAbove({ item, uid, print, u }: { item: PlanI
     </g>
   );
 });
+
+type Thing = Pick<Body, "item" | "name" | "high" | "rect">;
+export const isKnown = (plan: Plan, body: Thing) => isBed(body) || sofaOf(plan, body) !== null;
+/** A bed or a sofa of the customer's own. Only its size is known, so it has no colour of its own. */
+export function Known({ plan, body, print = false, u }: { plan: Plan; body: Thing; print?: boolean; u: number }) {
+  const { rect } = body;
+  const sofa = sofaOf(plan, body);
+  const soft = (r: Rect, color: string, round: number) => <rect key={`${r.x} ${r.y} ${r.w}`} x={r.x} y={r.y} width={r.w} height={r.h} rx={round} fill={print ? "#fff" : color} />;
+  return (
+    <g stroke={INK} strokeOpacity={print ? 0.6 : 0.3} strokeWidth={1.1 * u}>
+      {soft(rect, "#cfc8b9", 0)}
+      {sofa ? (
+        <>
+          {sofa.cushions.map((r) => soft(r, "#ece6d9", 50))}
+          {sofa.arms.map((r) => soft(r, "#dbd4c5", 50))}
+          {soft(sofa.back, "#d3ccbc", 50)}
+        </>
+      ) : (
+        <>
+          {soft({ x: rect.x + 45, y: rect.y + 45, w: rect.w - 90, h: rect.h - 90 }, "#f1ede3", 60)}
+          {pillowsOf(plan, rect).map((r) => soft(r, "#fffdf8", 70))}
+        </>
+      )}
+    </g>
+  );
+}
 
 /** The light comes in at the first window and goes a little to the right or down, as in the 3D view. Shadows go the same way. */
 function shadowWay(plan: Plan): { x: 1 | -1; y: 1 | -1 } {
@@ -291,14 +317,8 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
               <g transform={frameOf(rect, item.turn)}>
                 <FromAbove item={item} uid={uid} print={print} u={u} />
               </g>
-            ) : isBed(body) ? (
-              <g stroke={INK} strokeOpacity={print ? 0.6 : 0.3} strokeWidth={1.1 * u}>
-                <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill={print ? "#fff" : "#cfc8b9"} />
-                <rect x={rect.x + 45} y={rect.y + 45} width={rect.w - 90} height={rect.h - 90} rx="60" fill={print ? "#fff" : "#f1ede3"} />
-                {pillowsOf(plan, rect).map((pillow) => (
-                  <rect key={`${pillow.x}${pillow.y}`} x={pillow.x} y={pillow.y} width={pillow.w} height={pillow.h} rx="70" fill={print ? "#fff" : "#fffdf8"} />
-                ))}
-              </g>
+            ) : isKnown(plan, body) ? (
+              <Known plan={plan} body={body} print={print} u={u} />
             ) : (
               <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} rx={2 * u} fill={`url(#${uid}own)`} stroke={INK} strokeOpacity="0.55" strokeWidth={1.2 * u} strokeDasharray={`${7 * u} ${4 * u}`} />
             )}

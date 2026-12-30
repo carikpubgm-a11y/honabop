@@ -20,7 +20,7 @@ const FEET = "pt-13 lg:pt-17";
 const ROW = "page-x flex min-w-max items-end gap-7 pt-16 lg:gap-12 lg:pt-18";
 /** On the wall behind, away from the window, and a dark line where the piece meets the floor. */
 const SHADOW = "relative drop-shadow-[5px_1px_6px_rgb(35_30_20/0.28)]";
-const STAND = "relative block before:absolute before:-bottom-[3px] before:-left-0.5 before:-right-1 before:h-1.5 before:rounded-full before:bg-[#1d150c]/75 before:blur-[2px]";
+const STAND = "relative block before:absolute before:-bottom-2 before:left-0 before:-right-3 before:h-2 before:bg-[linear-gradient(rgb(29_21_12/0.6),rgb(29_21_12/0.05))] before:blur-[1px] before:[clip-path:polygon(0_0,calc(100%-0.75rem)_0,100%_100%,0.5rem_100%)]";
 
 /** A line on the floor under the piece that the words below are about. */
 const MARK = "after:absolute after:-inset-x-1 after:-bottom-4 after:h-1 after:rounded-full after:bg-graphite";
@@ -107,8 +107,16 @@ interface WallProps {
 
 /** Everything the customer has made, side by side at one scale, as it would stand in a room. */
 export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) {
+  const narrow = useScreenWidth() < 1024;
+  const compare = ({ id, name }: Piece) => (
+    <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-sm font-medium">
+      <input type="checkbox" checked={marked.includes(id)} onChange={() => onMark(id)} aria-label={`${name}: ${text.compare.add}`} className="size-5 accent-graphite" />
+      {text.compare.mark}
+    </label>
+  );
   return (
-    <Row className="[--words:7.5rem] lg:[--words:8.25rem]" metre={metreFor(pieces.map(({ design }) => design.spec.width), useScreenWidth())} selected={selected} onRest={onSelect}>
+    <>
+    <Row className="[--words:0rem] lg:[--words:8.25rem]" metre={metreFor(pieces.map(({ design }) => design.spec.width), useScreenWidth())} selected={selected} onRest={onSelect}>
       {pieces.map((piece) => {
         const on = piece.id === selected;
         return (
@@ -125,39 +133,82 @@ export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) 
               </span>
             </button>
             <div className={cx("grid w-full min-w-42 content-start justify-items-center text-center", WORDS_SEEN, FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
+              {narrow ? null : (
+              <>
               <p className={cx("max-w-42 truncate rounded-md px-2.5 py-0.5 font-semibold", on && "lg:bg-graphite lg:text-paper")}>{piece.name}</p>
               <p className="mt-0.5 whitespace-nowrap text-sm text-graphite-soft">{piece.project ? `${sizeOf(piece.design)} mm` : text.unfinished}</p>
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={marked.includes(piece.id)} onChange={() => onMark(piece.id)} aria-label={`${piece.name}: ${text.compare.add}`} className="size-5 accent-graphite" />
-                {text.compare.mark}
-              </label>
+              {compare(piece)}
+              </>
+              )}
             </div>
           </li>
         );
       })}
     </Row>
+    {/* A phone shows one or two of them at a time, so their names stand in a list. */}
+    {narrow ? (
+      <ul aria-label={text.list} className="page-x mt-1">
+        {pieces.map((piece) => {
+          const on = piece.id === selected;
+          return (
+            <li key={piece.id} className="flex items-center gap-3 border-b border-line">
+              <button type="button" aria-pressed={on} onClick={() => onSelect(piece.id)} className="flex min-h-14 min-w-0 grow items-center gap-3 text-left">
+                <span aria-hidden className={cx("h-9 w-1 shrink-0 rounded-full", on ? "bg-graphite" : "bg-transparent")} />
+                <span className="min-w-0">
+                  <span className={cx("block truncate", on ? "font-bold" : "font-medium")}>{piece.name}</span>
+                  <span className="block text-sm text-graphite-soft">{piece.project ? `${sizeOf(piece.design)} mm` : text.unfinished}</span>
+                </span>
+              </button>
+              {compare(piece)}
+            </li>
+          );
+        })}
+      </ul>
+    ) : null}
+    </>
   );
 }
 
 /** Nothing is saved yet: what could stand here, each a way into the constructor. */
 export function EmptyWall() {
+  const narrow = useScreenWidth() < 1024;
   return (
-    <Row className="[--words:7rem] lg:[--words:8rem]" metre={metreFor(KINDS.map((kind) => startOf(kind).spec.width), useScreenWidth())}>
+    <>
+    <Row className="[--words:0rem] lg:[--words:8rem]" metre={metreFor(KINDS.map((kind) => startOf(kind).spec.width), useScreenWidth())}>
       {KINDS.map((kind) => (
         <li key={kind} className="group/one">
-          <Link href={`/konstruktor/${KIND_SLUGS[kind]}`} className="group grid justify-items-center rounded-sm focus-visible:outline-paper">
+          <Link href={`/konstruktor/${KIND_SLUGS[kind]}`} aria-hidden={narrow} tabIndex={narrow ? -1 : undefined} className="group grid justify-items-center rounded-sm focus-visible:outline-paper">
             <span className={STAND}>
               <Front design={startOf(kind)} scale="var(--m)" className={SHADOW} />
             </span>
             <span className={cx("grid min-w-42 content-start text-center font-semibold lg:text-lg", WORDS_SEEN, FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
-              {t.konstruktor.kinds[kind]}
-              <span className="whitespace-nowrap text-sm font-normal text-graphite-soft">{sizeOf(startOf(kind))} mm</span>
-              <span className="mt-1 text-base underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-graphite">{text.choose}</span>
+              {narrow ? null : (
+                <>
+                  {t.konstruktor.kinds[kind]}
+                  <span className="whitespace-nowrap text-sm font-normal text-graphite-soft">{sizeOf(startOf(kind))} mm</span>
+                  <span className="mt-1 text-base underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-graphite">{text.choose}</span>
+                </>
+              )}
             </span>
           </Link>
         </li>
       ))}
     </Row>
+    {narrow ? (
+      <ul aria-label={text.kinds} className="page-x mt-1 grid grid-cols-2 gap-x-5">
+        {KINDS.map((kind) => (
+          <li key={kind} className="border-b border-line">
+            <Link href={`/konstruktor/${KIND_SLUGS[kind]}`} className="flex min-h-13 items-center justify-between gap-2 font-semibold">
+              {t.konstruktor.kinds[kind]}
+              <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0 text-graphite-soft" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <path d="m9 5 7 7-7 7" />
+              </svg>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    ) : null}
+    </>
   );
 }
 

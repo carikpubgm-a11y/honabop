@@ -111,7 +111,7 @@ export function Orders({ orders: { state, current, again }, first }: { orders: O
   const nothing = typeof state === "object" && list.length === 0;
   const Heading = first ? "h1" : "h2";
   return (
-    <section aria-labelledby="orders" className={cx("page-x", first ? "pb-12 pt-5 lg:pb-16 lg:pt-10" : nothing ? "py-10 lg:grid lg:grid-cols-[auto_1fr] lg:items-baseline lg:gap-x-20 lg:py-14" : "py-12 lg:py-20")}>
+    <section aria-labelledby="orders" className={cx("page-x", first ? "pb-12 pt-5 lg:pb-16 lg:pt-10" : nothing ? "py-10 lg:grid lg:grid-cols-2 lg:items-baseline lg:gap-x-16 lg:py-14" : "py-12 lg:py-20")}>
       <Heading id="orders" className={first ? "text-poster" : "text-title"}>
         {text.title}
       </Heading>
@@ -169,7 +169,7 @@ const Facts = ({ order }: { order: PublicOrder }) => (
   <>
     <p className="font-semibold">{t.konstruktor.kinds[kindOf(order.spec)]}</p>
     <p className="whitespace-nowrap">{sizeOf(order)} mm</p>
-    <p>
+    <p className="flex items-baseline gap-2.5">
       {formatSom(order.quote.total)} <SamplePriceTag />
     </p>
     <p className="truncate text-graphite-soft">{text.maker(order.makerName)}</p>
@@ -202,7 +202,7 @@ function Current({ order, children }: { order: PublicOrder; children: ReactNode 
             </Standing>
             {twice ? (
               <Standing>
-                <Front design={order} scale={metre} doors="open" className={SHADOW} />
+                <Front design={order} scale={metre} doors="open" full className={SHADOW} />
               </Standing>
             ) : null}
           </div>
@@ -211,7 +211,7 @@ function Current({ order, children }: { order: PublicOrder; children: ReactNode 
       <ul aria-label={text.title}>
         <li className="grid gap-6 lg:gap-8">
           <Track order={order} large />
-          <div className="flex flex-wrap gap-x-6 gap-y-1">
+          <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 *:nth-[n+3]:col-span-2 lg:flex lg:flex-wrap lg:gap-x-6">
             <Facts order={order} />
           </div>
           <ButtonLink href={`/b/${order.token}`} aria-label={`${order.number}: ${text.details}`} className="min-h-12 max-lg:w-full lg:justify-self-start lg:px-8">

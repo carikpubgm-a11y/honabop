@@ -21,13 +21,13 @@ const EDGE = 110;
 /** Room for the size of the plan at its left and below it, px. */
 const LINES = 48;
 
-function Picture({ plan, u }: { plan: Plan; u: number }) {
+function Picture({ plan, u, className = "block" }: { plan: Plan; u: number; className?: string }) {
   const { width, length } = plan;
   const [w, h] = [width + EDGE + LINES * u, length + EDGE + LINES * u];
   // Clear of the wall, which is never thinner than 90 mm.
   const line = Math.max(90, 5 * u) + 11 * u;
   return (
-    <svg aria-hidden viewBox={`${-LINES * u} ${-EDGE} ${w} ${h}`} className="block" style={{ width: w / u, height: h / u }}>
+    <svg aria-hidden viewBox={`${-LINES * u} ${-EDGE} ${w} ${h}`} className={className} style={{ width: w / u, height: h / u }}>
       <Drawing plan={plan} u={u} mode="small" />
       <Dimension axis="x" at={length + line} from={0} to={width} u={u} value={width} side={1} />
       <Dimension axis="y" at={-line} from={0} to={length} u={u} value={length} />
@@ -76,32 +76,32 @@ export function Rooms() {
             </div>
           )}
           {example ? (
-            <div className="grid items-center lg:pb-20 gap-x-16 gap-y-8 lg:grid-cols-[auto_auto] lg:justify-start lg:gap-x-24">
+            <div className="grid items-start gap-x-16 gap-y-8 lg:grid-cols-2 lg:pb-20">
               <div className="grid justify-items-start gap-5">
                 {title}
                 <p className="max-w-[40ch] text-lg">{text.empty}</p>
                 <ButtonLink href="/xona" tone="secondary">{text.start}</ButtonLink>
               </div>
-              <Link href="/xona?reja=namuna" className={cx(PAPER, "group block max-lg:-mx-5 max-lg:px-5 max-lg:py-8 lg:px-14 lg:py-10")}>
+              <Link href="/xona?reja=namuna" className={cx(PAPER, "group block max-lg:-mx-5 max-lg:px-5 max-lg:py-8 lg:-mr-[min(4rem,4vw)] lg:overflow-hidden lg:px-6 lg:py-9")}>
                 <Picture plan={example} u={u} />
                 <span className="ml-9 mt-3 block font-semibold underline-offset-4 group-hover:underline">{t.xona.sampleName}</span>
               </Link>
             </div>
           ) : (
-            <ul className={cx(PAPER, "mt-6 flex flex-wrap items-end gap-x-12 gap-y-10 [margin-inline:calc(50%-50vw)] [padding-inline:calc(50vw-50%)] py-8 lg:mt-8 lg:py-12")}>
+            <ul className={cx(PAPER, "mt-6 flex flex-wrap items-end gap-x-24 gap-y-10 [margin-inline:calc(50%-50vw)] [padding-inline:calc(50vw-50%)] py-8 lg:mt-8 lg:py-12")}>
               {drawn.map((plan) => {
                 const errors = problemsOf(plan).filter(({ level }) => level === "error").length;
                 return (
                   <li key={plan.id} className="min-w-44">
                     <Link href={`/xona?reja=${encodeURIComponent(plan.id)}`} tabIndex={-1} aria-hidden className="group block">
-                      <Picture plan={plan} u={u} />
-                      <span className="ml-10 mt-3 block max-w-72 truncate text-lg font-semibold underline-offset-4 group-hover:underline">{plan.name}</span>
+                      <Picture plan={plan} u={u} className="block lg:-ml-[43px]" />
+                      <span className="mt-3 block max-w-72 truncate text-lg font-semibold underline-offset-4 group-hover:underline">{plan.name}</span>
                     </Link>
-                    <p className="ml-10 text-sm">
+                    <p className="text-sm">
                       {formatNumber(plan.width)} × {formatNumber(plan.length)} mm, {text.items(plan.items.length, plan.taken.map(({ name }) => name))}
                       {errors > 0 ? <span className="font-semibold text-danger">, {text.problems(errors)}</span> : null}
                     </p>
-                    <div className="ml-10 flex items-center gap-5">
+                    <div className="flex items-center gap-8">
                     <Link href={`/xona?reja=${encodeURIComponent(plan.id)}`} aria-label={text.open(plan.name)} className="min-h-11 content-center font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
                       {text.openShort}
                     </Link>
@@ -122,7 +122,7 @@ export function Rooms() {
                 );
               })}
               {plans.length < MAX_ROOMS ? (
-                <li className="self-end max-lg:w-full lg:pb-26">
+                <li className="self-end max-lg:w-full lg:pb-36">
                   <Link
                     href="/xona?reja=yangi"
                     className="group grid min-h-13 place-content-center text-lg font-semibold max-lg:border-2 max-lg:border-dashed max-lg:border-graphite-soft max-lg:bg-white"

@@ -29,7 +29,7 @@ test("the comparison has the constructor's own sizes and prices, drawn at one sc
     await page.goto("/hisobim");
     await page.getByRole("button", { name: `${name}ni tanlash` }).click();
     await expect.poll(() => amount(page, "piece-total")).toBe(prices[i]);
-    await page.getByRole("link", { name: "Ochish", exact: true }).click();
+    await page.getByRole("link", { name: "Konstruktorda ochish", exact: true }).click();
     await expect(page).toHaveURL(/\/konstruktor\/shkaf/);
     await expect.poll(async () => amountIn(await page.getByTestId("total").innerText()), { timeout: 20_000 }).toBe(prices[i]);
     await expect(page.getByRole("textbox", { name: "Eni, mm", exact: true })).toHaveValue(width);

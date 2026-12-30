@@ -28,7 +28,7 @@ export function roomPlans(): Plan[] {
   // Smaller ones than those on the wall of the account, so they have names of their own.
   bedroom.items = bedroom.items.map((item) => ({ ...item, name: { Komod: "Tumba", "Yozuv stoli": "Stol" }[item.name] ?? item.name }));
   const sofa = addTaken(addItem(hall, "TV devor", { spec, selection })!.plan, "Divan", { width: 900, depth: 2200, height: 850 })!;
-  return [bedroom, moveTo(sofa.plan, sofa.id, { x: 3100, y: 700 })];
+  return [bedroom, moveTo(sofa.plan, sofa.id, { x: 2500, y: 700 })];
 }
 
 /** What the browser of a customer with work in it holds. */

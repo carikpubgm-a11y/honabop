@@ -14,7 +14,9 @@ import { useScreenWidth } from "./useScreenWidth";
 const text = t.hisobim.compare;
 
 /** A light wall, so that a white plinth does not vanish. */
-const SCENE = "bg-[#d3cec2]";
+const SCENE = "bg-[linear-gradient(to_top,#cbb192_0_12px,#f4f2ea_12px_16px,#d3cec2_16px)] pb-1.5";
+/** What this one is better at. */
+const NOTE = "inline-block whitespace-nowrap rounded-sm bg-paper-deep px-2 py-0.5 text-sm font-medium max-lg:mt-1.5 ml-2 lg:ml-3";
 /** Between the closed and the open picture of one piece, mm. */
 const BETWEEN = 220;
 
@@ -65,9 +67,9 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
         <table className={cx("w-full table-fixed border-collapse", three && "max-lg:w-[36rem]")}>
           <thead>
             {stacked ? (
-              <tr className={cx(SCENE, "border-b-2 border-graphite")}>
+              <tr>
                 {pieces.map(({ id, design }) => (
-                  <td key={id} className="px-2 pt-4 align-bottom">
+                  <td key={id} className={cx(SCENE, "px-2 pt-4 align-bottom")}>
                     <span className="@container block [--tall:11rem]">
                       <Front design={design} scale={metre} />
                     </span>
@@ -98,7 +100,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
             <tr>
               <td className="max-lg:hidden" />
               {pieces.map(({ id, name }) => (
-                <td key={id} className="border-t-2 border-graphite px-2 pb-4 pt-3 align-baseline lg:px-4">
+                <td key={id} className="px-2 pb-4 pt-3 align-baseline lg:px-4">
                   <span className="display block text-[1.75rem] leading-none lg:text-head">{name}</span>
                 </td>
               ))}
@@ -116,7 +118,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                   </span>
                   <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                     <SamplePriceTag />
-                    {least !== null && quote && new Set(known).size > 1 && (three || quote.total === least) ? <span className={cx(quote.total === least && "font-semibold")}>{quote.total === least ? (three ? text.cheapest : text.cheaper(formatNumber(Math.max(...known) - least))) : text.more(formatNumber(quote.total - least))}</span> : null}
+                    {least !== null && quote && new Set(known).size > 1 && (three || quote.total === least) ? <span className={cx(quote.total === least && NOTE, quote.total === least && "ml-0!")}>{quote.total === least ? (three ? text.cheapest : text.cheaper(formatNumber(Math.max(...known) - least))) : text.more(formatNumber(quote.total - least))}</span> : null}
                   </span>
                 </td>
               ))}
@@ -135,7 +137,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                       {/* What is the same everywhere does not help to choose. */}
                       <span className={same ? "text-graphite-soft" : "font-semibold"}>{value}</span>
                       {fronts && bodyOf(designs[i]!) ? <span className="text-graphite-soft">, {bodyOf(designs[i]!)}</span> : null}
-                      {notes?.[i] ? <span className="ml-2 text-sm font-semibold">{notes[i]}</span> : null}
+                      {notes?.[i] ? <span className={NOTE}>{notes[i]}</span> : null}
                     </td>
                   ))}
                 </tr>

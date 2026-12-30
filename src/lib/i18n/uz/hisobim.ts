@@ -20,6 +20,7 @@ export const hisobim = {
   newOne: "Yangi mebel",
   choose: "Tanlash",
   list: "Mebellar roʻyxati",
+  kinds: "Nima yigʻsa boʻladi",
   scroll: { left: "Oldingilarini koʻrish", right: "Keyingilarini koʻrish" },
   scale: "Mebellar devorda bitta masshtabda turibdi.",
   startOne: "Shkafdan boshlash",
@@ -27,6 +28,7 @@ export const hisobim = {
   piece: {
     name: "Nomi",
     open: "Ochish",
+    openIn: "Konstruktorda ochish",
     toRoom: "Xonaga qoʻyish",
     copy: "Nusxa olish",
     copyName: (name: string) => `${name}, nusxa`,

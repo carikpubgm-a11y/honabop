@@ -12,7 +12,7 @@ import { createThings } from "@/features/viewer3d/room-things";
 import { createSurfaces, type Surfaces } from "@/features/viewer3d/surfaces";
 import { kindOf } from "@/lib/contracts";
 import type { Opening, Plan } from "@/lib/projects";
-import { bodiesOf, builtOf, fromFront, isBed, itemRect, pillowsOf, roomRect, swingOf, turnOf, wallLength, type Body } from "./logic/geometry";
+import { bodiesOf, builtOf, fromFront, isBed, itemRect, pillowsOf, sofaOf, roomRect, swingOf, turnOf, wallLength, type Body } from "./logic/geometry";
 
 /**
  * The whole room as a model on a table, seen over its near walls. The stage of
@@ -284,7 +284,7 @@ export class RoomModel {
     const glass = keep(new MeshPhysicalMaterial({ color: "#cfe3ea", roughness: 0.06, transparent: true, opacity: 0.35, depthWrite: false }));
     const nothing = keep(new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
     const sky = keep(new MeshBasicMaterial({ map: keep(skyTexture()) }));
-    const veil = keep(new MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.2, depthWrite: false }));
+    const veil = keep(new MeshBasicMaterial({ color: "#f6f3ea", transparent: true, opacity: 0.5, depthWrite: false }));
     const edge = keep(new LineBasicMaterial({ color: "#4a4d52" }));
     const window = plan.openings.find(({ kind }) => kind === "window");
 
@@ -402,6 +402,16 @@ export class RoomModel {
       if (!body.item) {
         // A bed is known to have a mattress; of the rest only the size is known.
         const bed = isBed(body);
+        const sofa = sofaOf(plan, body);
+        if (sofa) {
+          const block = (id: string, r: { x: number; y: number; w: number; h: number }, from: number, to: number, round: number, material: MeshStandardMaterial) =>
+            add(this.root, boardGeometry({ id: `${body.id}${id}`, w: r.w - 8, h: to - from, d: r.h - 8, grain: "x" }, round).translate(r.x + r.w / 2, (from + to) / 2, r.y + r.h / 2), material);
+          block("s", body.rect, 60, body.high * 0.34, 12, frame);
+          block("b", sofa.back, body.high * 0.34, body.high, 40, own);
+          sofa.arms.forEach((r, i) => block(`a${i}`, r, body.high * 0.34, body.high * 0.72, 36, own));
+          sofa.cushions.forEach((r, i) => block(`c${i}`, r, body.high * 0.34, body.high * 0.54, 40, soft));
+          continue;
+        }
         if (bed) add(this.root, boardGeometry({ id: `${body.id}m`, w: body.rect.w - 60, h: body.high * 0.55, d: body.rect.h - 60, grain: "x" }, 36).translate(body.rect.x + body.rect.w / 2, body.high * 0.725, body.rect.y + body.rect.h / 2), own);
         add(this.root, boardGeometry({ id: body.id, w: body.rect.w, h: bed ? body.high * 0.42 : body.high, d: body.rect.h, grain: "x" }, 10).translate(body.rect.x + body.rect.w / 2, bed ? body.high * 0.21 : body.high / 2, body.rect.y + body.rect.h / 2), bed ? frame : own);
         if (bed) {
