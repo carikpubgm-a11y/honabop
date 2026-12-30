@@ -51,10 +51,10 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
     <>
       {wall ? <Wall cards={cards} fits={fits} pictures={wall} height={wallHeight} /> : null}
       <section className="page-x pb-20 pt-7 md:pb-28 md:pt-9">
-        <div id="filtr" className="scroll-mt-4">
+        <div id="filtr" className="scroll-mt-20">
           <Sentence cards={cards} filter={filter} withKind={!kind} onChange={change} />
         </div>
-        <div className="mt-3 flex min-h-11 max-md:sticky max-md:top-0 max-md:z-20 max-md:-mx-5 max-md:bg-paper max-md:px-5 md:mt-6 flex-wrap items-center gap-x-6 gap-y-1">
+        <div className="mt-3 flex min-h-11 max-md:sticky max-md:top-15 max-md:z-20 max-md:-mx-5 max-md:bg-paper max-md:px-5 md:mt-6 flex-wrap items-center gap-x-6 gap-y-1">
           <p role="status" className="text-lg">
             {found.length > 0 ? text.filter.found(found.length) : <strong>{text.filter.none}</strong>}
           </p>
@@ -264,7 +264,7 @@ function Wall({ cards, fits, pictures, height }: { cards: CardFacts[]; fits: Set
         <p className="text-graphite-soft max-md:hidden">{text.kindPage.wallText}</p>
         <p className="text-sm text-graphite-soft md:hidden">{text.kindPage.wallShort}</p>
       </div>
-      <div className="overflow-x-auto overscroll-x-contain" tabIndex={0} role="group" aria-labelledby="wall">
+      <div className="relative overflow-x-auto overscroll-x-contain" tabIndex={0} role="group" aria-labelledby="wall">
         <ul
           style={{ "--mm": `min(${(19 / height).toFixed(5)}rem, max(var(--floor), calc((min(100vw, 96rem) - ${9.5 + 1.75 * (sorted.length - 1)}rem) / ${total})))` } as CSSProperties}
           className="mx-auto flex w-max min-w-full [--floor:0.0032rem] lg:[--floor:0.002rem] max-w-none items-start justify-around gap-5 px-5 pb-5 pt-4 md:gap-7 md:pb-5 md:pt-6 md:px-[clamp(1.25rem,4vw,4rem)]"

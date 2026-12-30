@@ -128,7 +128,7 @@ function Questions() {
   return (
     <section className="bg-paper-deep">
       <div className="page-x grid gap-x-16 gap-y-10 py-20 md:grid-cols-[1fr_1.6fr] md:py-28">
-        <h2 className="text-title md:sticky md:top-10 md:self-start">{text.questions.title}</h2>
+        <h2 className="text-title md:sticky md:top-24 md:self-start">{text.questions.title}</h2>
         <dl className="divide-y divide-line">
           {text.questions.items.map(({ q, a }) => (
             <div key={q} className="py-6 first:pt-0 last:pb-0">

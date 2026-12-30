@@ -1,4 +1,5 @@
 import type { FurnitureKind, Sample } from "@/lib/contracts";
+import { formatNumber } from "@/lib/format";
 
 type Style = Sample["style"];
 type Color = "oq" | "yogoch" | "yashil" | "kulrang" | "shisha";
@@ -6,8 +7,8 @@ type Color = "oq" | "yogoch" | "yashil" | "kulrang" | "shisha";
 /** Katalog, namunalar va materiallar. Oʻlcham va narxlar tayyor matn boʻlib keladi. */
 export const katalog = {
   drawing: "Chizma",
-  pictureAlt: (title: string, width: number, height: number, depth: number) => `${title}, ${width} × ${height} × ${depth} mm`,
-  size: (width: number, height: number, depth: number) => `${width} × ${height} × ${depth}`,
+  pictureAlt: (title: string, width: number, height: number, depth: number) => `${title}, ${formatNumber(width)} × ${formatNumber(height)} × ${formatNumber(depth)} mm`,
+  size: (width: number, height: number, depth: number) => `${formatNumber(width)} × ${formatNumber(height)} × ${formatNumber(depth)}`,
   from: (price: string) => `${price}dan`,
   days: (days: number) => `${days} ish kunida tayyor`,
   daysFrom: (days: number) => `${days} ish kunidan`,
@@ -186,7 +187,7 @@ export const katalog = {
     back: "Koʻrinmaydigan joyda",
     choose: "Solishtirish",
     samples: "Namunalari",
-    tryIt: { title: "Yuzasini shkafda koʻring", text: "Konstruktorda byudjet va variantni almashtirsangiz, eshigi ham, narxi ham shu zahoti oʻzgaradi.", action: "Shkaf yigʻish" },
+    tryIt: { title: "Yuzasini shkafda koʻring", text: "Konstruktorda byudjet va variantni almashtirsangiz, eshigi ham, narxi ham shu zahoti oʻzgaradi.", action: "Shkafda koʻrish" },
     seenIn: (title: string) => `Rasmda: ${title}`,
     thickness: "3 mm",
     general: "Bu yerda umumiy, hammaga maʼlum xossalar yozilgan. Aniq marka, qalinlik va kafolatni usta aytadi.",
