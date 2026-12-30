@@ -105,13 +105,13 @@
   {"id":"tur-komod","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#a79e82"},
   {"id":"tur-komod-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#a49a7e"},
   {"id":"tur-oshxona","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#c49077"},
-  {"id":"tur-oshxona-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#be927c"},
+  {"id":"tur-oshxona-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#be927d"},
   {"id":"tur-shkaf","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#9b9180"},
   {"id":"tur-shkaf-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#8f8978"},
   {"id":"tur-tv-zona","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#bbae9f"},
   {"id":"tur-tv-zona-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#b1a598"},
   {"id":"tur-yozuv-stoli","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#c1b09f"},
-  {"id":"tur-yozuv-stoli-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#c4b3a1"},
+  {"id":"tur-yozuv-stoli-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#c5b3a2"},
   {"id":"ustalar-hero","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#554b41"},
   {"id":"ustalar-hero-phone","width":1200,"height":1320,"widths":[480,800,1200],"color":"#574c41"}
 ]
