@@ -66,7 +66,7 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
               {text.filter.clear}
             </button>
           ) : null}
-          {note && found.length > 0 ? <p className="text-graphite-soft max-md:pb-2 md:ml-auto">{note}</p> : null}
+          {note && found.length > 0 ? <p className="text-graphite-soft max-md:hidden md:ml-auto">{note}</p> : null}
         </div>
         {found.length === 0 ? <p className="mt-1 max-w-[56ch] text-graphite-soft">{text.filter.noneText(close.length)}</p> : null}
         <h2 className="sr-only">{text.filter.list}</h2>
@@ -133,12 +133,13 @@ function Card({ card, misses, picture, label, featured, flip, drawing, last, lea
         <span className="block">
           {t.engine.materials[card.front]}{card.open ? `, ${text.card.open}` : null}
         </span>
+        {/* Over the price, so the prices of a row stay on one line. */}
+        {card.sheets === null ? null : <span className="block">{text.card.sheets(card.sheets)}</span>}
       </p>
       <p className={cx("flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-2", !featured && "mt-auto")}>
         <span className={cx("display text-[1.6rem]", featured && "md:text-head")}>{formatSom(card.price)}</span>
         <SamplePriceTag />
       </p>
-      {card.sheets === null ? null : <p className="mt-1.5 text-graphite-soft max-md:text-[0.82rem]">{text.card.sheets(card.sheets)}</p>}
       {misses.length > 0 ? <p className="mt-2 font-medium">{misses.map((miss) => missText(miss, card)).join(", ")}</p> : null}
       </div>
     </li>

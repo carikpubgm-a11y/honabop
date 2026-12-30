@@ -80,7 +80,7 @@ export const katalog = {
   },
   card: {
     open: "ochiq",
-    sheets: (count: number) => `Narxida ${count} ta butun taxta listi bor`,
+    sheets: (count: number) => `${count} ta butun taxta olinadi, bir qismi ortib qoladi`,
     withTop: (top: string) => `ustki javoni bilan boʻyi ${top} mm`,
   },
   own: {

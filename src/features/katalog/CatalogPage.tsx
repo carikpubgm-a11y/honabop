@@ -38,7 +38,7 @@ export function CatalogPage() {
 
         <div className="page-x grid gap-x-10 gap-y-14 md:grid-cols-[5fr_7fr] md:items-start">
           <Scene kind="walk-in" sizes="(min-width: 768px) 60vw, 92vw" picture="aspect-[4/5] md:aspect-square" ratio={0.8} />
-          <Scene kind="tv" sizes="(min-width: 768px) 60vw, 110vw" picture="aspect-[3/2] md:aspect-[7/5]" ratio={1.5} words="grid gap-3 pt-5 lg:grid-cols-[1fr_auto] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:[&>div]:col-start-2 lg:[&>div]:row-span-2 lg:[&>div]:row-start-1" />
+          <Scene kind="tv" sizes="(min-width: 768px) 60vw, 110vw" picture="aspect-[3/2] md:aspect-[7/5]" ratio={1.5} />
         </div>
 
         <div className="mt-16 bg-graphite-deep text-paper md:mt-24">

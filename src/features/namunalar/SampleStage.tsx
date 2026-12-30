@@ -74,7 +74,7 @@ function Thumb({ label, checked, onChange, children }: { label: string; checked:
   return (
     <label htmlFor={name} className="group flex max-w-24 flex-1 cursor-pointer flex-col gap-1 rounded-sm has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-measure">
       <input id={name} type="radio" name="koʻrinish" checked={checked} onChange={onChange} className="sr-only" />
-      <span aria-hidden className={cx("block h-14 overflow-hidden rounded-sm bg-paper-deep outline-2 outline-offset-[-2px] md:h-16 [&_figcaption]:hidden", checked ? "outline-graphite" : "outline-transparent group-hover:outline-line")}>
+      <span aria-hidden className={cx("relative block h-14 overflow-hidden rounded-sm bg-paper-deep after:absolute after:inset-0 after:z-10 after:rounded-sm after:border-3 md:h-16 [&_figcaption]:hidden", checked ? "after:border-graphite" : "after:border-transparent group-hover:after:border-line")}>
         {children}
       </span>
       <span className={cx("text-center text-sm", checked ? "font-semibold" : "text-graphite-soft")}>{label}</span>

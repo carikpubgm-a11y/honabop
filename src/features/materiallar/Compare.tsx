@@ -147,7 +147,7 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
         </p>
         {table(first)}
         <details className="group border-y border-line">
-          <summary className="flex min-h-14 items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-14 py-3.5 items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
             {text.moreRows}
             <svg viewBox="0 0 12 8" className="w-4 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
               <path d="m1 1 5 5 5-5" />

@@ -34,10 +34,11 @@ export function ApartPicture({ id, rendered, drawing, spec, selection, alt, chil
     <div className="ember-stage relative overflow-hidden [--glow-y:135%]">
       <div className="page-x relative z-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-10 md:pt-14">
         <div>{children}</div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2.5 md:gap-3">
           {rendered && !live ? (
             <Button
               tone="ghost"
+              className="max-md:px-3"
               onClick={() => {
                 setNumbered(!numbered);
                 setLarge(!numbered);
@@ -46,7 +47,7 @@ export function ApartPicture({ id, rendered, drawing, spec, selection, alt, chil
               {numbered ? text.backToPicture : text.withNumbers}
             </Button>
           ) : null}
-          <Button tone={live ? "ghost" : "light"} onClick={() => setLive(!live)}>
+          <Button tone={live ? "ghost" : "light"} className="max-md:px-3" onClick={() => setLive(!live)}>
             {live ? text.backToPicture : text.tryApart}
           </Button>
         </div>
@@ -71,6 +72,10 @@ export function ApartPicture({ id, rendered, drawing, spec, selection, alt, chil
         <figure className="page-x relative pb-10 pt-6">
           {/* A phone shows the whole picture first; its numbers come with the large one, which is moved by the finger. */}
           <div
+            // Opened large on a phone it starts from its middle, where the body stands.
+            ref={(box) => {
+              if (box && large) box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+            }}
             role="img"
             aria-label={alt}
             tabIndex={large ? 0 : undefined}
