@@ -19,6 +19,12 @@ export function piecesOfSite({ samples }: Pick<MakerSite, "samples">): Piece[] {
   });
 }
 
+/** Legs where the engine put them, seen from the front. The back row hides behind the front one. */
+export const legsOf = ({ hardwareItems }: FurnitureBuild) => {
+  const legs = hardwareItems.filter(({ type }) => type === "leg").flatMap(({ places }) => places.map(({ box }) => box));
+  return legs.filter((leg) => !legs.some((other) => other.x === leg.x && other.z > leg.z));
+};
+
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((at) => {
     const v = parseInt(hex.slice(at, at + 2), 16) / 255;

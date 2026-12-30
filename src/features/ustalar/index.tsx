@@ -41,7 +41,7 @@ export function MakersPage() {
         <section id="demo" className="bg-graphite text-paper">
           <div className="page-x grid gap-x-16 gap-y-10 py-20 md:grid-cols-[1fr_1.3fr] md:py-32">
             <div>
-              <h2 className="text-title lg:text-poster">{demo ? text.form.titleDemo : text.form.title}</h2>
+              <h2 className="text-title lg:text-poster lg:leading-[0.95]">{demo ? text.form.titleDemo : text.form.title}</h2>
               <p className="mt-6 max-w-[40ch] text-lg">{demo ? text.form.textDemo : text.form.text}</p>
               <ButtonLink href={PAGES.cabinet.href} tone={demo ? undefined : "light"} className="mt-7 min-h-13 px-7 text-lg">
                 {text.hero.cabinet}
@@ -98,7 +98,7 @@ const ROW = { size: "md:grid-cols-[1.2fr_1fr]", parts: "md:grid-cols-[1.2fr_1fr]
 function Change() {
   return (
     <section className="page-x py-20 md:py-32">
-      <h2 className="text-title lg:text-poster">{text.change.title}</h2>
+      <h2 className="text-title lg:text-poster lg:leading-[0.95]">{text.change.title}</h2>
       <dl className="mt-10 md:mt-16">
         {text.change.rows.map(({ topic, now, then, proof }) => (
           <div key={topic} className={cx("grid gap-x-14 gap-y-6 border-t border-graphite py-8 md:py-10", ROW[proof])}>

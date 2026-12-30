@@ -46,8 +46,8 @@ export function Eyes({ size, price }: { size: string; price: string }) {
             return (
               <div key={field} className="grid grid-cols-[5.75rem_1fr] items-center gap-4 border-t border-line py-2.5 md:grid-cols-[9rem_1fr] md:py-4">
                 <dt className="text-graphite-soft">{text.fields[field]}</dt>
-                <dd className="relative justify-self-start text-lg font-medium md:text-xl">
-                  <span aria-hidden={!open} className={cx(field === "phone" && "whitespace-nowrap", !open && "select-none")}>
+                <dd className="relative min-w-0 max-w-full justify-self-start text-lg font-medium md:text-xl">
+                  <span aria-hidden={!open} className={cx(field === "phone" && "whitespace-nowrap", !open && "block select-none overflow-hidden whitespace-nowrap")}>
                     {values[field]}
                   </span>
                   <span

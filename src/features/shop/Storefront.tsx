@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ButtonLink } from "@/components/ui";
 import { parseDraft, parseLastOrder, readStore } from "@/features/configurator/logic/draft";
 import type { MakerSite, PublicMaker } from "@/lib/contracts";
@@ -9,6 +9,7 @@ import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import { PAGES } from "@/lib/site-map";
 import { Chosen } from "./Chosen";
+import { usePrices } from "./prices";
 import { INK, inkOn, piecesOfSite } from "./shop";
 import { Window } from "./Window";
 
@@ -34,6 +35,7 @@ function useBegun(slug: string) {
 export function Storefront({ maker, site }: { maker: PublicMaker; site: MakerSite }) {
   const pieces = useMemo(() => piecesOfSite(site), [site]);
   const [chosen, setChosen] = useState(0);
+  const { prices, ask } = usePrices(maker.slug, pieces);
   const begun = useBegun(maker.slug);
   const ink = inkOn(site.accent);
   const order = `/m/${maker.slug}/buyurtma`;
@@ -75,10 +77,10 @@ export function Storefront({ maker, site }: { maker: PublicMaker; site: MakerSit
             ) : null}
           </div>
         </div>
-        {pieces.length > 0 ? <Window pieces={pieces} chosen={chosen} onChoose={setChosen} /> : null}
+        {pieces.length > 0 ? <Window pieces={pieces} prices={prices} chosen={chosen} onChoose={setChosen} /> : null}
       </header>
 
-      {piece ? <Chosen key={piece.sample.slug} piece={piece} maker={maker} /> : null}
+      {piece ? <Chosen key={piece.sample.slug} piece={piece} maker={maker} price={prices[piece.sample.slug]} onRetry={() => void ask(piece)} /> : null}
 
       {site.about || facts.length > 0 ? (
         <section className="bg-paper-deep py-16 md:py-28">
@@ -98,14 +100,15 @@ export function Storefront({ maker, site }: { maker: PublicMaker; site: MakerSit
 
       <section className="bg-graphite py-16 text-paper md:py-28">
         <div className="page-x">
-          <h2 className="text-xl">{text.how.title}</h2>
-          <div className="display mt-6 grid gap-[0.5em] text-title">
-            {text.how.lines(maker.name).map((line) => (
-              <p key={line} className="max-w-[24ch] text-balance leading-[0.98] [overflow-wrap:anywhere] md:odd:ml-0 md:even:ml-[12vw]">
-                {line}
-              </p>
+          <h2 className="text-title">{text.how.title}</h2>
+          <ol className="mt-10 md:mt-16 md:flex md:gap-x-10">
+            {text.how.lines(maker.name).map((line, i) => (
+              // Each step begins lower than the one before it: the order is seen before it is read.
+              <li key={line} style={{ "--down": `${i * 3.5}rem` } as CSSProperties} className="border-paper/40 max-md:border-l-2 max-md:pb-8 max-md:pl-5 md:mt-[var(--down)] md:flex-1 md:border-t-2 md:pt-5">
+                <p className="max-w-[18ch] text-2xl font-medium leading-tight [overflow-wrap:anywhere] lg:text-4xl lg:leading-[1.1]">{line}</p>
+              </li>
             ))}
-          </div>
+          </ol>
           <div className="mt-12 flex flex-wrap gap-3">
             <ButtonLink tone="light" href={order}>
               {text.order}
@@ -119,7 +122,7 @@ export function Storefront({ maker, site }: { maker: PublicMaker; site: MakerSit
 
       <footer className="bg-graphite-deep py-6 text-paper/80">
         <div className="page-x flex flex-wrap items-center gap-x-8 gap-y-1">
-          <Link href="/" className="mr-auto inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-paper">
+          <Link href="/" className="mr-auto inline-flex max-sm:w-full min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-paper">
             {text.made}
           </Link>
           {[PAGES.privacy, PAGES.terms].map(({ href, label }) => (

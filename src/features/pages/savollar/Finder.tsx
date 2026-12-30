@@ -112,7 +112,7 @@ export function Finder({ visuals, boards }: { visuals: Record<VisualId, ReactNod
       </div>
       <section className="bg-graphite text-paper">
         <div className="page-x flex flex-wrap items-end justify-between gap-x-16 gap-y-8 py-20 md:py-28">
-          <p className="display max-w-[16ch] text-poster">{text.last}</p>
+          <p className="display max-w-[16ch] text-poster leading-[0.95]">{text.last}</p>
           <ButtonLink href={`${PAGES.contact.href}#yozish`} tone="light" className="min-h-13 px-7 text-lg">
             {text.ask}
           </ButtonLink>

@@ -32,7 +32,7 @@ export function PrivacyPage() {
         </div>
         <section className="bg-paper-deep py-20 md:py-28">
           <div className="page-x">
-            <h2 className="max-w-[16ch] text-poster">{text.eyes.title}</h2>
+            <h2 className="max-w-[16ch] text-poster leading-[0.95]">{text.eyes.title}</h2>
             <p className="mb-10 mt-6 max-w-[50ch] text-lg md:mb-14">{text.eyes.text}</p>
             <Eyes size={`${formatNumber(SPEC.width)} × ${formatNumber(SPEC.height)} × ${formatMm(SPEC.depth)}`} price={`${formatSom(total)}, ${t.common.samplePrice}`} />
           </div>
@@ -54,7 +54,7 @@ export function PrivacyPage() {
         <section className="bg-oak-pale">
           <div className="page-x grid gap-x-16 gap-y-14 py-20 md:py-28 lg:grid-cols-[1.5fr_1fr]">
             <div>
-              <h2 className="max-w-[12ch] text-poster">{text.rest.title}</h2>
+              <h2 className="max-w-[12ch] text-poster leading-[0.95]">{text.rest.title}</h2>
               <p className="mt-6 max-w-[46ch] text-xl">{text.rest.text}</p>
               {PAGES.contact.ready ? (
                 <ButtonLink href={`${PAGES.contact.href}#yozish`} className="mt-8 min-h-13 px-7 text-lg">

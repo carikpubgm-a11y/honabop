@@ -114,7 +114,7 @@ function Hero() {
   return (
     <section className="relative isolate flex flex-col bg-[#e9e4db] md:min-h-[min(100svh,64rem)]">
       <div className="page-x flex flex-col pb-10 pt-28 md:grow md:pt-32">
-        <h1 className="text-[clamp(3.5rem,7vw,7rem)] leading-[0.88] md:max-w-[9ch] lg:max-w-none">
+        <h1 className="text-[clamp(3.5rem,7vw,7rem)] leading-[0.95] md:max-w-[9ch] lg:max-w-none">
           {text.hero.title.map((line) => (
             <span key={line} className="block">
               {line}
@@ -190,7 +190,7 @@ function Sheet() {
     <section id="varaq" className="overflow-hidden bg-oak-pale">
       <div className="page-x grid items-start gap-x-20 gap-y-12 py-20 md:grid-cols-[1fr_1.1fr] md:py-28">
         <div className="md:sticky md:top-10">
-          <h2 className="text-poster">{text.sheet.title}</h2>
+          <h2 className="text-poster leading-[0.95]">{text.sheet.title}</h2>
           <p className="mt-6 max-w-[40ch] text-lg">{text.sheet.text}</p>
           <PrintButton className="mt-8 min-h-13 px-7 text-lg max-sm:w-full">{text.sheet.print}</PrintButton>
           <p className="mt-12 max-w-[40ch] text-lg">{text.sheet.then}</p>

@@ -1,12 +1,12 @@
 [
-  {"id":"aloqa-stol","width":768,"height":600,"widths":[768],"color":"#c2966b"},
+  {"id":"aloqa-stol","width":1920,"height":1900,"widths":[768,1440,1920],"color":"#c7a587"},
   {"id":"aloqa-stol-telefon","width":480,"height":304,"widths":[480],"color":"#b5906a"},
   {"id":"namuna-eman-yotoqxona-shkafi","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b8a58f"},
   {"id":"namuna-eman-yotoqxona-shkafi-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b1683b"},
-  {"id":"olchash-pastki","width":1320,"height":1100,"widths":[480,800,1320],"color":"#cdbba8"},
-  {"id":"olchash-tokcha","width":1200,"height":1500,"widths":[480,800,1200],"color":"#cebfaf"},
-  {"id":"olchash-xona","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#dcd1c6"},
-  {"id":"savollar-kesim","width":960,"height":540,"widths":[480,960],"color":"#b69b82"},
-  {"id":"ustalar-hero","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#53493f"},
-  {"id":"ustalar-hero-phone","width":1200,"height":1320,"widths":[480,800,1200],"color":"#564b40"}
+  {"id":"olchash-pastki","width":1320,"height":1100,"widths":[480,800,1320],"color":"#9f8e71"},
+  {"id":"olchash-tokcha","width":1200,"height":1500,"widths":[480,800,1200],"color":"#a1937a"},
+  {"id":"olchash-xona","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#c0b5a4"},
+  {"id":"savollar-kesim","width":1920,"height":900,"widths":[640,1280,1920],"color":"#aa937f"},
+  {"id":"ustalar-hero","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#554b41"},
+  {"id":"ustalar-hero-phone","width":1200,"height":1320,"widths":[480,800,1200],"color":"#574c41"}
 ]

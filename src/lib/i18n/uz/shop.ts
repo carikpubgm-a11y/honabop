@@ -7,7 +7,9 @@ export const shop = {
   lastOrder: (number: string) => `${number} buyurtmangiz holati`,
   window: {
     title: "Namunalar",
-    scale: "Hammasi bitta masshtabda. Birini tanlang.",
+    count: (n: number) => `${n} ta namuna`,
+    previous: "Oldingi namuna",
+    next: "Keyingi namuna",
     piece: (title: string, size: string) => `${title}, ${size}`,
     drawing: (title: string) => `${title}: xonada koʻrinishi`,
   },

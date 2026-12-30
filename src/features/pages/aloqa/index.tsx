@@ -13,10 +13,10 @@ const text = t.pages.aloqa;
 const SPEC: FurnitureSpec = { width: 1600, height: 2300, depth: 600, sections: ["rail", "drawers"], doors: true, mount: "freestanding" };
 /** Under each chip of the picture, in percent of it: see `table` in scripts/render/pages/objects.py. */
 const CHIPS: { id: MaterialId; x: number; y: number }[] = [
-  { id: "ldsp-white", x: 5, y: 14.6 },
-  { id: "ldsp-oak", x: 9.4, y: 23.9 },
-  { id: "mdf-film-matte", x: 2.8, y: 32.6 },
-  { id: "mdf-painted", x: 9.2, y: 41.6 },
+  { id: "ldsp-white", x: 6.4, y: 9.3 },
+  { id: "ldsp-oak", x: 10.4, y: 18.2 },
+  { id: "mdf-film-matte", x: 3.9, y: 26.9 },
+  { id: "mdf-painted", x: 10.4, y: 36.1 },
 ];
 
 /** A sheet of paper on a workshop table: the three people who write to us, each with their own shortest way. */
@@ -30,7 +30,7 @@ export function ContactPage() {
           <RenderImage id="aloqa-stol" phoneId="aloqa-stol-telefon" alt={text.alt} sizes="(max-width: 767px) 100vw, max(100vw, 1440px)" priority className="[&_figcaption]:hidden" />
           <ul aria-hidden className="max-xl:hidden">
             {CHIPS.map(({ id, x, y }) => (
-              <li key={id} style={{ left: `${x}%`, top: `${y}%` }} className="absolute whitespace-nowrap text-sm font-semibold text-graphite-deep">
+              <li key={id} style={{ left: `${x}%`, top: `${y}%` }} className="absolute max-w-28 text-sm leading-tight font-semibold text-graphite-deep">
                 {t.engine.materials[id]}
               </li>
             ))}

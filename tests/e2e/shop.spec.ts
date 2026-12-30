@@ -28,19 +28,22 @@ test("the shop shows the maker's samples at the maker's prices", async ({ page }
   await expect(page.getByText(SITE.headline)).toBeVisible();
   await expect(page.getByText(SITE.workHours)).toBeVisible();
   await expect(page.getByRole("link", { name: "Telegramda yozish" })).toHaveAttribute("href", "https://t.me/namuna_usta");
-  const pieces = page.getByRole("region", { name: "Namunalar" }).getByRole("button");
+  const pieces = page.getByRole("region", { name: "2 ta namuna" }).getByRole("listitem").getByRole("button");
   await expect(pieces).toHaveCount(2);
+  for (const piece of await pieces.all()) await expect(piece).toContainText(/\d\ssoʻm/);
 
   await expect(heading(page, "Eman naqshli yotoqxona shkafi")).toBeVisible();
-  await expect(page.getByText(/^\d[\d\s]* ?soʻm$/)).toBeVisible();
-  await expect(page.getByText("namuna narx", { exact: true })).toBeVisible();
+  await expect(page.getByText("namuna narx", { exact: true })).toHaveCount(2);
 
+  await expect(button(page, "Oldingi namuna")).toBeDisabled();
   await pieces.nth(1).focus();
   await page.keyboard.press("Enter");
   await expect(heading(page, "Sakkiz tortmali komod")).toBeVisible();
   await expect(pieces.nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("1 400 × 850 × 450 mm")).toBeVisible();
   await expect(page.getByRole("link", { name: "Oʻzimga moslash" })).toHaveAttribute("href", "/konstruktor/komod?namuna=sakkiz-tortmali-komod&usta=namuna-usta");
+  await button(page, "Oldingi namuna").click();
+  await expect(pieces.nth(0)).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "no sideways scroll").toBe(true);
 });
 
@@ -56,7 +59,7 @@ test("an order from the shop goes through, and the shop remembers it", async ({ 
 
 test("a half-filled order is offered again, and an empty shop is still a page", async ({ page }) => {
   await openShop(page, { samples: [], about: "", headline: "", workHours: "", telegram: "" });
-  await expect(page.getByRole("region", { name: "Namunalar" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /namuna/ })).toHaveCount(0);
   await page.goto("/m/namuna-usta/buyurtma");
   await button(page, "Namuna oʻlcham bilan koʻrib chiqish").click();
   await expect(heading(page, "Ichini tanlang")).toBeVisible();
