@@ -11,12 +11,14 @@ export function SheetMap({ sheet, placements, grain, label, large }: { sheet: Sh
     <svg role="img" aria-label={label} viewBox={`0 0 ${sheet.length} ${sheet.width}`} className="block w-full border border-graphite" style={{ background: SHEET_FILL[grain ? "grain" : "plain"] }}>
       {placements.map(({ id, orderRef, x, y, w, h }) => {
         const tone = ORDER_TONE[orderRef as ExampleId];
-        const size = Math.min(w, h) * 0.62;
+        // Small maps show about 45 px per metre: a letter that would be unreadable is left out, the colour stays.
+        const side = Math.min(w, h);
+        const size = large ? Math.min(300, side * 0.62) : 310;
         return (
           <g key={id}>
             <rect x={x} y={y} width={w} height={h} fill={tone.fill} stroke={tone.ink} strokeWidth="10" />
-            {size > (large ? 50 : 150) ? (
-              <text x={x + w / 2} y={y + h / 2} dy="0.35em" textAnchor="middle" fontSize={Math.min(300, size)} fill={tone.ink} className="display">
+            {side > (large ? 80 : 340) ? (
+              <text x={x + w / 2} y={y + h / 2} dy="0.35em" textAnchor="middle" fontSize={size} fill={tone.ink} className="display">
                 {orderRef}
               </text>
             ) : null}

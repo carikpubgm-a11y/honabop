@@ -7,7 +7,7 @@ export const ustalar = {
   hero: {
     title: (separately: number, together: number) => [`${separately} list emas,`, `${together} list`] as const,
     text: (orders: number) =>
-      `${orders} ta shkafning har biriga yangi list ochmay, birga kessangiz. Oʻlchamni mijoz oʻzi kiritadi, kesish sxemasini dastur chizadi.`,
+      `Mebel ustalari uchun dastur. ${orders} ta shkafni alohida emas, birga kesasiz, sxemani dastur chizadi. Oʻlchamni mijoz oʻzi kiritadi.`,
     demo: "Demo soʻrash",
     proof: "Hisobni koʻrish",
     cabinet: "Kabinetni ochib koʻrish",
@@ -19,6 +19,7 @@ export const ustalar = {
     text: "Shkaflarni belgilang. Dastur ularni avval alohida, keyin birga joylab, listlarni sanaydi.",
     choose: "Birga kesiladigan shkaflar",
     option: (id: string, size: string) => `${id} shkaf, ${size}`,
+    compare: "Qaysi listlar koʻrsatilsin",
     separately: "Har biri alohida kesilsa",
     together: "Birga kesilsa",
     sheets: "list",
@@ -61,6 +62,7 @@ export const ustalar = {
   },
   proofs: {
     taken: "olinadi",
+    partsOf: (id: string, width: string) => `${id} shkaf, eni ${width}`,
     pieces: (count: number) => `${count} dona`,
   },
   questions: {

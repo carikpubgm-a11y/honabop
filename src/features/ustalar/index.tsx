@@ -25,8 +25,6 @@ export function MakersPage() {
       <main id="main">
         <Hero />
         <section id="hisob" className="page-x py-20 md:py-32">
-          <h2 className="text-title md:max-w-[18ch]">{text.savings.title}</h2>
-          <p className="mt-5 max-w-[56ch] text-balance text-lg">{text.savings.text}</p>
           <Savings />
         </section>
         <section className="bg-paper-deep py-20 md:py-32">
@@ -45,10 +43,9 @@ export function MakersPage() {
             <div>
               <h2 className="text-title lg:text-poster">{demo ? text.form.titleDemo : text.form.title}</h2>
               <p className="mt-6 max-w-[40ch] text-lg">{demo ? text.form.textDemo : text.form.text}</p>
-              <ButtonLink href={PAGES.cabinet.href} tone="light" className="mt-7 min-h-13 px-7 text-lg">
+              <ButtonLink href={PAGES.cabinet.href} tone={demo ? undefined : "light"} className="mt-7 min-h-13 px-7 text-lg">
                 {text.hero.cabinet}
               </ButtonLink>
-              <BusySheet rank={0} className="mt-12 max-md:hidden" />
             </div>
             <DemoForm />
           </div>
@@ -98,12 +95,12 @@ function Hero() {
 function Change() {
   return (
     <section className="page-x py-20 md:py-32">
-      <h2 className="text-title">{text.change.title}</h2>
+      <h2 className="text-title lg:text-poster">{text.change.title}</h2>
       <dl className="mt-10 md:mt-16">
         {text.change.rows.map(({ topic, now, then, proof }) => (
           <div key={topic} className="grid gap-x-14 gap-y-6 border-t border-graphite py-8 md:grid-cols-[1.2fr_1fr] md:py-10">
             <div>
-              <dt className="display text-title">{topic}</dt>
+              <dt className="display text-head">{topic}</dt>
               <dd className="mt-4 text-lg text-graphite-soft">
                 <span className="font-medium">{text.change.now}: </span>
                 {now}
@@ -128,7 +125,7 @@ function Questions() {
   return (
     <section className="bg-paper-deep">
       <div className="page-x grid gap-x-16 gap-y-10 py-20 md:grid-cols-[1fr_1.6fr] md:py-28">
-        <h2 className="text-title">{text.questions.title}</h2>
+        <h2 className="text-title md:sticky md:top-10 md:self-start">{text.questions.title}</h2>
         <dl className="divide-y divide-line">
           {text.questions.items.map(({ q, a }) => (
             <div key={q} className="py-6 first:pt-0 last:pb-0">
@@ -153,7 +150,7 @@ function Proof({ kind }: { kind: (typeof text.change.rows)[number]["proof"] }) {
     return (
       <ul className="text-measure">
         {readings.map((mm) => (
-          <li key={mm} className={cx("flex items-center gap-3 py-1.5", mm !== least && "opacity-55")}>
+          <li key={mm} className={cx("flex items-center gap-3 py-1.5", mm !== least && "opacity-75")}>
             <span aria-hidden className="flex items-center" style={{ width: `${(mm / readings[0]) * 52}%` }}>
               <span className="h-3 w-0.5 bg-current" />
               <span className="h-0.5 grow bg-current" />
@@ -170,7 +167,9 @@ function Proof({ kind }: { kind: (typeof text.change.rows)[number]["proof"] }) {
   }
   if (kind === "parts")
     return (
-      <ul>
+      <div>
+        <p className="pb-2 text-graphite-soft">{text.proofs.partsOf(example.id, formatMm(example.spec.width))}</p>
+        <ul>
         {partRows(buildFurniture(example.spec), SELECTION).slice(0, 3).map(({ no, name, item }) => (
           <li key={no} className="grid grid-cols-[2rem_1fr_auto_4.5rem] gap-x-3 border-b border-line py-2.5 text-lg last:border-0">
             <span className="font-semibold">{no}</span>
@@ -181,9 +180,10 @@ function Proof({ kind }: { kind: (typeof text.change.rows)[number]["proof"] }) {
             <span className="text-right">{text.proofs.pieces(item.qty)}</span>
           </li>
         ))}
-      </ul>
+        </ul>
+      </div>
     );
-  if (kind === "sheet") return <BusySheet rank={1} className="max-w-md" />;
+  if (kind === "sheet") return <BusySheet rank={0} />;
   const at = ORDER_STATUSES.indexOf("cut");
   return (
     <ol className="grid grid-cols-2 gap-x-6 gap-y-2 text-lg sm:grid-cols-3">

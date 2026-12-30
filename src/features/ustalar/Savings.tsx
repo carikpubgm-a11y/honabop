@@ -29,6 +29,7 @@ export function Savings() {
     const { materials } = samplePriceList();
     return Object.fromEntries(PRICED.map((id) => [id, formatNumber(materials[id].amount)])) as Record<(typeof PRICED)[number], string>;
   });
+  const [shown, setShown] = useState<"separately" | "shared">("shared");
   const [ownPrices, setOwnPrices] = useState(false);
   const prices = useMemo(() => {
     const list = samplePriceList();
@@ -40,7 +41,29 @@ export function Savings() {
 
   return (
     <>
-      <fieldset className="mt-10 min-w-0 md:mt-14">
+      <div className="grid items-end gap-x-14 gap-y-10 md:grid-cols-2 md:gap-y-12">
+        <div>
+          <h2 className="text-title">{text.title}</h2>
+          <p className="mt-5 max-w-[48ch] text-balance text-lg">{text.text}</p>
+        </div>
+        <div role="status" className="max-md:order-last">
+          {counted.length < 2 ? (
+            <p className="text-xl font-semibold">{text.chooseMore}</p>
+          ) : result.saved > 0 ? (
+            <>
+              <p className="display text-title">{text.saved(result.separately, result.shared, result.saved)}</p>
+              {Number.isNaN(money) ? null : (
+                <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg">
+                  {text.money}: <strong className="text-2xl">{formatSom(money)}</strong>
+                  {ownPrices ? null : <SamplePriceTag />}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-xl font-semibold">{text.savedNone}</p>
+          )}
+        </div>
+      <fieldset className="min-w-0 md:col-span-2">
         <legend className="sr-only">{text.choose}</legend>
         <p className="mb-3 text-graphite-soft sm:hidden">{text.widthNote}</p>
         <div className="mm-paper flex flex-wrap items-end bg-white pt-4 [--mm:4px] [--s:0.0385px] sm:[--s:0.05px] md:justify-between md:[--s:0.056px] lg:[--s:0.074px] xl:[--s:0.09px]">
@@ -83,25 +106,35 @@ export function Savings() {
           })}
         </div>
       </fieldset>
+      </div>
 
-      <div className="mt-10 grid items-end gap-x-14 gap-y-8 md:mt-14 md:grid-cols-2">
-        <div role="status">
-          {counted.length < 2 ? (
-            <p className="text-xl font-semibold">{text.chooseMore}</p>
-          ) : result.saved > 0 ? (
-            <>
-              <p className="display text-title">{text.saved(result.separately, result.shared, result.saved)}</p>
-              {Number.isNaN(money) ? null : (
-                <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg">
-                  {text.money}: <strong className="text-2xl">{formatSom(money)}</strong>
-                  {ownPrices ? null : <SamplePriceTag />}
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="text-xl font-semibold">{text.savedNone}</p>
-          )}
-        </div>
+      <div role="group" aria-label={text.compare} className="mt-10 grid grid-cols-2 gap-3 md:hidden">
+        {(["separately", "shared"] as const).map((which) => (
+          <button
+            key={which}
+            type="button"
+            aria-pressed={shown === which}
+            onClick={() => setShown(which)}
+            className={cx("rounded-md border px-4 py-3 text-left", shown === which ? "border-graphite bg-graphite text-paper" : "border-line")}
+          >
+            <span className="display block text-poster">{result[which]}</span>
+            {which === "shared" ? text.together : text.separately}
+          </button>
+        ))}
+      </div>
+      <div aria-busy={counted !== chosen} className="mt-5 grid gap-x-14 md:mt-14 md:grid-cols-2">
+        <Stack title={text.separately} count={result.separately} plans={counted.flatMap(planAlone)} className={cx(shown === "shared" && "max-md:hidden")} />
+        <Stack title={text.together} count={result.shared} plans={result.together} ghosts={Math.max(0, result.saved)} strong className={cx(shown === "separately" && "max-md:hidden")} />
+      </div>
+      <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-graphite-soft">
+        {PRICED.map((id) => (
+          <li key={id} className="flex items-center gap-2">
+            <span aria-hidden className="block h-4 w-6 border border-graphite" style={{ background: SHEET_FILL[MATERIALS[id].grain ? "grain" : "plain"] }} />
+            {text.rest(t.engine.materials[id])}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-10 grid items-start gap-x-14 gap-y-8 md:grid-cols-2">
         <div className="grid gap-4 sm:grid-cols-2">
           {PRICED.map((id) => (
             <TextField
@@ -119,33 +152,19 @@ export function Savings() {
             />
           ))}
         </div>
+        <p className="text-graphite-soft">
+          {text.note(formatNumber(DEFAULT_SHEET.length), formatMm(DEFAULT_SHEET.width), DEFAULT_SHEET.kerf, DEFAULT_SHEET.trim)}
+        </p>
       </div>
-
-      <div aria-busy={counted !== chosen} className="mt-10 grid gap-x-14 gap-y-10 md:mt-14 md:grid-cols-2">
-        <Stack title={text.separately} count={result.separately} plans={counted.flatMap(planAlone)} />
-        <Stack title={text.together} count={result.shared} plans={result.together} ghosts={Math.max(0, result.saved)} strong />
-      </div>
-
-      <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-graphite-soft">
-        {PRICED.map((id) => (
-          <li key={id} className="flex items-center gap-2">
-            <span aria-hidden className="block h-4 w-6 border border-graphite" style={{ background: SHEET_FILL[MATERIALS[id].grain ? "grain" : "plain"] }} />
-            {text.rest(t.engine.materials[id])}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-8 max-w-[78ch] text-graphite-soft">
-        {text.note(formatNumber(DEFAULT_SHEET.length), formatMm(DEFAULT_SHEET.width), DEFAULT_SHEET.kerf, DEFAULT_SHEET.trim)}
-      </p>
     </>
   );
 }
 
-function Stack({ title, count, plans, ghosts = 0, strong }: { title: string; count: number; plans: MaterialCutPlan[]; ghosts?: number; strong?: boolean }) {
+function Stack({ title, count, plans, ghosts = 0, strong, className }: { title: string; count: number; plans: MaterialCutPlan[]; ghosts?: number; strong?: boolean; className?: string }) {
   const sheets = plans.flatMap(({ material, nest }) => nest.sheets.map(({ placements }) => ({ material, sheet: nest.sheet, placements })));
   return (
-    <section>
-      <div className="flex items-end gap-4">
+    <section className={className}>
+      <div className="flex items-end gap-4 max-md:sr-only">
         <span className={cx("display text-poster", !strong && "text-graphite-soft")}>{count}</span>
         <h3 className="pb-2 text-lg leading-tight tracking-normal">
           {text.sheets}

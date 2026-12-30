@@ -99,7 +99,7 @@ export function DemoForm() {
       </Field>
       {failure ? <Message tone="error" className="sm:col-span-2">{failure}</Message> : null}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
-        <Button type="submit" disabled={state === "sending"} className="min-h-13 px-7 text-lg max-sm:w-full">
+        <Button type="submit" tone={demo ? "secondary" : "primary"} disabled={state === "sending"} className="min-h-13 px-7 text-lg max-sm:w-full">
           {state === "sending" ? text.sending : demo ? text.submitDemo : text.submit}
         </Button>
         {PAGES.privacy.ready ? (
