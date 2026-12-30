@@ -20,7 +20,7 @@ Rasm sifati, 3D sahna, jonli chizg'ich va chizma yaxshi: ularga tegilmaydi. Muam
 "O'zimizniki" belgisi: ko'rilgan saytlarning hech birida uchramadi, o'zimiz o'ylab topganmiz.
 
 ### 1. Turlar birinchi ekranda ko'rinsin · MUHIM
-- **Ularda:** [Tylko](https://tylko.com/en-ot) birinchi rasmdan keyin darrov 9 ta tur nomini tugma qilib beradi. Telefonda birinchi rasm ekranning ~60 foizini oladi, shuning uchun davomi borligi ko'rinib turadi. [Pickawood](https://www.pickawood.com/eu/configurator) sahifani 8 turning rasmi bilan boshlaydi.
+- **Ularda:** [Tylko](https://tylko.com/en-ot) birinchi rasmdan keyin darrov 8 ta tur nomini tugma qilib beradi. Telefonda birinchi rasm ekranning ~60 foizini oladi, shuning uchun davomi borligi ko'rinib turadi. [Pickawood](https://www.pickawood.com/eu/configurator) sahifani 8 turning rasmi bilan boshlaydi.
 - **Bizda:** birinchi ekranda faqat shkaf. Oshxona yoki komod kerak odam 5 ekran skroll qiladi va "bu shkaf sayti" deb ketadi.
 - **O'zgarsin:** birinchi ekranning pastiga bir qator: 7 tur nomi, har biri `/konstruktor/<tur>` ga havola. Telefonda yonga suriladigan qator. Tugma "Shkaf yig'ish" emas, **"Mebel yig'ish"** bo'lib shu turlar bo'limiga olib borsin.
 
@@ -44,7 +44,7 @@ Rasm sifati, 3D sahna, jonli chizg'ich va chizma yaxshi: ularga tegilmaydi. Muam
 ### 5. "Qanday bo'ladi" bo'limi · MUHIM
 - **Ularda:** Tylko 4 qadam (siz loyihalaysiz, biz yasaymiz, yig'asiz, foydalanasiz), [Vitsœ](https://www.vitsoe.com/gb/606) 3 qadam (o'lchang, ayting, birga rejalaymiz). Baymard: yetkazish, muddat va qaytarish aniq bo'lmasa, odamlar xariddan voz kechgan.
 - **Bizda:** bu savollarga javob faqat eng pastdagi "Ko'p so'raladi"da.
-- **O'zgarsin:** namunalardan keyin 4 qadam: **O'lchaysiz → Yig'asiz va narxni ko'rasiz → Usta kelib tekshiradi va yasaydi → Yetkazib o'rnatadi.** Har qadamda bittadan o'z rasmimiz: o'lchash (`olchash-xona`), konstruktor, kesish listi, xonadagi tayyor mebel. Demo rejimda 3-qadam ostida "demo: buyurtma hozir ustaga bormaydi" tursin. Kafolat va qaytarish haqida Jaloliddin aytmaguncha hech narsa va'da qilinmaydi.
+- **O'zgarsin:** namunalardan keyin 4 qadam: **O'lchaysiz → Yig'asiz va narxni ko'rasiz → Usta tekshiradi va yasaydi → Yetkazib o'rnatadi.** Har qadamda bittadan o'z rasmimiz: o'lchash (`olchash-xona`), konstruktor, kesish listi, xonadagi tayyor mebel. Demo rejimda 3-qadam ostida "demo: buyurtma hozir ustaga bormaydi" tursin. Kafolat va qaytarish haqida Jaloliddin aytmaguncha hech narsa va'da qilinmaydi.
 
 ### 6. O'lcham mebelning ustida ko'rinsin
 - **Dalil:** [Baymard](https://baymard.com/blog/dimensions-measurements-product-size-image): o'lcham faqat matnda bo'lsa, deyarli hamma uni mebelning qaysi joyi ekanini topishga qiynalgan. Rasm ustidagi o'lcham chizig'i ishonch beradi.
@@ -61,7 +61,7 @@ Rasm sifati, 3D sahna, jonli chizg'ich va chizma yaxshi: ularga tegilmaydi. Muam
 - **O'zgarsin:** ustunlar teng; bosilganda jonli bo'lakdagi shkaf shu yuzaga o'tsin yoki materiallar shu bo'lakning ostiga qo'shilsin. Vaqt yetmasa, kamida enini tenglang.
 
 ### 9. Bitta ish, bitta nom
-- **Bizda** konstruktorga olib boradigan tugmaning 6 xil nomi bor: "Shkaf yig'ish", "O'zimnikini boshlash", "O'z o'lchamimni kiritish", "Shu yuzada ko'rish", "O'zimga moslash", "Yig'ish".
+- **Bizda** konstruktorga olib boradigan tugmaning 5 xil nomi bor: "Shkaf yig'ish", "O'zimnikini boshlash", "O'z o'lchamimni kiritish", "Shu yuzada ko'rish", "O'zimga moslash".
 - **O'zgarsin:** ikkita: noldan boshlasa **"Mebel yig'ish"**, tayyor narsadan boshlasa **"O'zimga moslash"**.
 
 ### 10. Hikoyadagi belgilar chizma qoidasiga mos bo'lsin
