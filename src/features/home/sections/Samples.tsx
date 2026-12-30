@@ -23,7 +23,7 @@ export function Samples() {
     return [{ slug, name: text.names[slug], title: sample.title, render, size, price: formatSom(offer.total), isSample: offer.isSample, href: designPath(sample) }];
   });
   return (
-    <section aria-labelledby="namuna" className="bg-paper">
+    <section aria-labelledby="namuna" className="bg-paper-deep">
       <Rooms
         rooms={rooms}
         heading={

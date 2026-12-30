@@ -18,7 +18,7 @@ interface CutSheetProps {
 /** One board at true proportions with the numbered pieces that are sawn from it. */
 export function CutSheet({ sheet, placements, parts, color, label, ink = "#2b59e0", upright = false }: CutSheetProps) {
   return (
-    <svg role="img" aria-label={label} viewBox={upright ? `0 0 ${sheet.width} ${sheet.length}` : `0 0 ${sheet.length} ${sheet.width}`} className={cx("block bg-graphite-soft", upright ? "h-full" : "w-full")}>
+    <svg role="img" aria-label={label} viewBox={upright ? `0 0 ${sheet.width} ${sheet.length}` : `0 0 ${sheet.length} ${sheet.width}`} className={cx("block bg-graphite-soft", upright ? "h-full max-md:w-full" : "w-full")}>
       {(upright ? placements.map(({ id, x, y, w, h }) => ({ id, x: y, y: x, w: h, h: w })) : placements).map(({ id, x, y, w, h }) => {
         const no = parts.find((part) => part.partIds.includes(partOf(id)))?.no;
         const big = Math.min(210, Math.min(w, h) * (upright ? 0.86 : 0.72));

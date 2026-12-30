@@ -17,8 +17,8 @@ export function HomePage() {
         <HeroStory copies={copies} labels={labels} sizes={sizes} kinds={kinds} />
         <Kinds />
         <LiveWidth />
-        <Samples />
         <Steps />
+        <Samples />
         <Makers />
         <Faq />
         <Final />

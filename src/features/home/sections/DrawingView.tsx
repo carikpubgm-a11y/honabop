@@ -10,7 +10,7 @@ const text = t.hero.makers.list;
 export const DRAWING_FILE = "/hero/chizma.svg";
 
 /** The colour of a chosen row goes beyond its words, so that they keep their column. */
-const BEYOND = "before:absolute before:inset-y-0 before:w-3.5 before:bg-clay-pale";
+const BEYOND = "before:absolute before:-top-px before:bottom-0 before:w-3.5 before:bg-clay-pale";
 
 /** Rows shown at first. */
 const SHORT = 6;

@@ -18,8 +18,8 @@ export const hero = {
       hint: "Shkafni ajratib koʻrish",
     },
     second: {
-      title: "Siz faqat oʻlcham kiritasiz",
-      text: (count: number) => `Shu shkafning ${count}\u00A0ta detalini dastur hisoblaydi.`,
+      title: "Siz tanlaysiz, dastur hisoblaydi",
+      text: (count: number) => `Shu shkafning ${count}\u00A0ta detali: har birining oʻlchami va joyi.`,
     },
     third: {
       title: "Har biri hisoblangan",
@@ -35,8 +35,9 @@ export const hero = {
   kinds: {
     title: "Nima yigʻamiz?",
     all: "Hamma turlar",
-    /** Rounded up to ten thousand: the cheapest one never costs more than this. */
-    from: (som: number) => `${(Math.ceil(som / 10_000) / 100).toFixed(2).replace(/0+$/, "").replace(/\.$/, "").replace(".", ",")}\u00A0mln\u00A0soʻmdan`,
+    /** Of the furniture in the picture, rounded up to ten thousand. */
+    price: (som: number) => `${(Math.ceil(som / 10_000) / 100).toFixed(2).replace(/0+$/, "").replace(/\.$/, "").replace(".", ",")}\u00A0mln\u00A0soʻm`,
+    width: (size: string) => `Eni ${size}`,
   },
   sample: {
     title: "Enini oʻzgartirib koʻring",

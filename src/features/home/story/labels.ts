@@ -51,7 +51,7 @@ export const storyParts = numberParts(storyBuild, storyDesign.selection);
 /** Which pieces are named and where there is room for the words. */
 const PICKS: Record<Shape, { name: PartName; near: [number, number]; at: [number, number] }[]> = {
   wide: [
-    { name: "side", near: [0.365, 0.5], at: [0.255, 0.5] },
+    { name: "side", near: [0.365, 0.58], at: [0.255, 0.58] },
     { name: "bottom", near: [0.41, 0.83], at: [0.255, 0.83] },
     { name: "top", near: [0.585, 0.125], at: [0.7, 0.135] },
     { name: "shelf", near: [0.61, 0.32], at: [0.685, 0.36] },

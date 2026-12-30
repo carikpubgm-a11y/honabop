@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { RenderImage, SamplePriceTag } from "@/components/ui";
-import { cheapestOf } from "@/features/katalog/facts";
+import { faceOf } from "@/features/katalog/faces";
 import type { FurnitureKind } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
+import { buildFurniture, quote, samplePriceList, specForSelection } from "@/lib/engine";
+import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { designPath } from "@/lib/share";
 import { kindItems } from "./pictures";
 
 const text = t.hero.kinds;
@@ -31,19 +34,22 @@ export function Kinds() {
             const { place, picture, sizes } = PLACES[kind];
             // On a small square the label would lie on the furniture: there it stands under the picture.
             const small = !place.includes("col-span-2");
-            const cheapest = cheapestOf(kind)?.quote;
+            // The picture, the width and the price are of one piece of furniture, and the link opens that one.
+            const face = faceOf(kind);
+            const offer = face && quote(buildFurniture(specForSelection(face.spec, face.selection)), samplePriceList(), face.selection);
             return (
               <li key={kind} className={place}>
-                <Link href={href} prefetch={false} className="group block">
+                <Link href={face ? designPath(face) : href} prefetch={false} className="group block">
                   <span className={cx("relative block overflow-hidden rounded-sm", picture)}>
                     <RenderImage id={render} alt="" sizes={sizes} cover className={cx("!absolute inset-0 transition-transform duration-700 ease-out-soft motion-safe:group-hover:scale-[1.03]", small && "max-lg:[&_figcaption]:hidden")} />
                   </span>
                   <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <span className="display text-[1.75rem] decoration-2 underline-offset-4 group-hover:underline lg:text-[2rem]">{name}</span>
-                    {cheapest ? (
+                    {face && offer ? (
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="whitespace-nowrap font-semibold">{text.from(cheapest.total)}</span>
-                        {cheapest.isSample ? <SamplePriceTag /> : null}
+                        <span className="whitespace-nowrap">{text.width(formatMm(face.spec.width))}</span>
+                        <span className="whitespace-nowrap font-semibold">{text.price(offer.total)}</span>
+                        {offer.isSample ? <SamplePriceTag /> : null}
                         {small ? <span className="text-sm lg:hidden">{t.common.render}</span> : null}
                       </span>
                     ) : null}

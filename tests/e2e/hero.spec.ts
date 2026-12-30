@@ -156,7 +156,7 @@ async function expectStaticStory(page: Page) {
     bottom = await picture.evaluate((img) => img.getBoundingClientRect().bottom + window.scrollY);
   }
   expect(sources.size).toBe(4);
-  for (const title of ["Oʻlchamingizga mos mebel", "Siz faqat oʻlcham kiritasiz", "Har biri hisoblangan", "Xonangizda shunday turadi"])
+  for (const title of ["Oʻlchamingizga mos mebel", "Siz tanlaysiz, dastur hisoblaydi", "Har biri hisoblangan", "Xonangizda shunday turadi"])
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.locator(`${story} canvas`)).toHaveCount(0);
 }

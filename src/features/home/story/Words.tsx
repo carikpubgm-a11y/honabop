@@ -44,7 +44,7 @@ export const copies = [
     <h2 className="max-w-[16ch] text-[clamp(2.75rem,min(14vw,8svh),5.5rem)] leading-[0.95] lg:max-w-[8ch] lg:text-[clamp(3.4rem,6.4vw,7rem)] lg:max-xl:text-[3.2rem]">{text.second.title}</h2>
     <p className="mt-3 max-w-[26ch] text-lg leading-snug md:text-xl lg:mt-6 lg:max-xl:max-w-[18ch] lg:max-xl:text-lg">{text.second.text(parts)}</p>
   </div>,
-  <div key="3" className={cx(box, top, s.light, "lg:pt-24")}>
+  <div key="3" className={cx(box, top, s.light, "lg:pt-[clamp(5rem,24svh-4.5rem,9.5rem)]")}>
     <h2 className="text-[clamp(2.75rem,12.6vw,5rem)] leading-[0.95] lg:max-w-[9ch] lg:text-[clamp(3rem,5.4vw,6rem)] lg:max-xl:text-[2.4rem]">{text.third.title}</h2>
     <p className={cx(s.note, "mt-2 max-w-[46ch] leading-snug lg:mt-4 lg:max-w-[24ch] lg:text-lg lg:max-xl:max-w-[17ch] lg:max-xl:text-base")}>
       {text.third.text(fasteners)}

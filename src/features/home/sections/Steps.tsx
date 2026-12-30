@@ -26,21 +26,21 @@ export function Steps() {
     <RenderImage key="4" id="bosh-4-xonada" phoneId="bosh-4-xonada-telefon" alt="" sizes={sizes} cover className={cx("h-full", AIM.room)} />,
   ];
   return (
-    <section aria-labelledby="qadam" className="bg-paper-deep">
+    <section aria-labelledby="qadam" className="bg-paper">
       <div className="py-16 md:py-24">
         <h2 id="qadam" className="page-x text-title">
           {text.title}
         </h2>
         {/* On a phone two and two: all four are seen at once. */}
-        <ol className="page-x mt-8 grid grid-cols-2 gap-y-10 md:mt-12 lg:grid-cols-[3fr_4.4fr_3fr_4fr]">
+        <ol className="page-x mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:gap-x-5 md:mt-12 lg:grid-cols-[3fr_4.4fr_3fr_4fr]">
           {text.items(dataMode === "demo").map(({ title, about, ...rest }, i) => (
             <li key={title}>
-              <div aria-hidden className={cx("relative flex h-14 items-start border-t-2 border-graphite")}>
+              <div aria-hidden className={cx("relative flex h-14 items-start border-t-2 border-graphite", i % 2 === 0 && "max-lg:-mr-4", i < 3 && "lg:-mr-5")}>
                 <span className="absolute -top-2 left-0 h-3.5 border-l-2 border-graphite" />
                 <span className="display pt-2.5 text-[2.2rem]">{i + 1}</span>
               </div>
-              <div className={cx(i < 3 && "lg:pr-5", i % 2 === 0 ? "max-lg:pr-2" : "max-lg:pl-2")}>
-                <div className="relative h-56 overflow-hidden md:h-80 rounded-sm bg-paper lg:h-[clamp(17rem,25vw,26rem)]">{pictures[i]}</div>
+              <div>
+                <div className="relative h-[18.5rem] overflow-hidden md:h-80 rounded-sm bg-paper-deep lg:h-[clamp(17rem,25vw,26rem)]">{pictures[i]}</div>
                 <h3 className="mt-4 text-lg font-semibold leading-tight lg:text-xl">{title}</h3>
                 <p className="mt-1.5 max-w-[34ch] leading-snug">{about}</p>
                 {"note" in rest && rest.note ? <p className="mt-1.5 text-sm">{rest.note}</p> : null}

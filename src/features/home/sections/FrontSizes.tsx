@@ -9,7 +9,7 @@ export function FrontSizes({ design, className }: { design: Design; className?: 
   const parts = build.parts.filter(({ role }) => role !== "door").sort((a, b) => a.z + a.d - (b.z + b.d));
   const materials = new Map(numberParts(build, design.selection).flatMap(({ partIds, material }) => partIds.map((id) => [id, material] as const)));
   const colour = (id: string) => MATERIALS[materials.get(id)!]?.color ?? "#565b61";
-  const [gap, tick, room] = [150, 34, 330];
+  const [gap, tick, room] = [150, 34, 400];
   return (
     <svg aria-hidden viewBox={`${-room} ${-room} ${width + room + 20} ${height + room + 20}`} className={className}>
       {parts.map(({ id, x, y, w, h }) => (
@@ -26,7 +26,7 @@ export function FrontSizes({ design, className }: { design: Design; className?: 
           <path key={`${x} ${y}`} d={`M${x! - tick} ${y! + tick}L${x! + tick} ${y! - tick}`} strokeWidth="14" />
         ))}
       </g>
-      <g className="display" fill="var(--color-measure)" fontSize="190" textAnchor="middle">
+      <g className="display text-[190px] max-md:text-[250px]" fill="var(--color-measure)"  textAnchor="middle">
         <text x={width / 2} y={-gap - 45}>
           {formatNumber(width)}
         </text>

@@ -13,12 +13,12 @@ export function Faq() {
   return (
     <section aria-labelledby="savol" className="bg-paper">
       <div className="page-x grid gap-x-16 gap-y-8 py-20 md:py-28 lg:grid-cols-[1fr_1.6fr]">
-        <div className="lg:sticky lg:top-24 lg:self-start">
+        <div className="max-lg:contents lg:sticky lg:top-24 lg:self-start">
           <h2 id="savol" className="text-title">
             {text.title}
           </h2>
           {PAGES.questions.ready ? (
-            <Link href={PAGES.questions.href} className="mt-4 inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4">
+            <Link href={PAGES.questions.href} className="inline-flex min-h-11 max-lg:order-last lg:mt-4 items-center text-lg font-semibold underline underline-offset-4">
               {text.all}
             </Link>
           ) : null}

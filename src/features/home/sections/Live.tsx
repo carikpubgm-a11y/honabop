@@ -69,7 +69,7 @@ export default function Live({ heading }: { heading: ReactNode }) {
           <span className="display text-[1.8rem]">{formatSom(offer.total)}</span>
         </p>
       </div>
-      <div className="flex flex-col gap-y-6 px-5 pb-16 pt-7 md:px-8 lg:justify-center lg:py-10 xl:px-12">
+      <div className="flex flex-col gap-y-6 px-5 pb-16 pt-7 md:px-8 lg:justify-center lg:py-10 lg:pr-[clamp(1.25rem,4vw,4rem)] xl:pl-12">
         {heading}
         <Ruler value={width} onChange={setWidth} />
         <fieldset>
@@ -110,7 +110,7 @@ const PAD_PHONE = { x: 200, top: 560, bottom: 130 };
 function Fact({ term, note, className, children }: { term: string; note?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <div className={className}>
-      <dt className="flex items-center gap-2 text-sm">
+      <dt className="flex h-6 items-center gap-2 text-sm">
         {term} {note}
       </dt>
       <dd className="display mt-1.5 text-[1.7rem] md:text-[2.1rem]">{children}</dd>
