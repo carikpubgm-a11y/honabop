@@ -128,8 +128,9 @@ WOODS = {
     "ldsp-oak": (11, [(0.29, 30, 34), (0.21, -95, 20), (0.28, -12, 40), (0.22, 120, 26)], 3.4, 0.62, ("#dcb888", "#c39761", "#8d6338")),
     # Film: smoother and more even, a little warmer.
     "mdf-film-oak": (23, [(0.34, 6, 46), (0.33, -60, 30), (0.33, 70, 34)], 4.2, 0.58, ("#c7a077", "#ae8459", "#7c5839")),
-    # Real veneer: leaves from one log laid side by side, deeper colour.
-    "veneer-oak": (37, [(0.25, 4, 30), (0.25, -5, 31), (0.25, 5, 32), (0.25, -4, 33)], 2.7, 0.72, ("#ba8d5f", "#9b6f45", "#5f4227")),
+    # Real veneer: three wide leaves from the heart of one smoked log, turned over like the
+    # pages of a book. Darker, with tall arches: nobody should take it for the printed film.
+    "veneer-oak": (37, [(0.34, 5, 27), (0.33, -6, 28), (0.33, 6, 29)], 4.6, 0.86, ("#b0834f", "#8a6038", "#432c18")),
     "worktop-oak": (41, [(0.068, c, d) for c, d in ((40, 20), (-60, 14), (8, 30), (90, 12), (-20, 26), (60, 22), (-90, 18), (12, 34), (-45, 16), (75, 24), (-8, 28), (55, 15), (-70, 21), (20, 27), (-30, 19))], 3.0, 0.66, ("#c29a69", "#a67b4c", "#6d4b29")),
     # Only for rooms: floor and small things.
     "floor-oak": (53, [(0.33, 20, 40), (0.33, -70, 22), (0.34, 80, 30)], 3.2, 0.6, ("#d3b48c", "#b8946a", "#86643f")),

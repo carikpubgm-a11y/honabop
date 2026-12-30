@@ -48,6 +48,8 @@ async function faultsOn(page: Page, path: string) {
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeAttached();
   await page.waitForLoadState("networkidle");
+  // An old price is faded on purpose while the new one is counted.
+  await page.waitForFunction(() => [...document.querySelectorAll("[data-testid=total]")].every((total) => getComputedStyle(total).opacity === "1"));
   await page.addScriptTag({ path: axe });
   return page.evaluate(async () => {
       const { violations } = await (window as unknown as { axe: { run(): Promise<{ violations: { id: string; impact: string; nodes: { html: string; failureSummary: string }[] }[] }> } }).axe.run();

@@ -26,7 +26,7 @@ def build(scene):
     world = bpy.data.worlds.new("ember")
     world.use_nodes = True
     node = world.node_tree.nodes["Background"]
-    node.inputs[0].default_value = srgb("#e3b89f")
+    node.inputs[0].default_value = srgb("#e6cfc2")
     node.inputs[1].default_value = 0.17
     bpy.context.scene.world = world
 
@@ -45,10 +45,10 @@ def build(scene):
         return obj
 
     # One hard studio lamp from the upper right: fronts and shelves are bright, uprights stay in warm shade.
-    lamp("key", (0.7, 0.72, 0.95), 0.32, 0.32, 34, "#fff8f0")
-    lamp("rim", (-0.9, 0.35, -0.75), 0.25, 0.9, 40, "#ffe6d6")
-    lamp("strip", (-0.5, 0.8, 0.3), 0.9, 0.07, 7, "#ffe3c6")
-    lamp("fill", (-1.0, -0.1, 0.8), 0.9, 0.9, 7.5, "#ffe2cf", False)
+    lamp("key", (0.7, 0.72, 0.95), 0.32, 0.32, 34, "#fbf9ff")
+    lamp("rim", (-0.9, 0.35, -0.75), 0.25, 0.9, 40, "#fff1e8")
+    lamp("strip", (-0.5, 0.8, 0.3), 0.9, 0.07, 7, "#fff3e8")
+    lamp("fill", (-1.0, -0.1, 0.8), 0.9, 0.9, 11, "#fff8f2", False)
     # Close to the lens and weak: it only reaches the screws that fly past the camera.
     for side, energy in ((-1, 1.3), (1, 0.8)):
         light = bpy.data.lights.new("near", "AREA")
@@ -59,23 +59,36 @@ def build(scene):
         obj.rotation_mode = "QUATERNION"
         obj.rotation_quaternion = (at + way * 0.55 - obj.location).to_track_quat("-Z", "Y")
         obj.visible_camera = False
-    if any(piece["finish"] == "mirror" for piece in scene["pieces"]):
-        # A mirror shows what it looks at: give it a tall bright sheet instead of the dark studio.
+    shiny = {piece["finish"] for piece in scene["pieces"]} & {"mirror", "glass-alu"}
+    if shiny:
+        # Mirror and glass show what they look at: give them a tall bright sheet instead of the dark
+        # studio. Glass throws back only a small part of it, so for glass the sheet is brighter.
         look = Vector((way.x, -way.y, way.z))
         middle = to + look * size * 1.1
         across = look.cross(Vector((0, 0, 1))).normalized()
         above = across.cross(look)
-        n = mat.Nodes("mirror sheet")
+        # The same warm studio with tall windows in it, turned a little: what is recognised in a
+        # mirror makes it a mirror, and lines that run away make it deep.
+        bright = 1.0 if "mirror" in shiny else 1.7
+        turned = math.radians(38)
+
+        def sheet(x, y, w, h, near, material):
+            spots = [middle + (across * a * math.cos(turned) + above * b + look * (a * math.sin(turned) - near)) * size for a, b in ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
+            flat = mesh_object("mirror sheet", [tuple(c) for c in spots], [(0, 1, 2, 3)], material, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+            flat.visible_camera = flat.visible_diffuse = flat.visible_shadow = False
+
+        n = mat.Nodes("mirror studio")
         q = n.add("SeparateXYZ", {"Vector": n.uv()})
-        ramp = n.add("ValToRGB", {"Fac": n.math("ADD", n.math("MULTIPLY", q.outputs[0], 0.65), n.math("MULTIPLY", q.outputs[1], 0.35))})
-        ramp.color_ramp.interpolation = "B_SPLINE"
-        stops = ramp.color_ramp.elements
-        stops[0].position, stops[0].color = 0.28, srgb("#a5573a")
-        stops[1].position, stops[1].color = 0.72, srgb("#f6e7d6")
-        n.tree.links.new(n.add("Emission", {"Color": ramp.outputs[0], "Strength": 1.0}).outputs[0], n.tree.nodes["Material Output"].inputs["Surface"])
-        spots = [middle + (across * a + above * b) * size * 0.9 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        sheet = mesh_object("mirror sheet", [tuple(c) for c in spots], [(0, 1, 2, 3)], n.material, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-        sheet.visible_camera = sheet.visible_diffuse = sheet.visible_shadow = False
+        glow = n.range(q.outputs[1], 0.25, 0.7, 0, 1)
+        n.tree.links.new(n.add("Emission", {"Color": n.blend(glow, srgb("#5a2008"), srgb("#c9622c")), "Strength": 0.75}).outputs[0], n.tree.nodes["Material Output"].inputs["Surface"])
+        sheet(-3, -1.5, 6, 3, 0, n.material)
+        frame, pane = mat.light("#6b3a22", 0.5 * bright), mat.light("#f3f6f8", 1.35 * bright)
+        for k in range(-8, 9):
+            x, y = k * 0.3 - 0.08, -0.2
+            sheet(x - 0.01, y - 0.01, 0.18, 0.5, 0.004, frame)
+            for i in range(2):
+                for j in range(4):
+                    sheet(x + i * 0.084, y + j * 0.1215, 0.076, 0.1135, 0.008, pane)
     # A handle off its door throws a long thin shadow that looks like dirt.
     for obj in bpy.data.objects:
         if obj.get("kind") == "handle":

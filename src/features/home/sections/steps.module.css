@@ -1,0 +1,23 @@
+/* The first and the last step show one corner of one room: both pictures are held alike. */
+.room {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+.view {
+  --w: 135cqw;
+  position: absolute;
+  width: var(--w);
+  aspect-ratio: 1 / 2;
+  left: calc((100cqw - var(--w)) * 0.5);
+  top: calc((100cqh - var(--w) * 2) * 0.88);
+}
+@media (min-width: 768px) {
+  .view {
+    --w: max(100cqw, 100cqh * 16 / 9);
+    aspect-ratio: 16 / 9;
+    left: calc((100cqw - var(--w)) * 0.9);
+    top: calc((100cqh - var(--w) * 9 / 16) * 0.5);
+  }
+}

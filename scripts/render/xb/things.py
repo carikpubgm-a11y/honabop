@@ -147,8 +147,9 @@ def clothes(thing, palette, extra):
     rng = dice(thing["seed"])
     x0, w, z = thing["x"], thing["w"], thing["z"] + thing["d"] / 2
     rail_y = thing["y"] + thing["h"]
-    longest = thing["h"] - 60
-    half = min(205, thing["d"] / 2 - 12)
+    small = thing.get("small", False)
+    longest = min(thing["h"] - 60, 540 if small else 9999)
+    half = min(150 if small else 205, thing["d"] / 2 - 12)
     x = x0 + 26
     colors = palette["cloth"][:]
     rng.shuffle(colors)
@@ -157,7 +158,7 @@ def clothes(thing, palette, extra):
     while x < x0 + w - 24:
         share = (x - x0) / max(1, w)
         long = coats and share < 0.28
-        length = longest * rng.uniform(0.86, 1.0) if long else min(longest, rng.uniform(640, 760))
+        length = longest * rng.uniform(0.86, 1.0) if long else longest * rng.uniform(0.72, 1) if small else min(longest, rng.uniform(640, 760))
         thick = rng.uniform(20, 27) if long else rng.uniform(13, 20)
         # People buy the same few colours: neighbours repeat them.
         color = colors[(k // 2) % len(colors)] if rng.random() < 0.7 else rng.choice(colors)
@@ -298,7 +299,11 @@ def uv_box(name, x, y, z, w, h, d, material, bevel=1.6):
 def suitcase(thing, palette, extra):
     rng = dice(thing["seed"])
     x, y, z, w, h, d = (thing[k] for k in "xyzwhd")
-    leather = mat.plain(f"leather {thing['seed'] % 3}", ["#8a5a38", "#5d4232", "#3e4a4a"][thing["seed"] % 3], 0.42, 0.25)
+    look = thing.get("variant", thing["seed"]) % 3
+    if thing.get("variant", 0) % 3 == 1:
+        # The second one is smaller and stands a little aside.
+        x, w, h = x + w * 0.06, w * 0.8, h * 0.84
+    leather = mat.plain(f"leather {look}", ["#8a5a38", "#5d4232", "#3e4a4a"][look], 0.42, 0.25)
     dark = mat.plain("leather trim", "#3a271c", 0.45, 0.2)
     brass = mat.metal("brass", "#b8935a", 0.3)
     box("case", x, y, z, w, h, d - 22, leather, 22, 5)
@@ -516,7 +521,7 @@ def frame(thing, palette, extra):
     import bpy
 
     before = set(bpy.data.objects)
-    picture(x, y, 0, w, h, palette, rng)
+    picture(x, y, 0, w, h, palette, rng, variant=thing.get("variant"))
     a = math.asin(min(0.3, (d - 22) / h))
     base = p(0, y, z + d - 20)
     for obj in set(bpy.data.objects) - before:
@@ -526,7 +531,7 @@ def frame(thing, palette, extra):
         obj.location = (0, base[1] - (by * math.cos(-a) - bz * math.sin(-a)), bz - (by * math.sin(-a) + bz * math.cos(-a)))
 
 
-def picture(x, y, z, w, h, palette, rng, wood=None):
+def picture(x, y, z, w, h, palette, rng, wood=None, variant=None):
     """Framed print, back on z. Arches, circles and bands in the colours of the room."""
     rim = 14 if w < 400 else 20
     timber = wood or (mat.wood("walnut", 0.4) if rng.random() < 0.4 else mat.finish("metal-dark"))
@@ -546,7 +551,20 @@ def picture(x, y, z, w, h, palette, rng, wood=None):
         mesh_object("shape", [p(a, b, z + 7.2 + 0.12 * k) for a, b in points], [tuple(range(len(points)))], mat.plain(f"print {color}", color, 0.95))
 
     style = rng.randint(0, 2)
-    if style == 0:
+    if variant is not None:
+        style = variant % 5
+    if style == 3:
+        # Hills, one behind the other.
+        for k in range(3):
+            level = ih * (0.72 - 0.24 * k)
+            line = [(ix + iw * t, iy + level + ih * 0.09 * math.sin(3.2 * t + 1.9 * k)) for t in np.linspace(0, 1, 30)]
+            flat([(ix, iy)] + [(ix + iw, iy)] + line[::-1], tones[k], k)
+    elif style == 4:
+        # Two upright leaves.
+        for k, cx in enumerate((ix + iw * 0.3, ix + iw * 0.7)):
+            side = [(iw * 0.2 * math.sin(math.pi * t), iy + ih * ((0.12 if k else 0) + 0.86 * t)) for t in np.linspace(0, 1, 30)]
+            flat([(cx + a, b) for a, b in side] + [(cx - a, b) for a, b in side[::-1][1:-1]], tones[k], k)
+    elif style == 0:
         for k, s in enumerate((1, 0.72, 0.42)):
             r = iw / 2 * s
             cx = ix + iw / 2

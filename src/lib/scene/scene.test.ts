@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offsetAt } from "@/lib/contracts";
+import { kindOf, offsetAt } from "@/lib/contracts";
 import { samples } from "@/content/samples";
 import { explode } from "@/lib/explode";
 import { FINISHES, SHAPES, cellsOf, emberScene, madeOf, roomScene, type Box, type Scene } from "./index";
@@ -50,6 +50,21 @@ describe("scenes for Blender", () => {
       const rests = (x: number) => floors.some((floor) => x >= floor.x && x <= floor.x + floor.w && thing.y >= floor.y && thing.z >= floor.z - 1 && thing.z + thing.d <= floor.z + floor.d + 1);
       expect(rests(thing.x) && rests(thing.x + thing.w), `${thing.kind} rests on a board`).toBe(true);
     });
+  });
+
+  it.each(cases.filter(([, sample]) => kindOf(sample.spec) === "wardrobe"))("%s: doors pulled nearer never stand in front of the drawers", (_slug, sample) => {
+    const scene = emberScene({ id: sample.slug, design: sample, shape: SHAPES.wide, plan: explode(madeOf(sample)), t: 1, reach: { from: 1000, share: 0.35 } });
+    const { at, to } = scene.camera;
+    const n = [at[0] - to[0], at[1] - to[1], at[2] - to[2]];
+    const [length, flat] = [Math.hypot(...n), Math.hypot(n[0]!, n[2]!)];
+    /** Left and right edge in the picture. */
+    const edges = (name: string) =>
+      scene.pieces.filter((piece) => piece.name === name).flatMap((piece) =>
+        [0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 1].map((k) => {
+          const [x, y, z] = [piece.x + i * piece.w + piece.offset[0] - to[0], piece.y + j * piece.h + piece.offset[1] - to[1], piece.z + k * piece.d + piece.offset[2] - to[2]];
+          return (x * n[2]! - z * n[0]!) / flat / (length - (x * n[0]! + y * n[1]! + z * n[2]!) / length);
+        }))));
+    expect(Math.min(...edges("door"))).toBeGreaterThan(Math.max(...edges("drawer-front")));
   });
 
   it.each(cases)("%s: all boards and legs are inside the picture", (_slug, sample) => {

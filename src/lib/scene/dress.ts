@@ -126,5 +126,11 @@ export function dress(build: FurnitureBuild, cells: Cell[], visible: (cell: Cell
     const list = cell.h > 700 && menu.top.length > 0 ? menu.top : menu[zone(cell)];
     return list.length > 0 && cell.h >= 110 ? shelf(cell, list, random, 0.3) : [];
   });
-  return [...fixed, ...loose];
+  const all = [...fixed, ...loose];
+  // The same print or suitcase twice in one picture looks copied.
+  for (const kind of ["frame", "suitcase"] as const) {
+    const same = all.filter((thing) => thing.kind === kind);
+    if (same.length > 1) same.forEach((thing, i) => (thing.variant = i));
+  }
+  return all;
 }

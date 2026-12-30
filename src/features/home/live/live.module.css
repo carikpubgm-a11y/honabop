@@ -1,0 +1,138 @@
+/* On a phone the wardrobe stays in sight while its size and surface are chosen under it. */
+.pin {
+  position: sticky;
+  top: 3.75rem;
+  z-index: 1;
+}
+.stage {
+  position: relative;
+  /* As wide as the screen the picture is whole from the line of the width down to the floor. */
+  height: min(round(69vw, 1px), 52svh);
+  overflow: hidden;
+  container-type: size;
+}
+/* Covers its place. A low place loses floor and ceiling, a narrow one the walls beside the wardrobe. */
+.picture {
+  --w: max(100cqw, 100cqh * 1.3);
+  position: absolute;
+  width: var(--w);
+  aspect-ratio: 1.3;
+  left: calc((100cqw - var(--w)) * 0.45);
+  top: calc((100cqh - var(--w) / 1.3) * 0.55);
+}
+@media (min-width: 1024px) {
+  .pin {
+    position: relative;
+    top: 0;
+    display: grid;
+    align-items: center;
+    container-type: inline-size;
+  }
+  /* Never so narrow that the widest wardrobe is cut. */
+  .stage {
+    height: min(100%, 104cqw);
+  }
+}
+@media (max-height: 540px) and (max-width: 1023px) {
+  .pin {
+    position: relative;
+    top: 0;
+  }
+  .stage {
+    height: calc(100svh - 7rem);
+  }
+  .picture {
+    --w: 150cqh;
+    left: calc((100cqw - var(--w)) * 0.5);
+  }
+}
+.board {
+  height: 100%;
+}
+/* Said once for all six, beside their heading. */
+.board figcaption {
+  display: none;
+}
+/* A small picture is filled by the surface itself: the grain or the colour, no handle and no background. */
+.board img {
+  object-position: 0 0;
+  transform: scale(2.05);
+  transform-origin: 20% 4%;
+}
+.ruler {
+  --thumb: 2.75rem;
+  position: relative;
+  height: 6.75rem;
+  margin-inline: calc(var(--thumb) / 2);
+}
+.value {
+  position: absolute;
+  /* Half of the widest number: at the ends of the rule it stays within the column. */
+  --half: 3.7rem;
+  left: clamp(var(--half) - var(--thumb) / 2, var(--at), 100% - var(--half) + var(--thumb) / 2);
+  top: 0;
+  translate: -50%;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 720;
+  font-size: 2.4rem;
+  line-height: 1;
+  color: var(--color-measure);
+  font-variant-numeric: tabular-nums;
+}
+.marks {
+  position: absolute;
+  inset: 4.1rem 0 auto;
+  height: 2.6rem;
+  border-top: 2px solid var(--color-graphite);
+}
+.marks span {
+  position: absolute;
+  top: 0;
+  padding-top: 1.15rem;
+  translate: -50%;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.marks span::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 0.5rem;
+  border-left: 1px solid var(--color-graphite);
+}
+.marks span[data-long="true"]::before {
+  height: 0.95rem;
+}
+.ruler input {
+  position: absolute;
+  left: calc(var(--thumb) / -2);
+  top: 2.75rem;
+  width: calc(100% + var(--thumb));
+  height: var(--thumb);
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+/* Clear of the numbers under the marks. */
+.ruler input:focus-visible {
+  outline-offset: -5px;
+}
+/* The thumb is a pointer hanging on the rule, large enough for a finger. */
+.ruler input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  background: radial-gradient(circle, var(--color-measure) 0 0.7rem, var(--color-white) 0.75rem 0.95rem, var(--color-measure) 1rem 1.1rem, transparent 1.15rem);
+}
+.ruler input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  background: radial-gradient(circle, var(--color-measure) 0 0.7rem, var(--color-white) 0.75rem 0.95rem, var(--color-measure) 1rem 1.1rem, transparent 1.15rem);
+}

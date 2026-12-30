@@ -129,8 +129,8 @@ test("a link opens the same design for someone else, a broken one says so", asyn
   await type(width(page), "1500");
   await expect(width(page)).toHaveValue(/^1\s500$/);
   const price = async (where: Page) => {
-    // Not by its colour: the old price fades slowly and looks ready for a moment.
-    await expect(where.locator("[aria-busy]").filter({ has: where.getByTestId("total") })).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
+    // Busy until the price belongs to the sizes on the screen. The fading alone starts a moment too late to tell.
+    await expect(where.locator("[aria-busy]", { has: where.getByTestId("total") })).toHaveAttribute("aria-busy", "false");
     return where.getByTestId("total").innerText();
   };
   const mine = await price(page);
