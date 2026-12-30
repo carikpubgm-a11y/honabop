@@ -1,6 +1,6 @@
 import { insideText, lookName } from "@/features/konstruktor/logic/words";
 import { KIND_SLUGS, type Design, type FurnitureKind, type PublicQuote, type SavedProject } from "@/lib/contracts";
-import { defaultSpec, readyKinds, specForSelection } from "@/lib/engine";
+import { defaultSpec, readyKinds } from "@/lib/engine";
 import { buildOf } from "@/features/konstruktor/logic/edit";
 import { t } from "@/lib/i18n";
 import { MAX_PROJECTS, loadProjects, loadWork, newProject, sameDesign } from "@/lib/projects";
@@ -43,6 +43,14 @@ export const putBack = (projects: SavedProject[], project: SavedProject, at: num
 
 export const sizeOf = ({ spec }: Design) => `${spec.width} × ${spec.height} × ${spec.depth}`;
 
+/** "Ilgich, Tokcha, Ilgich" is said as "2 ta ilgich, tokcha". */
+export function counted(list: string): string {
+  const seen = new Map<string, number>();
+  for (const word of list.split(", ")) seen.set(word.toLowerCase(), (seen.get(word.toLowerCase()) ?? 0) + 1);
+  const said = [...seen].map(([word, n]) => (n > 1 ? text.compare.several(n, word) : word)).join(", ");
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
 export interface Row {
   name: string;
   values: string[];
@@ -56,10 +64,9 @@ export function rowsOf(designs: readonly Design[], quotes: readonly (PublicQuote
   const fastest = Math.min(...days.map((value) => value ?? Infinity));
   const differ = new Set(days).size > 1 && !days.includes(null);
   return [
-    { name: compare.size, values: designs.map((design) => `${sizeOf(design)} mm`) },
-    { name: compare.inside, values: designs.map(({ spec }) => insideText(spec)) },
+    { name: compare.size, values: designs.map(sizeOf) },
+    { name: compare.inside, values: designs.map(({ spec }) => counted(insideText(spec))) },
     { name: compare.material, values: designs.map(({ spec, selection }) => lookName(spec, selection)) },
-    { name: compare.parts, values: designs.map(({ spec, selection }) => compare.pieces(buildOf(specForSelection(spec, selection)).parts.length)) },
     { name: compare.days, values: days.map((value) => (value === null ? "" : t.konstruktor.price.days(value))), notes: days.map((value) => (differ && value === fastest ? compare.fastest : null)) },
   ];
 }

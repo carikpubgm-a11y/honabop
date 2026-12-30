@@ -14,7 +14,7 @@ import { usePrices } from "@/lib/projects/usePrices";
 import { designPath } from "@/lib/share";
 import { HOME_MAKER_SLUG, ORDER_PATH } from "@/lib/site";
 import { Compare } from "./Compare";
-import { copied, loadPieces, putBack, sizeOf, type Piece } from "./logic";
+import { copied, loadPieces, putBack, type Piece } from "./logic";
 import { Orders } from "./Orders";
 import { Rooms } from "./Rooms";
 import { EmptyWall, Wall } from "./Wall";
@@ -50,9 +50,12 @@ function Title({ empty, count }: { empty: boolean; count: number | null }) {
         </p>
       </div>
       {empty || count === null ? null : (
-        <ButtonLink href={ORDER_PATH} tone="secondary">
-          {text.newOne}
-        </ButtonLink>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <p className="text-graphite-soft">{text.count(count, MAX_PROJECTS)}</p>
+          <ButtonLink href={ORDER_PATH} tone="secondary">
+            {text.newOne}
+          </ButtonLink>
+        </div>
       )}
     </header>
   );
@@ -94,7 +97,7 @@ function Mine() {
   return (
     <>
       <Title empty={pieces.length === 0} count={pieces.length} />
-      {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} priceOf={priceOf} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} />}
+      {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} />}
       <div className="page-x">
         <div aria-live="polite">
           {failed ? (
@@ -174,6 +177,7 @@ function Chosen({ piece, total, full, onRename, onCopy, onSave, onRemove }: Chos
     <section aria-label={name} className="grid items-end gap-x-10 gap-y-5 py-7 lg:grid-cols-[1fr_auto] lg:py-9">
       <div className="grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(16rem,24rem)_auto] lg:justify-start">
         <div>
+          <p className="text-sm text-graphite-soft">{project ? `${text.piece.name}, ${text.piece.changed(formatDate(todayIso(new Date(project.updatedAt))))}` : text.unfinished}</p>
           {project ? (
             <input
               key={name}
@@ -191,12 +195,9 @@ function Chosen({ piece, total, full, onRename, onCopy, onSave, onRemove }: Chos
           ) : (
             <h2 className="py-1 text-head">{name}</h2>
           )}
-          <p className="mt-2 tabular-nums text-graphite-soft">
-            {sizeOf(design)} mm. {project ? text.piece.changed(formatDate(todayIso(new Date(project.updatedAt)))) : `${text.unfinished}.`}
-          </p>
         </div>
-        <p className="flex items-end gap-3">
-          <span className="display text-5xl lg:text-6xl" data-testid="piece-total">
+        <p className="flex items-baseline gap-3">
+          <span className="display text-5xl lg:text-[3.375rem]" data-testid="piece-total">
             {total === null ? "..." : formatNumber(total)} <span className="text-xl">{t.common.som}</span>
           </span>
           <SamplePriceTag />
@@ -212,7 +213,9 @@ function Chosen({ piece, total, full, onRename, onCopy, onSave, onRemove }: Chos
             <TextButton onClick={onCopy} disabled={full}>
               {text.piece.copy}
             </TextButton>
-            <TextButton onClick={onRemove}>{text.piece.remove}</TextButton>
+            <span className="font-normal text-graphite-soft lg:ml-3">
+              <TextButton onClick={onRemove}>{text.piece.remove}</TextButton>
+            </span>
           </>
         ) : (
           <Button tone="quiet" onClick={onSave} disabled={full} className="px-0">

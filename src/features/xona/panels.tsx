@@ -19,7 +19,8 @@ import type { RoomState } from "./useRoom";
 const text = t.xona;
 
 export const sizeText = ({ spec }: Pick<PlanItem, "spec">) => `${spec.width} × ${spec.height} × ${spec.depth} mm`;
-const takenText = ({ width, depth }: Taken) => `${width} × ${depth} mm, ${text.taken.own}`;
+/** Without the unit: the head of the list has it. */
+const sizeIn = ({ width, height, depth }: { width: number; height: number; depth: number }) => `${width} × ${height} × ${depth}`;
 
 export const Badge = ({ n, className }: { n: number; className?: string }) => (
   <span aria-hidden className={cx("grid size-7 shrink-0 place-items-center rounded-full bg-measure text-[15px] font-bold tabular-nums text-white", className)}>
@@ -170,7 +171,7 @@ interface ListProps {
 }
 export function BodyList({ room, priceOf, onSelect }: ListProps) {
   const { plan, problems } = room;
-  const wrong = new Set(problems.flatMap(({ bodies }) => bodies.slice(0, 1)));
+  const wrong = new Set(problems.flatMap(({ code, bodies }) => (code === "overlap" ? bodies : bodies.slice(0, 1))));
   const row = (id: string, n: number, picture: ReactNode, name: string, size: string, price: ReactNode) => (
     <li key={id}>
       <button type="button" onClick={() => onSelect(id)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-paper-deep">
@@ -188,13 +189,19 @@ export function BodyList({ room, priceOf, onSelect }: ListProps) {
     </li>
   );
   return (
-    <ul aria-label={text.list.title} className="divide-y divide-line border-y border-line">
+    <div>
+      <p aria-hidden className="flex justify-between gap-4 pb-1.5 text-sm text-graphite-soft">
+        <span className="pl-[7.75rem]">{text.list.sizes}</span>
+        <span>{text.list.price}</span>
+      </p>
+      <ul aria-label={text.list.title} className="divide-y divide-line border-y border-line">
       {plan.items.map((item, i) => {
         const quote = priceOf(item);
-        return row(item.id, i + 1, <Mini spec={item.spec} selection={item.selection} className="h-14 w-16" />, item.name, sizeText(item), quote ? formatNumber(quote.total) : <span className="opacity-45">...</span>);
+        return row(item.id, i + 1, <Mini spec={item.spec} selection={item.selection} className="h-14 w-16" />, item.name, sizeIn(item.spec), quote ? formatNumber(quote.total) : <span className="opacity-45">...</span>);
       })}
-      {plan.taken.map((taken, i) => row(taken.id, plan.items.length + i + 1, <Own taken={taken} />, taken.name, takenText(taken), null))}
+      {plan.taken.map((taken, i) => row(taken.id, plan.items.length + i + 1, <Own taken={taken} />, taken.name, sizeIn(taken), <span className="text-sm font-normal text-graphite-soft">{text.taken.own}</span>))}
     </ul>
+    </div>
   );
 }
 /** The place it takes, not a picture of it: nobody has told us what it looks like. */
@@ -257,7 +264,7 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
         onChange={(value) => edit((old) => setGap(old, id, side, value))}
         onStep={(value) => edit((old) => setGap(old, id, side, Math.max(0, value)), `gap:${id}`)}
         onSettle={room.settle}
-        className="w-20 text-center text-[1.75rem]"
+        className="w-full max-w-20 text-center text-[1.75rem] lg:w-20"
       />
     </span>
   );
@@ -314,14 +321,15 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
 
       <fieldset className="min-w-0">
         <legend className="text-sm text-graphite-soft">{text.edit.gaps}</legend>
-        <div className="mt-1 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1">
-          {gap("up", "col-start-2")}
-          {gap("left", "col-start-1 row-start-2")}
-          <span className="col-start-2 row-start-2 grid place-items-center rounded-md bg-paper-deep p-2">
+        {/* A cross around the piece. A phone has no height for it: there they stand in one row. */}
+        <div className="mt-2 grid grid-cols-4 items-center gap-x-3 gap-y-1 lg:mt-3 lg:grid-cols-[auto_1fr_auto]">
+          {gap("up", "lg:col-start-2")}
+          {gap("left", "lg:col-start-1 lg:row-start-2")}
+          <span className="col-start-2 row-start-2 grid place-items-center rounded-md bg-paper-deep p-2 max-lg:hidden">
             {item ? <Mini spec={item.spec} selection={item.selection} className="h-20 w-full lg:h-28" /> : taken ? <Own taken={taken} /> : null}
           </span>
-          {gap("right", "col-start-3 row-start-2")}
-          {gap("down", "col-start-2 row-start-3")}
+          {gap("right", "lg:col-start-3 lg:row-start-2")}
+          {gap("down", "lg:col-start-2 lg:row-start-3")}
         </div>
       </fieldset>
 

@@ -36,16 +36,23 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
           <thead>
             <tr>
               <td className="w-40 max-lg:hidden" />
-              {pieces.map(({ id, name, design }) => (
-                <th key={id} scope="col" className="px-1.5 pb-4 text-left align-bottom font-normal lg:px-4">
+              {pieces.map(({ id, design }) => (
+                <th key={id} scope="col" className="px-1.5 text-left align-bottom font-normal first:pl-0 max-lg:nth-2:pl-0 lg:px-4">
                   <span className="block [--tall:11rem] lg:[--tall:21rem]">
                     <span className="@container grid h-(--tall) items-end justify-items-start">
-                      <Front design={design} scale={metre} />
+                      <Front design={design} scale={metre} open />
                     </span>
-                    <span aria-hidden className="block border-t-2 border-graphite" />
-                    <span className="display mt-3 block text-[1.75rem] leading-none lg:text-head">{name}</span>
                   </span>
                 </th>
+              ))}
+            </tr>
+            {/* One floor under all of them. */}
+            <tr className="border-t-2 border-graphite">
+              <td className="max-lg:hidden" />
+              {pieces.map(({ id, name }) => (
+                <td key={id} className="px-1.5 pb-4 pt-3 align-baseline max-lg:nth-2:pl-0 lg:px-4">
+                  <span className="display block text-[1.75rem] leading-none lg:text-head">{name}</span>
+                </td>
               ))}
             </tr>
           </thead>
@@ -55,7 +62,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                 {text.price}
               </th>
               {quotes.map((quote, i) => (
-                <td key={pieces[i]!.id} className="px-1.5 py-4 align-baseline lg:px-4">
+                <td key={pieces[i]!.id} className="px-1.5 py-4 align-baseline max-lg:nth-2:pl-0 lg:px-4">
                   <span className="display block whitespace-nowrap text-[1.75rem] lg:text-5xl" data-testid={`compare-${i}`}>
                     {quote ? formatNumber(quote.total) : "..."} <span className="text-base lg:text-xl">{t.common.som}</span>
                   </span>
@@ -74,11 +81,11 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                     {name}
                   </th>
                   {values.map((value, i) => (
-                    <td key={pieces[i]!.id} className="px-1.5 py-3 align-baseline tabular-nums max-lg:text-[15px] lg:px-4">
+                    <td key={pieces[i]!.id} className="px-1.5 py-3 align-baseline tabular-nums max-lg:nth-2:pl-0 max-lg:text-[15px] lg:px-4">
                       <span className="block text-sm text-graphite-soft lg:hidden">{name}</span>
                       {/* What is the same everywhere does not help to choose. */}
                       <span className={same ? "text-graphite-soft" : "font-semibold"}>{value}</span>
-                      {notes?.[i] ? <span className="ml-2 text-sm">{notes[i]}</span> : null}
+                      {notes?.[i] ? <span className="ml-2 text-sm font-semibold">{notes[i]}</span> : null}
                     </td>
                   ))}
                 </tr>

@@ -94,7 +94,7 @@ export function Planner() {
   const adders = (
     <fieldset className="flex gap-1.5">
       <legend className="sr-only">{text.add.legend}</legend>
-      <button type="button" onClick={() => setSheet("furniture")} className="min-h-11 whitespace-nowrap rounded-md bg-graphite px-4 font-semibold text-paper hover:bg-graphite-deep max-lg:grow lg:min-h-12 lg:px-5">
+      <button type="button" onClick={() => setSheet("furniture")} className={cx("min-h-11 whitespace-nowrap rounded-md px-4 font-semibold max-lg:grow lg:min-h-12 lg:px-5", empty ? "bg-paper-deep hover:bg-line lg:bg-paper lg:outline lg:outline-line lg:hover:bg-white" : "bg-graphite text-paper hover:bg-graphite-deep")}>
         + {text.add.furniture}
       </button>
       {(
@@ -132,6 +132,9 @@ export function Planner() {
               />
             )}
             <Tabs view={view} onView={setView} />
+            <div className="absolute right-1.5 top-0.5 flex lg:hidden">
+              <Steps room={room} />
+            </div>
             {view === "plan" ? <div className="absolute bottom-6 left-8 max-lg:hidden">{adders}</div> : null}
           </div>
 
@@ -148,7 +151,7 @@ export function Planner() {
                   {empty ? null : <Verdict room={room} nameOf={nameOf} onSelect={setSelected} />}
                   <div className="lg:hidden">{adders}</div>
                   {empty ? (
-                    <Empty onPick={put} onSample={() => edit((old) => ({ ...samplePlan(text.sampleName), id: old.id }))} />
+                    <Empty onPick={put} onOwn={() => setSheet("own")} onSample={() => edit((old) => ({ ...samplePlan(text.sampleName), id: old.id }))} />
                   ) : (
                     <BodyList room={room} priceOf={priceOf} onSelect={setSelected} />
                   )}
@@ -176,9 +179,11 @@ export function Planner() {
                   </p>
                 </div>
               )}
-              <Button onClick={() => window.print()} disabled={empty} className="min-h-13 shrink-0 lg:text-lg">
-                {text.print.action}
-              </Button>
+              {empty ? null : (
+                <Button onClick={() => window.print()} className="min-h-13 shrink-0 lg:text-lg">
+                  {text.print.action}
+                </Button>
+              )}
             </section>
           </div>
         </main>
@@ -224,16 +229,20 @@ function Top({ room }: { room: RoomState }) {
           else if (name !== plan.name) edit((old) => ({ ...old, name }));
         }}
         onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-        className="min-h-11 w-0 min-w-0 max-w-64 grow truncate rounded-md bg-transparent px-1.5 text-graphite-soft hover:bg-paper-deep focus:bg-white focus:text-graphite"
+        className="min-h-11 w-32 min-w-20 max-w-64 truncate rounded-md bg-transparent px-1.5 [field-sizing:content] hover:bg-paper-deep focus:bg-white supports-[field-sizing:content]:w-auto"
       />
-      <span className="ml-3 text-sm text-graphite-soft max-xl:hidden">{room.state === "saved" ? text.top.saved : null}</span>
-      <div className="-mr-2 ml-auto flex items-center lg:mr-0 lg:gap-1">
-        <IconButton label={text.top.undo} disabled={!room.canUndo} onClick={room.undo}>
-          <ArrowIcon />
-        </IconButton>
-        <IconButton label={text.top.redo} disabled={!room.canRedo} onClick={room.redo}>
-          <ArrowIcon flip />
-        </IconButton>
+      <span className="ml-1 whitespace-nowrap text-sm text-graphite-soft">
+        {room.state === "saved" ? (
+          <>
+            <span className="max-sm:hidden">{text.top.saved}</span>
+            <span className="sm:hidden">{text.top.savedShort}</span>
+          </>
+        ) : null}
+      </span>
+      <div className="-mr-2 ml-auto flex shrink-0 items-center lg:mr-0 lg:gap-1">
+        <div className="flex max-lg:hidden">
+          <Steps room={room} />
+        </div>
         <Link href="/hisobim" className="min-h-11 content-center rounded-md px-2.5 font-semibold hover:bg-paper-deep lg:border lg:border-graphite lg:px-4">
           {text.top.account}
         </Link>
@@ -241,6 +250,17 @@ function Top({ room }: { room: RoomState }) {
     </header>
   );
 }
+
+const Steps = ({ room }: { room: RoomState }) => (
+  <>
+    <IconButton label={text.top.undo} disabled={!room.canUndo} onClick={room.undo}>
+      <ArrowIcon />
+    </IconButton>
+    <IconButton label={text.top.redo} disabled={!room.canRedo} onClick={room.redo}>
+      <ArrowIcon flip />
+    </IconButton>
+  </>
+);
 
 function IconButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -266,7 +286,7 @@ function Notices({ room }: { room: RoomState }) {
   );
 }
 
-function Empty({ onPick, onSample }: { onPick: Pick; onSample: () => void }) {
+function Empty({ onPick, onOwn, onSample }: { onPick: Pick; onOwn: () => void; onSample: () => void }) {
   return (
     <section className="grid gap-3">
       <div>
@@ -287,6 +307,14 @@ function Empty({ onPick, onSample }: { onPick: Pick; onSample: () => void }) {
             </li>
           );
         })}
+        <li>
+          <button type="button" onClick={onOwn} className="group grid w-full gap-1.5 text-center text-sm font-semibold">
+            <span className="grid h-20 place-items-center rounded-md bg-paper-deep group-hover:bg-line">
+              <span aria-hidden className="block h-9 w-12 border border-dashed border-graphite-soft bg-[repeating-linear-gradient(-45deg,var(--color-line)_0_1.5px,#fff_1.5px_7px)]" />
+            </span>
+            {text.add.taken}
+          </button>
+        </li>
       </ul>
       <div>
         <TextButton onClick={onSample}>{text.empty.sample}</TextButton>

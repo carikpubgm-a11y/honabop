@@ -13,6 +13,7 @@ export const xona = {
     redo: "Qaytadan qilish",
     account: "Hisobim",
     saved: "Shu qurilmada saqlandi",
+    savedShort: "saqlandi",
     notSaved: "Brauzer saqlashga ruxsat bermadi. Sahifa yopilsa, reja yoʻqoladi.",
     full: (max: number) => `Rejalar soni ${max} taga yetdi, bu reja saqlanmayapti. Hisobim sahifasida keraksizini oʻchiring.`,
   },
@@ -68,7 +69,7 @@ export const xona = {
     depth: "Uzunligi",
     height: "Balandligi",
     add: "Rejaga qoʻyish",
-    own: "oʻzingizniki",
+    own: "band joy",
     range: (min: number, max: number) => `${min} dan ${max} mm gacha yozing`,
   },
   opening: {
@@ -95,6 +96,8 @@ export const xona = {
   },
   list: {
     title: "Xonada",
+    sizes: "Eni × boʻyi × chuq., mm",
+    price: "Narxi, soʻm",
     furniture: (n: number) => `${n} ta mebel`,
     openings: "Eshik va derazalar",
   },
@@ -112,7 +115,7 @@ export const xona = {
 
   problems: {
     good: "Hammasi sigʻadi",
-    goodText: "Eshiklar ochiladi, yoʻlak kamida 600 mm.",
+    goodText: "Eshik ochiladi, yoʻlaklar 600 mm dan keng.",
     goodNoDoor: "Eshikni qoʻying, yoʻlak ham tekshiriladi.",
     count: (errors: number, warnings: number) => [errors > 0 ? `${errors} ta xato` : "", warnings > 0 ? `${warnings} ta ogohlantirish` : ""].filter(Boolean).join(", "),
     fix: "Joy topish",
@@ -135,7 +138,7 @@ export const xona = {
 
   total: {
     label: "Jami narx",
-    of: (n: number) => `${n} ta mebel`,
+    of: (n: number) => `${n} ta mebel narxi`,
     waiting: "Narx hisoblanyapti",
     failed: "Narx kelmadi",
     none: "Hali mebel yoʻq",
@@ -149,7 +152,7 @@ export const xona = {
     ceiling: (mm: string) => `shift ${mm} mm`,
     no: "№",
     name: "Nomi",
-    size: "Eni × chuq. × boʻyi, mm",
+    size: "Eni × boʻyi × chuq., mm",
     wall: "Devor",
     corner: "Chap burchakdan",
     away: "Devordan",

@@ -60,12 +60,14 @@ const FromAbove = memo(function FromAbove({ item, uid, print, u }: { item: PlanI
   const { w, d } = extentOf(build);
   const fill = ({ part, finish }: Piece) => (print ? "#fff" : wood(finish) ? `url(#${uid}${finish}${part.grain === "x" ? "x" : ""})` : plain(finish));
   const bars = handleBars(build);
+  // From above a front is a line; a little wider, it still tells the colour of the piece.
+  const fronts = print ? [] : piecesOf(build, item.selection).filter(({ part }) => (part.name === "door" || part.name === "drawer-front") && part.z + part.d > d - 20);
   return (
     <g>
       {/* Below every board, so that the back slit of a wardrobe is dark and not floor. */}
       <rect width={w} height={d} fill={print ? "none" : "#5d5548"} fillOpacity={HANGING.has(kindOf(build.spec)) ? 0.12 : 0.9} />
       {bars.map(({ partId, box }) => (
-        <rect key={partId} x={box.x} y={box.z} width={box.w} height={box.d} fill="#34373a" />
+        <rect key={partId} x={box.x} y={box.z} width={box.w} height={box.d} fill={print ? "#fff" : "#8d8880"} stroke={print ? "#4a443c" : "none"} strokeWidth={0.7 * u} />
       ))}
       {seen.low.map((piece) => (
         <rect
@@ -80,6 +82,10 @@ const FromAbove = memo(function FromAbove({ item, uid, print, u }: { item: PlanI
           strokeWidth={(print ? 0.7 : 0.8) * u}
         />
       ))}
+      {fronts.map((piece) => {
+        const deep = Math.max(piece.part.d, 5 * u);
+        return <rect key={piece.part.id} x={piece.part.x} y={piece.part.z + piece.part.d - deep} width={piece.part.w} height={deep} fill={fill(piece)} />;
+      })}
       {appliancesOf(build).map(({ type, x, z, w: aw, d: ad }) =>
         type === "sink" ? (
           <g key={`${type}${x}`} stroke="#6f7679" strokeWidth={u}>
@@ -149,6 +155,8 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
   const wrong = new Map<string, Problem["level"]>();
   for (const { bodies: ids, level } of problems) for (const id of ids) if (wrong.get(id) !== "error") wrong.set(id, level);
   const woods = [...new Set(plan.items.flatMap((item) => piecesOf(builtOf(item), item.selection).map(({ finish }) => finish)))].filter(wood);
+  // All the names or none: a few of them would look like a mistake.
+  const named = !print && bodies.every((body) => nameFits(body, u, 62));
   const interactive = Boolean(onBodyDown);
   const chosen = bodies.find(({ id }) => id === selected);
 
@@ -176,22 +184,25 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
         <clipPath id={`${uid}room`}>
           <rect width={W} height={L} />
         </clipPath>
-        <linearGradient id={`${uid}sun`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff6e2" stopOpacity="0.75" />
-          <stop offset="1" stopColor="#fff6e2" stopOpacity="0.28" />
-        </linearGradient>
+        {/* From each wall into the room, and gone before it ends. */}
+        {[[0, 0, 0, 1], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]].map(([x1, y1, x2, y2], i) => (
+          <linearGradient key={i} id={`${uid}sun${i}`} x1={x1} y1={y1} x2={x2} y2={y2}>
+            <stop offset="0" stopColor="#fff6e2" stopOpacity="0.8" />
+            <stop offset="1" stopColor="#fff6e2" stopOpacity="0" />
+          </linearGradient>
+        ))}
       </defs>
 
       <rect width={W} height={L} fill={print ? "#fff" : `url(#${uid}floor)`} />
       <g clipPath={`url(#${uid}room)`}>
         {print ? null : (
           <>
-            {plan.openings.filter(({ kind }) => kind === "window").map((window) => <Sunlight key={window.id} plan={plan} window={window} fill={`url(#${uid}sun)`} />)}
+            {plan.openings.filter(({ kind }) => kind === "window").map((window) => <Sunlight key={window.id} plan={plan} window={window} fill={`url(#${uid}sun${window.wall})`} />)}
             {/* The far and the left wall stand between the light and the floor. */}
             <path d={`M0 0H${W}V110H110V${L}H0z`} fill="#2a2016" opacity="0.16" />
           </>
         )}
-        {small ? null : plan.openings.filter(({ kind }) => kind === "door").map((door) => <DoorSwing key={door.id} plan={plan} door={door} u={u} print={print} />)}
+        {plan.openings.filter(({ kind }) => kind === "door").map((door) => <DoorSwing key={door.id} plan={plan} door={door} u={u} print={print} />)}
       </g>
 
       {order.map((body) => {
@@ -213,7 +224,7 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
           : {};
         return (
           <g key={id} {...handlers}>
-            {print ? null : <path d={shadowPath(rect, shadowOf(body))} fill="#2a2016" opacity="0.28" />}
+            {print ? null : <path d={shadowPath(rect, shadowOf(body))} fill="#2a2016" opacity="0.28" clipPath={`url(#${uid}room)`} />}
             {item ? (
               <g transform={frameOf(rect, item.turn)}>
                 <FromAbove item={item} uid={uid} print={print} u={u} />
@@ -229,8 +240,20 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
               fill="transparent"
               stroke={state === "error" && !small ? RED : INK}
               strokeWidth={(on ? 3.5 : state === "error" && !small ? 3 : print ? 1.6 : small ? 0.8 : 1.2) * u}
-              className="[[role=button]:focus-visible>&]:stroke-measure"
             />
+            {interactive ? (
+              <rect
+                x={rect.x - 5 * u}
+                y={rect.y - 5 * u}
+                width={rect.w + 10 * u}
+                height={rect.h + 10 * u}
+                rx={5 * u}
+                fill="none"
+                stroke={INK}
+                strokeWidth={2 * u}
+                className="opacity-0 [[role=button]:focus-visible>&]:opacity-100"
+              />
+            ) : null}
           </g>
         );
       })}
@@ -242,10 +265,10 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
         {lines.map(({ axis, at }) => (
           <path key={`${axis}${at}`} d={axis === "x" ? `M${at} 0V${L}` : `M0 ${at}H${W}`} stroke={BLUE} strokeWidth={1.4 * u} strokeDasharray={`${5 * u} ${4 * u}`} />
         ))}
-        {small ? null : (
+        {small ? bodies.map((body) => (nameFits(body, u) ? <Name key={body.id} body={body} u={u} /> : null)) : (
           <>
             {bodies.map((body) => (
-              <Label key={body.id} body={body} n={number.get(body.id)!} u={u} print={print} quiet={body.id === selected} />
+              <Label key={body.id} body={body} n={number.get(body.id)!} u={u} print={print} words={named && body.id !== selected} />
             ))}
             {chosen && !print ? <Gaps plan={plan} body={chosen} u={u} /> : null}
           </>
@@ -353,10 +376,16 @@ function Wrong({ area, fill, u, soft }: { area: Rect; fill: string; u: number; s
   );
 }
 
-function Label({ body: { name, rect }, n, u, print, quiet }: { body: Body; n: number; u: number; print: boolean; quiet: boolean }) {
+const nameFits = ({ name, rect }: Body, u: number, high = 24) => rect.w / u > name.length * 8.4 + 8 && rect.h / u > high;
+const Name = ({ body: { name, rect }, u, down = 0 }: { body: Body; u: number; /** Below the middle of the piece, px. */ down?: number }) => (
+  <text x={rect.x + rect.w / 2} y={rect.y + rect.h / 2 + down * u} dy="0.355em" textAnchor="middle" fontFamily="var(--font-sans)" fontSize={15 * u} fontWeight="600" fill={INK} stroke="#fff" strokeOpacity="0.9" strokeWidth={4 * u} paintOrder="stroke" strokeLinejoin="round">
+    {name}
+  </text>
+);
+
+function Label({ body, n, u, print, words }: { body: Body; n: number; u: number; print: boolean; words: boolean }) {
+  const { rect } = body;
   const r = (print ? 10 : 13) * u;
-  const [w, h] = [rect.w / u, rect.h / u];
-  const words = !quiet && !print && w > name.length * 9.2 + 12 && h > 62;
   const x = rect.x + rect.w / 2;
   const y = rect.y + rect.h / 2 - (words ? 10 * u : 0);
   return (
@@ -366,21 +395,19 @@ function Label({ body: { name, rect }, n, u, print, quiet }: { body: Body; n: nu
         {n}
       </text>
       {words ? (
-        <text x={x} y={y + 31 * u} fontSize={15 * u} fontWeight="600" fill={INK} stroke="#fff" strokeOpacity="0.75" strokeWidth={3.5 * u} paintOrder="stroke" strokeLinejoin="round">
-          {name}
-        </text>
+        <Name body={body} u={u} down={16} />
       ) : null}
     </g>
   );
 }
 
 /** A line with ticks at both ends and its length on it. */
-export function Dimension({ from, to, at, axis, u, value, chip = false, side = -1, small = false }: { from: number; to: number; at: number; axis: "x" | "y"; u: number; value: number; chip?: boolean; side?: 1 | -1; small?: boolean }) {
+export function Dimension({ from, to, at, axis, u, value, chip = false, side = -1, small = false, aside = 0 }: { from: number; to: number; at: number; axis: "x" | "y"; u: number; value: number; chip?: boolean; side?: 1 | -1; small?: boolean; /** The number moves along the line, px. */ aside?: number }) {
   const tick = 5 * u;
   const middle = (from + to) / 2;
   const [x, y] = axis === "x" ? [middle, at] : [at, middle];
   const text = String(value);
-  const size = (small ? 13 : chip ? 15 : 22) * u;
+  const size = (small ? 13 : chip ? 19 : 22) * u;
   const path = axis === "x" ? `M${from} ${at}H${to}M${from} ${at - tick}V${at + tick}M${to} ${at - tick}V${at + tick}` : `M${at} ${from}V${to}M${at - tick} ${from}H${at + tick}M${at - tick} ${to}H${at + tick}`;
   // A short gap has its number beside the line.
   const beside = chip && Math.abs(to - from) < (axis === "x" ? text.length * 9 + 14 : 24) * u;
@@ -391,13 +418,13 @@ export function Dimension({ from, to, at, axis, u, value, chip = false, side = -
       <path d={path} stroke={BLUE} strokeWidth={1.5 * u} fill="none" />
       {chip ? <rect x={tx - (text.length * 4.5 + 5) * u} y={ty - 11 * u} width={(text.length * 9 + 10) * u} height={22 * u} rx={4 * u} fill="#fff" /> : null}
       <text
-        transform={chip ? `translate(${tx} ${ty})` : axis === "x" ? `translate(${x} ${y + side * (small ? 9 : 14) * u})` : `translate(${x + side * (small ? 9 : 14) * u} ${y}) rotate(-90)`}
+        transform={chip ? `translate(${tx} ${ty})` : axis === "x" ? `translate(${x + aside * u} ${y + side * (small ? 9 : 14) * u})` : `translate(${x + side * (small ? 9 : 14) * u} ${y + aside * u}) rotate(-90)`}
         dy="0.355em"
         textAnchor="middle"
         fontSize={size}
         fontWeight="700"
         fill={BLUE}
-        fontFamily={chip || small ? "var(--font-sans)" : "var(--font-display)"}
+        fontFamily={small ? "var(--font-sans)" : "var(--font-display)"}
       >
         {text}
       </text>

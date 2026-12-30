@@ -14,7 +14,7 @@ import "./print.css";
 const text = t.xona;
 const words = text.print;
 /** The width of an A4 page between its margins, mm, and what is left of its height without a table. */
-const PAPER = { w: 186, h: 222 };
+const PAPER = { w: 186, h: 217 };
 const ROW = 7;
 /** A longer table goes on to a second page rather than make the plan smaller than this. */
 const LEAST = 120;
@@ -64,7 +64,7 @@ export function PrintSheet({ plan, problems, priceOf, total }: PrintSheetProps) 
       <p className="mt-1.5">
         {words.room(`${plan.width} × ${plan.length}`)}, {words.ceiling(String(plan.height))}. <strong>{words.scale(scale)}</strong>. {words.date(formatDate(todayIso()))}.
       </p>
-      <svg viewBox={`${-edge} ${-edge} ${w} ${h}`} style={{ width: `${w / scale}mm`, height: `${h / scale}mm` }} className="mx-auto my-1 block">
+      <svg viewBox={`${-edge} ${-edge} ${w} ${h}`} style={{ width: `${w / scale}mm`, height: `${h / scale}mm` }} className="mx-auto mb-5 mt-1 block">
         <Drawing plan={plan} u={u} mode="print" problems={problems} />
         <OpeningChains plan={plan} u={u} />
         <RoomLines plan={plan} u={u} near={LINES.room} letter={Math.max(50 / u, 9)} dark />
@@ -84,7 +84,7 @@ export function PrintSheet({ plan, problems, priceOf, total }: PrintSheetProps) 
           {bodies.map((body, i) => {
             const { wall, corner, away } = placeOf(plan, body);
             const taken = plan.taken.find(({ id }) => id === body.id);
-            const size = body.item ? [body.item.spec.width, body.item.spec.depth, body.item.spec.height] : [taken!.width, taken!.depth, taken!.height];
+            const size = body.item ? [body.item.spec.width, body.item.spec.height, body.item.spec.depth] : [taken!.width, taken!.height, taken!.depth];
             const price = body.item ? priceOf(body.item) : null;
             return (
               <tr key={body.id}>
@@ -149,8 +149,15 @@ function OpeningChains({ plan, u }: { plan: Plan; u: number }) {
     const turned = wall === 2 || wall === 3;
     const marks = [...new Set([0, length, ...list.flatMap(({ offset, width }) => [offset, offset + width])])].map((v) => (turned ? length - v : v)).sort((a, b) => a - b);
     const at = [-away, plan.width + away, plan.length + away, -away][wall]!;
+    /** A number that does not fit between its ticks stands behind the end of the chain. */
+    const aside = (i: number) => {
+      const wide = 24;
+      const room = (marks[i + 1]! - marks[i]!) / u;
+      if (room > wide + 6 || (i > 0 && i < marks.length - 2)) return 0;
+      return ((room + wide) / 2 + 5) * (i === 0 ? -1 : 1);
+    };
     return marks.slice(1).map((to, i) => (
-      <Dimension key={`${wall}${i}`} small axis={wall % 2 === 0 ? "x" : "y"} at={at} from={marks[i]!} to={to} u={u} value={to - marks[i]!} side={wall === 0 || wall === 3 ? -1 : 1} />
+      <Dimension key={`${wall}${i}`} small aside={aside(i)} axis={wall % 2 === 0 ? "x" : "y"} at={at} from={marks[i]!} to={to} u={u} value={to - marks[i]!} side={wall === 0 || wall === 3 ? -1 : 1} />
     ));
   });
 }

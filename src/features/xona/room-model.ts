@@ -1,6 +1,6 @@
 import {
-  BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HalfFloatType, HemisphereLight, LinearFilter, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
-  NoBlending, NoToneMapping, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, Vector3,
+  BoxGeometry, CanvasTexture, Color, DirectionalLight, ExtrudeGeometry, Group, HalfFloatType, HemisphereLight, LinearFilter, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  NoBlending, NoToneMapping, OrthographicCamera, Path, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RepeatWrapping, RingGeometry, Scene, ShaderMaterial, Shape, SRGBColorSpace, Vector3,
   WebGLRenderTarget, WebGLRenderer, type BufferGeometry, type Material, type Texture,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -72,6 +72,21 @@ export function solidParts(length: number, height: number, openings: readonly Pi
   return list;
 }
 
+/** The same wall in one piece: put together from rectangles, its joints would show as thin lines. */
+function wallGeometry(length: number, height: number, openings: readonly Opening[]): BufferGeometry {
+  const solids = solidParts(length, height, openings);
+  const sorted = [...openings].sort((a, b) => a.offset - b.offset);
+  // Openings that touch each other or the edges make no clean holes; that plan has a problem to show anyway.
+  const clean = sorted.every(({ offset, width, sill, height: high }, i) => offset > 0 && offset + width < length && sill + high < height && (i === 0 || offset > sorted[i - 1]!.offset + sorted[i - 1]!.width));
+  if (!clean) return mergeGeometries(solids.map(({ x, y, w, h }) => box(x, y, -WALL_MM, w, h, WALL_MM)))!;
+  const shape = new Shape();
+  shape.moveTo(0, 0);
+  for (const { offset, width, sill, height: high } of sorted) if (sill === 0) shape.lineTo(offset, 0).lineTo(offset, high).lineTo(offset + width, high).lineTo(offset + width, 0);
+  shape.lineTo(length, 0).lineTo(length, height).lineTo(0, height).lineTo(0, 0);
+  for (const { offset: x, width: w, sill: y, height: h } of sorted) if (y > 0) shape.holes.push(new Path().moveTo(x, y).lineTo(x, y + h).lineTo(x + w, y + h).lineTo(x + w, y).lineTo(x, y) as Path);
+  return new ExtrudeGeometry(shape, { depth: WALL_MM, bevelEnabled: false }).translate(0, 0, -WALL_MM);
+}
+
 /** The corner to look from: the plan's own near side, unless tall pieces would turn their backs. The wall with the window is worth seeing too. */
 export function bestYaw(plan: Plan): number {
   const lost = [0, 0, 0, 0];
@@ -82,6 +97,41 @@ export function bestYaw(plan: Plan): number {
   const cost = ([, a, b, turned]: (typeof views)[number]) => lost[a]! + lost[b]! + turned;
   return [...views].sort((a, b) => cost(a) - cost(b))[0]![0];
 }
+
+const HATCH_MM = 240;
+function drawn(width: number, height: number, draw: (context: CanvasRenderingContext2D) => void): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [width, height];
+  draw(canvas.getContext("2d")!);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+function hatchTexture() {
+  const texture = drawn(128, 128, (c) => {
+    c.fillStyle = "#efece3";
+    c.fillRect(0, 0, 128, 128);
+    c.strokeStyle = "#a9a49a";
+    c.lineWidth = 7;
+    c.beginPath();
+    for (const x of [-128, 0, 128]) {
+      c.moveTo(x - 10, 138);
+      c.lineTo(x + 138, -10);
+    }
+    c.stroke();
+  });
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
+}
+/** A pale sky with something green far below: more than a grey pane, less than a view nobody has. */
+const skyTexture = () =>
+  drawn(4, 128, (c) => {
+    const tone = c.createLinearGradient(0, 0, 0, 128);
+    for (const [at, color] of [[0, "#bcd6e6"], [0.62, "#e9f1f2"], [0.74, "#dfe6d6"], [1, "#b9c6ab"]] as const) tone.addColorStop(at, color);
+    c.fillStyle = tone;
+    c.fillRect(0, 0, 4, 128);
+  });
 
 const VERTEX = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 
@@ -223,6 +273,7 @@ export class RoomModel {
     const trim = paint(LOOK.trim, 0.6);
     const glass = keep(new MeshPhysicalMaterial({ color: "#cfe3ea", roughness: 0.06, transparent: true, opacity: 0.35, depthWrite: false }));
     const nothing = keep(new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    const sky = keep(new MeshBasicMaterial({ map: keep(skyTexture()) }));
     const window = plan.openings.find(({ kind }) => kind === "window");
 
     for (const wall of [0, 1, 2, 3]) {
@@ -239,7 +290,7 @@ export class RoomModel {
       frame.add(full, stub);
 
       const solids = solidParts(length, H, openings);
-      add(full, mergeGeometries(solids.map(({ x, y, w, h }) => box(x, y, -WALL_MM, w, h, WALL_MM)))!, inner[wall]!, false);
+      add(full, wallGeometry(length, H, openings), inner[wall]!, false);
       // The cut through the walls is dark, as on the plan.
       add(full, box(-WALL_MM, H, -WALL_MM, length + 2 * WALL_MM, 6, WALL_MM), cut, false);
       for (const x of [-WALL_MM, length]) add(full, box(x, 0, -WALL_MM, WALL_MM, H, WALL_MM - 1), inner[wall]!, false);
@@ -255,6 +306,7 @@ export class RoomModel {
           box(offset, sill, z, t0, height, 55), box(offset + width - t0, sill, z, t0, height, 55), box(offset, sill, z, width, t0, 55), box(offset, sill + height - t0, z, width, t0, 55),
           box(offset + width / 2 - 30, sill, z, 60, height, 55), box(offset - 50, sill - 30, -30, width + 100, 30, 130),
         ])!, trim);
+        add(full, new PlaneGeometry(width, height).translate(offset + width / 2, sill + height / 2, z + 6), sky, false);
         add(full, box(offset, sill, z + 20, width, height, 6), glass, false);
       }
       for (const door of doors) {
@@ -268,6 +320,16 @@ export class RoomModel {
         add(leaf, box(x0, 8, -20, door.width - 12, door.height - 12, 40), trim);
         add(leaf, box(way > 0 ? door.width - 130 : -door.width + 20, 1000, -52, 110, 18, 104), paint("#3a3d41", 0.4));
         full.add(leaf);
+        // Cut away with its wall, the door leaves its foot, and the way it swings stays on the floor.
+        const foot = new Group();
+        foot.position.copy(leaf.position);
+        foot.rotation.copy(leaf.rotation);
+        add(foot, box(x0, 0, -20, door.width - 12, STUB_MM, 40), trim, false);
+        stub.add(foot);
+        if (swing !== "out") {
+          const arc = new RingGeometry(door.width - 14, door.width + 8, 48, 1, way > 0 ? -Math.PI / 2 : Math.PI, Math.PI / 2).rotateX(-Math.PI / 2);
+          add(frame, arc.translate(at, 3, 0), cut, false);
+        }
         const casing = [box(door.offset - 60, 0, -WALL_MM - 8, 60, door.height + 60, WALL_MM + 20), box(door.offset + door.width, 0, -WALL_MM - 8, 60, door.height + 60, WALL_MM + 20), box(door.offset, door.height, -WALL_MM - 8, door.width, 60, WALL_MM + 20)];
         add(full, mergeGeometries(casing)!, trim, false);
       }
@@ -299,10 +361,18 @@ export class RoomModel {
       this.root.add(holder);
       this.made.push({ dispose }, things);
     }
-    const own = paint("#d9d5c9", 0.9);
+    const own = paint("#e4e0d5", 0.9);
+    // The same hatching as on the plan: this place is taken, nobody has drawn what stands here.
+    const hatched = keep(hatchTexture());
+    const lid = keep(new MeshStandardMaterial({ map: hatched, roughness: 0.9, envMapIntensity: 0.5 }));
     for (const body of this.pinned)
-      if (!body.item)
+      if (!body.item) {
         add(this.root, boardGeometry({ id: body.id, w: body.rect.w, h: body.high, d: body.rect.h, grain: "x" }, 30).translate(body.rect.x + body.rect.w / 2, body.high / 2, body.rect.y + body.rect.h / 2), own);
+        const top = new PlaneGeometry(body.rect.w - 24, body.rect.h - 24);
+        const uv = top.getAttribute("uv");
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * body.rect.w) / HATCH_MM, (uv.getY(i) * body.rect.h) / HATCH_MM);
+        add(this.root, top.rotateX(-Math.PI / 2).translate(body.rect.x + body.rect.w / 2, body.high + 1, body.rect.y + body.rect.h / 2), lid, false);
+      }
   }
 
   /** What metal, glass and mirrors show: this very room, still empty. */

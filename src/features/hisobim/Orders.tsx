@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, TextField } from "@/components/ui";
+import { Button, SamplePriceTag, TextField } from "@/components/ui";
 import { TextButton } from "@/features/konstruktor/controls";
 import { Mini } from "@/features/konstruktor/panels";
 import { ORDER_STATUSES, kindOf, type PublicOrder } from "@/lib/contracts";
@@ -102,13 +102,13 @@ function OrderRow({ order }: { order: PublicOrder }) {
   const reached = ORDER_STATUSES.indexOf(order.status);
   const { spec, selection } = order;
   return (
-    <li className="grid items-center gap-x-10 gap-y-5 border-b border-line py-6 lg:grid-cols-[19rem_1fr_auto]">
+    <li className="relative grid items-center gap-x-10 gap-y-5 border-b border-line py-6 lg:grid-cols-[19rem_1fr_auto]">
       <div className="flex items-center gap-4">
         <Mini spec={spec} selection={selection} className="h-20 w-20 shrink-0" />
         <div className="min-w-0">
           <p className="display text-[1.75rem] tabular-nums">{order.number}</p>
           <p className="mt-1.5 text-sm">
-            {t.konstruktor.kinds[kindOf(spec)]}, {formatSom(order.quote.total)}
+            {t.konstruktor.kinds[kindOf(spec)]}, {formatSom(order.quote.total)} <SamplePriceTag />
           </p>
           <p className="truncate text-sm text-graphite-soft">{text.maker(order.makerName)}</p>
         </div>
@@ -129,7 +129,7 @@ function OrderRow({ order }: { order: PublicOrder }) {
           <span className="text-graphite-soft">{order.status === "installed" ? text.since(formatDate(localDay(order.createdAt))) : text.ready(formatDate(addWorkingDays(localDay(order.createdAt), order.quote.leadDays)))}</span>
         </p>
       </div>
-      <Link href={`/b/${order.token}`} aria-label={`${order.number}: ${text.details}`} className="min-h-11 content-center justify-self-start font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
+      <Link href={`/b/${order.token}`} aria-label={`${order.number}: ${text.details}`} className="min-h-11 content-center font-semibold underline max-lg:absolute max-lg:right-0 max-lg:top-4 decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
         {text.details}
       </Link>
     </li>
