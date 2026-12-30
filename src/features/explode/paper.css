@@ -3,6 +3,11 @@
   margin: 12mm;
 }
 
+/* The general drawing lies on its side and has its title block instead of a head. */
+@page general {
+  size: A4 landscape;
+}
+
 .paper {
   display: none;
 }
@@ -44,14 +49,11 @@
   .paper-figure + .paper-figure {
     margin-top: 5mm;
   }
-  .paper-views {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 5mm 2mm;
-  }
-  .paper-views > .paper-figure {
-    margin: 0;
+  .paper-general {
+    page: general;
+    width: 273mm;
+    height: 185.9mm;
+    overflow: hidden;
   }
   .paper-figure svg {
     display: block;

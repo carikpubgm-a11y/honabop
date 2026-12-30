@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import type { Drawing, DrawingInput, ExplodePlan, MaterialCutPlan } from "@/lib/contracts";
-import { drawings, partSheets, stepDrawing } from "@/lib/drawing";
+import { drawings, drillingPlans, explodedSheet, generalSheet, partSheets, stepDrawing, titleLine, type DocumentInfo } from "@/lib/drawing";
+import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { HardwareIcon } from "./HardwareIcon";
 import { Letter, Num } from "./PartCard";
 import { Needed } from "./ExplodeView";
-import type { Table } from "./table";
+import { grainText } from "@/features/maker/parts";
+import type { Row, Table } from "./table";
 import "./paper.css";
 
 const text = t.explode;
@@ -17,33 +19,34 @@ interface PaperProps {
   table: Table;
   title: string;
   size: string;
-  orderRef?: string;
+  /** What is known about the order, for the title block. */
+  about: DocumentInfo;
 }
 
 const FOOT = "font:8pt sans-serif;color:#3d4247";
 
 /** The workshop's copy: A4 pages in the order in which they are used. Seen only by the printer. */
-export function Paper({ input, plan, cutting, table, title, size, orderRef }: PaperProps) {
-  const doors = input.build.parts.some((p) => p.name === "door");
-  const sections = [...new Set(input.build.parts.flatMap((p) => p.section ?? []))];
-  // A cut through drawers says more than one through shelves.
-  const section = input.build.parts.find((p) => p.drawer !== undefined)?.section ?? sections[0] ?? 0;
-  const head = { title, size, ...(orderRef !== undefined && { orderRef }) };
+export function Paper({ input, plan, cutting, table, title, size, about }: PaperProps) {
+  const info: DocumentInfo = {
+    title: `${title}, ${size}`,
+    date: todayIso().split("-").reverse().join("."),
+    drawnBy: text.block.program,
+    status: text.block.preliminary,
+    ...about,
+  };
+  const head = { line: titleLine({ ...info, sheet: undefined }) };
+  const [drilled, plain] = [table.rows.filter((row) => hasHoles(input, row)), table.rows.filter((row) => !hasHoles(input, row))];
   return (
     <div data-paper="" className="paper">
       {/* Loose pages must still tell whose they are. Browsers without margin boxes leave this out. */}
-      <style>{`@page{@bottom-left{content:${JSON.stringify([orderRef, title, size].filter(Boolean).join(" · "))};${FOOT}}@bottom-right{content:counter(page) " / " counter(pages);${FOOT}}}`}</style>
+      <style>{`@page{@bottom-left{content:${JSON.stringify(head.line).replace(/</g, "\\3c ")};${FOOT}}@bottom-right{content:counter(page) " / " counter(pages);${FOOT}}}`}</style>
+      <article className="paper-page paper-general">
+        <Figure drawing={generalSheet(input, { ...info, sheet: { no: 1, ...about.sheet } })} />
+      </article>
       <Page {...head} name={text.paper.exploded}>
-        <Figure drawing={drawings.exploded({ ...input, plan })} />
+        <Figure drawing={explodedSheet({ ...input, plan })} />
         <p className="paper-note">{`${text.paper.legend} ${t.maker.parts.preliminary}`}</p>
         <PartsTable table={table} />
-      </Page>
-      <Page {...head} name={text.paper.views}>
-        <div className="paper-views">
-          <Figure drawing={drawings.front(input, { doors: false })} />
-          <Figure drawing={drawings.side(input, { section })} />
-          {doors ? <Figure drawing={drawings.front(input, { doors: true })} /> : null}
-        </div>
       </Page>
       <Page {...head} name={text.paper.hardware}>
         <p className="paper-note">{text.hardwareList.unconfirmed}</p>
@@ -67,7 +70,8 @@ export function Paper({ input, plan, cutting, table, title, size, orderRef }: Pa
         </ol>
       </Page>
       <Page {...head} name={text.paper.details}>
-        {table.rows.flatMap((row) =>
+        {plain.length > 0 ? <PlainTable rows={plain} /> : null}
+        {drilled.flatMap((row) =>
           partSheets(input, row.no).map((drawing, i) => (
             <section key={`${row.no}/${i}`} className="paper-part">
               <h3>
@@ -96,12 +100,56 @@ export function Paper({ input, plan, cutting, table, title, size, orderRef }: Pa
   );
 }
 
-function Page({ title, size, orderRef, name, children }: { title: string; size: string; orderRef?: string; name: string; children: ReactNode }) {
+/** Boards that are only sawn and banded say everything in one line, a drawing of each would only cost paper. */
+const hasHoles = (input: DrawingInput, row: Row) => row.item.role !== "metal" && drillingPlans(input, row.item).some((plan) => plan.marks.length > 0);
+
+function PlainTable({ rows }: { rows: Row[] }) {
+  const h = t.maker.parts;
+  return (
+    <section className="paper-part">
+      <h3>
+        {text.paper.plain}
+        <small>{text.paper.plainNote}</small>
+      </h3>
+      <table data-plain="">
+        <thead>
+          <tr>
+            <th>{h.no}</th>
+            <th>{h.name}</th>
+            <th className="r">{h.finished}</th>
+            <th className="r">{text.card.thickness}</th>
+            <th className="r">{h.qty}</th>
+            <th>{h.edges}</th>
+            <th>{h.grain}</th>
+            <th>{h.material}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.no}>
+              <td className="no">{row.no}</td>
+              <td>{[row.name, row.place].filter(Boolean).join(", ")}</td>
+              <td className="r big">{row.finished}</td>
+              <td className="r">{thick(row)}</td>
+              <td className="r big">{row.item.qty}</td>
+              <td className="edge">{row.edge}</td>
+              <td>{grainText(row.item.material)}</td>
+              <td>{row.material}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+const thick = ({ item }: Row) => (item.role === "metal" ? `Ø${item.thickness}` : item.thickness);
+
+function Page({ line, name, children }: { line: string; name: string; children: ReactNode }) {
   return (
     <article className="paper-page">
       <header>
         <h2>{name}</h2>
-        <p>{[orderRef, title, text.paper.size(size)].filter(Boolean).join(" · ")}</p>
+        <p>{line}</p>
       </header>
       {children}
     </article>
@@ -137,7 +185,7 @@ function PartsTable({ table }: { table: Table }) {
             <td>{[row.name, row.place].filter(Boolean).join(", ")}</td>
             <td className="r big">{row.cut}</td>
             <td className="r">{row.finished}</td>
-            <td className="r">{row.item.role === "metal" ? `Ø${row.item.thickness}` : row.item.thickness}</td>
+            <td className="r">{thick(row)}</td>
             <td className="r big">{row.item.qty}</td>
             <td>{row.material}</td>
             <td className="edge">{row.edge}</td>

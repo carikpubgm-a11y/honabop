@@ -106,7 +106,7 @@ export function drillingPlans({ build }: Pick<DrawingInput, "build">, row: Numbe
 export function partSheets(input: DrawingInput, no: number): Drawing[] {
   const row = input.parts.find((p) => p.no === no);
   const count = !row || row.role === "metal" ? 1 : Math.max(1, Math.ceil(drillingPlans(input, row).length / 2));
-  return Array.from({ length: count }, (_, i) => drawPart(input, no, [i * 2, i * 2 + 2], { width: PAPER.width, height: 62 }));
+  return Array.from({ length: count }, (_, i) => drawPart(input, no, [i * 2, i * 2 + 2], { width: PAPER.width, height: 47 }));
 }
 
 /** At most this many patterns fit under each other. `partSheets` has all of them. */

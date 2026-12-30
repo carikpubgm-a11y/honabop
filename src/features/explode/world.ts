@@ -42,6 +42,8 @@ import { boardGeometry, centreOf } from "@/features/viewer3d/boards";
 import { hardwareGroups, type HardwareGroup } from "@/features/viewer3d/hardware";
 import { piecesOf, type Piece } from "@/features/viewer3d/pieces";
 import { createSurfaces } from "@/features/viewer3d/surfaces";
+import { rowsOf, type KitchenRow } from "./rows";
+import { cornerShade, cornersOf, floorShade, type Block } from "./shade";
 
 /** What the picture shows right now. */
 export interface WorldState {
@@ -55,6 +57,8 @@ export interface WorldState {
   step: number | null;
   /** Fasteners are the subject: they turn dark, to stand out from the boards. */
   fasteners: boolean;
+  /** Only this row of a kitchen. */
+  row?: KitchenRow | null;
 }
 
 /** Turned by hand. `zoom` 1 shows everything, `pan` is in shares of the picture. */
@@ -149,7 +153,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const studio = environment(renderer);
   free.push(studio);
   scene.environment = studio.texture;
-  scene.environmentIntensity = 0.4;
+  scene.environmentIntensity = 0.48;
   const { min, max } = plan.bounds;
   const middle = new Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
   const reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 + 50;
@@ -188,7 +192,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const slots: Slot[] = [];
   const white = new Color("#ffffff");
   /** What is not the subject now: boards that stand already in a step. */
-  const quiet = new Color("#d2cec9");
+  const quiet = new Color("#e3e0db");
   /** Behind the fasteners the boards lose their colour: wood made only darker looks like mud. */
   const fade = { value: 0 };
   /** The thin back is raw board: darker than the white ones, as on paper. */
@@ -204,9 +208,11 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     const material = surfaces.get(own[0]!.finish);
     material.onBeforeCompile = (shader) => {
       shader.uniforms.fade = fade;
-      shader.fragmentShader = `uniform float fade;\n${shader.fragmentShader}`.replace(
+      shader.vertexShader = `attribute float rim;\nvarying float vRim;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\n vRim = rim;");
+      // The band on the narrow side is a tone deeper: white before white keeps its thickness.
+      shader.fragmentShader = `uniform float fade;\nvarying float vRim;\n${shader.fragmentShader}`.replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))) * vec3(.6, .57, .53) + vec3(.22, .205, .185), fade);",
+        "#include <color_fragment>\n diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .775, .75), vRim);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))) * vec3(.6, .57, .53) + vec3(.22, .205, .185), fade);",
       );
     };
     const batch = new BatchedMesh(own.length, vertices, indices, material);
@@ -280,14 +286,15 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
 
   const spots = new Map<string, Vec3>(build.hardwareItems.flatMap((item) => item.places.map(({ id, box: { x, y, z, w, h, d } }) => [id, [x + w / 2, y + h / 2, z + d / 2] as Vec3] as const)));
 
-  /* Contact shadow, only while the furniture stands on the floor. */
-  const { width: W, depth: D } = build.spec;
-  const ground = floorShadow(W, D);
-  scene.add(ground);
-  free.push(ground.geometry, ground.material);
+  /* Where boards meet each other and the floor it is dark. Painted when something moves, not for every picture. */
+  const corners = cornerShade(cornersOf(build.parts.filter((part) => part.name !== "rail")));
+  const floor = floorShade(lite);
+  scene.add(corners.mesh, floor.mesh);
+  free.push(corners.mesh.geometry, corners.mesh.material, floor);
+  const feet = build.hardwareItems.filter((item) => item.type === "leg").flatMap((item) => item.places.map(({ id, box }) => ({ id, ...box })));
+  const blocks: Block[] = [...build.parts, ...feet];
 
   const together = assembly(build, plan);
-  const lowest = build.parts.reduce((a, b) => (b.y < a.y ? b : a));
 
   let size = { width: 1, height: 1, inset: { top: 0, right: 0, bottom: 0, left: 0 } };
   let shown = "";
@@ -298,7 +305,9 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const larger = new Matrix4();
   const v = new Vector3();
 
+  const rows = rowsOf(build);
   const offset = (id: string): Vec3 | null => {
+    if (state.row && rows && rows.get(id) !== state.row) return null;
     const move = plan.moves[id];
     if (!move) return [0, 0, 0];
     if (state.step === null) return offsetAt(move, state.t);
@@ -370,9 +379,17 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       mesh.instanceMatrix.needsUpdate = true;
       ghost(kind, group.key === state.hardware);
     }
-    const stands = state.step !== null && together.stepOf.get(lowest.id)! < state.step;
-    ground.material.opacity = stands ? 1 : 1 - smooth(state.t / 0.35);
-    ground.visible = ground.material.opacity > 0;
+    corners.place(offset);
+    const { step } = state;
+    // In a step the floor is under what stands already, and it is as high as that comes down in the end.
+    const standing =
+      step === null
+        ? blocks.filter(({ id }) => !state.row || (state.row === "lower" && rows?.get(id) === "lower"))
+        : blocks.flatMap((block) => {
+            const o = together.stepOf.get(block.id)! < step ? offset(block.id) : null;
+            return o ? [{ ...block, x: block.x + o[0], y: block.y + o[1], z: block.z + o[2] }] : [];
+          });
+    floor.show(standing, step === null ? 1 - smooth(state.t / 0.35) : 1);
     renderer.shadowMap.needsUpdate = true;
   }
 
@@ -642,7 +659,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     pick(x, y) {
       const ray = new Raycaster();
       ray.setFromCamera(new Vector2((x / size.width) * 2 - 1, 1 - (y / size.height) * 2), camera);
-      const targets: Object3D[] = scene.children.filter((o) => o.visible && o !== ground && o !== rims && ![...ghosts.values()].includes(o as InstancedMesh));
+      const targets: Object3D[] = scene.children.filter((o) => o.visible && o !== floor.mesh && o !== corners.mesh && o !== rims && ![...ghosts.values()].includes(o as InstancedMesh));
       const hit = ray.intersectObjects(targets, false)[0];
       if (!hit) return null;
       if (hit.object instanceof BatchedMesh) {
@@ -677,8 +694,16 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   };
 }
 
-const shapeOf = ({ part }: Piece): BufferGeometry =>
-  part.name === "rail" ? new CylinderGeometry(part.h / 2, part.h / 2, part.w, 28).rotateZ(Math.PI / 2) : boardGeometry(part);
+/** With `rim`: 1 on the narrow sides of a board, 0 on its two faces. */
+function shapeOf({ part }: Piece): BufferGeometry {
+  const rail = part.name === "rail";
+  const shape = rail ? new CylinderGeometry(part.h / 2, part.h / 2, part.w, 28).rotateZ(Math.PI / 2) : boardGeometry(part);
+  const normal = shape.getAttribute("normal");
+  const size = [part.w, part.h, part.d];
+  const thin = size.indexOf(Math.min(...size));
+  shape.setAttribute("rim", new BufferAttribute(Float32Array.from({ length: normal.count }, (_, i) => (rail ? 0 : 1 - Math.abs(normal.getComponent(i, thin)))), 1));
+  return shape;
+}
 
 /** Two long screws from different places, the biggest kind first. */
 function pickNear(groups: HardwareGroup[]): { group: HardwareGroup; index: number }[] {
@@ -751,26 +776,6 @@ function drawBox(to: BufferAttribute, index: number, { x, y, z, w, h, d }: Piece
     if (o) to.setXYZ(at, x + o[0] + (corner & 1 ? w : 0), y + o[1] + (corner & 2 ? h : 0), z + o[2] + (corner & 4 ? d : 0));
     else to.setXYZ(at, 0, 0, 0);
   });
-}
-
-function floorShadow(width: number, depth: number): Mesh<PlaneGeometry, ShaderMaterial & { opacity: number }> {
-  const spread = 260;
-  const [w, d] = [width + spread * 2, depth + spread * 2];
-  const material = new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: { strength: { value: 1 }, size: { value: new Vector2(w, d) }, inner: { value: new Vector2(width / 2, depth / 2) }, spread: { value: spread } },
-    vertexShader: "varying vec2 at; uniform vec2 size; void main(){ at = position.xy * size; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy * size, 0., 1.); }",
-    fragmentShader:
-      "varying vec2 at; uniform vec2 inner; uniform float spread; uniform float strength; void main(){ vec2 q = abs(at) - inner; float far = length(max(q, 0.)) + min(max(q.x, q.y), 0.); float a = 1. - smoothstep(-spread * .25, spread, far); gl_FragColor = vec4(vec3(.13, .035, .015) * a * a * .62 * strength, a * a * .62 * strength); }",
-    premultipliedAlpha: true,
-  }) as ShaderMaterial & { opacity: number };
-  Object.defineProperty(material, "opacity", { get: () => material.uniforms.strength!.value as number, set: (value: number) => void (material.uniforms && (material.uniforms.strength!.value = value)) });
-  const mesh = new Mesh(new PlaneGeometry(1, 1), material);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(width / 2, 1, depth / 2);
-  mesh.renderOrder = -1;
-  return mesh;
 }
 
 /** Draws a scene small, softens it and lays it over the picture. */
