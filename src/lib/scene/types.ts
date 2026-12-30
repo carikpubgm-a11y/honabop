@@ -13,6 +13,8 @@ export interface Scene {
   size: { w: number; h: number; d: number };
   pieces: ScenePiece[];
   fittings: SceneFitting[];
+  /** Drilled holes, only where the boards are apart and one can see them. */
+  holes: SceneHole[];
   things: Thing[];
   stage: RoomStage | EmberStage | SwatchStage;
   camera: Camera;
@@ -69,6 +71,14 @@ export interface SceneFitting {
   turn?: Turn;
   /** Exploded pictures: degrees it has turned while flying past the camera. */
   tumble?: Vec3;
+}
+
+export interface SceneHole {
+  /** Board it is drilled in: moves with it. */
+  piece: string;
+  face: Face;
+  at: Vec3;
+  diameter: number;
 }
 
 /** What people keep in and around furniture. Decoration only, always inside a free cell. */

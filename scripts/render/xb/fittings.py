@@ -208,26 +208,23 @@ def runner(item, material):
 
 
 def hinge(item, material):
-    """Concealed hinge: cup in the door, arm and plate on the side."""
+    """Concealed hinge: cup on the door, arm and plate on the side of the body."""
     b = item["box"]
     x, y, z, w, h, d = (b[i] for i in "xyzwhd")
-    at = item["at"]
-    axis = item["axis"]
-    boxes = []
-    long = max(range(3), key=lambda a: (w, h, d)[a])
     cy = y + h / 2
-    if long == 2:
-        # Closed door: the arm runs back into the body.
-        boxes.append((x + w * 0.1, cy - 9, z, w * 0.55, 18, d * 0.9))
-        boxes.append((x if at[0] < x + w / 2 else x + w - 4, cy - h * 0.45, z, 4, h * 0.9, min(d, 40)))
-    else:
-        boxes.append((x, cy - 9, z, w * 0.9, 18, min(12, d)))
-        boxes.append((x, cy - h * 0.45, z, min(w, 14), h * 0.9, d))
-    obj = pose(blocks(item["id"], boxes, material, 2.0, 2), item)
-    # The cup stands on the mounting face.
-    cup = lathe_x(("hinge cup",), [(-1.6, 20), (-1.6, 21), (0, 21), (0, 17.4), (11, 17), (11.4, 16)], material)
+    # The plate lies on the board, the cup is further in than the arm starts.
+    left = item["at"][0] < x + w or item["at"][0] - x < w
+    plate = x if abs(item["at"][0] - x) < abs(item["at"][0] - x - w) + w and left else x + w - 2.5
+    arm = [(plate, cy - h * 0.46, z + 4, 2.5, h * 0.92, min(d, 42)), (x + 2, cy - 8.5, z + 2, w - 3, 17, d - 6), (x + 1, cy - 6, z + d - 14, w + 6 if left else w, 12, 12)]
+    still = {**item, "turn": None}
+    obj = pose(blocks(item["id"], arm, material, 1.6, 2), still)
+    cup = lathe_x(("hinge cup",), [(-2.2, 15), (-2.4, 16.5), (-2.4, 17.5), (-1.4, 21.5), (0, 21.5), (0, 0.5)], material)
     c = placed(cup, item)
     c.name = item["id"] + " cup"
+    if not item.get("turn") and not any(item["offset"]):
+        return obj
+    dark = lathe_x(("hinge well",), [(-1.2, 0.4), (-1.2, 15.4), (0, 15.4)], mat.metal("hinge inside", "#6d7175", 0.4))
+    placed(dark, item).name = item["id"] + " well"
     return obj
 
 
@@ -293,3 +290,27 @@ def build(items):
         else:
             b = item["box"]
             pose(blocks(item["id"], [tuple(b[i] for i in "xyzwhd")], zinc), item)
+
+
+def holes(items, pieces):
+    """Dark mouths of drilled holes, a hair above the face they are drilled in."""
+    by_id = {piece["id"]: piece for piece in pieces}
+    dark = mat.plain("hole", "#1c130c", 1.0, specular=0.0)
+    v, f = [], []
+    for hole in items:
+        piece = by_id[hole["piece"]]
+        axis = "xyz".index(hole["face"][0])
+        side = 1 if hole["face"][1] == "+" else -1
+        centre = [hole["at"][i] + piece["offset"][i] + (side * 0.12 if i == axis else 0) for i in range(3)]
+        o = [i for i in range(3) if i != axis]
+        start = len(v)
+        steps = 28 if hole["diameter"] > 12 else 12
+        for k in range(steps):
+            a = 2 * math.pi * k / steps
+            q = list(centre)
+            q[o[0]] += math.cos(a) * hole["diameter"] / 2
+            q[o[1]] += math.sin(a) * hole["diameter"] / 2
+            v.append(p(*q))
+        f.append(tuple(range(start, start + steps)))
+    if f:
+        mesh_object("holes", v, f, dark)

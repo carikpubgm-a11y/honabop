@@ -8,7 +8,7 @@ from mathutils import Vector
 from . import materials as mat
 from .base import MM, link, mesh_object, p, srgb
 
-GLOW, EMBER, DEEP, NIGHT = "#f0a05c", "#d8683a", "#b04524", "#742b16"
+GLOW, EMBER, DEEP, NIGHT = "#eda268", "#cf6a40", "#a84a2c", "#6f2f1c"
 
 
 def build(scene):
@@ -26,8 +26,8 @@ def build(scene):
     world = bpy.data.worlds.new("ember")
     world.use_nodes = True
     node = world.node_tree.nodes["Background"]
-    node.inputs[0].default_value = srgb("#d9764a")
-    node.inputs[1].default_value = 0.22
+    node.inputs[0].default_value = srgb("#d99a7c")
+    node.inputs[1].default_value = 0.2
     bpy.context.scene.world = world
 
     def lamp(name, offset, w, h, energy, color, glossy=True):
@@ -45,10 +45,10 @@ def build(scene):
         return obj
 
     # One hard studio lamp from the upper right: fronts and shelves are bright, uprights stay in warm shade.
-    lamp("key", (0.62, 0.95, 0.85), 0.14, 0.14, 58, "#fff3e4")
+    lamp("key", (0.62, 0.95, 0.85), 0.14, 0.14, 52, "#fff8f0")
     lamp("rim", (-0.9, 0.35, -0.75), 0.25, 0.9, 30, "#ffa25c")
     lamp("strip", (-0.5, 0.8, 0.3), 0.9, 0.07, 7, "#ffe3c6")
-    lamp("fill", (-1.0, -0.1, 0.8), 0.9, 0.9, 4, "#ff9d66", False)
+    lamp("fill", (-1.0, -0.1, 0.8), 0.9, 0.9, 5, "#ffc9a4", False)
     bpy.context.scene.view_settings.view_transform = "Khronos PBR Neutral"
     bpy.context.scene.view_settings.look = "None"
     bpy.context.scene.view_settings.exposure = 0.0

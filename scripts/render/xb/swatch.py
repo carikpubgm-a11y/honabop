@@ -8,7 +8,7 @@ from .base import grid, link, mesh_object, p, srgb
 
 
 def build(scene):
-    paper = mat.plain("table", "#d9d1c3", 0.85, 0.1, specular=0.2)
+    paper = mat.plain("table", "#b99f88", 0.85, 0.1, specular=0.2)
 
     def cove(i, j):
         # Floor that bends up into a background without an edge.
@@ -41,9 +41,13 @@ def build(scene):
         lamp.rotation_quaternion = (target - lamp.location).to_track_quat("-Z", "Y")
         lamp.visible_camera = False
 
-    area("window", (-1700, 1150, 500), 0.8, 1.1, 34, "#fff1df")
+    area("window", (-1700, 1150, 500), 0.35, 0.5, 40, "#fff1df")
     area("sky", (900, 1500, 1500), 1.6, 1.0, 9, "#e6eefa")
     # Something for glass and mirror to reflect: a tall bright window with a bar.
     for x in (-620, -200):
         mesh_object("pane", [p(x + a, b, 2600) for a, b in ((0, 100), (380, 100), (380, 1700), (0, 1700))], [(0, 1, 2, 3)], mat.light("#f4f7fb", 2.2))
-    bpy.context.scene.view_settings.exposure = 0.0
+    if scene["pieces"][0]["finish"] in ("mirror", "glass-alu", "worktop-stone"):
+        from .things import PROFILES, turned
+
+        turned("cup", PROFILES[1], 150, 5, 275, 38, 92, mat.ceramic("#a9512f"))
+    bpy.context.scene.view_settings.exposure = 0.1

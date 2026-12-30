@@ -14,7 +14,7 @@ import {
   type TierSelection,
   type Vec3,
 } from "@/lib/contracts";
-import { buildFurniture, materialCutList, numberParts, specForSelection } from "@/lib/engine";
+import { buildFurniture, drillHoles, materialCutList, numberParts, specForSelection } from "@/lib/engine";
 import { cellsOf } from "./cells";
 import { corners, frame } from "./camera";
 import { dress } from "./dress";
@@ -221,10 +221,11 @@ export function roomScene(options: RoomOptions): Scene {
     size: { w: width, h: height, d: build.spec.depth },
     pieces,
     fittings,
+    holes: [],
     things,
     stage: { type: "room", style, niche: build.spec.mount === "wall-to-wall", window: side, floor },
     camera,
-    image: { ...shape, samples: 144 },
+    image: { ...shape, samples: 48 },
     seed,
   };
 }
@@ -283,7 +284,7 @@ export function emberScene(options: EmberOptions): Scene {
     lens: 60,
     aspect: shape.width / shape.height,
     fill: tall ? { width: 0.94, height: 0.8 } : { width: 0.86, height: 0.88 },
-    aperture: 2.2,
+    aperture: 8,
   };
   const camera = frame(around(boards), view, apart(options.steady ? 1 : t));
   return {
@@ -292,10 +293,11 @@ export function emberScene(options: EmberOptions): Scene {
     size: { w: build.spec.width, h: build.spec.height, d: build.spec.depth },
     pieces,
     fittings: t > 0.4 ? flyPast(fittings, camera, shape, random(seed), Math.min(1, (t - 0.4) / 0.4)) : fittings,
+    holes: t > 0 ? drillHoles(build).map(({ partId, face, at, diameter }) => ({ piece: partId, face, at, diameter })) : [],
     things: [],
     stage: { type: "ember" },
     camera,
-    image: { ...shape, samples: 128 },
+    image: { ...shape, samples: 96 },
     seed,
   };
 }
@@ -303,13 +305,13 @@ export function emberScene(options: EmberOptions): Scene {
 const NEAR_TYPES: HardwareType[] = ["confirmat", "handle-screw", "hinge-screw", "dowel", "shelf-pin", "leg-screw", "board-screw"];
 /** Spots in the picture, -1..1 from the middle, that hold no furniture: corners and edges. And the share of the way to the furniture. */
 const NEAR_SPOTS = [
-  [-0.86, 0.6, 0.17],
-  [0.82, 0.72, 0.15],
-  [-0.72, -0.78, 0.14],
-  [0.24, -0.84, 0.2],
-  [0.9, -0.5, 0.21],
-  [-0.94, -0.12, 0.23],
-  [0.46, 0.86, 0.25],
+  [-0.84, 0.66, 0.085],
+  [0.8, 0.8, 0.1],
+  [-0.78, -0.74, 0.075],
+  [0.3, -0.84, 0.13],
+  [0.88, -0.6, 0.09],
+  [-0.95, -0.1, 0.14],
+  [0.36, 0.86, 0.16],
 ] as const;
 
 /**
@@ -360,9 +362,9 @@ export function swatchScene({ id, finish, shape }: { id: string; finish: Materia
     ...(finish === "glass-alu" ? [] : [piece(3, { x: -250, y: 0, z: 150, w: 460, h: thick, d: 210 }, "x", ["x-", "x+"], { x: -250, z: 150, angle: 9 })]),
   ];
   const box: Box = { x: -300, y: 0, z: -20, w: 620, h: 470, d: 340 };
-  const camera = frame(box, { yaw: 24, pitch: 20, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.0, height: 0.98 }, aperture: 5.6 });
+  const camera = frame(box, { yaw: 24, pitch: 16, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.14, height: 1.12 }, aperture: 5.6 });
   return {
-    id, kind: null, size: { w: 620, h: 560, d: 400 }, pieces, fittings: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 96 }, seed: seedOf(id),
+    id, kind: null, size: { w: 620, h: 560, d: 400 }, pieces, fittings: [], holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 96 }, seed: seedOf(id),
   };
 }
 

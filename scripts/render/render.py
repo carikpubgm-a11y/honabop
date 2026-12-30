@@ -86,6 +86,7 @@ def furniture(scene):
         from xb import fittings
 
         fittings.build(scene["fittings"])
+        fittings.holes(scene["holes"], scene["pieces"])
 
 
 def main():

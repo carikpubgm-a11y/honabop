@@ -14,7 +14,7 @@ STYLES = {
     "terracotta": dict(wall="#c99580", wall2="#bd846d", floor=("herringbone", "floor-oak", 0.4), ceiling="#f1e6da", rug="#ecdfcb", rug2="#a9512f", curtain="#efe3d0", trim="#c48d77", sun=(4.2, "#ffd9ae", 29), sky=(0.9, "#efe6da"), seat="#e7d8c1", accent="#7a3b28", exposure=0.0),
     "sage": dict(wall="#a7ad98", floor=("planks", "floor-oak", 0.42), ceiling="#f0efe7", rug="#e9e5d6", rug2="#7f8f78", curtain="#f0ede2", trim="#a7ad98", panels=True, sun=(3.2, "#fff2df", 42), sky=(1.0, "#e2ebee"), seat="#cfc6b0", accent="#5f7059", exposure=0.0),
     "night": dict(wall="#65707b", floor=("planks", "walnut", 0.4), ceiling="#b4b8bc", rug="#8b8d90", rug2="#39434d", curtain="#8f959b", trim="#65707b", sun=(0.0, "#a8c0e0", 25), sky=(0.55, "#8fa9d0"), seat="#8a6f5a", accent="#a0643f", glow=5.0, exposure=0.75),
-    "loft": dict(wall="concrete", floor=("planks", "walnut", 0.45), ceiling="#b9b6b0", rug="#c9c3b7", rug2="#54504a", curtain="#d8d3c8", trim="#2b2d30", loft=True, sun=(3.6, "#ffe9cf", 34), sky=(1.25, "#dbe6f0"), seat="#7d4f33", accent="#2b2d30", exposure=0.45),
+    "loft": dict(wall="concrete", floor=("planks", "walnut", 0.45), ceiling="#b9b6b0", rug="#c9c3b7", rug2="#54504a", curtain="#d8d3c8", trim="#2b2d30", loft=True, sun=(3.6, "#ffe9cf", 34), sky=(1.25, "#dbe6f0"), seat="#7d4f33", accent="#2b2d30", exposure=0.6),
 }
 
 
@@ -194,6 +194,9 @@ class Room:
             self.curtains(inner + into * 70, sill, head, a, b)
             cursor = b
         box("wall window", x, 0, cursor, t, self.top, self.z1 - cursor, wall, 0)
+        # Balcony slab outside: hides the ends of the floor boards.
+        out = x - 2500 if self.left else x + t
+        box("balcony", out, 1, back - 600, 2500, 8, self.z1 + 3000, mat.paint("#e9e6e0"), 0)
         self.openings, self.sill, self.head, self.into = openings, sill, head, into
 
     def window(self, x, sill, head, a, b):
@@ -473,7 +476,8 @@ def pouf(x, z, rng, color, accent):
     for y in (h * 0.92, 26):
         ring = [(x + (r * 0.978) * math.cos(a), y, z + (r * 0.978) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 72, endpoint=False)]
         tube("piping", ring, 5, skin, closed=True)
-    throw(x - r * 0.75, h * 1.015, z, r * 1.0, r * 1.5, h * 0.62, mat.cloth(accent, 42, 0.5, variant=2), rng)
+    side = rng.uniform(-0.55, -0.1) * r
+    throw(x + side - 70, h * 1.012, lambda q: z + math.sqrt(max(0, (r + 3) ** 2 - (q - x) ** 2)), 230, r * 1.3, h * 0.55, mat.cloth(accent, 42, 0.5, variant=2), rng)
 
 
 def cloth_uv(obj, x, z):
@@ -492,24 +496,24 @@ def cloth_uv(obj, x, z):
             layer.data[li].uv = (q[0], q[2]) if flat else (a * math.hypot(q[0], q[2]), q[1])
 
 
-def throw(x, top, z, w, d, drop, material, rng):
-    """Blanket lying over an edge towards the viewer and hanging down."""
+def throw(x, top, edge, w, lie, drop, material, rng):
+    """Blanket lying on a seat and hanging down in front. `edge(x)`: where the seat ends, z in mm."""
     phase = rng.uniform(0, 6)
-    rows, cols = 34, 26
-    lie = d * 0.62
+    rows, cols = 40, 26
+    r = 16
 
     def at(i, j):
         t, u = i / (rows - 1) * (lie + drop), j / (cols - 1)
-        xx = x + u * w + 10 * math.sin(t / 90 + phase)
-        wave = math.sin(u * 13 + phase) * 9 + math.sin(u * 29 + phase * 2) * 3
-        r = 34
+        xx = x + u * w + 6 * math.sin(t / 90 + phase)
+        wave = math.sin(u * 11 + phase) * 6 + math.sin(u * 23 + phase * 2) * 2
+        end = edge(xx)
         if t < lie:
-            return (xx, top + 7 + 0.35 * abs(wave), z - lie * 0.45 + t + 0.0)
+            return (xx, top + 5 + 0.25 * abs(wave), end - (lie - t))
         s = t - lie
-        a = min(1, s / (r * 1.57))
-        y = top + 7 - r + r * math.cos(a * math.pi / 2) - max(0, s - r * 1.57)
-        zz = z - lie * 0.45 + lie + r * math.sin(a * math.pi / 2) + (wave * 0.9 + 4) * min(1, s / 130)
-        return (xx + wave * 0.25 * min(1, s / 100), y, zz)
+        a = min(1, s / (r * 1.57)) * math.pi / 2
+        y = top + 5 - r + r * math.cos(a) - max(0, s - r * 1.57)
+        zz = end + r * math.sin(a) * 0.6 + (abs(wave) + 2) * min(1, s / 110)
+        return (xx + wave * 0.3 * min(1, s / 100), y, zz)
 
     obj = grid("throw", rows, cols, at, material, (w, lie + drop))
     m = obj.modifiers.new("thick", "SOLIDIFY")
@@ -528,7 +532,7 @@ def bench(x, z, w, rng, color, accent):
     wood_box("bench beam", x + 40, h - 126, z + d / 2 - 18, w - 80, 36, 36, timber, 4, rng.random())
     wood_box("bench seat", x, h - 90, z, w, 24, d, timber, 5, rng.random())
     soft_box("bench cushion", x + 6, h - 66, z + 6, w - 12, 62, d - 12, mat.cloth(color, 40, 0.5), 26, 5, rng.random() * 40, 18)
-    throw(x + w * 0.62, h - 6, z + d * 0.47, 300, d * 0.86, 240, mat.cloth(accent, 42, 0.5, variant=3), rng)
+    throw(x + w * 0.62, h - 6, lambda q: z + d + 2, 300, d * 0.8, 240, mat.cloth(accent, 42, 0.5, variant=3), rng)
 
 
 def chair(x, z, rng, color, turn, armchair):
