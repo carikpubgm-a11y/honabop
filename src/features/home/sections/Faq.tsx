@@ -11,9 +11,9 @@ const text = t.hero.faq;
 export function Faq() {
   const items = text.items({ kinds: orderKindNames, days: [LEAD_DAYS.economy, LEAD_DAYS.medium, LEAD_DAYS.premium], demo: dataMode === "demo" });
   return (
-    <section aria-labelledby="savol" className="bg-paper-deep">
+    <section aria-labelledby="savol" className="bg-paper">
       <div className="page-x grid gap-x-16 gap-y-8 py-20 md:py-28 lg:grid-cols-[1fr_1.6fr]">
-        <div className="lg:sticky lg:top-10 lg:self-start">
+        <div className="lg:sticky lg:top-24 lg:self-start">
           <h2 id="savol" className="text-title">
             {text.title}
           </h2>
@@ -50,7 +50,7 @@ export function Final() {
         <p className="display text-[clamp(3.25rem,8vw,7.5rem)]">{t.hero.final.title}</p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <ButtonLink href={PAGES.build.href} className="min-h-14 px-8 text-lg">
-            {t.hero.story.first.cta}
+            {PAGES.build.label}
           </ButtonLink>
           {PAGES.measure.ready ? (
             <Link href={PAGES.measure.href} className="inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4">

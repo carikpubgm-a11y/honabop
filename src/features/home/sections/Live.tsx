@@ -1,12 +1,15 @@
 "use client";
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { ButtonLink, SamplePriceTag } from "@/components/ui";
-import { RoomStage } from "@/features/viewer3d/room-stage";
-import { LIMITS, type Design, type SectionKind, type TierSelection, type WardrobeSpec } from "@/lib/contracts";
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ButtonLink, RenderImage, SamplePriceTag } from "@/components/ui";
+import { RoomStage, type StageHandle } from "@/features/viewer3d/room-stage";
+import { LIMITS, type Design, type SectionKind, type WardrobeSpec } from "@/lib/contracts";
 import { buildWardrobe, quote, samplePriceList } from "@/lib/engine";
 import { formatMm, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { designPath } from "@/lib/share";
+import { cx } from "@/lib/cx";
+import { boards } from "./boards";
+import { SizeOver } from "./SizeOver";
 import { useWide } from "./near";
 import s from "./live.module.css";
 
@@ -15,7 +18,6 @@ const MIN = 800;
 const MAX = LIMITS.width.max;
 const STEP = 20;
 const START = 1800;
-const SELECTION: TierSelection = { tier: "medium", variant: 1 };
 /** From the left; a wider wardrobe gets the next one. */
 const INSIDE: SectionKind[] = ["shelves", "rail", "drawers", "rail"];
 
@@ -28,33 +30,39 @@ const specOf = (width: number): WardrobeSpec => ({
   mount: "freestanding",
 });
 
-/** One size to move, everything else follows from the engine. */
+/** One size to move and one surface to choose, everything else follows from the engine. */
 export default function Live({ heading }: { heading: ReactNode }) {
   const [width, setWidth] = useState(START);
+  const [board, setBoard] = useState(boards.find(({ id }) => id === "mdf-film-matte")!);
+  const { selection } = board;
+  const stage = useRef<StageHandle | null>(null);
   const wide = useWide();
   const prices = useMemo(() => samplePriceList(), []);
   const spec = useMemo(() => specOf(width), [width]);
   const build = useMemo(() => buildWardrobe(spec), [spec]);
-  const offer = quote(build, prices, SELECTION);
-  const design: Design = { spec, selection: SELECTION };
+  const offer = quote(build, prices, selection);
+  const design: Design = { spec, selection };
   return (
-    <div className="relative flex h-full flex-col">
-      <div className="relative min-h-0 grow">
+    <div>
+      <div className={cx("relative", s.stage)}>
         <RoomStage
           build={build}
-          selection={SELECTION}
+          selection={selection}
           style="light"
           doors="open"
           pad={PAD}
           // A finger on the picture must go on scrolling the page.
           turnable={wide}
           className="h-full"
+          handleRef={stage}
           label={text.viewerLabel(formatMm(width))}
-        />
+        >
+          <SizeOver stage={stage} width={width} height={spec.height} depth={spec.depth} />
+        </RoomStage>
         <p className="pointer-events-none absolute bottom-2 right-2 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.common.render}</p>
       </div>
-      <div className="bg-paper">
-        <div className="page-x flex flex-col gap-y-4 pb-8 pt-6">
+      <div className="bg-paper-deep">
+        <div className="page-x flex flex-col gap-y-4 pb-16 pt-7 md:pb-20">
           <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
             {heading}
             <dl aria-live="polite" className="flex flex-wrap items-end gap-x-9 gap-y-3 tabular-nums">
@@ -68,15 +76,32 @@ export default function Live({ heading }: { heading: ReactNode }) {
           <div className="grid items-end gap-x-12 gap-y-4 lg:grid-cols-[1fr_auto]">
             <Ruler value={width} onChange={setWidth} />
             <ButtonLink href={designPath(design)} prefetch={false} className="min-h-13 px-7 text-lg max-sm:w-full lg:mb-2">
-              {text.toDemo}
+              {t.hero.adapt}
             </ButtonLink>
           </div>
+          <fieldset className="mt-4">
+            <legend className="mb-3 flex items-baseline gap-3 text-lg font-semibold">
+              {text.surface} <span className="text-sm font-normal">{t.common.render}</span>
+            </legend>
+            <div className="grid grid-cols-3 gap-x-3 gap-y-5 lg:grid-cols-6 lg:gap-x-5">
+              {boards.map((item) => (
+                <label key={item.id} className="group cursor-pointer">
+                  <input type="radio" name="yuza" className="peer sr-only" checked={item === board} onChange={() => setBoard(item)} />
+                  <span className="relative block aspect-square overflow-hidden rounded-sm outline-offset-3 outline-measure peer-checked:outline-3 peer-focus-visible:outline-3 lg:aspect-[4/3]">
+                    <RenderImage id={`material-${item.id}`} alt="" sizes="(max-width: 1023px) 32vw, 16vw" cover className={s.board} />
+                  </span>
+                  <span className="mt-2 block font-semibold leading-tight group-hover:underline">{item.name}</span>
+                  <span className="mt-0.5 block text-sm">{t.configurator.budget.tiers[item.selection.tier].title}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
       </div>
     </div>
   );
 }
-const PAD = { x: 200, top: 110, bottom: 130 };
+const PAD = { x: 200, top: 260, bottom: 130 };
 
 function Fact({ term, note, children }: { term: string; note?: ReactNode; children: ReactNode }) {
   return (

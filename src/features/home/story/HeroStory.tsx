@@ -20,6 +20,8 @@ interface HeroStoryProps {
   copies: readonly [ReactNode, ReactNode, ReactNode, ReactNode];
   /** Sizes beside the pieces of the third scene. */
   labels: ReactNode;
+  /** Width and height of the wardrobe in the first scene. */
+  sizes: ReactNode;
 }
 
 /**
@@ -27,7 +29,7 @@ interface HeroStoryProps {
  * fetched at the first movement; until then, without JavaScript, with reduced
  * motion or saved data, the four scenes are four pictures.
  */
-export function HeroStory({ copies, labels }: HeroStoryProps) {
+export function HeroStory({ copies, labels, sizes }: HeroStoryProps) {
   const root = useRef<HTMLElement>(null);
   const [mode, setMode] = useState<"moving" | "static">("moving");
 
@@ -50,6 +52,8 @@ export function HeroStory({ copies, labels }: HeroStoryProps) {
     const canvas = section.querySelector("canvas")!;
     const words = [...section.querySelectorAll<HTMLElement>("[data-copy]")];
     const marks = section.querySelector<HTMLElement>("[data-labels]");
+    const measures = section.querySelector<HTMLElement>("[data-sizes]");
+    const skip = section.querySelector<HTMLElement>("[data-skip]");
     const upright = matchMedia(TALL);
     let player: Player | null = null;
     let current = -1;
@@ -67,6 +71,9 @@ export function HeroStory({ copies, labels }: HeroStoryProps) {
         copy.dataset.on = String(state.copies[i]! > 0.5);
       });
       if (marks) marks.style.opacity = String(state.labels);
+      if (measures) measures.style.opacity = String(state.copies[0]);
+      section.dataset.first = String(state.copies[0] > 0);
+      if (skip) skip.dataset.on = String(state.copies[1] + state.copies[2] > 0.5);
       player?.show(state);
     };
     const step = (now: number) => {
@@ -147,9 +154,11 @@ export function HeroStory({ copies, labels }: HeroStoryProps) {
       player?.dispose();
       words.forEach((copy) => copy.removeAttribute("style"));
       marks?.removeAttribute("style");
+      measures?.removeAttribute("style");
       delete section.dataset.canvas;
       delete section.dataset.complete;
       delete section.dataset.moving;
+      delete section.dataset.first;
     };
   }, [mode]);
 
@@ -162,6 +171,11 @@ export function HeroStory({ copies, labels }: HeroStoryProps) {
             <div className={s.cover}>
               <StoryPicture id={id} alt={text.sceneAlt[i]!} priority={i === 0} />
             </div>
+            {i === 0 ? (
+              <div data-sizes className={cx(s.cover, s.labels, s.sizes)}>
+                {sizes}
+              </div>
+            ) : null}
             {i === 2 ? (
               <div data-labels className={cx(s.cover, s.labels)}>
                 {labels}
@@ -170,9 +184,12 @@ export function HeroStory({ copies, labels }: HeroStoryProps) {
             <div data-copy className={s.words}>
               {copies[i]}
             </div>
-            <p className={cx(s.tag, "bottom-3 right-3 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper")}>{t.common.render}</p>
+            <p className={cx(s.tag, i === 0 ? "bottom-18 lg:bottom-20" : "bottom-3", "right-3 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper")}>{t.common.render}</p>
           </div>
         ))}
+        <a href="#turlar" data-skip data-on="false" className={cx(s.skip, "min-h-11 items-center rounded-md px-3 font-semibold text-paper underline underline-offset-4 focus-visible:outline-paper")}>
+          {text.story.skip}
+        </a>
         {mode === "moving" ? <canvas aria-hidden className={s.canvas} /> : null}
       </div>
     </section>

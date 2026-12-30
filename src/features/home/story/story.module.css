@@ -64,7 +64,7 @@
 
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .story[data-mode="moving"] {
-    height: 560svh;
+    height: 360svh;
   }
   .story[data-mode="moving"] .stage {
     position: sticky;
@@ -99,11 +99,22 @@
   .story[data-mode="moving"] .labels {
     opacity: 0;
   }
+  .story[data-mode="moving"] .sizes {
+    opacity: 1;
+  }
+  @media (max-aspect-ratio: 1/1) {
+    .story[data-mode="moving"] {
+      height: 300svh;
+    }
+  }
   .story[data-mode="moving"] .words {
     pointer-events: none;
   }
   .story[data-mode="moving"] .words[data-on="true"] :is(a, button) {
     pointer-events: auto;
+  }
+  .story[data-mode="moving"][data-first="false"] .tag {
+    bottom: 0.75rem;
   }
   .story[data-mode="moving"] .scene + .scene .tag {
     display: none;
@@ -126,19 +137,50 @@
     display: inline-flex;
   }
 }
-/* Tablets have fewer words beside the picture, their place belongs to the text of the scene. */
-@media (min-width: 768px) and (orientation: portrait) {
-  .tallOnly [data-label="bottom"] {
+/* A short phone has no room above the furniture. */
+@media (max-aspect-ratio: 1/1) and (max-height: 740px) {
+  .tallOnly [data-label="top"],
+  .note {
     display: none;
   }
 }
 @media (max-aspect-ratio: 3/2) {
-  .wideOnly :is([data-label="side"], [data-label="back"]) {
+  .wideOnly :is([data-label="side"], [data-label="bottom"]) {
     display: none;
   }
 }
 /* Where the arrow of the first screen leads: all pieces in the air. */
 .apart {
   position: absolute;
-  top: 285svh;
+  top: 169svh;
+}
+@media (max-aspect-ratio: 1/1) {
+  .apart {
+    top: 130svh;
+  }
+}
+/* The way past the story, for those who came for something else. */
+.skip {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .story[data-mode="moving"] .skip {
+    display: inline-flex;
+    position: absolute;
+    z-index: 3;
+    top: 4.5rem;
+    right: 0.75rem;
+  }
+  .story[data-mode="moving"] .skip[data-on="false"]:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 767px) {
+  .story[data-mode="moving"] .skip {
+    top: auto;
+    right: auto;
+    bottom: 0.25rem;
+    left: 0.75rem;
+  }
 }

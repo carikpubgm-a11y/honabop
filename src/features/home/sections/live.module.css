@@ -1,3 +1,23 @@
+.stage {
+  height: clamp(22rem, 62svh, 30rem);
+}
+@media (min-width: 1024px) {
+  .stage {
+    height: clamp(26rem, 64svh, 44rem);
+  }
+}
+.board {
+  height: 100%;
+}
+/* Said once for all six, beside their heading. */
+.board figcaption {
+  display: none;
+}
+/* A small picture shows the grain and the sawn edge, not the whole door. */
+.board img {
+  transform: scale(1.3);
+  transform-origin: 66% 74%;
+}
 .ruler {
   --thumb: 2.75rem;
   position: relative;

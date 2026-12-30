@@ -17,7 +17,7 @@ export function LiveWidth() {
   );
   return (
     <section ref={slot} aria-labelledby="jonli" className="noscript:hidden">
-      <div className="flex h-[48rem] flex-col justify-end bg-paper-deep md:h-[max(46rem,min(100svh,62rem))]">{near ? <Live heading={heading} /> : <div className="page-x pb-60">{heading}</div>}</div>
+      <div className="min-h-[60rem] bg-paper-deep lg:min-h-[56rem]">{near ? <Live heading={heading} /> : <div className="page-x pt-[70svh]">{heading}</div>}</div>
     </section>
   );
 }

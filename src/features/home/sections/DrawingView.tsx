@@ -1,16 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import { useNear } from "./near";
 import s from "./drawing.module.css";
 
-const text = t.hero.drawing;
+const text = t.hero.makers.list;
 /** Made by scripts/home-drawing.ts from the engine; a test compares the two. */
 export const DRAWING_FILE = "/hero/chizma.svg";
 
-/** Rows a phone shows at first. */
-const SHORT = 7;
+/** Rows shown at first. */
+const SHORT = 6;
 
 interface Row {
   no: number;
@@ -20,7 +20,7 @@ interface Row {
 }
 
 /** A number chosen in the list is coloured in the drawing. */
-export function DrawingView({ rows, alt }: { rows: Row[]; alt: string }) {
+export function DrawingView({ rows, alt, children }: { rows: Row[]; alt: string; children?: ReactNode }) {
   const place = useRef<HTMLDivElement>(null);
   const near = useNear(place);
   const [svg, setSvg] = useState("");
@@ -36,8 +36,8 @@ export function DrawingView({ rows, alt }: { rows: Row[]; alt: string }) {
   }, [picked, svg]);
 
   return (
-    <div className="mt-10 grid gap-x-14 gap-y-8 lg:mt-14 lg:grid-cols-[1.65fr_1fr] lg:items-start">
-      <div ref={place} role="img" aria-label={alt} data-picking={picked !== null} className={cx(s.paper, "mm-paper max-lg:-mx-5")}>
+    <div className="mt-8 grid gap-x-10 gap-y-8 lg:mt-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+      <div ref={place} role="img" aria-label={alt} data-picking={picked !== null} className={cx(s.paper, "mm-paper bg-paper text-graphite max-lg:-mx-5 lg:sticky lg:top-20")}>
         {svg ? <div dangerouslySetInnerHTML={{ __html: svg }} /> : null}
         <noscript>
           {/* eslint-disable-next-line @next/next/no-img-element -- a drawing, nothing to optimise */}
@@ -48,7 +48,7 @@ export function DrawingView({ rows, alt }: { rows: Row[]; alt: string }) {
         <table className="w-full border-collapse text-left tabular-nums">
           <caption className="mb-3 text-left noscript:hidden">{text.pick}</caption>
           <thead>
-            <tr className="border-b-2 border-graphite text-sm">
+            <tr className="border-b-2 border-paper text-sm">
               <th className="py-2 pr-3 font-medium">{text.no}</th>
               <th className="py-2 pr-3 font-medium">{text.name}</th>
               <th className="py-2 pr-3 text-right font-medium">{text.size}</th>
@@ -61,7 +61,7 @@ export function DrawingView({ rows, alt }: { rows: Row[]; alt: string }) {
                 key={row.no}
                 onMouseEnter={() => setPicked(row.no)}
                 onMouseLeave={() => setPicked(null)}
-                className={cx("border-b border-line", !all && i >= SHORT && "max-lg:[@media(scripting:enabled)]:hidden", picked === row.no && "bg-clay-pale")}
+                className={cx("border-b border-paper/25", !all && i >= SHORT && "[@media(scripting:enabled)]:hidden", picked === row.no && "bg-clay-pale text-graphite")}
               >
                 <td className="pr-3">
                   <button
@@ -71,7 +71,7 @@ export function DrawingView({ rows, alt }: { rows: Row[]; alt: string }) {
                     onClick={() => setPicked(row.no)}
                     onFocus={() => setPicked(row.no)}
                     onBlur={() => setPicked(null)}
-                    className="display min-h-11 min-w-11 text-left text-xl text-measure lg:min-h-9"
+                    className="display min-h-11 min-w-11 text-left text-xl focus-visible:outline-paper lg:min-h-9"
                   >
                     {row.no}
                   </button>
@@ -84,10 +84,11 @@ export function DrawingView({ rows, alt }: { rows: Row[]; alt: string }) {
           </tbody>
         </table>
         {all ? null : (
-          <button type="button" onClick={() => setAll(true)} className="mt-3 min-h-11 font-semibold underline underline-offset-4 lg:hidden noscript:hidden">
+          <button type="button" onClick={() => setAll(true)} className="mt-3 min-h-11 font-semibold underline underline-offset-4 focus-visible:outline-paper noscript:hidden">
             {text.more(rows.length)}
           </button>
         )}
+        {children}
       </div>
     </div>
   );

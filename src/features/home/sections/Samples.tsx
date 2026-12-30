@@ -13,58 +13,40 @@ const text = t.hero.samples;
 
 interface Place {
   slug: string;
-  /** Where it stands in its column; on a phone every second one leaves one edge free. */
   place: string;
   ratio: string;
   sizes: string;
 }
 
-/** Two uneven columns: no two pictures of one size, no two in one line. */
-const COLUMNS: { className: string; places: Place[] }[] = [
-  {
-    className: "md:w-[58%]",
-    places: [
-      { slug: "eman-oshxona-tosh-usti", place: "max-md:-mx-5", ratio: "aspect-[3/2]", sizes: "(max-width: 767px) 100vw, 56vw" },
-      { slug: "ish-stoli-tortmali", place: "max-md:-ml-5 max-md:mr-12 md:mr-[24%]", ratio: "aspect-[5/4]", sizes: "(max-width: 767px) 85vw, 42vw" },
-    ],
-  },
-  {
-    className: "md:w-[42%]",
-    places: [
-      { slug: "kichik-kiyim-burchagi", place: "max-md:-mr-5 max-md:ml-12", ratio: "aspect-[4/5]", sizes: "(max-width: 767px) 85vw, 40vw" },
-      { slug: "tokchali-tv-devor", place: "max-md:-mx-5", ratio: "aspect-[16/11]", sizes: "(max-width: 767px) 100vw, 40vw" },
-    ],
-  },
+/** One large, two small beside it. */
+const PLACES: Place[] = [
+  { slug: "eman-oshxona-tosh-usti", place: "lg:col-span-7 lg:row-span-2", ratio: "aspect-[3/2] lg:aspect-auto lg:min-h-0 lg:grow", sizes: "(max-width: 1023px) 100vw, 60vw" },
+  { slug: "ish-stoli-tortmali", place: "lg:col-span-5", ratio: "aspect-[3/2] lg:aspect-[2/1]", sizes: "(max-width: 1023px) 100vw, 40vw" },
+  { slug: "tokchali-tv-devor", place: "lg:col-span-5", ratio: "aspect-[3/2] lg:aspect-[2/1]", sizes: "(max-width: 1023px) 100vw, 40vw" },
 ];
 
 export function Samples() {
   return (
     <section aria-labelledby="namuna" className="bg-paper">
-      <div className="page-x py-20 md:py-32">
-        <div className="flex flex-col gap-x-10 gap-y-14 md:flex-row">
-          {COLUMNS.map(({ className, places }, i) => (
-            <div key={i} className={className}>
-              {i === 0 ? (
-                <div className="mb-10 md:mb-16">
-                  <h2 id="namuna" className="text-title">
-                    {text.title}
-                  </h2>
-                  <p className="mt-4 max-w-[44ch] text-lg md:text-xl">{text.text}</p>
-                </div>
-              ) : null}
-              <ul className="flex flex-col gap-y-14 md:gap-y-20">
-                {places.map((place) => (
-                  <Sample key={place.slug} {...place} />
-                ))}
-              </ul>
-            </div>
-          ))}
+      <div className="page-x py-16 md:py-24">
+        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3">
+          <div>
+            <h2 id="namuna" className="text-title">
+              {text.title}
+            </h2>
+            <p className="mt-3 max-w-[52ch] text-lg md:text-xl">{text.text}</p>
+          </div>
+          {PAGES.samples.ready ? (
+            <Link href={PAGES.samples.href} className="inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4">
+              {text.all}
+            </Link>
+          ) : null}
         </div>
-        {PAGES.samples.ready ? (
-          <Link href={PAGES.samples.href} className="mt-12 inline-flex min-h-11 items-center text-xl font-semibold underline underline-offset-4">
-            {text.all}
-          </Link>
-        ) : null}
+        <ul className="mt-8 grid gap-x-5 gap-y-10 md:mt-10 lg:grid-cols-12">
+          {PLACES.map((place) => (
+            <Sample key={place.slug} {...place} />
+          ))}
+        </ul>
       </div>
     </section>
   );
@@ -78,19 +60,19 @@ function Sample({ slug, place, ratio, sizes }: Place) {
   const { width, height, depth } = sample.spec;
   const size = `${formatNumber(width)} × ${formatNumber(height)} × ${formatNumber(depth)} mm`;
   return (
-    <li className={place}>
-      <Link href={designPath(sample)} prefetch={false} className="group block">
-        <span className={cx("relative block overflow-hidden", ratio)}>
+    <li className={cx("flex", place)}>
+      <Link href={designPath(sample)} prefetch={false} className="group flex w-full flex-col">
+        <span className={cx("relative block overflow-hidden rounded-sm", ratio)}>
           <RenderImage id={render} alt={text.alt(sample.title, size)} sizes={sizes} cover className="!absolute inset-0 transition-transform duration-700 ease-out-soft group-hover:scale-[1.03]" />
         </span>
-        <span className="mt-4 block max-md:pl-5">
-          <span className="display block text-head">{sample.title}</span>
-          <span className="mt-1.5 block">{size}</span>
-          <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span className="mt-3 block">
+          <span className="display block text-[1.75rem] lg:text-[2rem]">{sample.title}</span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span className="text-lg font-semibold">{formatSom(offer.total)}</span>
             {offer.isSample ? <SamplePriceTag /> : null}
+            <span>{size}</span>
           </span>
-          <span className="mt-1 inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-graphite">{text.open}</span>
+          <span className="inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-graphite">{t.hero.adapt}</span>
         </span>
       </Link>
     </li>

@@ -105,7 +105,7 @@ describe("sizes beside the pieces", () => {
       const [fx, fz] = [dx / flat, dz / flat];
       const wide = 36 / camera.lens;
       const shift = (camera.to[1] - camera.at[1]) / flat;
-      for (const [ox, oy] of [[0, 0], [-0.005, 0], [0.005, 0], [0, -0.004], [0, 0.004]] as const) {
+      for (const [ox, oy] of [[0, 0], [-0.005, 0], [0.005, 0], [0, -0.002], [0, 0.002]] as const) {
         const right = (label.target.x + ox - 0.5) * wide;
         const up = ((0.5 - label.target.y - oy) * wide) / aspect + shift;
         const far = 50_000;

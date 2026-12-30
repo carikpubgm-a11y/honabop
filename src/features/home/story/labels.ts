@@ -19,22 +19,48 @@ export interface StoryLabel {
   target: { x: number; y: number };
 }
 
+/** A line with a size on the first picture, as on a drawing. Shares of the picture. */
+export interface SizeLine {
+  mm: number;
+  from: Spot;
+  to: Spot;
+  /** Corners of the furniture the line speaks of. */
+  corners: [Spot, Spot];
+  upright: boolean;
+}
+type Spot = { x: number; y: number };
+
+/** Width along the floor before the wardrobe, height in the air beside it. */
+export function sizesOf(shape: Shape): SizeLine[] {
+  const camera = cameraAt(storyBuild, storyPlan, shape, 0);
+  const aspect = FRAME[shape].width / FRAME[shape].height;
+  const { width, height } = storyDesign.spec;
+  const front = Math.max(...storyBuild.parts.map((part) => part.z + part.d));
+  const see = (x: number, y: number, z: number): Spot => {
+    const spot = project(camera, aspect, [x, y, z]);
+    return { x: spot.x, y: spot.y };
+  };
+  return [
+    { mm: width, from: see(0, 0, front + 170), to: see(width, 0, front + 170), corners: [see(0, 0, front), see(width, 0, front)], upright: false },
+    { mm: height, from: see(width + 130, 0, front), to: see(width + 130, height, front), corners: [see(width, 0, front), see(width, height, front)], upright: true },
+  ];
+}
+
 export const storyParts = numberParts(storyBuild, storyDesign.selection);
 
 /** Which pieces are named and where there is room for the words. */
 const PICKS: Record<Shape, { name: PartName; near: [number, number]; at: [number, number] }[]> = {
   wide: [
-    { name: "back", near: [0.345, 0.3], at: [0.27, 0.13] },
-    { name: "top", near: [0.55, 0.085], at: [0.71, 0.05] },
-    { name: "door", near: [0.84, 0.25], at: [0.8, 0.17] },
-    { name: "side", near: [0.36, 0.58], at: [0.245, 0.57] },
-    { name: "bottom", near: [0.43, 0.84], at: [0.4, 0.955] },
-    { name: "drawer-front", near: [0.72, 0.65], at: [0.68, 0.82] },
+    { name: "side", near: [0.365, 0.5], at: [0.255, 0.5] },
+    { name: "bottom", near: [0.41, 0.83], at: [0.255, 0.83] },
+    { name: "top", near: [0.585, 0.125], at: [0.7, 0.135] },
+    { name: "door", near: [0.89, 0.3], at: [0.86, 0.2] },
+    { name: "drawer-front", near: [0.66, 0.7], at: [0.675, 0.84] },
   ],
   tall: [
-    { name: "door", near: [0.85, 0.5], at: [0.71, 0.335] },
-    { name: "drawer-front", near: [0.66, 0.7], at: [0.765, 0.875] },
-    { name: "bottom", near: [0.4, 0.9], at: [0.27, 0.96] },
+    { name: "top", near: [0.36, 0.326], at: [0.25, 0.285] },
+    { name: "door", near: [0.93, 0.42], at: [0.71, 0.357] },
+    { name: "plinth", near: [0.46, 0.85], at: [0.69, 0.905] },
   ],
 };
 

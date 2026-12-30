@@ -15,7 +15,7 @@ export interface StoryState {
 }
 
 /** Middle of the rest of each scene: where a focused button and the tests land. */
-export const REST_POINTS = [0, 0.35, 0.62, 0.99] as const;
+export const REST_POINTS = [0, 0.35, 0.65, 0.99] as const;
 /** Share of the way apart in the second scene: the doors are off, the inside can be seen. */
 export const HALF_APART = 24 / 47;
 
@@ -25,16 +25,17 @@ const window4 = (p: number, a: number, b: number, c: number, d: number) => Math.
 
 export function storyAt(progress: number): StoryState {
   const p = Math.min(1, Math.max(0, progress));
-  const away = HALF_APART * smooth(ramp(p, 0.13, 0.31)) + (1 - HALF_APART) * smooth(ramp(p, 0.39, 0.55));
-  const home = smooth(ramp(p, 0.7, 0.87));
+  const away = HALF_APART * smooth(ramp(p, 0.12, 0.31)) + (1 - HALF_APART) * smooth(ramp(p, 0.4, 0.57));
+  const home = smooth(ramp(p, 0.72, 0.87));
   return {
     apart: away * (1 - home),
-    room: p < 0.5 ? 1 - smooth(ramp(p, 0.06, 0.16)) : smooth(ramp(p, 0.86, 0.93)),
+    room: p < 0.5 ? 1 - smooth(ramp(p, 0.05, 0.15)) : smooth(ramp(p, 0.86, 0.93)),
     doors: smooth(ramp(p, 0.92, 0.97)),
-    labels: window4(p, 0.54, 0.57, 0.68, 0.7),
-    copies: [1 - ramp(p, 0.06, 0.09), window4(p, 0.19, 0.22, 0.38, 0.4), window4(p, 0.5, 0.53, 0.68, 0.7), ramp(p, 0.91, 0.94)],
+    labels: window4(p, 0.56, 0.59, 0.7, 0.72),
+    // One sentence hands over to the next: no stretch of the scroll is without words.
+    copies: [1 - ramp(p, 0.07, 0.1), window4(p, 0.11, 0.14, 0.5, 0.52), window4(p, 0.53, 0.55, 0.85, 0.87), ramp(p, 0.88, 0.91)],
   };
 }
 
 /** The scene whose words belong to this progress. */
-export const sceneAt = (p: number) => (p < 0.13 ? 0 : p < 0.45 ? 1 : p < 0.8 ? 2 : 3);
+export const sceneAt = (p: number) => (p < 0.105 ? 0 : p < 0.525 ? 1 : p < 0.875 ? 2 : 3);

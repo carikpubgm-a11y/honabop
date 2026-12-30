@@ -2,6 +2,8 @@ import type { MaterialId } from "@/lib/contracts";
 
 /** Bosh sahifa. Sonlar dvigateldan keladi, bu yerda yozilmaydi. */
 export const hero = {
+  /** One name for every way into the constructor with something ready. */
+  adapt: "Oʻzimga moslash",
   storyLabel: "Bitta shkaf: xonada, detallarga ajralgan va yana yigʻilgan",
   sceneAlt: [
     "Yorugʻ xonada turgan olti eshikli yogʻoch naqshli shkaf",
@@ -14,12 +16,11 @@ export const hero = {
       title: "Oʻlchamingizga mos mebel",
       text: (demo: boolean) =>
         `Oʻlchamini kiriting, narxini koʻring. ${demo ? "Demo: buyurtma ustaga bormaydi." : "Usta yasab beradi."}`,
-      cta: "Shkaf yigʻish",
       hint: "Shkafni ajratib koʻrish",
     },
     second: {
-      title: (count: number) => `Bitta shkaf, ${count}\u00A0ta\u00A0detal`,
-      text: "Oʻlchamni siz kiritasiz, detallarni dastur chiqaradi.",
+      title: "Siz faqat oʻlcham kiritasiz",
+      text: (count: number) => `Shu shkafning ${count}\u00A0ta detalini dastur hisoblaydi.`,
     },
     third: {
       title: "Har biri hisoblangan",
@@ -28,16 +29,14 @@ export const hero = {
     },
     fourth: {
       title: "Xonangizda shunday turadi",
-      cta: "Oʻzimnikini boshlash",
     },
+    skip: "Oʻtkazib yuborish",
     label: (qty: number) => `${qty} ta`,
   },
   kinds: {
     title: "Nima yigʻamiz?",
     all: "Hamma turlar",
-    upTo: (width: string) => `eni ${width} gacha`,
-    build: "Yigʻish",
-    alt: (name: string, size: string) => `${name}, ${size}`,
+    from: (price: string) => `${price}dan`,
   },
   sample: {
     title: "Enini oʻzgartirib koʻring",
@@ -48,43 +47,35 @@ export const hero = {
     leadDays: (days: number) => `${days} ish kuni`,
     price: "Narx",
     viewerLabel: (width: string) => `Eni ${width} boʻlgan shkafning 3D koʻrinishi. Sudrab aylantirsa boʻladi.`,
-    toDemo: "Oʻz oʻlchamimni kiritish",
-  },
-  drawing: {
-    title: "Usta uchun chizma tayyor",
-    text: (rows: number, parts: number) => `Yuqoridagi shkafning oʻzi: ${parts} ta detal, ${rows} ta raqam. Raqam chizmada, jadvalda va kesish listida bir xil.`,
-    alt: (parts: number) => `Shkafning raqamlangan ajratilgan chizmasi, ${parts} ta detal`,
-    pick: "Raqamni bosing, detal chizmada boʻyaladi.",
-    more: (count: number) => `Hamma ${count} qatorni koʻrsatish`,
-    no: "Raqam",
-    name: "Detal",
-    size: "Oʻlchami, mm",
-    qty: "Soni",
-  },
-  materials: {
-    title: "Yuzasini tanlang",
-    pick: "Shu yuzada koʻrish",
-    tier: (name: string) => `Byudjet: ${name.toLowerCase()}`,
-    text: {
-      "ldsp-white": "Eng arzoni. Silliq, tozalash oson.",
-      "ldsp-oak": "Yogʻochga oʻxshaydi, parvarishi oson.",
-      "mdf-film-matte": "Yaltiramaydi, barmoq izi kam bilinadi.",
-      "mdf-film-oak": "LDSPʼdan silliq va chidamli.",
-      "mdf-painted": "Tekis boʻyoq, chokisiz yuza.",
-      "veneer-oak": "Haqiqiy eman, har taxtasi boshqacha.",
-    } satisfies Partial<Record<MaterialId, string>>,
-    all: "Hamma materiallar",
+    surface: "Yuzasini tanlang",
   },
   samples: {
     title: "Tayyor loyihadan boshlang",
     text: "Yoqqanini oching, keyin oʻlchamini oʻzingizniki bilan almashtiring.",
-    open: "Oʻzimga moslash",
     all: "Hamma namunalar",
     alt: (title: string, size: string) => `${title}, ${size}`,
   },
+  steps: {
+    title: "Buyurtma qanday boʻladi",
+    items: (demo: boolean) => [
+      { title: "Joyni oʻlchaysiz", about: "Eni, boʻyi va chuqurligi. Qayerdan oʻlchashni rasm bilan koʻrsatamiz." },
+      { title: "Yigʻasiz va narxini koʻrasiz", about: "Ichini va yuzasini tanlaysiz. Narx har oʻzgarishda yangilanadi." },
+      { title: "Usta tekshiradi va yasaydi", about: `Ustaga chizma va kesish listi tayyor boradi.${demo ? " Demo: buyurtma hozir ustaga bormaydi." : ""}` },
+      { title: "Yetkazib oʻrnatadi", about: "Mebel xonangizda, oʻz joyida turadi." },
+    ],
+  },
   makers: {
-    title: "Mebel ustasimisiz?",
-    text: "Mijoz oʻlchamini oʻzi kiritadi. Sizga detallar roʻyxati va mana shunday kesish sxemasi tayyor keladi.",
+    title: "Ustalar uchun: chizma tayyor keladi",
+    text: (rows: number, parts: number) => `Yuqoridagi shkafning oʻzi: ${parts} ta detal, ${rows} ta raqam. Raqam chizmada, jadvalda va kesish listida bir xil.`,
+    alt: (parts: number) => `Shkafning raqamlangan ajratilgan chizmasi, ${parts} ta detal`,
+    list: {
+      pick: "Raqamni bosing, detal chizmada boʻyaladi.",
+      more: (count: number) => `Hamma ${count} raqam`,
+      no: "Raqam",
+      name: "Detal",
+      size: "Oʻlchami, mm",
+      qty: "Soni",
+    },
     sheet: (no: number, count: number) => `${count} ta listdan ${no}-si`,
     used: (share: number) => `Listning ${share} foizi ishlatiladi`,
     sheetAlt: (pieces: number, size: string) => `Kesish sxemasi: ${size} listda ${pieces} ta boʻlak`,

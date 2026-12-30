@@ -1,16 +1,57 @@
+import Link from "next/link";
+import { RenderImage, SamplePriceTag } from "@/components/ui";
+import { cheapestOf } from "@/features/katalog/facts";
+import type { FurnitureKind } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
+import { formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { KindsView } from "./KindsView";
 import { kindItems } from "./pictures";
 
-/** All kinds as one large list of words beside one large picture. */
+const text = t.hero.kinds;
+
+/** Two large pictures, three small, two middle ones: all seven are seen at once. */
+const PLACES: Record<FurnitureKind, { place: string; picture: string; sizes: string }> = {
+  wardrobe: { place: "col-span-2 lg:col-span-7", picture: "aspect-[3/2] lg:aspect-auto lg:h-[clamp(22rem,33vw,34rem)]", sizes: "(max-width: 1023px) 100vw, 56vw" },
+  kitchen: { place: "col-span-2 lg:col-span-5", picture: "aspect-[3/2] lg:aspect-auto lg:h-[clamp(22rem,33vw,34rem)]", sizes: "(max-width: 1023px) 100vw, 60vw" },
+  "walk-in": { place: "lg:col-span-4", picture: "aspect-square lg:aspect-[8/5]", sizes: "(max-width: 1023px) 80vw, 32vw" },
+  chest: { place: "lg:col-span-4", picture: "aspect-square lg:aspect-[8/5]", sizes: "(max-width: 1023px) 80vw, 32vw" },
+  desk: { place: "lg:col-span-4", picture: "aspect-square lg:aspect-[8/5]", sizes: "(max-width: 1023px) 80vw, 32vw" },
+  tv: { place: "lg:col-span-6", picture: "aspect-square lg:aspect-[2/1]", sizes: "(max-width: 1023px) 80vw, 48vw" },
+  bookcase: { place: "col-span-2 lg:col-span-6", picture: "aspect-[2/1]", sizes: "(max-width: 1023px) 100vw, 48vw" },
+};
+
 export function Kinds() {
   return (
-    <section aria-labelledby="turlar" className="bg-graphite-deep text-paper">
-      <KindsView items={kindItems()}>
-        <h2 id="turlar" className="text-title">
-          {t.hero.kinds.title}
+    <section aria-labelledby="turlar" className="bg-paper">
+      <div className="page-x py-16 md:py-24">
+        <h2 id="turlar" className="scroll-mt-24 text-title">
+          {text.title}
         </h2>
-      </KindsView>
+        <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 md:mt-10 lg:grid-cols-12 lg:gap-x-5 lg:gap-y-10">
+          {kindItems().map(({ kind, name, href, render }) => {
+            const { place, picture, sizes } = PLACES[kind];
+            const cheapest = cheapestOf(kind)?.quote;
+            return (
+              <li key={kind} className={place}>
+                <Link href={href} prefetch={false} className="group block">
+                  <span className={cx("relative block overflow-hidden rounded-sm", picture)}>
+                    <RenderImage id={render} alt="" sizes={sizes} cover className="!absolute inset-0 transition-transform duration-700 ease-out-soft motion-safe:group-hover:scale-[1.03]" />
+                  </span>
+                  <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <span className="display text-[1.75rem] decoration-2 underline-offset-4 group-hover:underline lg:text-[2rem]">{name}</span>
+                    {cheapest ? (
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="whitespace-nowrap font-semibold">{text.from(formatSom(cheapest.total))}</span>
+                        {cheapest.isSample ? <SamplePriceTag /> : null}
+                      </span>
+                    ) : null}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </section>
   );
 }

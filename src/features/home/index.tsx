@@ -1,25 +1,23 @@
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { HeroStory } from "./story/HeroStory";
-import { copies, labels } from "./story/Words";
-import { Drawing } from "./sections/Drawing";
+import { copies, labels, sizes } from "./story/Words";
 import { Faq, Final } from "./sections/Faq";
 import { Kinds } from "./sections/Kinds";
 import { LiveWidth } from "./sections/LiveWidth";
 import { Makers } from "./sections/Makers";
-import { Materials } from "./sections/Materials";
 import { Samples } from "./sections/Samples";
+import { Steps } from "./sections/Steps";
 
 export function HomePage() {
   return (
     <>
       <SiteHeader floating />
       <main id="main">
-        <HeroStory copies={copies} labels={labels} />
+        <HeroStory copies={copies} labels={labels} sizes={sizes} />
         <Kinds />
         <LiveWidth />
-        <Drawing />
-        <Materials />
         <Samples />
+        <Steps />
         <Makers />
         <Faq />
         <Final />
