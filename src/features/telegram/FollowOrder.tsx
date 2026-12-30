@@ -1,0 +1,19 @@
+import { buttonClass } from "@/components/ui";
+import { followLink, telegramBot } from "@/lib/data/telegram";
+import { t } from "@/lib/i18n";
+
+const text = t.telegram.customer;
+
+/** On the customer's order page. Nothing at all while the site has no bot. */
+export function FollowOrder({ token }: { token: string }) {
+  if (!telegramBot) return null;
+  return (
+    <section className="border-t-3 border-graphite pt-4">
+      <h2 className="text-head">{text.title}</h2>
+      <p className="mt-2 text-graphite-soft">{text.text}</p>
+      <a href={followLink(token)} target="_blank" rel="noreferrer" className={buttonClass("secondary", "mt-4")}>
+        {text.follow}
+      </a>
+    </section>
+  );
+}

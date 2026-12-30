@@ -230,6 +230,7 @@ export const pages = {
         ["Xona rasmi, 3 tagacha", "Usta joyni koʻrishi uchun. Yuborishdan oldin kichraytiriladi, rasm olingan joy haqidagi yozuv saqlanmaydi", "Siz tanlagan usta. Sayt egasi texnik jihatdan. Havola orqali koʻrinmaydi", "Buyurtma bilan birga"],
         ["Demo soʻrovi yoki savol: ism, telefon, shahar, matn", "Sizga qoʻngʻiroq qilish uchun", "Sayt egasi", "Oʻzi oʻchmaydi. Oʻchirishni soʻrash mumkin"],
         ["Konstruktordagi yordamchiga yozilgan matn va mebel oʻlchami", "Gapingizni tushunib, mebelni oʻzgartirish uchun", "Claude yoqilgan boʻlsa, uning egasi Anthropic kompaniyasi. Yoqilmagan boʻlsa, matn brauzerdan chiqmaydi", "Bizda saqlanmaydi. Anthropic oʻz qoidasi boʻyicha saqlashi mumkin"],
+        ["Telegramda kuzatishni yoqsangiz: chat raqamingiz. Xabarda buyurtma raqami, holati va havolasi, ustaga yana mebel turi, oʻlchami va narxi", "Holat oʻzgarganda sizga, yangi buyurtma tushganda ustaga yozish uchun. Ism, telefon va manzil yuborilmaydi", "Xabarni olgan odam va Telegram kompaniyasi. Chat raqamini sayt egasi texnik jihatdan", "Botga /stop deb yozguningizcha. Yuborilgan xabar Telegramda qoladi"],
         ["Internet manzilingiz (IP): soʻrov va buyurtmada undan hisoblangan belgi, yordamchida oʻzi", "Bir joydan ketma-ket soʻrov yuborilishini toʻxtatish uchun", "Hech kim, dastur oʻzi solishtiradi", "Vaqtinchalik hisob"],
       ],
     },

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button, ButtonLink, Message, TextField } from "@/components/ui";
 import { samples } from "@/content/samples";
+import { MakerTelegram } from "@/features/telegram/MakerTelegram";
 import type { MakerSite } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { buildFurniture } from "@/lib/engine";
@@ -72,9 +73,12 @@ export function MakerShare() {
           ) : null}
         </section>
         <Poster link={link} name={maker.name} slug={maker.slug} site={data?.site ?? FIRST} />
-        <Section title={text.profileTitle} className="print:hidden">
-          <Profile />
-        </Section>
+        <div className="grid min-w-0 content-start gap-12 print:hidden">
+          <Section title={text.profileTitle}>
+            <Profile />
+          </Section>
+          <MakerTelegram makerId={maker.id} />
+        </div>
       </div>
     </Page>
   );

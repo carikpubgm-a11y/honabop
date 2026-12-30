@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, ButtonLink, DemoBanner, Message, SamplePriceTag, inputClass } from "@/components/ui";
 import { ORDER_STATUSES, isWardrobe, type DataMode, type PublicOrder } from "@/lib/contracts";
+import { FollowOrder } from "@/features/telegram/FollowOrder";
 import { cx } from "@/lib/cx";
 import { getRepository } from "@/lib/data";
 import { addWorkingDays, buildFurniture } from "@/lib/engine";
@@ -120,6 +121,7 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
             </ol>
           </section>
           <SaveLink token={order.token} demo={demo} />
+          <FollowOrder token={order.token} />
         </div>
 
         <div className="grid content-start gap-6">

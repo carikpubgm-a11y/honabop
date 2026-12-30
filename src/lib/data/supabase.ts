@@ -156,6 +156,9 @@ export function createSupabaseRepository(): Repository {
       moveStatus(order, status, new Date().toISOString());
       const { data, error } = await (await supabase()).rpc("set_order_status", { p_order: id, p_status: status }).single();
       if (error) throw toDataError(error);
+      // Tells the customer in Telegram. Not waited for: the order has moved either way.
+      const token = await accessToken();
+      if (token) void fetch(`/api/orders/${id}/notify`, { method: "POST", keepalive: true, headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
       return toOrder(data);
     },
 

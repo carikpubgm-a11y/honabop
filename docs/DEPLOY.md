@@ -37,6 +37,16 @@ Vercel'da **Settings > Environment Variables** ga yozing. Supabase qiymatlari: l
 
 Uchala Supabase qiymatini birga yozing. Maxfiy kalit yetishmasa, demo rejim oʻchadi, lekin buyurtma saqlanmaydi.
 
+### Telegram bot (ixtiyoriy)
+
+Yangi buyurtma ustaga, holat oʻzgarishi mijozga xabar boʻlib boradi. Bot ulanmasa, sayt avvalgidek ishlaydi.
+
+1. Supabase **SQL Editor** da `supabase/migrations/20261231000000_telegram.sql` ni bir marta ishga tushiring.
+2. Telegramda **@BotFather** ga `/newbot` yozing. U kalit (token) beradi. Kalitni hech kimga yubormang: u bilan bot nomidan yozish mumkin.
+3. Vercel'da va kompyuterdagi `.env.local` da yozing: `TELEGRAM_BOT_TOKEN` (kalit) va `NEXT_PUBLIC_TELEGRAM_BOT` (bot nomi, `@` siz). Saytni qayta deploy qiling.
+4. Kompyuterda bir marta: `npx tsx --env-file=.env.local scripts/telegram-setup.ts`. `NEXT_PUBLIC_SITE_URL` ham yozilgan boʻlsin. Sayt manzili yoki kalit oʻzgarsa, qayta ishga tushiring.
+5. Usta: `/usta/havola` > **Telegramni ulash**. Mijoz: buyurtma sahifasi > **Telegramda kuzatish**.
+
 ## 4. Ishga tushgach tekshiring
 
 - [ ] Tepadagi “Demo rejim” yozuvi yoʻqolgan.
@@ -44,6 +54,7 @@ Uchala Supabase qiymatini birga yozing. Maxfiy kalit yetishmasa, demo rejim oʻc
 - [ ] Telefondan sinov buyurtmasi berildi, rasm ham qoʻshildi.
 - [ ] Usta kabinetida oʻsha buyurtma, rasm va kesish sxemasi koʻrinadi.
 - [ ] Usta holatni oʻzgartirsa, mijoz sahifasida ham oʻzgaradi.
+- [ ] Bot ulangan boʻlsa: yangi buyurtma ustaga, holat oʻzgarishi mijozga Telegramda keldi.
 - [ ] Ikkinchi usta hisobi birinchi ustaning buyurtmasini koʻrmaydi.
 - [ ] Ustaning narxlari tasdiqlangan, yangi buyurtmada “namuna narx” yozuvi yoʻq.
 - [ ] QR kod telefonda toʻgʻri sahifani ochadi.
@@ -61,4 +72,4 @@ Narx va shartlar oʻzgarib turadi, toʻlashdan oldin rasmiy sahifani koʻring.
 
 - Sayt haqiqiy Supabase loyihasida sinab koʻrilmagan. Jadval va himoya qoidalari kompyuterdagi sinov bazasida, kirish va rasm yuklash esa oʻxshatma serverda tekshirilgan. Shuning uchun 4-boʻlimni toʻliq bajaring.
 - Vercel'ga hali joylanmagan.
-- Yangi buyurtma haqida ustaga xabar yuborilmaydi. Usta kabinetni oʻzi ochib koʻradi.
+- Telegram bot haqiqiy Telegram bilan sinab koʻrilmagan, faqat oʻxshatma javoblar bilan tekshirilgan. Bot ulanmasa, usta kabinetni oʻzi ochib koʻradi.

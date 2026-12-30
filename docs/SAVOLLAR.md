@@ -14,7 +14,7 @@
 
 ## Ishga tushirish oldidan
 9. Mijoz narx tarkibini ko'rsinmi yoki faqat jamini? Hozir faqat jami.
-10. Yangi buyurtma haqida ustaga xabar qanday borsin: Telegram, SMS? Hozir xabar yo'q.
+10. ~~Yangi buyurtma haqida ustaga xabar qanday borsin?~~ Telegram tanlandi (2026-12-30). Kerak: @BotFather'dan bot va uning kaliti, `docs/DEPLOY.md`, "Telegram bot".
 11. Mijozning telefoni va manzili qancha vaqt saqlansin? Hozir o'zi o'chmaydi.
 
 ## V2: mahkamlagichlar va yangi turlar, mebel ustasidan so'rang

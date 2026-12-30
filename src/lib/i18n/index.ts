@@ -9,8 +9,9 @@ import { konstruktor } from "./uz/konstruktor";
 import { maker } from "./uz/maker";
 import { pages } from "./uz/pages";
 import { shop } from "./uz/shop";
+import { telegram } from "./uz/telegram";
 import { ustalar } from "./uz/ustalar";
 
 /** The one dictionary. Russian will be a second object of the same shape. */
-export const uz = { common, hero, configurator, katalog, konstruktor, maker, engine, explode, ustalar, pages, shop, admin } as const;
+export const uz = { common, hero, configurator, katalog, konstruktor, maker, engine, explode, ustalar, pages, shop, admin, telegram } as const;
 export const t = uz;
