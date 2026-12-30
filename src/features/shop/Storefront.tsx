@@ -49,7 +49,7 @@ export function Storefront({ maker, site }: { maker: PublicMaker; site: MakerSit
   return (
     <main id="main">
       <header style={{ backgroundColor: site.accent, color: INK[ink] }}>
-        <div className="page-x grid gap-x-12 gap-y-7 pb-10 pt-8 md:pt-12 lg:grid-cols-[1.7fr_1fr] lg:items-end">
+        <div className="page-x grid gap-x-12 gap-y-7 pb-8 pt-8 lg:pb-5 lg:grid-cols-[1.7fr_1fr] lg:items-end">
           <div>
             {site.logo ? (
               // The maker's own small picture from storage, any shape.
@@ -84,7 +84,7 @@ export function Storefront({ maker, site }: { maker: PublicMaker; site: MakerSit
 
       {site.about || facts.length > 0 ? (
         <section className="bg-paper-deep py-16 md:py-28">
-          <div className="page-x grid gap-x-16 gap-y-10 lg:grid-cols-[1.7fr_1fr]">
+          <div className="page-x grid gap-x-16 gap-y-10 lg:grid-cols-[1.7fr_1fr] lg:gap-x-12">
             {site.about ? <p className="max-w-[44ch] whitespace-pre-line text-xl leading-snug [overflow-wrap:anywhere] md:text-3xl md:leading-snug">{site.about}</p> : null}
             <dl className="grid content-start gap-6">
               {facts.map(({ name, value }) => (

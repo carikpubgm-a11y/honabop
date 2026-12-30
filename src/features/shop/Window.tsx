@@ -31,7 +31,7 @@ export function Window({ pieces, prices, chosen, onChoose }: WindowProps) {
   }, [chosen]);
 
   return (
-    <section aria-labelledby="window" className="bg-[linear-gradient(to_top,var(--color-paper-deep)_9.5rem,transparent_9.5rem)] [--mm:0.092px] md:[--mm:0.13px] 2xl:[--mm:0.16px]">
+    <section aria-labelledby="window" className="bg-[linear-gradient(to_top,var(--color-paper-deep)_9.5rem,transparent_9.5rem)] [--mm:0.092px] md:[--mm:0.12px] 2xl:[--mm:0.16px]">
       <div className="page-x flex items-center gap-x-3">
         <h2 id="window" className="font-sans text-lg font-semibold tracking-normal">
           {text.count(pieces.length)}
@@ -52,7 +52,7 @@ export function Window({ pieces, prices, chosen, onChoose }: WindowProps) {
       </div>
       <ul
         ref={row}
-        className="flex items-end gap-x-6 overflow-x-auto px-[max(clamp(1.25rem,4vw,4rem),calc((100vw-96rem)/2+4rem))] pt-6 [scrollbar-width:thin] md:gap-x-10"
+        className="flex items-end gap-x-6 overflow-x-auto px-[max(clamp(1.25rem,4vw,4rem),calc((100vw-96rem)/2+4rem))] pt-4 [scrollbar-width:thin] md:gap-x-10"
       >
         {pieces.map(({ sample, build }, i) => {
           const { width, height } = build.spec;

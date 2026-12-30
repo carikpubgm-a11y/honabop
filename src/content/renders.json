@@ -1,6 +1,6 @@
 [
   {"id":"aloqa-stol","width":1920,"height":1900,"widths":[768,1440,1920],"color":"#c7a587"},
-  {"id":"aloqa-stol-telefon","width":480,"height":304,"widths":[480],"color":"#b5906a"},
+  {"id":"aloqa-stol-telefon","width":1200,"height":4800,"widths":[480,800,1200],"color":"#c8a789"},
   {"id":"namuna-eman-yotoqxona-shkafi","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b8a58f"},
   {"id":"namuna-eman-yotoqxona-shkafi-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b1683b"},
   {"id":"olchash-pastki","width":1320,"height":1100,"widths":[480,800,1320],"color":"#9f8e71"},

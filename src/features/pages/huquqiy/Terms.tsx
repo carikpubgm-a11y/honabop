@@ -57,7 +57,7 @@ export function TermsPage() {
           <h1>
             <span className="block text-title">{text.title}</span>
             {text.big.map((line) => (
-              <span key={line} className="block text-[clamp(3.5rem,11.5vw,11rem)] leading-[0.86] first-of-type:mt-0 [&:nth-child(2)]:mt-4">
+              <span key={line} className="block text-[clamp(3.5rem,11.5vw,11rem)] leading-[0.92] first-of-type:mt-0 [&:nth-child(2)]:mt-4">
                 {line}
               </span>
             ))}
@@ -72,7 +72,7 @@ export function TermsPage() {
           <div className="page-x">
             <h2 className="text-head">{text.groups.answer}</h2>
             <ol className="mt-8 grid gap-y-14 md:mt-12">
-              <Clause id="who" size="text-poster" className="md:grid-cols-[1.4fr_1fr] md:items-end md:gap-x-16" />
+              <Clause id="who" size="text-poster" className="md:grid-cols-[1.4fr_1fr] lg:items-end md:gap-x-16" />
               <li value={2} className="overflow-hidden rounded-md bg-white">
                 <div className="mm-paper [--mm:5px] md:[--mm:7px]">
                   <Gap />
@@ -135,8 +135,8 @@ const ZOOM = 14;
 function Gap() {
   return (
     <>
-      <GapDrawing className="max-md:hidden" unit={3} view="-150 -290 2830 1080" glass={{ x: 2290, y: 130, r: 330 }} note={{ x: 2290, y: 740, anchor: "middle" }} />
-      <GapDrawing className="md:hidden" unit={6.4} view="-150 -330 2050 2340" glass={{ x: 1330, y: 1150, r: 420 }} note={{ x: 780, y: 1120, anchor: "end" }} />
+      <GapDrawing className="max-lg:hidden" unit={3} view="-150 -290 2830 1080" glass={{ x: 2290, y: 130, r: 330 }} note={{ x: 2290, y: 740, anchor: "middle" }} />
+      <GapDrawing className="mx-auto max-w-lg lg:hidden" unit={6.4} view="-150 -330 2050 2340" glass={{ x: 1330, y: 1150, r: 420 }} note={{ x: 780, y: 1120, anchor: "end" }} />
     </>
   );
 }

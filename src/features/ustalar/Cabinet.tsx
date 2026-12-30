@@ -68,7 +68,7 @@ export default function Cabinet() {
           />
         </div>
         <div className="relative">
-          <div tabIndex={0} role="group" aria-label={text.scroll} className="h-[34rem] overflow-y-auto px-5 pb-20 pt-4 md:px-7 lg:h-[37rem]">
+          <div tabIndex={0} role="group" aria-label={text.scroll} className="h-[34rem] overflow-y-auto px-5 pb-8 pt-4 md:px-7 lg:h-[37rem]">
           {view === "parts" ? (
             <>
               <p className="mb-4 max-w-[60ch] text-graphite-soft">{text.legend}</p>
@@ -79,7 +79,7 @@ export default function Cabinet() {
           )}
           </div>
           {view === "parts" ? (
-            <p aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-paper via-paper/95 to-transparent px-5 pb-4 pt-14 font-semibold md:px-7">
+            <p aria-hidden className="relative border-t border-line bg-paper px-5 py-3.5 font-semibold before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:mb-px before:h-10 before:bg-gradient-to-t before:from-paper before:to-transparent md:px-7">
               {text.more(build.parts.length)}
             </p>
           ) : null}
