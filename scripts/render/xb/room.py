@@ -406,14 +406,14 @@ def outside(seed, evening):
     yy, xx = np.mgrid[0:h, 0:w]
     up = yy / h
     picture = np.zeros((h, w, 4), np.float32)
-    top, low = ((0.30, 0.40, 0.62), (0.62, 0.55, 0.58)) if evening else ((5.2, 5.7, 6.4), (6.2, 6.0, 5.7))
+    top, low = ((0.30, 0.40, 0.62), (0.62, 0.55, 0.58)) if evening else ((2.7, 3.0, 3.5), (3.6, 3.5, 3.3))
     for c in range(3):
         picture[..., c] = low[c] + (top[c] - low[c]) * np.clip(up * 1.5 - 0.3, 0, 1)
     trees = np.zeros((h, w))
     for _ in range(46):
         cx, cy, r = rng.uniform(0, w), rng.uniform(0, h * 0.34), rng.uniform(9, 26)
         trees = np.maximum(trees, np.clip(1.6 - np.hypot(xx - cx, (yy - cy) * 1.25) / r, 0, 1))
-    leaf = (0.05, 0.07, 0.09) if evening else (2.3, 2.7, 2.0)
+    leaf = (0.05, 0.07, 0.09) if evening else (0.95, 1.2, 0.8)
     for c in range(3):
         picture[..., c] += (leaf[c] - picture[..., c]) * trees * (0.4 if evening else 0.85)
     if evening:

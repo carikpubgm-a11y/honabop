@@ -18,15 +18,16 @@ const STAGING: Record<string, Partial<RoomOptions>> = {
   "kozguli-yolak-shkafi": { doors: "closed", window: "right", yaw: -24, floor: ["bench", "basket"] },
   "shpon-kechki-shkaf": { doors: "some", window: "right", floor: ["rug", "lamp", "pouf"] },
   "shisha-eshikli-garderob": { doors: "closed", window: "right" },
-  "bolalar-shkafi": { doors: "open", window: "left", yaw: 8, floor: ["rug", "pouf", "basket"] },
+  "bolalar-shkafi": { doors: "open", window: "left", yaw: 8, floor: ["rug", "basket"] },
   // Built between walls: from too far aside the near wall hides its end.
   "kiyim-xonasi-eman": { window: "left", yaw: 10 },
+  "kichik-kiyim-burchagi": { window: "left", floor: ["rug", "lamp"] },
   "yashil-oshxona": { window: "left", yaw: 9 },
   // Too narrow to share its place with a chair.
   "tor-kitob-javoni": { floor: ["rug", "lamp", "plant"] },
   // The chair must not stand between the camera and the drawers.
   "ish-stoli-tortmali": { window: "left", yaw: 22 },
-  "yotoq-tumbasi": { window: "right", floor: ["rug", "bed"], seed: 12 },
+  "yotoq-tumbasi": { window: "right", floor: ["bed"], seed: 12 },
   "past-tv-tumba": { window: "right", floor: ["rug", "plant"] },
   "past-javon": { floor: ["rug", "plant"] },
   "toq-kulrang-shkaf": { doors: "some", window: "left", floor: ["rug", "pouf"] },

@@ -86,6 +86,8 @@ function bandedFaces(build: FurnitureBuild, selection: TierSelection): Map<strin
       put(part.grain, item.edges.b1, item.edges.b2);
       faces.set(id, list);
     }
+  // Worktops are not sawn from a sheet: they are bought in lengths, their front edge comes finished.
+  for (const part of build.parts) if (part.name === "worktop" && !faces.get(part.id)?.length) faces.set(part.id, ["z+"]);
   return faces;
 }
 
@@ -216,7 +218,7 @@ export function roomScene(options: RoomOptions): Scene {
     lens: phone ? 30 : 34,
     aspect: shape.width / shape.height,
     // A phone shows a wide piece cut off at the sides rather than tiny between ceiling and floor.
-    fill: phone ? { width: low ? 1.12 : 1.3, height: 0.66 } : { width: kind === "kitchen" || kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
+    fill: phone ? { width: low ? 1.12 : 1.3, height: 0.66 } : { width: kind === "kitchen" ? 0.88 : kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
     eye: phone ? (low ? 900 : 1080) : low ? 1120 : 1320,
   });
   const floor = (options.floor ?? defaultFloor(kind, dice.chance(0.5)))

@@ -22,3 +22,25 @@ Mijoz namunani telefonda ko'radi va 3 soniyada "shu mening xonamda ham turishi m
 
 ## 5. Tayyorlik mezoni
 `docs/v2/topshiriq/B3-render.md` dagi ro'yxat. Baholar va farqlar shu faylning oxirida.
+
+## 6. Mustaqil baho (`design-critic`)
+
+### 1-aylana: O'TMADI, o'rtacha 7,0
+| Mezon | Baho |
+|---|---|
+| Birinchi taassurot | 8 |
+| Tasvir sifati | 7 (xonalar 8, ajratilgan 6) |
+| Ierarxiya | 7 |
+| Bo'shliq va ritm | 7 |
+| Aniqlik | 7 |
+| O'ziga xoslik | 7 |
+| Telefon | 6 |
+
+Topilgan va tuzatilgan:
+- Ajratilgan ko'rinishda eshiklar tortmalarni yopardi: kamera yonroqdan qaraydi (−52°), oshxona kadrda yirikroq.
+- Uchib o'tayotgan vintlar juda xira edi: diafragma va masofa o'zgardi, ularga alohida kuchsiz chiroq berildi. Soni dvigatel ro'yxatiga teng qoladi: ular qo'shilmaydi, ko'chiriladi.
+- Telefonda mebel kichik, shift katta edi: ko'z balandligi pasaydi, keng mebel yon tomondan kesiladi, chetda yarim kesilgan chiroq va stul yo'q.
+- Taxlangan kiyim plastik plitaga o'xshardi: endi har qatlam alohida shaklda, old bukilishi yumaloq.
+- Deraza ortidagi kulrang blok o'rniga fokusdan tashqaridagi osmon va daraxtlar.
+- Xonalar bir xil edi: yorug' uslubda 4 xil devor rangi, har uslubda 2-4 xil gilam, 2 ta namuna boshqa uslubga o'tdi, tumba karavot yonida turadi.
+- Sotib olingan ish yuzasining old qirrasi xom DSP bo'lib chiqqan edi: u tayyor qirra bilan keladi, tuzatildi.
