@@ -6,6 +6,8 @@ const DOWN = { "wall-bracket": 60, "wall-bracket-screw": 130 } as const;
 const OUT = 170;
 /** Under the top nothing is seen from above or from aside: the eye goes down and looks straight in, radians. */
 const FROM_BELOW = { yaw: 0.17, pitch: -0.3 } as const;
+/** What stands on the bottom is held from under it: seen from above its screws would seem to go into a side. */
+const UNDER = { yaw: 0.42, pitch: -0.36 } as const;
 /** In front of the wall the eye is as high as that of a person. */
 const LEVEL = { yaw: 0.17, pitch: -0.05 } as const;
 
@@ -30,10 +32,19 @@ export function onsite(build: FurnitureBuild, plan: ExplodePlan): Onsite {
   const level = new Set<number>();
   for (const [id, kind] of holds) (kind === "wall" ? level : below).add(way.stepOf.get(id)!);
 
+  const under = new Set<number>();
+  const bottoms = new Set(build.parts.filter((p) => p.name === "bottom").map((p) => p.id));
+  for (const { no, hardware } of plan.steps)
+    for (const line of hardware.filter((own) => own.type === "confirmat")) {
+      const ids = new Set(line.placeIds);
+      const places = build.hardwareItems.find((item) => item.key === line.key)!.places.filter((p) => ids.has(p.id));
+      if (places.every((p) => Math.abs(p.axis[1]) === 1 && p.joins.some((a) => a.kind === "part" && bottoms.has(a.id)))) under.add(no);
+    }
+
   const away = boxesAside(build, way.stepOf);
   return {
     stepOf: way.stepOf,
-    view: (step) => (level.has(step) ? LEVEL : below.has(step) ? FROM_BELOW : undefined),
+    view: (step) => (level.has(step) ? LEVEL : below.has(step) ? FROM_BELOW : under.has(step) ? UNDER : undefined),
     at(id, step, t) {
       const until = away.get(id);
       if (until !== undefined && step > way.stepOf.get(id)! && step < until) return null;

@@ -1,22 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Button, ButtonLink, Message } from "@/components/ui";
-import { kindOf, type Order } from "@/lib/contracts";
-import { formatDate, todayIso } from "@/lib/format";
+import { kindOf, type Maker, type Order } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
+import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { formatPhone, insideText, selectionName, sizeText } from "./describe";
-import { documentDrawings, packPages, partPages, type DocumentGroup } from "./documents-list";
+import { GROUPS, chosenPieces, documentInfo, documentPieces, generalDrawing, packPages, pageLine, pagesOf, rowsOf, rulesConfirmed, spreadOf, tallerOf, type DocumentGroup, type PartBlock, type Piece } from "./documents-list";
 import { orderPath } from "./next-step";
 import { OrderMissing } from "./order";
-import { workOf, type OrderWork } from "./order-work";
-import { edgeText, grainText, type PartRow } from "./parts";
-import { hardwareRows, sizeOf } from "./parts-table";
+import { isCut, workOf, type OrderWork } from "./order-work";
+import { grainText, shortEdgeText } from "./parts";
+import { apartText, hardwareRows, sizeOf } from "./parts-table";
 import { Furniture } from "./picture";
 import { MaterialName, Page } from "./pieces";
 import { Loading, useCabinet } from "./shell";
 import { useData } from "./use-data";
+import "./documents.css";
 
 const text = t.maker.documents;
 
@@ -39,89 +41,61 @@ export function MakerDocuments({ id }: { id: string }) {
         <ButtonLink href={orderPath(order.id)}>{text.back(order.number)}</ButtonLink>
       </Page>
     );
-  return <Documents key={stamp} order={order} work={work} confirmed={maker.hardwareRules?.confirmed ?? false} shop={maker.name} />;
+  return <Documents key={stamp} order={order} work={work} maker={maker} />;
 }
 
-type Group = DocumentGroup | "lists";
-const GROUPS: Group[] = ["overview", "lists", "parts", "sheets"];
+const COVER = "cover";
+const GENERAL = "general";
 
-interface Drawn {
-  key: string;
-  group: DocumentGroup;
-  title: string;
-  svg: string;
-  /** Millimetres on paper. */
-  width: number;
-  height: number;
-}
-/** Width of an A4 page inside its margins, mm. */
-const PAPER_MM = 186;
-
-function Documents({ order, work, confirmed, shop }: { order: Order; work: OrderWork; confirmed: boolean; shop: string }) {
-  const [chosen, setChosen] = useState<ReadonlySet<Group>>(new Set(GROUPS));
-  const list = useMemo(() => documentDrawings(work, order), [work, order]);
-  const [drawn, setDrawn] = useState<Drawn[]>([]);
+function Documents({ order, work, maker }: { order: Order; work: OrderWork; maker: Maker }) {
+  const [chosen, setChosen] = useState<ReadonlySet<DocumentGroup>>(new Set(GROUPS));
+  const makers = useMemo(() => documentPieces(work, order), [work, order]);
+  const [pieces, setPieces] = useState<Piece[]>([]);
   const [done, setDone] = useState(0);
 
   // A few drawings between two frames: the page answers while forty of them are made.
   useEffect(() => {
-    const made: Drawn[] = [];
+    const made: Piece[] = [];
     let next = 0;
     let timer: ReturnType<typeof setTimeout>;
     const step = () => {
       const until = performance.now() + 30;
-      while (next < list.length && performance.now() < until) {
-        const { key, group, title, draw } = list[next]!;
-        const pages = draw();
-        made.push(...pages.map(({ svg, width, height }, i) => ({ key: i ? `${key}-${i + 1}` : key, group, title: i ? `${title}, ${i + 1}` : title, svg, width, height })));
-        next += 1;
-      }
-      setDrawn([...made]);
+      while (next < makers.length && performance.now() < until) made.push(...makers[next++]!.make());
+      setPieces([...made]);
       setDone(next);
-      if (next < list.length) timer = setTimeout(step, 0);
+      if (next < makers.length) timer = setTimeout(step, 0);
     };
     timer = setTimeout(step, 0);
     return () => clearTimeout(timer);
-  }, [list]);
+  }, [makers]);
 
-  const ready = done === list.length;
+  const ready = done === makers.length;
   // Someone came from a preview of one page.
   useEffect(() => {
     if (ready && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, [ready]);
 
-  const tables = partPages(work.rows);
-  const pagesOf = (group: DocumentGroup) =>
-    packPages(drawn.filter((page) => page.group === group)).map((items) => ({
-      key: `page-${items[0]!.key}`,
-      title: items.length > 1 ? text.groups[group] : items[0]!.title,
-      body: items.map(({ key, title, svg, width }) => (
-        <figure key={key} id={key} data-drawing={key} className="scroll-mt-20 [&:not(:last-child)]:mb-[4%] print:[&:not(:last-child)]:mb-[5mm]">
-          {items.length > 1 ? <figcaption className="mb-[0.4em] text-[clamp(0.6rem,2.7cqw,1rem)] font-semibold print:text-[10.5pt]">{title}</figcaption> : null}
-          {/* Real size on paper, the same share of the page on a screen. */}
-          <div
-            style={{ "--paper": `${width}mm`, "--screen": `${(width / PAPER_MM) * 100}%` } as React.CSSProperties}
-            className="[&_svg]:h-auto [&_svg]:w-[var(--screen)] print:[&_svg]:w-[var(--paper)]"
-            dangerouslySetInnerHTML={{ __html: svg }}
-          />
-        </figure>
-      )),
-    }));
-  const pages: { key: string; title: string; body: ReactNode; group?: Group }[] = [
-    { key: "cover", title: text.names.cover, body: <Cover order={order} work={work} shop={shop} /> },
-    ...(chosen.has("overview") ? pagesOf("overview").map((page) => ({ ...page, group: "overview" as const })) : []),
-    ...(chosen.has("lists")
-      ? [
-          ...tables.map((blocks, i) => ({ group: "lists" as const, key: `list-${i}`, title: tables.length > 1 ? `${text.names.parts}, ${i + 1}` : text.names.parts, body: <PartsPage blocks={blocks} /> })),
-          { key: "hardware", title: text.names.hardware, body: <HardwarePage work={work} order={order} confirmed={confirmed} /> },
-        ]
-      : []),
-    ...(chosen.has("parts") ? pagesOf("parts").map((page) => ({ ...page, group: "parts" as const })) : []),
-    ...(chosen.has("sheets") ? pagesOf("sheets").map((page) => ({ ...page, group: "sheets" as const })) : []),
-  ];
+  // Where a drawing fits is known only when all of them are there: until then nothing jumps around.
+  const packed = useMemo(() => (ready ? packPages(chosenPieces(pieces, chosen)) : []), [ready, pieces, chosen]);
+  const general = ready && chosen.has("overview");
+  const before = general ? 2 : 1;
+  const total = before + packed.length;
+  const info = useMemo(() => documentInfo(order, maker), [order, maker]);
+  const drawing = useMemo(() => (general ? generalDrawing(work, order, { ...info, sheet: { no: 2, of: total } }) : null), [general, work, order, info, total]);
+  const pageOf = useMemo(() => pagesOf(packed, before), [packed, before]);
+  const firstPage = (group: DocumentGroup) => {
+    if (group === "overview") return general ? { no: 2, key: GENERAL } : null;
+    // Drawings are looked for, not the table of what has none.
+    const own = packed.flatMap((page, i) => page.filter((piece) => piece.group === group).map((piece) => ({ no: before + i + 1, key: piece.key, drawn: piece.patterns !== undefined })));
+    return own.find(({ drawn }) => drawn) ?? own[0] ?? null;
+  };
+  const confirmed = rulesConfirmed(order, maker);
+  const line = pageLine(info, order.spec);
+  // Cut before orders kept their rules: whoever drills by any of these pages must know it.
+  const unknown = isCut(order) && !order.cutRules;
 
   return (
-    <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] print:block">
+    <div className="lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] print:block">
       <aside className="px-4 pb-6 pt-6 sm:px-8 lg:sticky lg:top-0 lg:self-start lg:py-10 lg:pr-6 print:hidden">
         <Link href={orderPath(order.id)} className="inline-flex min-h-11 items-center text-graphite-soft underline underline-offset-4">
           {text.back(order.number)}
@@ -133,69 +107,139 @@ function Documents({ order, work, confirmed, shop }: { order: Order; work: Order
           <div className="mt-2 border-b border-line">
             {GROUPS.map((group) => (
               <div key={group} className="flex items-center justify-between gap-3 border-t border-line">
-              <label className="flex min-h-12 grow cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  className="size-6 shrink-0 accent-graphite"
-                  checked={chosen.has(group)}
-                  onChange={() => {
-                    const next = new Set(chosen);
-                    if (!next.delete(group)) next.add(group);
-                    setChosen(next);
-                  }}
-                />
-                {text.groups[group]}
-              </label>
-              <PageLink pages={pages} group={group} />
+                <label className="flex min-h-13 min-w-0 grow cursor-pointer items-center gap-3 py-2.5 leading-snug">
+                  <input
+                    type="checkbox"
+                    className="size-6 shrink-0 accent-graphite"
+                    checked={chosen.has(group)}
+                    onChange={() => {
+                      const next = new Set(chosen);
+                      if (!next.delete(group)) next.add(group);
+                      setChosen(next);
+                    }}
+                  />
+                  {text.groups[group]}
+                </label>
+                <PageLink page={firstPage(group)} group={group} />
               </div>
             ))}
           </div>
         </fieldset>
         <p role="status" className="mt-4 font-semibold tabular-nums">
-          {ready ? text.pages(pages.length) : text.building(done, list.length)}
+          {ready ? text.pages(total) : text.building(done, makers.length)}
         </p>
         <Button className="mt-3 min-h-14 w-full text-lg" disabled={!ready} onClick={() => window.print()}>
           {text.print}
         </Button>
         <p className="mt-2 text-[15px] text-graphite-soft">{text.printScale}</p>
+        <p className="mt-4 border-t border-line pt-4 text-[15px] text-graphite-soft">{order.revision === undefined ? text.revisionUnknown : text.revision(order.revision)}</p>
+        {isCut(order) ? <p className="mt-3 text-[15px] text-graphite-soft">{order.cutRules ? text.rulesKept : text.rulesUnknownNote}</p> : null}
       </aside>
-      <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-6 bg-paper-deep px-3 py-6 sm:px-8 lg:min-h-dvh lg:py-10 print:block print:bg-white print:p-0">
-        {pages.map(({ key, title, body }, i) => (
-          <article
-            key={key}
-            id={key}
-            data-document-page={key}
-            className="@container flex aspect-[210/297] w-full max-w-[52rem] scroll-mt-4 flex-col bg-white p-[5.7%] text-graphite shadow-[0_8px_28px_rgb(35_38_42/0.14)] print:block print:[container-type:normal] print:aspect-auto print:h-[272mm] print:max-w-none print:overflow-hidden print:p-0 print:shadow-none print:[&:not(:last-child)]:break-after-page"
-          >
-            <header className="mb-[3%] flex items-baseline justify-between gap-3 border-b-2 border-graphite pb-1 text-[clamp(0.62rem,2.9cqw,1.05rem)] print:mb-[5mm] print:text-[11pt]">
-              <span className="min-w-0">
-                <b className="display text-[1.35em]">{order.number}</b>
-                <span className="ml-3 font-semibold">{title}</span>
-              </span>
-              <span className="shrink-0 tabular-nums">{text.page(i + 1, pages.length)}</span>
-            </header>
-            {body}
-          </article>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 bg-paper-deep px-3 py-6 sm:px-8 lg:min-h-dvh lg:py-10 print:block print:bg-white print:p-0">
+        <Paper id={COVER} no={1} of={ready ? total : undefined} line={line}>
+          <Cover order={order} work={work} />
+        </Paper>
+        {drawing ? (
+          <Paper id={GENERAL} no={2} lying>
+            <div className="relative">
+              {unknown ? <b className="a4-corner">{text.rulesUnknownShort}</b> : null}
+              <div data-drawing={GENERAL} className="a4-figure" dangerouslySetInnerHTML={{ __html: drawing.svg }} />
+            </div>
+          </Paper>
+        ) : null}
+        {packed.map((page, i) => (
+          <Paper key={page[0]!.key} id={`page-${page[0]!.key}`} no={before + i + 1} warning={unknown ? text.rulesUnknownShort : undefined} of={total} line={line}>
+            <div className="grid grid-cols-[minmax(0,1fr)]" style={{ rowGap: `calc(var(--mm) * ${spreadOf(page)})`, "--taller": tallerOf(page) } as CSSProperties}>
+              {page.map((piece) =>
+                piece.patterns ? (
+                  <Patterns key={piece.key} piece={piece} />
+                ) : (
+                  <section key={piece.key} id={piece.key} data-piece={piece.group} className="a4-piece" style={{ height: `calc(var(--mm) * (${piece.height} + ${rowsOf(piece)} * var(--taller)))` }}>
+                    <h3>
+                      {piece.title}
+                      {piece.note ? <small>{piece.note}</small> : null}
+                      {piece.hardware && !confirmed ? <small className="font-bold!">{t.engine.rulesUnconfirmed}</small> : null}
+                    </h3>
+                    {piece.drawing ? (
+                      // Real size on paper, the same share of the page on a screen.
+                      <div data-drawing={piece.key} className="a4-figure" style={{ width: `calc(var(--mm) * ${piece.drawing.width})` }} dangerouslySetInnerHTML={{ __html: piece.drawing.svg }} />
+                    ) : null}
+                    {piece.list ? <PartsList blocks={piece.list} letters={piece.letters} foot={piece.foot} pageOf={chosen.has("parts") ? pageOf : null} /> : null}
+                    {piece.plain ? <PlainList rows={piece.plain} /> : null}
+                    {piece.hardware ? <Hardware work={work} order={order} /> : null}
+                  </section>
+                ),
+              )}
+            </div>
+          </Paper>
         ))}
       </div>
     </div>
   );
 }
 
-/** Goes to the first page of a group. */
-function PageLink({ pages, group }: { pages: { key: string; group?: Group }[]; group: Group }) {
-  const at = pages.findIndex((page) => page.group === group);
-  return at < 0 ? null : (
-    <a href={`#${pages[at]!.key}`} aria-label={`${text.groups[group]}, ${text.fromPage(at + 1)}`} className="flex min-h-12 items-center px-1 text-[15px] tabular-nums underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
-      {text.fromPage(at + 1)}
-    </a>
+function Paper({ id, no, of, line, warning, lying = false, children }: { id: string; no: number; of?: number | undefined; line?: string; warning?: string | undefined; lying?: boolean; children: ReactNode }) {
+  const [large, setLarge] = useState(false);
+  return (
+    <div className="a4-place">
+      {/* A page fits a phone as a whole; to be read there it is made larger and moved by hand. */}
+      <div className="flex items-center justify-between sm:hidden print:hidden">
+        <span className="font-semibold tabular-nums">{text.pageNo(no)}</span>
+        <button type="button" aria-expanded={large} onClick={() => setLarge(!large)} className="min-h-11 px-1 font-semibold underline decoration-line decoration-2 underline-offset-4">
+          {large ? text.shrink : text.enlarge}
+        </button>
+      </div>
+      <div className={cx(large && "max-sm:-mx-3 max-sm:overflow-x-auto max-sm:px-3")} {...(large && { role: "group", "aria-label": text.pageNo(no), tabIndex: 0 })}>
+        <article id={id} data-document-page={id} className={cx("a4 mx-auto", lying && "a4-lying", large && "a4-large")}>
+          {line ? (
+            <header className="a4-line">
+              <span>{line}</span>
+              {warning ? <b>{warning}</b> : null}
+              {/* The parts list sends to a page by its number: it is found by leafing through. */}
+              {/* The space keeps two numbers apart for whoever copies or hears the line. */}
+              {" "}
+              <span className="a4-no">
+                <b className="display">{of === undefined ? no : `${no} / ${of}`}</b>
+                {text.pageSuffix}
+              </span>
+            </header>
+          ) : null}
+          {children}
+        </article>
+      </div>
+    </div>
   );
 }
 
-/** Text on these pages is in "em" of the paper: it shrinks with the picture of the page on a phone. */
-const PAPER_TEXT = "text-[clamp(0.47rem,2.3cqw,0.9rem)] leading-[1.35] print:text-[10pt]";
+/** Drawings of holes, one or two on a line. Real size on paper, the same share of the page on a screen. */
+function Patterns({ piece: { key, group, height, patterns = [] } }: { piece: Piece }) {
+  return (
+    <div id={key} data-piece={group} className="a4-piece a4-patterns" style={{ height: `calc(var(--mm) * ${height})` }}>
+      {patterns.map(({ key, names, name, qty, note, drawing }) => (
+        <section key={key} id={key} style={{ width: `calc(var(--mm) * ${drawing.width})` }}>
+          <h3>
+            <b className="display">{names}</b>
+            {name}, {text.pieces(qty)}
+          </h3>
+          <p>{note}</p>
+          <div data-drawing={key} className="a4-figure" dangerouslySetInnerHTML={{ __html: drawing.svg }} />
+        </section>
+      ))}
+    </div>
+  );
+}
 
-function Cover({ order: { customer, spec, selection, number }, order, work, shop }: { order: Order; work: OrderWork; shop: string }) {
+/** Goes to the first page of a group. */
+function PageLink({ page, group }: { page: { no: number; key: string } | null; group: DocumentGroup }) {
+  return page ? (
+    <a href={`#${page.key}`} aria-label={`${text.groups[group]}, ${text.fromPage(page.no)}`} className="flex min-h-12 items-center whitespace-nowrap px-1 text-[15px] tabular-nums underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
+      {text.fromPage(page.no)}
+    </a>
+  ) : null;
+}
+
+function Cover({ order, work }: { order: Order; work: OrderWork }) {
+  const { customer, spec, selection, number } = order;
   const facts: [string, string][] = [
     [t.maker.order.customerTitle, customer.name],
     [t.maker.share.phone, formatPhone(customer.phone)],
@@ -203,6 +247,7 @@ function Cover({ order: { customer, spec, selection, number }, order, work, shop
     [t.maker.order.preferredDate, formatDate(customer.preferredDate)],
     [t.maker.order.material, selectionName(selection)],
     [t.maker.order.inside, insideText(spec)],
+    ...(isCut(order) && !order.cutRules ? [[text.rules, text.rulesUnknown] as [string, string]] : []),
     ...(customer.note ? [[t.maker.order.note, customer.note] as [string, string]] : []),
   ];
   const numbers: [number, string][] = [
@@ -211,13 +256,14 @@ function Cover({ order: { customer, spec, selection, number }, order, work, shop
     [work.sheets, t.maker.order.facts.sheets],
   ];
   return (
-    <div className={`flex grow flex-col ${PAPER_TEXT} print:h-[255mm]`}>
+    <div className="flex h-[calc(var(--mm)*262)] flex-col text-[calc(var(--mm)*3.5)] leading-[1.35]">
       <p className="display text-[4.6em]">{number}</p>
       <p className="display mt-[0.35em] text-[2em]">
         {t.engine.kinds[kindOf(spec)]}, {sizeText(spec)}
       </p>
-      <div className="my-[2.4em] flex grow items-end justify-center [--k:0.075] sm:[--k:0.15] lg:[--k:0.19] print:[--k:0.2]">
-        <Furniture spec={spec} selection={selection} scale={`calc(var(--k) * ${Math.min(1, 2700 / spec.width)})`} label={sizeText(order.spec)} />
+      <div className="my-[2.6em] min-h-0 grow">
+        {/* As large as the page allows, whatever its shape. */}
+        <Furniture spec={spec} selection={selection} scale={0} className="h-full! w-full!" label={sizeText(order.spec)} />
       </div>
       <div className="grid grid-cols-3 border-y-2 border-graphite py-[0.8em]">
         {numbers.map(([value, name]) => (
@@ -234,79 +280,107 @@ function Cover({ order: { customer, spec, selection, number }, order, work, shop
           </div>
         ))}
       </dl>
-      <p className="mt-[1em] text-graphite-soft print:text-black">
-        {shop}, {formatDate(todayIso())}
-      </p>
     </div>
   );
 }
 
-function PartsPage({ blocks }: { blocks: { material: PartRow["material"]; rows: PartRow[] }[] }) {
+const Head = ({ columns }: { columns: [name: string, width: number][] }) => (
+  <>
+    <colgroup>
+      {columns.map(([name, width]) => (
+        <col key={name} style={{ width: `calc(var(--mm) * ${width})` }} />
+      ))}
+    </colgroup>
+    <thead>
+      <tr>
+        {columns.map(([name]) => (
+          <th key={name} scope="col" className={name === t.maker.parts.qty ? "qty" : undefined}>
+            {name}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  </>
+);
+
+/** `pageOf`: the pages on which a part is drawn, null when drawings are left out. */
+function PartsList({ blocks, letters, foot = [], pageOf }: { blocks: PartBlock[] } & Pick<Piece, "letters" | "foot"> & { pageOf: ReadonlyMap<number, string> | null }) {
   const words = t.maker.parts;
+  const columns: [string, number][] = [[words.no, 14], [words.name, 35], [words.saw, 28], [words.qty, 11], [words.finished, 27], [words.edges, 38.5 + (pageOf ? 0 : 13.5)], [words.grain, 19], ...(pageOf ? [[text.onPage, 13.5] as [string, number]] : [])];
   return (
-    <table className={`w-full text-left tabular-nums ${PAPER_TEXT} print:text-[9.5pt]`}>
-      <thead>
-        <tr className="border-b border-graphite align-bottom">
-          {[words.no, words.name, words.saw, words.qty, words.finished, words.edges, words.grain].map((column) => (
-            <th key={column} scope="col" className="pb-[0.3em] pr-[0.6em] font-semibold">
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
+    <table className="a4-table">
+      <Head columns={columns} />
       {blocks.map(({ material, rows }) => (
         <tbody key={material ?? "metal"}>
           <tr>
-            <th scope="colgroup" colSpan={7} className="pb-[0.2em] pt-[0.7em] font-semibold">
+            <th scope="colgroup" colSpan={columns.length}>
               <MaterialName material={material} />
+              {apartText(material) ? <small>{apartText(material)}</small> : null}
             </th>
           </tr>
           {rows.map(({ no, name, item }) => (
-            <tr key={no} data-part-row={item.qty} className="border-t border-line align-baseline">
-              <td className="py-[0.28em] pr-[0.6em] font-bold">{no}</td>
-              <td className="py-[0.28em] pr-[0.6em]">{name}</td>
-              <td className="whitespace-nowrap py-[0.28em] pr-[0.6em] font-bold">{sizeOf(item.cutA, item.cutB)}</td>
-              <td className="py-[0.28em] pr-[0.6em] font-bold">{item.qty}</td>
-              <td className="whitespace-nowrap py-[0.28em] pr-[0.6em]">{sizeOf(item.a, item.b)}</td>
-              <td className="py-[0.28em] pr-[0.6em]">{edgeText(item.edges)}</td>
-              <td className="whitespace-nowrap py-[0.28em]">{grainText(material)}</td>
+            <tr key={no} data-part-row={item.qty}>
+              <td className="big">
+                {no}
+                {letters?.get(no)}
+              </td>
+              <td>{name}</td>
+              <td className="big">{sizeOf(item.cutA, item.cutB)}</td>
+              <td className="big qty">{item.qty}</td>
+              <td>{sizeOf(item.a, item.b)}</td>
+              <td>{shortEdgeText(item.edges)}</td>
+              <td>{grainText(material)}</td>
+              {pageOf ? <td data-drawn-on={no} className="tabular-nums">{pageOf.get(no) ?? "–"}</td> : null}
             </tr>
           ))}
         </tbody>
       ))}
+      {foot.length > 0 ? (
+        <tfoot>
+          {foot.map((line) => (
+            <tr key={line}>
+              <td colSpan={columns.length}>{line}</td>
+            </tr>
+          ))}
+        </tfoot>
+      ) : null}
     </table>
   );
 }
 
-function HardwarePage({ work: { build, fasteners }, order: { selection }, confirmed }: { work: OrderWork; order: Order; confirmed: boolean }) {
-  const { qty, name, size } = text.hardwareColumns;
+function PlainList({ rows }: { rows: NonNullable<Piece["plain"]> }) {
+  const words = t.maker.parts;
   return (
-    <div className={`${PAPER_TEXT} print:text-[11pt]`}>
-      <p className="mb-[1em]">
-        {t.maker.hardware.total(fasteners)} {confirmed ? null : <b>{t.engine.rulesUnconfirmed}</b>}
-      </p>
-      <table className="w-full text-left tabular-nums">
-        <thead>
-          <tr className="border-b border-graphite">
-            {[qty, name, size].map((column) => (
-              <th key={column} scope="col" className="pb-[0.3em] pr-[1em] font-semibold">
-                {column}
-              </th>
-            ))}
+    <table className="a4-table">
+      <Head columns={[[words.no, 8], [words.name, 44], [words.finished, 29], [words.qty, 11], [words.edges, 40], [words.grain, 18], [words.material, 36]]} />
+      <tbody>
+        {rows.map(({ row, edge }) => (
+          <tr key={row.no} data-plain-row={row.no}>
+            <td className="big">{row.no}</td>
+            <td>{[row.name, row.place].filter(Boolean).join(", ")}</td>
+            <td className="big">{row.finished}</td>
+            <td className="big qty">{row.item.qty}</td>
+            <td>{edge}</td>
+            <td>{grainText(row.item.material)}</td>
+            <td>{row.material}</td>
           </tr>
-        </thead>
-        <tbody>
-          {hardwareRows(build, selection).map((row) => (
-            <tr key={row.key} className="border-b border-line align-baseline">
-              <td className="display w-[5em] py-[0.35em] pr-[1em]">
-                <span className="text-[1.4em]">{row.qty}</span>
-              </td>
-              <td className="py-[0.35em] pr-[1em]">{row.name}</td>
-              <td className="py-[0.35em]">{row.size}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Hardware({ work: { build }, order: { selection } }: { work: OrderWork; order: Order }) {
+  const rows = hardwareRows(build, selection);
+  return (
+    <ul className="a4-hardware" style={{ gridTemplateRows: `repeat(${Math.ceil(rows.length / 2)}, auto)`, gridTemplateColumns: "1fr 1fr" }}>
+      {rows.map(({ key, qty, name, size }) => (
+        <li key={key}>
+          <b className="tabular-nums">{qty}</b>
+          <span>{name}</span>
+          <span className="tabular-nums">{size}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -140,7 +140,7 @@ export function buildWardrobe(spec: WardrobeSpec, rules: HardwareRules = DEFAULT
 
   const plan = new Plan();
   const bodyFront = depth - (doors ? BOARD + DOOR_OFFSET : 0);
-  const body = carcass(plan, { x: 0, width, widths, y: 0, height, bodyFront, base: "plinth" });
+  const body = carcass(plan, { x: 0, width, widths, y: 0, height, bodyFront, base: "plinth", grain: "length" });
   body.cells.forEach((cell, section) =>
     fillSection(plan, body, cell, sections[section]!, section, {
       depth,

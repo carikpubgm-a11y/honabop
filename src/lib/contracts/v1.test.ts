@@ -36,6 +36,8 @@ describe("data saved by V1", () => {
     const { priceList } = makerSchema.parse(v1.maker);
     expect(quote(build, priceList, selection)).toEqual(agreed);
     expect((await repo.getOrderByToken(v1.token))!.number).toBe(order!.number);
+    // Nobody counted its changes, so its drawings leave that field empty.
+    expect(order).not.toHaveProperty("revision");
   });
 });
 

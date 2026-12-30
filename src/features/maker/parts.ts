@@ -78,6 +78,14 @@ export function edgeText({ a1, a2, b1, b2 }: Edges): string {
   return [...side(text.sideA, [a1, a2]), ...side(text.sideB, [b1, b2])].join(", ") || text.noEdge;
 }
 
+/** The same in fewer letters, for a narrow column on paper: "A: 1 ta, B: 2 ta × 0,4 mm" */
+export function shortEdgeText(edges: Edges): string {
+  const { a1, a2, b1, b2 } = edges;
+  const on = (...sides: number[]) => sides.filter((mm) => mm > 0);
+  const [a, b, all] = [on(a1, a2).length, on(b1, b2).length, new Set(on(a1, a2, b1, b2))];
+  return a && b && a + b < 4 && all.size === 1 ? text.edgeBoth(a, b, formatDecimal([...all][0]!)) : edgeText(edges);
+}
+
 export function partsCsv(orders: { number: string; rows: PartRow[] }[]): string {
   const h = text.csvHeader;
   return toCsv([

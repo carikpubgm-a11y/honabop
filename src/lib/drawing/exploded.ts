@@ -8,8 +8,9 @@ import { placeAround, slotsAround } from "./around";
 import { placeBubbles, type BubbleWish } from "./bubbles";
 import { JOINTS, LENS, jointLens } from "./joint";
 import { variantsOf } from "./part";
-import { INK, LINE, MEASURE, PAPER, Sheet, n, path, scaleText, textWidth } from "./svg";
+import { INK, LINE, MEASURE, PAPER, Sheet, n, path, scaleText, tagSize, textWidth } from "./svg";
 import { cornersOf, covered, facesOf, hull, look, paintOrder, parallelView, solidOf, stamp, type Point, type Solid } from "./view";
+import { zonesNote, zonesOf } from "./where";
 
 const text = t.explode.drawing;
 
@@ -41,7 +42,7 @@ export const exploded: Drawings["exploded"] = (input, options = {}) => draw(inpu
  * For print: only the numbers of the parts, in straight rows around the picture. Letters are for the steps.
  * `only` leaves the pieces that belong on this picture, as one row of a kitchen.
  */
-export function explodedSheet(input: Input, { only, height }: { only?: (id: string) => boolean; height?: number } = {}): Drawing {
+export function explodedSheet(input: Input, { only, height, note = true }: { only?: (id: string) => boolean; height?: number; /** What the dark squares are, in words under the picture. */ note?: boolean } = {}): Drawing {
   const own = !only
     ? input
     : {
@@ -49,7 +50,9 @@ export function explodedSheet(input: Input, { only, height }: { only?: (id: stri
         build: { ...input.build, hardwareItems: input.build.hardwareItems.map((item) => ({ ...item, places: item.places.filter((p) => only(p.id)) })) },
         parts: input.parts.map((row) => ({ ...row, partIds: row.partIds.filter(only) })).filter((row) => row.partIds.length > 0),
       };
-  return draw(own, { aligned: true }, { width: PAPER.width, height: height ?? HEIGHT });
+  const words = note ? zonesNote(input.build) : "";
+  const drawing = draw(own, { aligned: true }, { width: PAPER.width, height: height ? height - (words ? 6 : 0) : HEIGHT });
+  return words ? compose(PAPER.width, [{ drawing, x: 0, y: 0 }], [{ words, x: 0, y: drawing.height + 3 }], 6) : drawing;
 }
 
 /** Air around small fittings when the picture shows nothing else that is new, mm. */
@@ -176,8 +179,8 @@ function heldBy({ build, plan }: Input, no: number, boards: Part[]): Set<string>
 const keysOf = ({ build }: Input, ids: ReadonlySet<string>) => new Set(build.hardwareItems.filter((item) => item.places.some((p) => ids.has(p.id))).map((item) => item.key));
 
 /** Several drawings as one, each at its own scale. `quiet`: only a picture, nothing in it is counted. */
-function compose(width: number, pieces: { drawing: Drawing; x: number; y: number; quiet?: boolean }[], lines: { words: string; x?: number; y: number }[]): Drawing {
-  const height = Math.max(...pieces.map(({ drawing, y }) => y + drawing.height));
+function compose(width: number, pieces: { drawing: Drawing; x: number; y: number; quiet?: boolean }[], lines: { words: string; x?: number; y: number }[], below = 0): Drawing {
+  const height = Math.max(...pieces.map(({ drawing, y }) => y + drawing.height)) + below;
   const sheet = new Sheet();
   for (const { drawing, x, y, quiet } of pieces) {
     sheet.add(nested(drawing, x, y, quiet));
@@ -393,8 +396,35 @@ function draw({ build, parts, plan }: Input, options: How & { t?: number; highli
     const bar = path([[cx - ex, cy - ey], [cx + ex, cy + ey]], false);
     sheet.add(`<path d="${bar}" stroke="#fff" stroke-width="1.3"/><path d="${bar}" stroke="${MEASURE}" stroke-width=".7"/>`);
   }
+  if (aligned)
+    for (const { no, parts: own, inner } of zonesOf(build)) {
+      const ids = new Set(own.filter((p) => partIds.has(p.id)).map((p) => p.id));
+      const spot = ids.size > 0 ? tagSpot(no, ids) : undefined;
+      if (spot) sheet.tag(no, ...spot, inner);
+    }
   if (!aligned) sheet.text(scaleText(denominator), width, height - 2, { anchor: "end", color: "#565b61", weight: 560 });
   return sheet.done(width, height, scale, t.explode.drawing.exploded(boards.length));
+
+  /** For the number of a cabinet or a section: well inside of something that is only its own, off the lines and dots. */
+  function tagSpot(no: number, ids: ReadonlySet<string>): Point | undefined {
+    const [w, h] = tagSize(no);
+    const mine = seen.ids.map((id) => ids.has(id));
+    // Near the middle of all that belongs to it: among the drawers of a cabinet with drawers, not on its back.
+    const own = solids.filter((solid) => ids.has(solid.id)).map(({ min, max }) => view.project([0, 1, 2].map((i) => (min[i]! + max[i]!) / 2) as unknown as Vec3));
+    const [mx, my] = [0, 1].map((i) => own.reduce((sum, p) => sum + p[i]!, 0) / own.length) as [number, number];
+    let [best, most] = [undefined as Point | undefined, -Infinity];
+    for (let i = 0; i < seen.id.length; i++) {
+      if (!seen.id[i] || !mine[seen.id[i]! - 1]) continue;
+      const [x, y] = [seen.x0 + ((i % seen.columns) + 0.5) * seen.cell, seen.y0 + (Math.floor(i / seen.columns) + 0.5) * seen.cell];
+      const good = Math.min(seen.room[i]!, 2.4) * 4 - Math.hypot(x - mx, y - my) * 0.35;
+      if (good <= most) continue;
+      const near = (px: number, py: number, more: number) => Math.abs(px - x) < w / 2 + more && Math.abs(py - y) < h / 2 + more;
+      if (sheet.labels.some((l) => Math.abs(l.x - x) < (l.w + w) / 2 + 0.4 && Math.abs(l.y - y) < (l.h + h) / 2 + 0.4)) continue;
+      if (bubbles.some(({ x: bx, y: by, target }) => target && Array.from({ length: 41 }, (_, k) => k / 40).some((k) => near(bx + (target.x - bx) * k, by + (target.y - by) * k, 0.9)))) continue;
+      [best, most] = [[x, y], good];
+    }
+    return best;
+  }
 
   /** Ends of a round bar as rings on paper: the far one, then the near one. */
   function rings({ min, max }: Solid): [Point[], Point[]] {

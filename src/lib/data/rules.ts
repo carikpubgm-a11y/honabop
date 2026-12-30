@@ -1,4 +1,5 @@
 import {
+  DEFAULT_HARDWARE_RULES,
   DataError,
   ORDER_STATUSES,
   TIERS,
@@ -140,7 +141,15 @@ export function remeasure(order: Order, roomInput: unknown, specInput: unknown, 
   // Through the schema: a jsonb column does not keep the order of keys.
   const canonical = (spec: FurnitureSpec) => JSON.stringify(furnitureSpecSchema.parse(spec));
   const sameSpec = canonical(order.spec) === canonical(next.spec);
-  return { room: room.data, spec: next.spec, quote: sameSpec ? order.quote : next.quote, siteMeasured: true };
+  // Nothing can be printed before the first measurement, so that one is still the first copy.
+  const again = order.siteMeasured && !sameSpec;
+  return {
+    room: room.data,
+    spec: next.spec,
+    quote: sameSpec ? order.quote : next.quote,
+    siteMeasured: true,
+    ...(order.revision !== undefined && { revision: order.revision + (again ? 1 : 0) }),
+  };
 }
 
 export const nextStatus = (status: OrderStatus): OrderStatus | null =>
@@ -155,6 +164,12 @@ export function moveStatus(order: Order, status: OrderStatus, at: string): Pick<
   if (status !== nextStatus(order.status)) throw invalid(text.badStep);
   if (status === "cut" && !order.siteMeasured) throw invalid(text.measureFirst);
   return { status, history: [...order.history, { status, at }] };
+}
+
+/** An order keeps the rules it is cut by. Taken back from "cut", it follows the maker's rules again. */
+export function rulesAfterMove(from: OrderStatus, to: OrderStatus, current: HardwareRules = DEFAULT_HARDWARE_RULES): Pick<Order, "cutRules"> {
+  if (from === "accepted" && to === "cut") return { cutRules: current };
+  return from === "cut" && to === "accepted" ? { cutRules: undefined } : {};
 }
 
 export type MakerPatch = Partial<Omit<Maker, "id">>;
@@ -179,6 +194,6 @@ export function applyMakerPatch(maker: Maker, patch: MakerPatch): Maker {
 export const toPublicMaker = ({ id, slug, name, city }: PublicMaker): PublicMaker => ({ id, slug, name, city });
 
 export function toPublicOrder(order: Order, makerName: string): PublicOrder {
-  const { makerId: _makerId, images: _images, quote, ...rest } = order;
+  const { makerId: _makerId, images: _images, cutRules: _cutRules, quote, ...rest } = order;
   return { ...rest, quote: toPublicQuote(quote), makerName };
 }

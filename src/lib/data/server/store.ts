@@ -152,7 +152,7 @@ export async function findOrderByToken(token: string): Promise<PublicOrder | nul
 }
 
 /** The maker's own access token decides through RLS whether the order is theirs. */
-export async function saveMeasurement(id: string, accessToken: string, room: unknown, spec: unknown): Promise<Order> {
+export async function saveMeasurement(id: string, accessToken: string, room: unknown, spec: unknown, tries = 3): Promise<Order> {
   const asMaker = createClient(supabaseUrl, supabasePublishableKey, {
     ...stateless,
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
@@ -165,14 +165,13 @@ export async function saveMeasurement(id: string, accessToken: string, room: unk
   if (!maker) throw new DataError("not-found", text.makerNotFound);
 
   const next = remeasure(order, room, spec, readPricing(maker));
-  const { data, error } = await admin()
-    .from("orders")
-    .update({ room: next.room, spec: next.spec, quote: next.quote, site_measured: true })
-    .eq("id", order.id)
-    .in("status", ["new", "accepted"])
-    .select("*")
-    .maybeSingle();
+  const { room: measured, spec: built, quote, siteMeasured, revision } = next;
+  const change = { room: measured, spec: built, quote, site_measured: siteMeasured, ...(revision !== undefined && { revision }) };
+  const update = admin().from("orders").update(change).eq("id", order.id).in("status", ["new", "accepted"]);
+  // Two windows at once must not both make the same number out of the same copy.
+  const { data, error } = await (order.revision === undefined ? update : update.eq("revision", order.revision)).select("*").maybeSingle();
   if (error) fail("save measurement", error);
-  if (!data) throw new DataError("invalid", text.alreadyCut);
+  // Changed or cut in the meantime: looked at again, which also says it when it was cut.
+  if (!data) return tries > 1 ? saveMeasurement(id, accessToken, room, spec, tries - 1) : fail("save measurement", null);
   return rowToOrder(orderRowSchema.parse(data));
 }

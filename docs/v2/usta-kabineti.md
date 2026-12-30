@@ -122,3 +122,37 @@ Bitta mustaqil tanqidchi, 1440 va 390. Oʻtish: oʻrtacha 8, 7 dan past yoʻq. H
 - Sana maydonlarining koʻrinishi brauzer tiliga bogʻliq.
 - Mahkamlagich sonlarini duradgor tasdiqlamagan (`docs/v2/engine.md`, 7-boʻlim), shuning uchun “tasdiqlanmagan” yozuvi turadi.
 - Boshqa modullarga: 3D da devordagi soya 1440 da donador; ajratilgan koʻrinishda 390 da “3D tasvir” yozuvi va buyurtma raqami yoʻq.
+
+## 12. Ikkinchi bosqich: hujjatlar va “Bugun” (30.12.2026)
+
+Manba: `docs/v2/solishtirish/chizma.md`, `qolganlari.md` (3-band).
+
+### Nima oʻzgardi
+- **Umumiy varaq.** “Ichi” va “yon kesim” varaqlari oʻrnida bitta yotiq A4 (`generalSheet`): old, ichi, kesim, tepadan koʻrinish, izohlar va burchak jadvali. Qolgan varaqlarda bir qatorli bosh: raqam, mebel, sana, oʻzgarish, varaq soni. Bilinmagan maydon boʻsh qoladi, “Tasdiqladi”ni usta qoʻlda imzolaydi.
+- **Varaqlar.** Kichik detallar qatorda ikkitadan (`partPatterns`), har teshish turi alohida, raqam tartibida. 2 200 mm shkaf 18 oʻrniga 15, oshxona (X-2024) 22 varaq (belgilari tegib qoladigan detal butun enni oladi). Yarmi boʻsh qolayotgan varaqqa yaqindagi yakka detal koʻchadi (`AHEAD`), ortgan joy chizmalar orasiga taqsimlanadi (`SPREAD`). Teshiksiz detallar bitta jadvalda, 1-2 ta boʻlsa roʻyxat ostida bir qatorda. Varaq raqami oʻng burchakda yirik, chunki roʻyxat ustani raqam bilan yuboradi. Roʻyxatdagi “Varaq” ustuni chizma qayerdaligini aytadi.
+- **Harflar.** Oʻlchami bir, teshigi har xil detal roʻyxatda “2a–h”, ostida harfni qachon yozish kerakligi. Bitta turi teshiksiz boʻlsa, chizmada “teshigi yoʻq”.
+- **Qoldiq qogʻozda ham bor.** Kesish listida yaroqli qoldiq oq, oʻlchami bilan. Shtrix faqat chiqindida.
+- **Telefon.** Varaq ekranga butun sigʻadi, “Kattalashtirish” uni oʻqiladigan qiladi va u qoʻl bilan suriladi.
+- **“Bugun”.** 3 tadan kam buyurtmada sahna past, “Navbatdagi ishlar” 1440 × 900, 1024 × 768 va 390 × 844 da birinchi ekranda toʻliq. Boʻsh hafta bitta qator.
+
+### Oʻzgarish raqami (`Order.revision`)
+0 dan boshlanadi. Joyida bir marta oʻlchangandan **keyin** oʻlcham yana oʻzgarsa, bittaga oshadi. Birinchi oʻlchash oshirmaydi: undan oldin chizma chiqmaydi. Oʻlcham oʻzgarmay saqlansa ham oshmaydi. Raqamni server sanaydi. Undan oldingi buyurtmada maydon boʻsh: hech kim sanamagan. Mahkamlagich qoidasi oʻzgarsa raqam oshmaydi.
+
+### Kesilgan buyurtma oʻz qoidasini saqlaydi (`Order.cutRules`)
+“Kesildi”gacha hisob ustaning hozirgi qoidasidan. “Kesildi”ga oʻtganda qoida, tasdiq belgisi bilan, buyurtmaga yoziladi, shundan keyin hujjat, 3D va roʻyxat faqat undan. Orqaga qaytarilsa oʻchadi. Serverda buni `set_order_status()` qiladi, brauzer yoza olmaydi, mijoz koʻrmaydi. Bu maydondan oldin kesilgan buyurtma bugungi qoidadan hisoblanadi va hujjatning oʻzida shunday yozilgan. `DEFAULT_HARDWARE_RULES` oʻzgarsa, bazadagi `default_hardware_rules()` ham yangi migratsiyada oʻzgarishi kerak (test eslatadi).
+
+Umumiy varaq ham, mahkamlagich roʻyxati ham bitta tasdiqni oʻqiydi (`rulesConfirmed`).
+
+### Baho (`design-critic`, darvoza: oʻrtacha kamida 8, 7 dan past yoʻq)
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | Holat |
+|---|---|---|---|---|---|---|---|
+| “Bugun”, kam buyurtma | 7,4 | 7,9 | 8,0 | **8,1** | | | oʻtdi |
+| A4 hujjatlar | 7,0 | 7,6 | 7,6 | 7,7 | **8,0** | **8,0** | oʻtdi, zaxirasiz |
+
+“Bugun” bir ball zaxira bilan oʻtdi (telefon 9, qolgani 8). Baholashdan keyin bitta buyurtmaning 1024 dagi joylashuvi va toʻla sahnada pol chizigʻi tuzatildi, ular qayta baholanmagan.
+
+5- va 6-davrada yetti mezonning hammasi 8, xato son topilmadi. Keyin varaq raqami burchakka chiqdi, roʻyxat varagʻi toʻldirildi (qayta baholanmagan). 9 ga yetmaslik sababi `src/lib/drawing` da edi (16a dagi yopilgan Ø15, “kromka 0,4” birligi, umumiy oʻlcham, qora kvadrat izohi); B2 ularni PR 22 da tuzatdi, shu holat hali baholanmagan.
+
+### Ochiq qolgani
+- Haqiqiy printer, haqiqiy telefon va haqiqiy Supabase'da sinalmagan. Migratsiya faqat PGlite'da yurgizilgan.

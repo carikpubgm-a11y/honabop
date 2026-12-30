@@ -34,10 +34,10 @@ export const explode = {
     toSize: "oʻlchamga buyurtma qilinadi",
     fasteners: "Mahkamlagich",
     none: "yoʻq",
-    allSides: (thickness: string) => `4 tomoni, ${thickness} mm`,
-    band: (sides: string, thickness: string) => `${sides} cheti, ${thickness} mm`,
+    allSides: (thickness: string) => `4 tomoni, ${thickness}\u00a0mm`,
+    band: (sides: string, thickness: string) => `${sides} cheti, ${thickness}\u00a0mm`,
     /** So thin that it is not taken off the size to saw. */
-    thinBand: (sides: string, thickness: string) => `${sides} cheti, ${thickness} mm (kesishda ayrilmaydi)`,
+    thinBand: (sides: string, thickness: string) => `${sides} cheti, ${thickness}\u00a0mm (kesishda ayrilmaydi)`,
   },
   sheet: (sheet: number) => `${sheet}-list`,
   sheetCount: (sheet: number, count: number) => `${sheet}-list (${count} ta)`,
@@ -47,7 +47,10 @@ export const explode = {
   forDrawer: (name: string) => `${name}, tortma uchun`,
   fromLeft: (range: string) => `chapdan ${range}`,
   closer: "Yaqinlashtirsangiz, qolgan raqamlar ham chiqadi.",
+  closerLetters: "Yaqinlashtirsangiz, qolgan harflar ham chiqadi.",
   live: "3D tasvir",
+  /** Shorter than a long list of places: "8b dan boshqa hammasi". */
+  allBut: (names: string) => `${names} dan boshqa hammasi`,
   inUnit: (list: string) => `${list}-korpus`,
   inSection: (list: string) => `${list}-boʻlim`,
   inDrawer: (list: string) => `pastdan ${list}-tortma`,
@@ -116,7 +119,7 @@ export const explode = {
     box: "Tortma qutisini yigʻing.",
     fronts: "Tortmalarni relsga qoʻying, old taxtasi va tutqichini mahkamlang.",
     hang: (many: boolean, height: string, loose: boolean) =>
-      `${many ? "Korpuslarni" : "Korpusni"} oʻrniga qoʻying va burchaklaridan devorga mahkamlang: vintlar poldan ${height} mm balandda.${loose ? " Hali oxirigacha qotirmang." : ""}`,
+      `${many ? "Korpuslarni" : "Korpusni"} oʻrniga qoʻying va burchaklaridan devorga mahkamlang: vintlar poldan ${height}\u00a0mm balandda.${loose ? " Hali oxirigacha qotirmang." : ""}`,
     join: "Korpuslarni yonma-yon qoʻyib, bir-biriga torting.",
     joinHung: "Korpuslarni tekislab, bir-biriga torting, keyin devor vintlarini oxirigacha qotiring.",
     cover: "Stol ustini qoʻying va pastdan mahkamlang.",
@@ -142,6 +145,7 @@ export const explode = {
     seen: { x: ["chap yuzi", "oʻng yuzi"], y: ["ostki yuzi", "ustki yuzi"], z: ["orqa yuzi", "old yuzi"] },
     hole: (diameter: string, depth: string | null, count: number, side: "near" | "far" | "edge") =>
       `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
+    saw: (kerf: string, trim: string) => `Arra izi ${kerf} mm, list chetidan ${trim} mm kesiladi (punktir)`,
     andEdges: (face: string) => `${face}, chetlar`,
     signs: { through: "teshib oʻtadi", blind: "chuqurcha", far: "orqa yuzidan", edge: "chetidan" },
     behind: "Orqadan",
@@ -153,7 +157,7 @@ export const explode = {
     handles: (size: string, count: number) => `Tutqich ${size}: ${count} ta`,
     morePatterns: (count: number) => `Teshigi boshqacha yana ${count} xili bor, ular alohida varaqlarda.`,
     variant: (name: string, count: number, where: string, mirrored: boolean) => `${name}: ${count} ta${where ? `, ${where}` : ""}${mirrored ? " (koʻzgudagidek teskari)" : ""}`,
-    bandShort: (thickness: string) => `kromka ${thickness}`,
+    bandShort: (thickness: string) => `kromka ${thickness}\u00a0mm`,
     band: (thickness: string) => `qalin chiziq: kromka ${thickness} mm`,
   },
   unit: (name: string) => `${name}-korpus`,
@@ -175,12 +179,14 @@ export const explode = {
     roomHeight: (height: string) => `boʻyi ${height}`,
     check: "Kesishdan oldin joyida oʻlchab tekshiriladi.",
     place: (name: string) => `${name} oʻrni`,
+    /** After the note about units of measure. */
+    zones: { unit: "Qora kvadratdagi raqam: korpus.", section: "Qora kvadratdagi raqam: boʻlim.", both: "Qora kvadratdagi raqam: korpus, oq kvadratdagi: boʻlim." },
     /** Ordered as a finished door: the thickness is of all of it, not of the glass alone. */
     panel: (name: string, thickness: string) => `${name}, tayyor panel, umumiy qalinligi ${thickness} mm`,
     whole: (thickness: string) => `umumiy qalinligi ${thickness} mm`,
     screen: "Televizor oʻrni",
     cutout: (names: string) => `${names} oʻrni andozasi boʻyicha kesiladi.`,
-    wall: (count: number, height: string) => `Devorga mahkamlanadi: ${count} ta vint, poldan ${height} mm balandda.`,
+    wall: (count: number, height: string) => `Devorga mahkamlanadi: ${count} ta vint, poldan ${height}\u00a0mm balandda.`,
   },
   /** Burchak jadvali, ISO 7200 boʻyicha. */
   block: {

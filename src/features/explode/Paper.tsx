@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Drawing, DrawingInput, ExplodePlan, MaterialCutPlan, NumberedPart } from "@/lib/contracts";
-import { drawings, drillingPlans, explodedSheet, generalSheet, partPatterns, PAPER, stepDrawing, titleLine, variantsOf, type DocumentInfo } from "@/lib/drawing";
+import { drawings, drillingPlans, explodedSheet, generalSheet, partPatterns, PAPER, stepDrawing, titleLine, variantsOf, zonesNote, type DocumentInfo } from "@/lib/drawing";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { HardwareIcon } from "./HardwareIcon";
@@ -52,13 +52,13 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
           (["upper", "lower"] as const).map((own) => (
             <section key={own} className="paper-row">
               <h3>{own === "upper" ? text.paper.upperRow : text.paper.lowerRow}</h3>
-              <Figure drawing={explodedSheet({ ...input, plan }, { only: (id) => rows.get(id) === own, height: 115 })} />
+              <Figure drawing={explodedSheet({ ...input, plan }, { only: (id) => rows.get(id) === own, height: 115, note: false })} />
             </section>
           ))
         ) : (
-          <Figure drawing={explodedSheet({ ...input, plan })} />
+          <Figure drawing={explodedSheet({ ...input, plan }, { note: false })} />
         )}
-        <p className="paper-note">{`${text.paper.legend} ${t.maker.parts.preliminary}`}</p>
+        <p className="paper-note">{[text.paper.legend, zonesNote(input.build), t.maker.parts.preliminary].filter(Boolean).join(" ")}</p>
         <PartsTable table={table} own={rows !== null} />
       </Page>
       <Page {...head} name={text.paper.hardware}>

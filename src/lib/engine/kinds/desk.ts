@@ -40,7 +40,7 @@ export function buildDesk(spec: DeskSpec, rules: HardwareRules = DEFAULT_HARDWAR
   const support = (kind: DeskSpec["left"], side: "left" | "right"): Part => {
     const isLeft = side === "left";
     if (kind === "panel") {
-      const panel = plan.add("side", "body", [isLeft ? 0 : width - BOARD, 0, 0], [BOARD, topY, front]);
+      const panel = plan.add("side", "body", [isLeft ? 0 : width - BOARD, 0, 0], [BOARD, topY, front], { grain: "y" });
       plan.fix({ kind: "joint", face: top, edge: panel, hidden: true, cam: isLeft ? 1 : -1 });
       return panel;
     }
@@ -67,7 +67,7 @@ export function buildDesk(spec: DeskSpec, rules: HardwareRules = DEFAULT_HARDWAR
   widths.push(...spans);
   let divider: Part | null = null;
   if (middle) {
-    divider = plan.add("divider", "body", [kneeX + spans[0]!, 0, 0], [BOARD, topY, front]);
+    divider = plan.add("divider", "body", [kneeX + spans[0]!, 0, 0], [BOARD, topY, front], { grain: "y" });
     plan.fix({ kind: "joint", face: top, edge: divider, hidden: true });
   }
   const to = support(right, "right");

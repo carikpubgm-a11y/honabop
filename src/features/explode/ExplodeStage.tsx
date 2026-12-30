@@ -351,14 +351,14 @@ function end(x: number, y: number, target: { x: number; y: number }, ring: numbe
 }
 
 /** `wide`: a finger does the same on a phone, where the picture needs the room. */
-export function ViewButton({ name, path, wide, onClick }: { name: string; path: string; wide?: boolean; onClick: () => void }) {
+export function ViewButton({ name, path, wide, light, onClick }: { name: string; path: string; wide?: boolean; light?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-label={name}
       title={name}
       onClick={onClick}
-      className={cx("flex size-11 items-center justify-center rounded-md bg-ember-night/45 text-paper hover:bg-ember-night/75 focus-visible:outline-paper", wide && "max-lg:hidden")}
+      className={cx("flex size-11 items-center justify-center rounded-md text-paper focus-visible:outline-paper", light ? "bg-paper/18 hover:bg-paper/28" : "bg-ember-night/45 hover:bg-ember-night/75", wide && "max-lg:hidden")}
     >
       <svg viewBox="0 0 18 18" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d={path} />

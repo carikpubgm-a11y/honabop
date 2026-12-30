@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MATERIALS, type Drawing, type DrawingLabel, type FurnitureBuild } from "@/lib/contracts";
+import { MATERIALS, type Drawing, type DrawingLabel, type FurnitureBuild, type NumberedPart } from "@/lib/contracts";
 import { buildFurniture, defaultSpec, materialCutList, numberParts, planCutting, readyKinds } from "@/lib/engine";
 import { ANY_ORDER, anySpec, seeded } from "@/lib/engine/testing";
 import { rowsOf } from "@/features/explode/rows";
 import { explode } from "@/lib/explode";
 import { letterOf } from "@/lib/explode/shapes";
-import { drawings, explodedSheet, stepDrawing } from ".";
+import { drawings, explodedSheet, stepDrawing, zonesNote } from ".";
 import { drillingPlans, partCard, partPatterns, partSheets, SIGNS, variantsOf } from "./part";
-import { mm, PAPER, spread } from "./svg";
+import { MEASURE, mm, PAPER, spread } from "./svg";
 import { paintOrder, parallelView, solidOf, type Solid } from "./view";
 
 const selection = { tier: "economy", variant: 2 } as const;
@@ -88,19 +88,30 @@ function readable(drawing: Drawing) {
 describe("exploded drawing for print, numbers in rows", () => {
   const all = cases.map((input) => ({ input, drawing: explodedSheet(input), spec: input.build.spec }));
 
+  /** Bubbles. The dark squares are numbers of cabinets and sections: they have no line and lie on the picture. */
+  const numbersOf = ({ labels }: Drawing) => labels.filter((l) => l.no !== undefined);
+
   it("has every number once, no letters, and nothing overlaps", () => {
     for (const { input, drawing, spec } of all) {
       readable(drawing);
       noOverlaps(drawing, spec);
       holdsWidths(drawing);
-      expect(drawing.labels.map((l) => l.no).sort((a, b) => a! - b!), JSON.stringify(spec)).toEqual(input.parts.map((r) => r.no));
+      expect(numbersOf(drawing).map((l) => l.no).sort((a, b) => a! - b!), JSON.stringify(spec)).toEqual(input.parts.map((r) => r.no));
+      const squares = [...drawing.svg.matchAll(/data-(?:zone|inner)="(\d+)"/g)].map((m) => m[1]);
+      const note = zonesNote(input.build);
+      // Under the picture it says what the squares are, where there are any.
+      expect(drawing.labels.filter((l) => l.no === undefined).map((l) => l.text)).toEqual(note ? [...squares, note] : []);
+      expect(note !== "").toBe(squares.length > 0);
     }
   });
 
   it("keeps them in straight rows around the picture and points at the right part", () => {
     for (const { input, drawing, spec } of all) {
       const shapes = painted(drawing.svg);
-      const { labels, width, height } = drawing;
+      const { width } = drawing;
+      // Below the picture is the line about the squares.
+      const height = drawing.height - (zonesNote(input.build) ? 6 : 0);
+      const labels = numbersOf(drawing);
       const inset = Math.min(...labels.flatMap((l) => [l.x, width - l.x, l.y, height - l.y]));
       for (const l of labels) {
         expect([l.x, width - l.x, l.y, height - l.y].some((v) => Math.abs(v - inset) < 0.01), `${l.text} is out of its row ${JSON.stringify(spec)}`).toBe(true);
@@ -121,14 +132,14 @@ describe("exploded drawing for print, numbers in rows", () => {
         holdsWidths(page);
         expect(page.height).toBeLessThanOrEqual(112);
       }
-      expect([...new Set(pages.flatMap((page) => page.labels.map((l) => l.no!)))].sort((a, b) => a - b)).toEqual(input.parts.map((r) => r.no));
+      expect([...new Set(pages.flatMap((page) => numbersOf(page).map((l) => l.no!)))].sort((a, b) => a - b)).toEqual(input.parts.map((r) => r.no));
     }
   });
 
   it("crosses no two lines", () => {
     const side = (o: { x: number; y: number }, p: { x: number; y: number }, q: { x: number; y: number }) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
-    for (const { drawing: { labels }, spec } of all)
-      labels.forEach((a, i) => {
+    for (const { drawing, spec } of all)
+      numbersOf(drawing).forEach((a, i, labels) => {
         for (const b of labels.slice(i + 1))
           if (side(a, a.target!, b) * side(a, a.target!, b.target!) < -1e-6 && side(b, b.target!, a) * side(b, b.target!, a.target!) < -1e-6) expect.fail(`${a.text} crosses ${b.text} ${JSON.stringify(spec)}`);
       });
@@ -323,6 +334,43 @@ describe("boards of one number that are drilled differently", () => {
   });
 });
 
+type Line = [number, number, number, number];
+/** All straight pieces of the blue lines. */
+function blueLines(svg: string): Line[] {
+  const out: Line[] = [];
+  for (const [, d] of [...svg.matchAll(/<path [^>]*>/g)].filter(([tag]) => tag.includes(`stroke="${MEASURE}"`)).map(([tag]) => tag.match(/ d="([^"]*)"/)!)) {
+    let [x, y] = [0, 0];
+    const go = (a: number, b: number) => {
+      out.push([x, y, a, b]);
+      [x, y] = [a, b];
+    };
+    for (const [, name, list] of d!.matchAll(/([MLHVhvl])([^MLHVhvlZ]*)/g)) {
+      const v = (list!.match(/-?[\d.]+/g) ?? []).map(Number);
+      if (name === "M") [x, y] = [v[0]!, v[1]!];
+      else if (name === "H") go(v[0]!, y);
+      else if (name === "V") go(x, v[0]!);
+      else if (name === "h") go(x + v[0]!, y);
+      else if (name === "v") go(x, y + v[0]!);
+      else for (let i = 0; i < v.length; i += 2) go(v[i]! + (name === "l" ? x : 0), v[i + 1]! + (name === "l" ? y : 0));
+    }
+  }
+  return out;
+}
+/** The line goes through the box of the words, not only along its side. */
+function crosses([x1, y1, x2, y2]: Line, { x, y, w, h }: DrawingLabel): boolean {
+  let [a, b] = [0, 1];
+  for (const [from, to, middle, half] of [[x1, x2, x, w / 2 - 0.1], [y1, y2, y, h / 2 - 0.1]] as const) {
+    const [low, high, d] = [middle - half, middle + half, to - from];
+    if (Math.abs(d) < 1e-9) {
+      if (from < low || from > high) return false;
+    } else {
+      a = Math.max(a, Math.min((low - from) / d, (high - from) / d));
+      b = Math.min(b, Math.max((low - from) / d, (high - from) / d));
+    }
+  }
+  return a < b;
+}
+
 describe("a drilling plan cannot be misread", () => {
   const some = [...cases.slice(0, 40), ...cases.filter((_, i) => i > 200 && i % 5 === 0)];
   const boards = some.flatMap((input) => input.parts.filter((r) => r.role !== "metal").flatMap((row) => partPatterns(input, row.no).map((pattern, i) => ({ input, row, pattern, plan: drillingPlans(input, row)[i]! }))));
@@ -340,8 +388,86 @@ describe("a drilling plan cannot be misread", () => {
     for (const own of signs.values()) expect([...own]).toHaveLength(1);
     const used = new Set(boards.flatMap(({ plan }) => plan.marks.filter((m) => m.from === "near" || m.from === "far").map((m) => m.diameter)));
     for (const diameter of used) expect(SIGNS[diameter], `Ø${diameter}`).toBeDefined();
-    // Edges are drilled for dowels, which have a line along the middle, and for screws, which have none.
+    // Edges are drilled for dowels, filled with the colour of a dowel, and for screws, which are left empty.
     expect(new Set(boards.flatMap(({ plan }) => plan.marks.filter((m) => m.from !== "near" && m.from !== "far").map((m) => m.diameter)))).toEqual(new Set([5, 8]));
+  });
+
+  it("fills a hole for a dowel in the edge, and draws it longer than wide at every scale", () => {
+    for (const { pattern } of boards)
+      for (const [, diameter, w, h, fill] of pattern.drawing.svg.matchAll(/<rect data-(?:hole|sign)="" data-diameter="(\d+)" x="[^"]+" y="[^"]+" width="([^"]+)" height="([^"]+)" fill="([^"]+)"/g)) {
+        expect(fill === "#fff").toBe(diameter !== "8");
+        if (diameter === "8") expect(Math.max(Number(w), Number(h))).toBeGreaterThan(Math.min(Number(w), Number(h)) * 1.2);
+      }
+  });
+
+  it("no sign hides another: the face lies over the edges, and small drawings keep them apart", () => {
+    let seen = 0;
+    for (const { pattern, row, plan } of boards) {
+      const tags = [...pattern.drawing.svg.split("data-detail")[0]!.matchAll(/<(path|rect) data-hole=""[^>]*>/g)].map(([tag, name]) => ({ tag, edge: name === "rect" }));
+      const last = tags.findLastIndex((own) => own.edge);
+      const first = tags.findIndex((own) => !own.edge);
+      if (first >= 0 && last >= 0) (seen++, expect(last, String(row.no)).toBeLessThan(first));
+      if (!pattern.half) continue;
+      const boxes = tags.filter((own) => own.edge).map(({ tag }) => ["x", "y", "width", "height"].map((name) => Number(tag.match(new RegExp(` ${name}="([^"]+)"`))![1])) as [number, number, number, number]);
+      boxes.forEach(([x, y, w, h], i) => {
+        for (const [p, q, a, b] of boxes.slice(i + 1)) expect(x < p + a && p < x + w && y < q + b && q < y + h, `edges of ${row.no}`).toBe(false);
+      });
+      // A cam meets the end of the hole for its bolt; nothing else may.
+      if (plan.marks.some((m) => m.diameter === 15)) continue;
+      const [ox, oy, , height] = boardOf(pattern.drawing.svg);
+      for (const m of plan.marks.filter((own) => own.from === "near" || own.from === "far")) {
+        const [cx, cy] = [ox + m.u * pattern.drawing.scale, oy + height - m.v * pattern.drawing.scale];
+        for (const [x, y, w, h] of boxes) expect(Math.hypot(Math.max(0, x - cx, cx - x - w), Math.max(0, y - cy, cy - y - h)), `Ø${m.diameter} of ${row.no}`).toBeGreaterThan(0.6);
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
+  it("boards of one number are drawn alike: one scale, in one line, with their words at one place", () => {
+    let seen = 0;
+    const groups = new Map<NumberedPart, typeof boards>();
+    for (const own of boards) groups.set(own.row, [...(groups.get(own.row) ?? []), own]);
+    for (const own of groups.values()) {
+      if (own.length < 2) continue;
+      seen++;
+      expect(new Set(own.map(({ pattern }) => pattern.drawing.scale)).size).toBe(1);
+      expect(new Set(own.map(({ pattern }) => boardOf(pattern.drawing.svg)[0])).size).toBe(1);
+      const words = own.map(({ pattern }) => pattern.drawing.labels.find((l) => l.text.startsWith("A "))!).map((l) => (l.x - l.w / 2).toFixed(1));
+      expect(new Set(words).size, String(own[0]!.row.no)).toBe(1);
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
+  it("the size of the whole board is written larger than the places of its holes", () => {
+    for (const { pattern, plan } of boards) {
+      const numbers = blue(pattern.drawing);
+      const size = (l: DrawingLabel) => Math.min(l.w, l.h);
+      const [whole] = numbers.filter((l) => l.text === mm(plan.U)).sort((a, b) => a.y - b.y);
+      const places = numbers.filter((l) => l !== whole && l.text !== mm(plan.V));
+      for (const own of places) expect(size(whole!)).toBeGreaterThan(size(own) * 1.2);
+    }
+  });
+
+  it("no blue line runs over a number", () => {
+    for (const { row, pattern, input } of boards)
+      for (const drawing of [pattern.drawing, drawings.part(input, row.no)]) {
+        const lines = blueLines(drawing.svg);
+        for (const label of drawing.labels) if (lines.some((line) => crosses(line, label))) expect.fail(`a line over "${label.text}" of part ${row.no} ${JSON.stringify(input.build.spec)}`);
+      }
+  });
+
+  it("a long list of places becomes all but the others", () => {
+    let seen = 0;
+    for (const { pattern, input, row } of boards)
+      for (const own of pattern.variants) {
+        const but = own.where.match(/^(.+) dan boshqa hammasi$/)?.[1];
+        if (!but) continue;
+        seen++;
+        const others = variantsOf(input, row).filter(({ name }) => name !== own.name);
+        expect(but).toBe(others.map(({ name }) => name).join(", "));
+        expect(own.partIds.length + others.reduce((sum, { partIds }) => sum + partIds.length, 0)).toBe(row.qty);
+      }
+    expect(seen).toBeGreaterThan(0);
   });
 
   it("numbers of an edge drilled at places of its own stand at that edge", () => {
@@ -415,6 +541,7 @@ describe("cutting sheets", () => {
           const drawing = drawings.sheet({ ...input, plan }, i + 1);
           readable(drawing);
           noOverlaps(drawing, input.build.spec);
+          expect(drawing.labels.some((l) => l.text.includes(`${mm(plan.nest.sheet.kerf)} mm`) && l.text.includes(`${mm(plan.nest.sheet.trim)} mm`))).toBe(true);
           for (const [, id, no] of drawing.svg.matchAll(/data-part="([^"]+)" data-no="(\d+)"/g)) {
             seen.push(id!);
             expect(input.parts[Number(no) - 1]!.partIds).toContain(id);

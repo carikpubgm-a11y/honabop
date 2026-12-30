@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Button, ButtonLink, Message, SamplePriceTag } from "@/components/ui";
-import { MATERIALS, ORDER_STATUSES, VARIANTS, kindOf, type CalendarEvent, type FurnitureBuild, type NestPlacement, type Order, type QuoteLine } from "@/lib/contracts";
+import { MATERIALS, VARIANTS, kindOf, type CalendarEvent, type FurnitureBuild, type NestPlacement, type Order, type QuoteLine } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { issueText } from "@/lib/data/rules";
 import { formatDate, formatNumber, formatSom, todayIso } from "@/lib/format";
@@ -13,12 +13,13 @@ import { RoomStage, type DoorState } from "@/features/viewer3d/room-stage";
 import { downloadCsv } from "./csv";
 import { formatDecimal, formatPhone, hasDoors, insideText, selectionName, sizeText } from "./describe";
 import { DocumentPreviews } from "./document-previews";
+import { rulesConfirmed } from "./documents-list";
 import { addDays } from "./logic/agenda";
 import { Measurement } from "./measurement";
 import { batchOf, blockedBy } from "./batch-work";
 import { MEASURE_ANCHOR, orderPath } from "./next-step";
 import { StageButton, StageStrip } from "./order-status";
-import { sheetsOf, workOf, type OrderWork } from "./order-work";
+import { isCut, sheetsOf, workOf, type OrderWork } from "./order-work";
 import { builtDifferently, partsCsv } from "./parts";
 import { HardwareList, PartsLegend, PartsTable } from "./parts-table";
 import { Page, Price } from "./pieces";
@@ -63,7 +64,7 @@ const bodyOf = ({ selection }: Order) => VARIANTS[selection.tier][selection.vari
 function CutTogether({ order, others }: { order: Order; others: Order[] }) {
   const { maker } = useCabinet();
   const rules = maker.hardwareRules;
-  const stamp = JSON.stringify([[order, ...others].map(({ id, spec, selection }) => [id, spec, selection]), rules]);
+  const stamp = JSON.stringify([[order, ...others].map(({ id, spec, selection, cutRules }) => [id, spec, selection, cutRules]), rules]);
   const best = useMemo(
     () =>
       others
@@ -92,10 +93,10 @@ interface OrderPageProps {
 
 function OrderPage({ order, orders, events, onChange }: OrderPageProps) {
   const { maker } = useCabinet();
-  const { spec, selection, siteMeasured, number } = order;
-  const work = useMemo(() => workOf({ spec, selection, siteMeasured }, maker.hardwareRules), [spec, selection, siteMeasured, maker.hardwareRules]);
+  const { spec, selection, siteMeasured, cutRules, number } = order;
+  const work = useMemo(() => workOf({ spec, selection, siteMeasured, cutRules }, maker.hardwareRules), [spec, selection, siteMeasured, cutRules, maker.hardwareRules]);
   const { build, rows, pieces } = work;
-  const isCut = ORDER_STATUSES.indexOf(order.status) >= ORDER_STATUSES.indexOf("cut");
+  const confirmed = rulesConfirmed(order, maker);
   const issues = [...build.errors, ...build.warnings];
   const partners = orders.filter((other) => other.id !== order.id && other.status === "accepted" && other.siteMeasured && bodyOf(other) === bodyOf(order));
 
@@ -152,7 +153,7 @@ function OrderPage({ order, orders, events, onChange }: OrderPageProps) {
               )}
               {builtDifferently(order, build) ? (
                 <Message tone="warning" className="mt-5">
-                  {isCut ? text.rulesChangedCut : text.rulesChanged}
+                  {isCut(order) && !cutRules ? text.rulesChangedCut : text.rulesChanged}
                 </Message>
               ) : null}
               <div className="mt-5">
@@ -167,11 +168,11 @@ function OrderPage({ order, orders, events, onChange }: OrderPageProps) {
             <Part
               id="mahkamlagich"
               title={t.maker.hardware.title}
-              tag={maker.hardwareRules?.confirmed ? null : t.maker.hardware.unconfirmed}
+              tag={confirmed ? null : t.maker.hardware.unconfirmed}
               intro={
                 <>
                   {t.maker.hardware.total(work.fasteners)}{" "}
-                  <TextLink href="/usta/qoidalar">{maker.hardwareRules?.confirmed ? t.maker.hardware.see : t.maker.hardware.check}</TextLink>
+                  <TextLink href="/usta/qoidalar">{confirmed || cutRules ? t.maker.hardware.see : t.maker.hardware.check}</TextLink>
                 </>
               }
               className="print:mt-6"
@@ -383,19 +384,21 @@ function Customer({ order: { customer, images, token, spec } }: { order: Order }
   ] as const;
   return (
     <section aria-label={text.customerTitle} className="grid gap-x-14 gap-y-6 lg:grid-cols-2 print:hidden">
-      <dl className={cx("border-b border-line", !images.length && "lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-x-14")}>
+      <div className={cx("border-b border-line", !images.length && "lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-x-14")}>
+        <dl className="contents">
         {details.map(([name, value]) => (
           <div key={name} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 border-t border-line py-2.5">
             <dt className="text-graphite-soft">{name}</dt>
             <dd className="whitespace-pre-line break-words">{value}</dd>
           </div>
         ))}
+        </dl>
         <div className="border-t border-line">
           <Link href={`/b/${token}`} className="inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4">
             {text.customerLink}
           </Link>
         </div>
-      </dl>
+      </div>
       {images.length ? (
         <div>
           <p className="mb-2 text-graphite-soft">{text.photos}</p>
