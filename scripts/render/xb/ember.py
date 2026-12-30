@@ -1,0 +1,74 @@
+"""The warm stage furniture comes apart on: glowing terracotta, one strong lamp."""
+
+import math
+
+import bpy
+from mathutils import Vector
+
+from . import materials as mat
+from .base import MM, link, mesh_object, p, srgb
+
+GLOW, EMBER, DEEP, NIGHT = "#eda268", "#cf6a40", "#a84a2c", "#6f2f1c"
+
+
+def build(scene):
+    cam = scene["camera"]
+    at, to = Vector(p(*cam["at"])), Vector(p(*cam["to"]))
+    way = (to - at).normalized()
+    distance = (to - at).length
+    right = way.cross(Vector((0, 0, 1))).normalized()
+    up = right.cross(way)
+    width = distance * 36 / cam["lens"]
+    aspect = scene["image"]["width"] / scene["image"]["height"]
+    size = max(width, width / aspect)
+
+    backdrop(to + way * distance * 0.9, right, up, size * 2.6, aspect)
+    world = bpy.data.worlds.new("ember")
+    world.use_nodes = True
+    node = world.node_tree.nodes["Background"]
+    node.inputs[0].default_value = srgb("#d99a7c")
+    node.inputs[1].default_value = 0.2
+    bpy.context.scene.world = world
+
+    def lamp(name, offset, w, h, energy, color, glossy=True):
+        light = bpy.data.lights.new(name, "AREA")
+        light.shape = "RECTANGLE"
+        light.size, light.size_y = w * size, h * size
+        light.energy = energy * size * size
+        light.color = srgb(color)[:3]
+        obj = link(bpy.data.objects.new(name, light))
+        obj.location = to + (right * offset[0] + up * offset[1] - way * offset[2]) * size
+        obj.rotation_mode = "QUATERNION"
+        obj.rotation_quaternion = (to - obj.location).to_track_quat("-Z", "Y")
+        obj.visible_camera = False
+        obj.visible_glossy = glossy
+        return obj
+
+    # One hard studio lamp from the upper right: fronts and shelves are bright, uprights stay in warm shade.
+    lamp("key", (0.62, 0.95, 0.85), 0.14, 0.14, 52, "#fff8f0")
+    lamp("rim", (-0.9, 0.35, -0.75), 0.25, 0.9, 30, "#ffa25c")
+    lamp("strip", (-0.5, 0.8, 0.3), 0.9, 0.07, 7, "#ffe3c6")
+    lamp("fill", (-1.0, -0.1, 0.8), 0.9, 0.9, 5, "#ffc9a4", False)
+    bpy.context.scene.view_settings.view_transform = "Khronos PBR Neutral"
+    bpy.context.scene.view_settings.look = "None"
+    bpy.context.scene.view_settings.exposure = 0.0
+
+
+def backdrop(centre, right, up, size, aspect):
+    n = mat.Nodes("ember backdrop")
+    uv = n.uv()
+    q = n.add("SeparateXYZ", {"Vector": uv})
+    x = n.math("DIVIDE", n.math("SUBTRACT", q.outputs[0], 0.56), 1.0 if aspect >= 1 else 0.62)
+    y = n.math("DIVIDE", n.math("SUBTRACT", q.outputs[1], 0.5), 0.78 if aspect >= 1 else 1.0)
+    r = n.math("SQRT", n.math("ADD", n.math("MULTIPLY", x, x), n.math("MULTIPLY", y, y)))
+    ramp = n.add("ValToRGB", {"Fac": n.math("MULTIPLY", r, 2.5)})
+    ramp.color_ramp.interpolation = "B_SPLINE"
+    stops = ramp.color_ramp.elements
+    stops[0].position, stops[0].color = 0.0, srgb(GLOW)
+    stops[1].position, stops[1].color = 1.0, srgb(NIGHT)
+    for at, color in ((0.32, EMBER), (0.68, DEEP)):
+        stops.new(at).color = srgb(color)
+    emit = n.add("Emission", {"Color": ramp.outputs[0], "Strength": 1.0})
+    n.tree.links.new(emit.outputs[0], n.tree.nodes["Material Output"].inputs["Surface"])
+    corners = [centre + (right * a + up * b) * size / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    mesh_object("backdrop", [tuple(c) for c in corners], [(0, 1, 2, 3)], n.material, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
