@@ -1,0 +1,71 @@
+import { FURNITURE_KINDS, KIND_SLUGS, MATERIALS, kindOf, type Design, type FurnitureKind, type MaterialId } from "@/lib/contracts";
+import { samples } from "@/content/samples";
+import { explode } from "@/lib/explode";
+import { SHAPES, emberScene, madeOf, roomScene, swatchScene, type RoomOptions, type Scene } from "@/lib/scene";
+
+/** One picture: made only when it is needed, the scene is the only input of Blender. */
+export interface Shot {
+  id: string;
+  scene: () => Scene;
+}
+
+/** What each sample shows best; everything not named here is chosen from its slug. */
+const STAGING: Record<string, Partial<RoomOptions>> = {
+  "eman-yotoqxona-shkafi": { doors: "some", window: "left" },
+  "devordan-devorgacha-oq": { doors: "some", window: "left", floor: ["rug", "bench"] },
+  "ochiq-eman-shkaf": { window: "right" },
+  "mat-yashil-shkaf": { doors: "closed", window: "right", floor: ["rug", "pouf", "plant"] },
+  "kozguli-yolak-shkafi": { doors: "closed", window: "right", yaw: -24, floor: ["bench", "basket"] },
+  "shpon-kechki-shkaf": { doors: "some", window: "right", floor: ["rug", "lamp", "pouf"] },
+  "shisha-eshikli-garderob": { doors: "closed", window: "right" },
+  "bolalar-shkafi": { doors: "open", window: "left", yaw: 8, floor: ["rug", "pouf", "basket"] },
+  "toq-kulrang-shkaf": { doors: "some", window: "left", floor: ["rug", "pouf"] },
+};
+
+/** The picture of a kind: one of its samples with another crop, seen from another side. */
+const FACES: Record<FurnitureKind, string> = {
+  wardrobe: "mat-yashil-shkaf",
+  "walk-in": "kiyim-xonasi-eman",
+  chest: "sakkiz-tortmali-komod",
+  tv: "tokchali-tv-devor",
+  bookcase: "uy-kutubxonasi",
+  desk: "ish-stoli-tortmali",
+  kitchen: "yashil-oshxona",
+};
+
+/** The wardrobe of the story on the front page. */
+export const STORY = "eman-yotoqxona-shkafi";
+
+export function allShots(): Shot[] {
+  const shots: Shot[] = [];
+  const add = (id: string, scene: (id: string) => Scene) => shots.push({ id, scene: () => scene(id) });
+  const ember = (design: Design, t: number, extra: Partial<Parameters<typeof emberScene>[0]> = {}) => (id: string) =>
+    emberScene({ id, design, shape: SHAPES.wide, plan: explode(madeOf(design)), t, ...extra });
+
+  const story = samples.find((sample) => sample.slug === STORY)!;
+  for (const [suffix, shape] of [["", SHAPES.screen], ["-telefon", SHAPES.phone]] as const) {
+    // Same camera in all three, so one picture turns into the next.
+    const steady = { shape, steady: true, seed: 5 };
+    add(`bosh-1-yigilgan${suffix}`, ember(story, 0, steady));
+    add(`bosh-2-yarim${suffix}`, ember(story, 0.5, steady));
+    add(`bosh-3-ajratilgan${suffix}`, ember(story, 1, steady));
+    add(`bosh-4-xonada${suffix}`, (id) => roomScene({ id, design: story, shape, room: "light", doors: "some", window: "left", yaw: 18, seed: 5 }));
+  }
+
+  for (const sample of samples) {
+    add(`namuna-${sample.slug}`, (id) => roomScene({ id, design: sample, shape: SHAPES.wide, room: sample.room, ...STAGING[sample.slug] }));
+    add(`namuna-${sample.slug}-ajratilgan`, ember(sample, 1));
+  }
+
+  for (const kind of FURNITURE_KINDS) {
+    const sample = samples.find((item) => item.slug === FACES[kind] && kindOf(item.spec) === kind);
+    if (!sample) continue;
+    for (const [suffix, shape] of [["", SHAPES.screen], ["-telefon", SHAPES.phone]] as const)
+      add(`tur-${KIND_SLUGS[kind]}${suffix}`, (id) =>
+        roomScene({ id, design: sample, shape, room: sample.room, ...STAGING[sample.slug], ...(kind === "wardrobe" && { doors: "some" as const }), window: "left", yaw: 16, seed: 40 }),
+      );
+  }
+
+  for (const finish of Object.keys(MATERIALS) as MaterialId[]) add(`material-${finish}`, (id) => swatchScene({ id, finish, shape: SHAPES.square }));
+  return shots;
+}
