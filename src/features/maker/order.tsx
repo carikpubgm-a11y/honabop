@@ -20,6 +20,7 @@ import { Measurement } from "./measurement";
 import { batchOf, blockedBy } from "./batch-work";
 import { MEASURE_ANCHOR, orderPath } from "./next-step";
 import { StageButton, StageStrip } from "./order-status";
+import { partLabels } from "./labels-list";
 import { isCut, sheetsOf, workOf, type OrderWork } from "./order-work";
 import { builtDifferently, partsCsv } from "./parts";
 import { HardwareList, PartsLegend, PartsTable } from "./parts-table";
@@ -204,13 +205,13 @@ siteMeasured && partners.length && order.status === "accepted" ? <CutTogether or
           <Part
             id="hujjatlar"
             title={t.maker.documents.title}
-            intro={siteMeasured ? t.maker.documents.text : t.maker.documents.locked}
+            intro={siteMeasured ? `${t.maker.documents.text} ${t.maker.labels.about}` : t.maker.documents.locked}
             className="print:hidden"
             aside={
               siteMeasured ? (
                 <span className="flex flex-wrap gap-3">
                   <ButtonLink tone="secondary" href={`${orderPath(order.id)}/yorliqlar`}>
-                    {t.maker.labels.open}
+                    {t.maker.labels.open(partLabels(work).length)}
                   </ButtonLink>
                   <ButtonLink tone="secondary" href={`${orderPath(order.id)}/hujjatlar`}>
                     {t.maker.documents.open}

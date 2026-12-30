@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n";
 
 const text = t.telegram.customer;
 
-/** On the customer's order page. `message`: what the bot would write now. Nothing at all while the site has no bot. */
+/** On the customer's order page. `message`: what the bot will write next. Nothing at all while the site has no bot. */
 export function FollowOrder({ token, message }: { token: string; message: string }) {
   if (!telegramBot) return null;
   return (

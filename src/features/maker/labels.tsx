@@ -101,19 +101,19 @@ function Label({ label: { row, copy, sheet }, number, qr }: { label: PartLabel; 
   const edges = edgeLine(item);
   return (
     // Sizes are in shares of the page (1cqw = 2.1 mm), so a sticker looks the same on a phone and on paper.
-    <li data-label={no} className="grid min-h-0 min-w-0 content-between overflow-hidden px-[2.6cqw] py-[2.4cqw] text-[1.5cqw] leading-[1.15] outline outline-1 outline-line print:outline-none">
+    <li data-label={no} className="grid min-h-0 min-w-0 content-between overflow-hidden px-[2.6cqw] py-[2.35cqw] text-[1.63cqw] leading-[1.06] outline outline-1 outline-line print:outline-none">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_9cqw] gap-[0.8cqw]">
         <div className="min-w-0">
           <p className="flex items-baseline gap-[1cqw]">
-            <b className="display text-[3.4cqw] leading-[0.9]">{no}</b>
+            <b className="display text-[4.05cqw] leading-[0.84]">{no}</b>
             <span className="whitespace-nowrap font-semibold">{number}</span>
           </p>
-          <p className="mt-[0.3cqw] truncate font-semibold">
+          <p className="truncate font-semibold">
             {name}
             {item.qty > 1 ? `, ${copy} / ${item.qty}` : null}
           </p>
           <p className="whitespace-nowrap">
-            <span className="display text-[2.5cqw] leading-[1.05]">{sizeOf(item.a, item.b)}</span>
+            <span className="display text-[2.5cqw] leading-none">{sizeOf(item.a, item.b)}</span>
             {sawn ? ` ${text.finished}` : null}
           </p>
           {/* What the tape shows before the edge banding is on. */}
@@ -124,7 +124,7 @@ function Label({ label: { row, copy, sheet }, number, qr }: { label: PartLabel; 
       </div>
       <div className="min-w-0">
         <p className="truncate">{[materialName(material), sheet ? text.sheet(sheet.index) : null].filter(Boolean).join(", ")}</p>
-        <p className={cx("whitespace-nowrap", edges.length > 34 && "text-[1.25cqw]")}>{edges}</p>
+        <p className={cx("whitespace-nowrap", edges.length > 32 && "text-[1.38cqw]")}>{edges}</p>
       </div>
     </li>
   );

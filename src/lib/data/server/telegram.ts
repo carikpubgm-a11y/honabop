@@ -95,7 +95,7 @@ export async function announceStatus(id: string, accessToken: string): Promise<v
   if (status === "new") return;
   later((token) =>
     announce(token, id, status, {
-      text: text.status(number, t.configurator.status.statuses[status].title),
+      text: text.status(number, status),
       button: { text: text.openOrder, path: `/b/${orderToken}` },
     }),
   );

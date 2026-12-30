@@ -10,9 +10,9 @@ describe("edgeLine", () => {
   it.each([
     [item(0, 0, 0, 0), "Kromka yoʻq"],
     [item(2, 2, 2, 2), "Kromka 2 mm: 4 tomoni"],
-    [item(0.4, 0, 0, 0), "Kromka 0,4 mm: 1 ta 2 300 tomon"],
-    [item(0.4, 0, 0.4, 0.4), "Kromka 0,4 mm: 1 ta 2 300, 2 ta 600 tomon"],
-    [item(2, 0, 0.4, 0), "Kromka 2 mm: 1 ta 2 300 tomon; Kromka 0,4 mm: 1 ta 600 tomon"],
+    [item(0.4, 0, 0, 0), "Kromka 0,4 mm: 2 300 (1 ta)"],
+    [item(0.4, 0, 0.4, 0.4), "Kromka 0,4 mm: 2 300 (1 ta), 600 (2 ta)"],
+    [item(2, 0, 0.4, 0), "Kromka 2 mm: 2 300 (1 ta); 0,4 mm: 600 (1 ta)"],
   ])("names the sides by their length", (row, text) => expect(plain(edgeLine(row))).toBe(text));
 
   it("is never longer than the longest one tried on a sticker", () => {
@@ -20,7 +20,7 @@ describe("edgeLine", () => {
       for (const [tier, variants] of Object.entries(VARIANTS))
         for (const variant of Object.keys(variants)) {
           const selection = { tier, variant: Number(variant) } as TierSelection;
-          for (const row of materialCutList(buildFurniture(specForSelection(defaultSpec(kind), selection)), selection).cutList) expect(edgeLine(row).length).toBeLessThanOrEqual(46);
+          for (const row of materialCutList(buildFurniture(specForSelection(defaultSpec(kind), selection)), selection).cutList) expect(edgeLine(row).length).toBeLessThanOrEqual("Kromka 0,4 mm: 2 300 (2 ta), 1 200 (1 ta)".length);
         }
   });
 });

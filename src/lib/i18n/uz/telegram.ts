@@ -1,4 +1,14 @@
+import type { OrderStatus } from "@/lib/contracts";
 import { common } from "./common";
+
+const happened: Record<OrderStatus, string> = {
+  new: "buyurtmangiz yuborildi",
+  accepted: "buyurtmangizni usta qabul qildi",
+  cut: "buyurtmangiz kesildi",
+  assembled: "buyurtmangiz yigʻildi",
+  delivering: "buyurtmangiz yoʻlga chiqdi",
+  installed: "buyurtmangiz oʻrnatildi",
+};
 
 export const telegram = {
   samplePrice: common.samplePrice,
@@ -6,7 +16,7 @@ export const telegram = {
   bot: {
     newOrder: (number: string, kind: string, size: string, price: string) =>
       `Yangi buyurtma: ${number}\n${kind}, ${size}\nNarxi: ${price}\n\nMijozning ismi va telefoni kabinetda.`,
-    status: (number: string, title: string) => `${number} buyurtmangiz: ${title}.`,
+    status: (number: string, status: OrderStatus) => `${number} ${happened[status]}.`,
     openOrder: "Buyurtmani ochish",
     makerConnected: (name: string) => `Ulandi: ${name}. Yangi buyurtma tushsa, shu yerga yozamiz.\n\nToʻxtatish uchun /stop deb yozing.`,
     following: (number: string, title: string) =>
@@ -20,6 +30,7 @@ export const telegram = {
     title: "Telegram xabarlari",
     off: "Yangi buyurtma tushsa, Telegramga xabar keladi. Hozir ulanmagan.",
     on: "Ulangan. Yangi buyurtma tushsa, Telegramga xabar keladi.",
+    nudge: "Yangi buyurtma haqida Telegramga xabar kelishi mumkin.",
     connect: "Telegramni ulash",
     reconnect: "Boshqa Telegramga ulash",
     disconnect: "Uzish",
@@ -27,7 +38,7 @@ export const telegram = {
   },
   customer: {
     title: "Holat oʻzgarsa, xabar beramiz",
-    text: "Telegram ochiladi, unda “Start” tugmasini bosing. Istagan payt toʻxtatasiz.",
+    text: "Telegramda “Start” tugmasini bosing.",
     example: "Xabar shunday keladi:",
     follow: "Telegramda kuzatish",
   },

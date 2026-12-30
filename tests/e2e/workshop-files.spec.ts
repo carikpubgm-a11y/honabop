@@ -15,7 +15,7 @@ test("the saw gets a DXF and every board gets one sticker", async ({ page }) => 
   expect(file.suggestedFilename()).toBe("X-1004-kesish.dxf");
   const sawn = readFileSync(await file.path(), "latin1").match(/^POLYLINE\r\n {2}8\r\nDETAL\r$/gm)!.length;
 
-  await page.getByRole("link", { name: "Yorliqlar", exact: true }).click();
+  await page.getByRole("link", { name: /^Yorliqlar, \d+ ta$/ }).click();
   await expect(heading(page, "Detal yorliqlari")).toBeVisible();
   const labels = page.locator("[data-label]");
   await expect(labels.first().locator("img")).toBeVisible({ timeout: 20_000 });
@@ -24,9 +24,9 @@ test("the saw gets a DXF and every board gets one sticker", async ({ page }) => 
   // Nothing runs over the edge of its sticker, not even the longest banding there is (labels-list.test.ts).
   await labels.first().evaluate((label) => {
     const line = label.querySelector<HTMLElement>("div:last-child > p:last-child")!;
-    line.textContent = "Kromka 0,4 mm: 1 ta 2 300, 2 ta 600 tomon";
+    line.textContent = "Kromka 0,4 mm: 2 300 (2 ta), 1 200 (1 ta)";
     // Long ones are written smaller, see Label.
-    line.className = "whitespace-nowrap text-[1.25cqw]";
+    line.className = "whitespace-nowrap text-[1.38cqw]";
   });
   const outside = await labels.evaluateAll((all) =>
     all.flatMap((label) => {

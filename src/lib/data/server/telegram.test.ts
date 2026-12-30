@@ -199,7 +199,7 @@ describe("the customer", () => {
     await tell(order.id, userA);
     await move(order.id, "accepted");
     await tell(order.id, userA);
-    expect(sent.map(({ chat_id, text }) => [chat_id, text])).toEqual([[20, `${order.number} buyurtmangiz: Usta qabul qildi.`]]);
+    expect(sent.map(({ chat_id, text }) => [chat_id, text])).toEqual([[20, `${order.number} buyurtmangizni usta qabul qildi.`]]);
   });
 
   it("only hears it from the order's own maker", async () => {

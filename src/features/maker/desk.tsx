@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Button, ButtonLink, Message } from "@/components/ui";
 import { samples } from "@/content/samples";
+import { TelegramNudge } from "@/features/telegram/TelegramNudge";
 import type { CalendarEvent, Order, OrderStatus } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { formatDate, formatNumber, formatSom } from "@/lib/format";
@@ -46,7 +47,7 @@ interface DeskProps {
 }
 
 function Desk({ orders, events, today, reload }: DeskProps) {
-  const { repo, workshop } = useCabinet();
+  const { repo, workshop, maker } = useCabinet();
   const { busy, error, run } = useAction();
   const [note, setNote] = useNote<Undoable>();
   const tasks = useMemo(() => todaysTasks(orders, events, today), [orders, events, today]);
@@ -132,6 +133,7 @@ function Desk({ orders, events, today, reload }: DeskProps) {
               </button>
             </p>
           ) : null}
+          <TelegramNudge makerId={maker.id} />
         </section>
         <Week orders={orders} events={events} today={today} />
       </div>

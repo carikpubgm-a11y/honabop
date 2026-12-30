@@ -19,7 +19,7 @@ function Connection({ makerId }: { makerId: string }) {
   const { busy, error, run } = useAction();
   const problem = error ?? loadError;
   return (
-    <section className="max-w-3xl">
+    <section id="telegram" className="max-w-3xl scroll-mt-6">
       <h2 className="text-head">{text.title}</h2>
       <p role="status" className="mt-3">
         {data ? (data.on ? text.on : text.off) : loadError ? null : t.common.loading}

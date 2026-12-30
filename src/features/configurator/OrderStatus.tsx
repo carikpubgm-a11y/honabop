@@ -69,6 +69,8 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
   const size = [spec.width, spec.height, spec.depth].map(formatMm).join(" × ");
   const demo = mode === "demo";
   const reached = ORDER_STATUSES.indexOf(order.status);
+  /** null: installed, there is nothing left to write about. */
+  const next = ORDER_STATUSES[reached + 1] ?? null;
   const heading = useRef<HTMLHeadingElement>(null);
 
   // The order form is gone: keyboard and screen reader users continue from the order number.
@@ -122,7 +124,7 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
               })}
             </ol>
           </section>
-          <FollowOrder token={order.token} message={t.telegram.bot.status(order.number, text.statuses[order.status].title)} />
+          {next ? <FollowOrder token={order.token} message={t.telegram.bot.status(order.number, next)} /> : null}
           <SaveLink token={order.token} demo={demo} />
         </div>
 
