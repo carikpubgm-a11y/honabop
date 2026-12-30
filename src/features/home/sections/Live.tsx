@@ -103,7 +103,7 @@ export default function Live({ heading }: { heading: ReactNode }) {
     </div>
   );
 }
-const PAD = { x: 200, top: 300, bottom: 130 };
+const PAD = { x: 520, top: 330, bottom: 160 };
 /** On a small picture the size needs more air above the wardrobe. */
 const PAD_PHONE = { x: 200, top: 560, bottom: 130 };
 

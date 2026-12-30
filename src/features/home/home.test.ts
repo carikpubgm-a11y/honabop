@@ -9,7 +9,7 @@ import { cameraAt, FRAME } from "./story/camera";
 import { storyDrawing } from "./story/drawing";
 import { APART_FRAMES, DOOR_FRAMES, frameOrder, framePath, STILLS, tallId } from "./story/files";
 import { allFrames } from "./story/frames";
-import { firstHit, labelsOf, placed, rowsOf, storyParts } from "./story/labels";
+import { firstHit, labelsOf, placed, storyParts } from "./story/labels";
 import { layersOf } from "./story/player";
 import { apartScene, homeScene, storyBuild, storyPlan } from "./story/scenes";
 import { REST_POINTS, sceneAt, storyAt } from "./story/timeline";
@@ -95,7 +95,6 @@ describe("sizes beside the pieces", () => {
     for (const label of labelsOf(shape)) {
       const row = storyParts.find((part) => part.no === label.no)!;
       expect(row).toMatchObject({ name: label.name, a: label.a, b: label.b, qty: label.qty });
-      expect(label.alike).toBe(rowsOf(label.name).reduce((sum, { qty }) => sum + qty, 0));
       const ids = row.partIds;
       // The end of the line and the pixels around it all lie on that piece.
       const [dx, dz] = [camera.to[0] - camera.at[0], camera.to[2] - camera.at[2]];

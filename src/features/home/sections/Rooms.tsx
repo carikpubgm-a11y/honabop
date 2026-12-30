@@ -19,7 +19,7 @@ export interface Room {
 }
 
 /** The names stand beside the picture on a large screen and under it on a phone: the furniture is never cut and never covered. */
-export function Rooms({ heading, rooms }: { heading: ReactNode; rooms: Room[] }) {
+export function Rooms({ heading, rooms, all }: { heading: ReactNode; rooms: Room[]; all: ReactNode }) {
   const [at, setAt] = useState(0);
   /** Rooms once looked at stay, so that going back shows them at once. */
   const [seen, setSeen] = useState<readonly number[]>([0]);
@@ -72,6 +72,7 @@ export function Rooms({ heading, rooms }: { heading: ReactNode; rooms: Room[] })
           <ButtonLink href={room.href} prefetch={false} className="min-h-13 px-7 text-lg">
             {t.hero.adapt}
           </ButtonLink>
+          {all}
         </div>
       </div>
     </div>

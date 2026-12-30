@@ -27,11 +27,13 @@ export function Makers() {
   const page = PAGES.makers.ready ? PAGES.makers : PAGES.cabinet;
   return (
     <section aria-labelledby="usta" className="bg-graphite-deep text-paper">
-      <div className="page-x py-16 md:py-24">
-        <h2 id="usta" className="max-w-[18ch] text-title">
-          {text.title}
-        </h2>
-        <p className="mt-4 max-w-[56ch] text-lg leading-snug md:text-xl">{text.text(rows.length, parts)}</p>
+      <div className="page-x py-16 md:py-24 lg:py-16">
+        <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+          <h2 id="usta" className="max-w-[18ch] text-title">
+            {text.title}
+          </h2>
+          <p className="max-w-[56ch] text-lg leading-snug">{text.text(rows.length, parts)}</p>
+        </div>
         <DrawingView rows={rows} alt={text.alt(parts)}>
           <figure>
             <CutSheet sheet={sheet} placements={placements} parts={storyParts} color={MATERIALS[material].color} label={text.sheetAlt(placements.length, size)} />

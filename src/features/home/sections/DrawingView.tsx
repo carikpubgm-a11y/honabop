@@ -9,6 +9,9 @@ const text = t.hero.makers.list;
 /** Made by scripts/home-drawing.ts from the engine; a test compares the two. */
 export const DRAWING_FILE = "/hero/chizma.svg";
 
+/** The colour of a chosen row goes beyond its words, so that they keep their column. */
+const BEYOND = "before:absolute before:inset-y-0 before:w-3.5 before:bg-clay-pale";
+
 /** Rows shown at first. */
 const SHORT = 6;
 
@@ -73,7 +76,7 @@ export function DrawingView({ rows, alt, children }: { rows: Row[]; alt: string;
   }, [picked, svg]);
 
   return (
-    <div className="mt-8 grid gap-x-10 gap-y-8 lg:mt-10 lg:grid-cols-[1.4fr_1fr] lg:grid-rows-[auto_1fr] lg:items-start">
+    <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[1.4fr_1fr] lg:grid-rows-[auto_1fr] lg:items-start">
       {/* On a phone the drawing leaves together with the list, before the cutting plan. */}
       <div className="lg:contents">
         <div ref={place} role="img" aria-label={alt} data-picking={picked !== null} className={cx(s.paper, "mm-paper bg-paper text-graphite max-lg:-mx-5 lg:sticky lg:top-20 lg:row-span-2")}>
@@ -103,7 +106,7 @@ export function DrawingView({ rows, alt, children }: { rows: Row[]; alt: string;
                   onMouseLeave={() => setPicked(null)}
                   className={cx("border-b border-paper/25", !all && i >= SHORT && "[@media(scripting:enabled)]:hidden", picked === row.no && "bg-clay-pale text-graphite")}
                 >
-                  <td className="pr-3">
+                  <td className={cx("relative pr-3", picked === row.no && BEYOND, "before:right-full")}>
                     <button
                       type="button"
                       aria-pressed={picked === row.no}
@@ -118,7 +121,7 @@ export function DrawingView({ rows, alt, children }: { rows: Row[]; alt: string;
                   </td>
                   <td className="pr-3 leading-tight">{row.name}</td>
                   <td className="whitespace-nowrap pr-3 text-right">{row.size}</td>
-                  <td className="text-right">{row.qty}</td>
+                  <td className={cx("relative text-right", picked === row.no && BEYOND, "before:left-full")}>{row.qty}</td>
                 </tr>
               ))}
             </tbody>

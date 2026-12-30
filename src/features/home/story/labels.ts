@@ -10,9 +10,8 @@ export interface StoryLabel {
   /** Finished size, mm. */
   a: number;
   b: number;
-  /** Pieces with this number, and all that look the same: doors differ by a millimetre and have two numbers. */
+  /** Pieces with this number: only parts whose every piece has the same one are named. */
   qty: number;
-  alike: number;
   /** Middle of the words, share of the picture. */
   x: number;
   y: number;
@@ -55,12 +54,12 @@ const PICKS: Record<Shape, { name: PartName; near: [number, number]; at: [number
     { name: "side", near: [0.365, 0.5], at: [0.255, 0.5] },
     { name: "bottom", near: [0.41, 0.83], at: [0.255, 0.83] },
     { name: "top", near: [0.585, 0.125], at: [0.7, 0.135] },
-    { name: "door", near: [0.89, 0.3], at: [0.86, 0.2] },
+    { name: "shelf", near: [0.61, 0.32], at: [0.685, 0.36] },
     { name: "drawer-front", near: [0.66, 0.7], at: [0.675, 0.84] },
   ],
   tall: [
     { name: "top", near: [0.36, 0.326], at: [0.268, 0.293] },
-    { name: "door", near: [0.93, 0.42], at: [0.732, 0.352] },
+    { name: "shelf", near: [0.55, 0.45], at: [0.732, 0.36] },
     { name: "plinth", near: [0.46, 0.85], at: [0.69, 0.905] },
   ],
 };
@@ -70,28 +69,27 @@ export function labelsOf(shape: Shape): StoryLabel[] {
   const aspect = FRAME[shape].width / FRAME[shape].height;
   const solids = placed(storyBuild, shape);
   return PICKS[shape].map(({ name, near, at }) => {
-    const rows = rowsOf(name);
-    const ids = rows.flatMap((row) => row.partIds);
-    let best = { x: 0, y: 0, id: "" };
+    const row = rowOf(name);
+    let best = { x: 0, y: 0 };
     let gap = Infinity;
-    for (const solid of solids.filter((item) => ids.includes(item.id)))
+    for (const solid of solids.filter((item) => row.partIds.includes(item.id)))
       for (const point of faceOf(solid)) {
         const seen = project(camera, aspect, point);
         const distance = Math.hypot(seen.x - near[0], seen.y - near[1]);
         if (distance >= gap || firstHit(solids, camera.at, point) !== solid.id) continue;
         gap = distance;
-        best = { x: seen.x, y: seen.y, id: solid.id };
+        best = { x: seen.x, y: seen.y };
       }
     if (gap === Infinity) throw new Error(`no visible spot on ${name} (${shape})`);
-    const row = rows.find(({ partIds }) => partIds.includes(best.id))!;
-    return { no: row.no, name, a: row.a, b: row.b, qty: row.qty, alike: rows.reduce((sum, { qty }) => sum + qty, 0), x: at[0], y: at[1], target: { x: best.x, y: best.y } };
+    return { no: row.no, name, a: row.a, b: row.b, qty: row.qty, x: at[0], y: at[1], target: best };
   });
 }
 
-/** The first row of this name and those that look the same: doors differ by a millimetre. */
-export function rowsOf(name: PartName): NumberedPart[] {
+/** The only row of this name. */
+export function rowOf(name: PartName): NumberedPart {
   const rows = storyParts.filter((part) => part.name === name);
-  return rows.filter((row) => row.a === rows[0]!.a && Math.abs(row.b - rows[0]!.b) <= 1);
+  if (rows.length !== 1) throw new Error(`${name} has ${rows.length} numbers: a label would name only some of them`);
+  return rows[0]!;
 }
 
 interface Solid {

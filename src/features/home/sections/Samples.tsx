@@ -27,16 +27,16 @@ export function Samples() {
       <Rooms
         rooms={rooms}
         heading={
-          <>
-            <h2 id="namuna" className="text-title">
-              {text.title}
-            </h2>
-            {PAGES.samples.ready ? (
-              <Link href={PAGES.samples.href} className="mt-1 inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4">
-                {text.all}
-              </Link>
-            ) : null}
-          </>
+          <h2 id="namuna" className="text-title">
+            {text.title}
+          </h2>
+        }
+        all={
+          PAGES.samples.ready ? (
+            <Link href={PAGES.samples.href} className="inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4">
+              {text.all}
+            </Link>
+          ) : null
         }
       />
     </section>

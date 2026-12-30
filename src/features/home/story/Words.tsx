@@ -120,12 +120,11 @@ const Labels = ({ shape, className }: { shape: Shape; className?: string }) => {
             <span className="grid gap-0.5">
               <span className="font-semibold">
                 {t.engine.parts[label.name]}
-                {label.alike > 1 && label.qty === label.alike ? <span className="font-normal">, {text.label(label.qty)}</span> : null}
+                {label.qty > 1 ? <span className="font-normal">, {text.label(label.qty)}</span> : null}
               </span>
               <span>
                 {formatNumber(label.a)} × {formatNumber(label.b)} mm
               </span>
-              {label.qty < label.alike ? <span>{text.some(label.qty, label.alike)}</span> : null}
             </span>
           </li>
         ))}

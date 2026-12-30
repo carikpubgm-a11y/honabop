@@ -31,7 +31,6 @@ export const hero = {
     },
     skip: "Oʻtkazib yuborish",
     label: (qty: number) => `${qty} ta`,
-    some: (qty: number, alike: number) => `${alike} tadan ${qty} tasi`,
   },
   kinds: {
     title: "Nima yigʻamiz?",
@@ -63,12 +62,12 @@ export const hero = {
     alt: (title: string, size: string) => `${title}, ${size}`,
   },
   steps: {
-    title: "Buyurtma qanday boʻladi",
+    title: "Buyurtma toʻrt qadamda",
     items: (demo: boolean) => [
       { title: "Joyni oʻlchaysiz", about: "Eni, boʻyi va chuqurligi. Qayerdan oʻlchashni rasm bilan koʻrsatamiz." },
       { title: "Yigʻasiz va narxini koʻrasiz", about: "Ichini va yuzasini tanlaysiz. Narx har oʻzgarishda yangilanadi." },
       { title: "Usta tekshiradi va yasaydi", about: "Usta raqamlangan chizma va kesish listi boʻyicha yasaydi.", note: demo ? "Demo: buyurtma hozir ustaga bormaydi." : "" },
-      { title: "Yetkazib oʻrnatadi", about: "Mebel xonangizda, oʻz joyida turadi." },
+      { title: "Yetkazib oʻrnatadi", about: "Usta olib keladi, yigʻadi va joyiga mahkamlaydi." },
     ],
   },
   makers: {
