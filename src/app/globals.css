@@ -99,6 +99,19 @@
   }
 }
 
+/* The slim menu of a scrolled page is 60px high: what is scrolled to stays below it. */
+html {
+  scroll-padding-top: 4.5rem;
+}
+@keyframes slide-down {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@utility slide-down {
+  animation: slide-down 220ms ease-out;
+}
+
 /* Display letters outside a heading: sizes, prices, numbers of parts. */
 @utility display {
   font-family: var(--font-display);

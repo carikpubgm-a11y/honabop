@@ -109,7 +109,7 @@ export const pages = {
     meta: { title: "Savollar va javoblar", description: "Narx, muddat, oʻlcham, material va buyurtma haqida eng koʻp beriladigan savollar." },
     title: "Nimani bilmoqchisiz?",
     search: "Savollar ichidan qidirish",
-    placeholder: "narx",
+    placeholder: "Masalan: narx",
     find: "Topish",
     found: (count: number) => `${count} ta javob topildi`,
     clear: "Hammasini koʻrsatish",
