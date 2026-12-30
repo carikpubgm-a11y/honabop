@@ -14,10 +14,11 @@ import { dataMode } from "@/lib/data/mode";
 import { specForSelection } from "@/lib/engine";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { DEMO_MAKER_SLUG, ORDER_PATH } from "@/lib/site";
+import { DEMO_MAKER_SLUG, HOME_MAKER_SLUG } from "@/lib/site";
 import { AssistantBar, AssistantPanel } from "./AssistantBox";
 import { ArrowIcon } from "./controls";
 import type { Lit } from "./Explode";
+import { KindSheet } from "./KindSheet";
 import { baysOf } from "./logic/bays";
 import { buildOf } from "./logic/edit";
 import { OptionsPanel } from "./options";
@@ -30,7 +31,6 @@ import { useDesign } from "./useDesign";
 import { useSettled, useWeakDevice, useWide } from "./useDevice";
 
 const text = t.konstruktor;
-const HOME_MAKER = ORDER_PATH.startsWith("/m/") ? ORDER_PATH.slice(3) : DEMO_MAKER_SLUG;
 type View = "ready" | "inside" | "sizes" | "explode";
 const VIEWS: View[] = ["ready", "inside", "sizes", "explode"];
 
@@ -52,7 +52,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
   const [view, setView] = useState<View>("ready");
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<{ section: number; shelf: number | null }>({ section: 0, shelf: null });
-  const [sheet, setSheet] = useState<"variants" | "share" | "order" | null>(null);
+  const [sheet, setSheet] = useState<"variants" | "share" | "order" | "kinds" | null>(null);
   const [talking, setTalking] = useState(false);
   const [choosingRoom, setChoosingRoom] = useState(false);
   const [lit, setLit] = useState<Lit>({ list: "parts", key: null });
@@ -62,7 +62,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
   const lite = liteChoice ?? weak;
   const stage = useRef<StageHandle | null>(null);
   const assistant = useAssistant(design, claude);
-  const slug = design.maker ?? HOME_MAKER;
+  const slug = design.maker ?? HOME_MAKER_SLUG;
   const maker = useMaker(slug);
 
   useEffect(() => {
@@ -139,6 +139,9 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
         <h1 className="font-sans text-base font-normal tracking-normal text-graphite-soft max-lg:sr-only">
           {text.metaTitle(text.kinds[kind])}. <span className="max-xl:hidden">{design.saved ? text.top.saved : null}</span>
         </h1>
+        <button type="button" onClick={() => setSheet("kinds")} className="ml-4 min-h-11 whitespace-nowrap font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite max-lg:hidden">
+          {text.others.open}
+        </button>
         <div className="-mr-1.5 ml-auto min-[380px]:-mr-2.5 flex items-center lg:mr-0 lg:gap-1">
           <IconButton label={text.top.undo} disabled={!design.canUndo} onClick={undo}>
             <ArrowIcon />
@@ -252,7 +255,12 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
               {view === "ready" ? (
                 <>
                   <LookPanel design={design} quotes={quotes ?? before} leadDays={shown?.leadDays ?? null} onInside={() => show("inside")} />
-                  {liteBox}
+                  <div className="flex flex-wrap items-center justify-between gap-x-6">
+                    {liteBox}
+                    <button type="button" onClick={() => setSheet("kinds")} className="min-h-11 font-semibold underline decoration-line decoration-2 underline-offset-4 lg:hidden">
+                      {text.others.open}
+                    </button>
+                  </div>
                 </>
               ) : null}
               {view !== "inside" ? null : isWardrobe(spec) ? (
@@ -296,6 +304,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
         </div>
       </main>
 
+      <KindSheet open={sheet === "kinds"} onClose={() => setSheet(null)} kind={kind} maker={design.maker} />
       <VariantsSheet open={sheet === "variants"} onClose={() => setSheet(null)} design={design} slug={slug} />
       <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} work={{ spec, selection }} maker={design.maker} />
       <OrderSheet
