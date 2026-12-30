@@ -126,7 +126,11 @@ export function hardwareRows(build: FurnitureBuild, selection: TierSelection) {
 
 export function HardwareList({ build, selection }: { build: FurnitureBuild; selection: TierSelection }) {
   const drawersBehindDoors = materialCutList(build, selection).cutList.some((item) => item.name === "drawer-liner");
-  const items = hardwareRows(build, selection);
+  const rows = hardwareRows(build, selection);
+  // Edging is measured in metres and is not one of the counted fasteners.
+  const isEdge = ({ key }: { key: string }) => key === "body" || key === "front";
+  const items = rows.filter((row) => !isEdge(row));
+  const edges = rows.filter(isEdge);
   return (
     <>
       <ul className="grid gap-x-10 sm:grid-cols-2 xl:grid-cols-3 print:grid-cols-2 print:gap-x-8">
@@ -138,7 +142,8 @@ export function HardwareList({ build, selection }: { build: FurnitureBuild; sele
           </li>
         ))}
       </ul>
-      {drawersBehindDoors ? <p className="mt-5 max-w-3xl print:mt-1">{text.handleDepth(formatMm(MAX_HANDLE_DEPTH_MM))}</p> : null}
+      {edges.length ? <p className="mt-5 tabular-nums print:mt-1">{edges.map(({ name, qty, size }) => `${name}: ${qty} ${size}`).join(", ")}.</p> : null}
+      {drawersBehindDoors ? <p className="mt-2 max-w-3xl print:mt-1">{text.handleDepth(formatMm(MAX_HANDLE_DEPTH_MM))}</p> : null}
     </>
   );
 }

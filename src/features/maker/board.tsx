@@ -57,7 +57,8 @@ export function MakerBoard() {
     list.sort((a, b) => (status === "installed" ? b.createdAt.localeCompare(a.createdAt) : a.customer.preferredDate.localeCompare(b.customer.preferredDate) || a.number.localeCompare(b.number)));
     return { status, list };
   });
-  const open = stage ?? lanes.find(({ status, list }) => list.length && status !== "installed")?.status ?? "new";
+  const lateIn = (list: Order[]) => list.filter((order) => lateDays(order, today) > 0).length;
+  const open = stage ?? lanes.find(({ list }) => lateIn(list))?.status ?? lanes.find(({ status, list }) => list.length && status !== "installed")?.status ?? "new";
   const sample = orders.some((order) => order.quote.isSample);
   const card = { events, today, busy: action.busy, onMove: move, drag };
 
@@ -94,7 +95,10 @@ export function MakerBoard() {
                   drag.active?.over === status && canMove(drag.active.item, status) ? "bg-oak-pale outline-2 -outline-offset-2 outline-graphite" : status === open ? "bg-graphite font-semibold text-paper" : "bg-paper",
                 )}
               >
-                <span className="min-w-0 break-words">{t.maker.statuses[status]}</span>
+                <span className="min-w-0 break-words">
+                  {t.maker.statuses[status]}
+                  {lateIn(list) ? <span className={cx("mt-0.5 block text-sm font-semibold", status === open ? "text-clay-pale" : "text-danger")}>{text.lateCount(lateIn(list))}</span> : null}
+                </span>
                 <span className="display text-[1.35rem]">{list.length}</span>
               </button>
             ))}
@@ -135,10 +139,7 @@ function EmptyBoard() {
           <span className="h-3 w-1/2 rounded-sm bg-paper-deep" />
         </span>
       </span>
-      <span className="mt-3 flex min-h-11 items-center justify-center rounded-md bg-paper-deep text-[15px] font-semibold text-graphite-soft">
-        {text.next.new}
-        <Forward />
-      </span>
+      <span className="mt-3 block h-9 rounded-md border-2 border-paper-deep" />
     </div>
   );
   return (
@@ -264,7 +265,7 @@ function CardFace({ order, today, events }: { order: Order; today: string; event
       </span>
       <span className="mt-2 block truncate">{order.customer.name}</span>
       <Visit order={order} events={events} today={today} />
-      <span className="mt-0.5 flex min-h-11 items-center pr-11 text-[15px] tabular-nums text-graphite-soft">{formatSom(order.quote.total)}</span>
+      <span className="mt-0.5 block text-[15px] tabular-nums text-graphite-soft">{formatSom(order.quote.total)}</span>
     </>
   );
 }
@@ -281,10 +282,20 @@ function Card({ order, events, today, busy, onMove, drag }: CardProps & { order:
       onPointerDown={(event) => event.pointerType === "mouse" && drag.start(event, order)}
       className={cx("cursor-grab select-none rounded-md bg-white p-2.5", lateDays(order, today) > 0 && "outline-2 outline-clay")}
     >
-      <div className="relative">
-        <Link href={orderPath(order.id)} draggable={false} className="block rounded-sm">
-          <CardFace order={order} today={today} events={events} />
-        </Link>
+      <Link href={orderPath(order.id)} draggable={false} className="block rounded-sm">
+        <CardFace order={order} today={today} events={events} />
+      </Link>
+      <div className="mt-2 grid">
+        {next && "href" in next ? (
+          <Link href={next.href!} className={cx(SMALL, "grow font-semibold")}>
+            {text.measure}
+          </Link>
+        ) : next ? (
+          <button type="button" disabled={busy} aria-label={text.nextLabel(order.number, label)} onClick={() => onMove(order, next.to!)} className={cx(SMALL, "grow font-semibold")}>
+            {label}
+            <Forward />
+          </button>
+        ) : null}
         {back ? (
           <button
             type="button"
@@ -292,22 +303,10 @@ function Card({ order, events, today, busy, onMove, drag }: CardProps & { order:
             aria-label={text.backLabel(order.number, t.maker.statuses[back])}
             title={text.backTitle(t.maker.statuses[back])}
             onClick={() => onMove(order, back)}
-            className="absolute -right-1.5 bottom-0 grid size-11 place-items-center rounded-md text-xl text-graphite-soft hover:bg-paper-deep hover:text-graphite disabled:opacity-50"
+            className="-mb-1.5 min-h-11 rounded-md text-[15px] text-graphite-soft hover:text-graphite hover:underline disabled:opacity-50"
           >
-            <span aria-hidden>←</span>
-          </button>
-        ) : null}
-      </div>
-      <div className="mt-1.5 flex">
-        {next && "href" in next ? (
-          <Link href={next.href!} className={cx(SMALL, "grow font-semibold")}>
-            {text.measure}
-            <Forward />
-          </Link>
-        ) : next ? (
-          <button type="button" disabled={busy} aria-label={text.nextLabel(order.number, label)} onClick={() => onMove(order, next.to!)} className={cx(SMALL, "grow font-semibold")}>
-            {label}
-            <Forward />
+            <span aria-hidden className="mr-1.5">←</span>
+            {t.maker.statuses[back]}
           </button>
         ) : null}
       </div>

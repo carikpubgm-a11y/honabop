@@ -15,6 +15,7 @@ import { formatDecimal, formatPhone, hasDoors, insideText, selectionName, sizeTe
 import { DocumentPreviews } from "./document-previews";
 import { addDays } from "./logic/agenda";
 import { Measurement } from "./measurement";
+import { batchOf, blockedBy } from "./batch-work";
 import { MEASURE_ANCHOR, orderPath } from "./next-step";
 import { StageButton, StageStrip } from "./order-status";
 import { sheetsOf, workOf, type OrderWork } from "./order-work";
@@ -56,10 +57,31 @@ export function OrderMissing() {
   );
 }
 
-const boardsOf = ({ selection }: Order) => {
-  const { body, front, door } = VARIANTS[selection.tier][selection.variant];
-  return `${body}/${front}/${door}`;
-};
+const bodyOf = ({ selection }: Order) => VARIANTS[selection.tier][selection.variant].body;
+
+/** The neighbour on the saw that spares the most sheets. Counted by the plan the cutting page draws. */
+function CutTogether({ order, others }: { order: Order; others: Order[] }) {
+  const { maker } = useCabinet();
+  const rules = maker.hardwareRules;
+  const stamp = JSON.stringify([[order, ...others].map(({ id, spec, selection }) => [id, spec, selection]), rules]);
+  const best = useMemo(
+    () =>
+      others
+        .filter((other) => blockedBy(other, rules) === null)
+        .slice(0, 4)
+        .map((other) => ({ number: other.number, batch: batchOf([order, other], rules) }))
+        .map(({ number, batch }) => ({ number, saves: batch.alone - batch.joined }))
+        .sort((a, b) => b.saves - a.saves)[0],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stamp],
+  );
+  if (!best || best.saves <= 0) return null;
+  return (
+    <>
+      {text.together(best.number, best.saves)} <TextLink href="/usta/kesish">{text.toBatch}</TextLink>
+    </>
+  );
+}
 
 interface OrderPageProps {
   order: Order;
@@ -75,7 +97,7 @@ function OrderPage({ order, orders, events, onChange }: OrderPageProps) {
   const { build, rows, pieces } = work;
   const isCut = ORDER_STATUSES.indexOf(order.status) >= ORDER_STATUSES.indexOf("cut");
   const issues = [...build.errors, ...build.warnings];
-  const partners = orders.filter((other) => other.id !== order.id && other.status === "accepted" && other.siteMeasured && boardsOf(other) === boardsOf(order));
+  const partners = orders.filter((other) => other.id !== order.id && other.status === "accepted" && other.siteMeasured && bodyOf(other) === bodyOf(order));
 
   return (
     <>
@@ -164,11 +186,7 @@ function OrderPage({ order, orders, events, onChange }: OrderPageProps) {
               title={t.maker.plan.title}
               className="print:break-before-page"
               intro={
-                siteMeasured && partners.length && !isCut ? (
-                  <>
-                    {text.together(partners.length)} <TextLink href="/usta/kesish">{text.toBatch}</TextLink>
-                  </>
-                ) : undefined
+siteMeasured && partners.length && order.status === "accepted" ? <CutTogether order={order} others={partners} /> : undefined
               }
             >
               {siteMeasured ? <Sheets work={work} number={number} /> : <Message tone="warning" className="mt-5">{t.maker.plan.locked}</Message>}

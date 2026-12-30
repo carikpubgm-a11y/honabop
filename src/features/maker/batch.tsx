@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { Button, ButtonLink, Message } from "@/components/ui";
 import { samples } from "@/content/samples";
-import { DataError, MATERIALS, type NestPlacement, type Order, type Remnant, type Repository, type WorkshopRepository } from "@/lib/contracts";
+import { DataError, MATERIALS, VARIANTS, type NestPlacement, type Order, type Remnant, type Repository, type WorkshopRepository } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { specForSelection } from "@/lib/engine";
 import { formatDate, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { batchOf, batchSheets, blockedBy, groupByBody, groupByMaterials, isStale, letterOf, offcutKey, withShelf, type ShelfWork } from "./batch-work";
 import { downloadCsv } from "./csv";
-import { sizeText, variantName } from "./describe";
+import { hasDoors, sizeText, variantName } from "./describe";
 import { restoreShelf, updateShelf } from "./logic/remnants";
 import { MEASURE_ANCHOR, orderPath } from "./next-step";
 import type { PlanSheet } from "./order-work";
@@ -328,7 +328,8 @@ function OrderRow({ order, index, blocked, checked, onChange }: { order: Order; 
         <span className="display text-[1.5rem]">{order.number}</span>
         <span className="mt-0.5 block break-words text-[15px] leading-tight text-graphite-soft">
           {order.customer.name}
-          <span className="block">{variantName(order.selection)}</span>
+          <span className="block">{text.body(t.engine.materials[VARIANTS[order.selection.tier][order.selection.variant].body])}</span>
+          <span className="block">{hasDoors(order.spec) ? text.front(variantName(order.selection)) : variantName(order.selection)}</span>
         </span>
         {blocked ? <span className="mt-0.5 block text-[15px] font-medium leading-tight text-danger">{blocked}</span> : null}
       </span>
@@ -416,16 +417,16 @@ function Nothing({ blocked }: { blocked: Order[] }) {
     <div className="grid content-start justify-items-start gap-4">
       <h2 className="text-head">{text.waitTitle(blocked.map(({ number }) => number).join(", "))}</h2>
       <p className="max-w-md text-lg text-graphite-soft">{text.waitText}</p>
-      <div className="flex flex-wrap items-end gap-6">
-        {blocked.map((order) => (
-          <Furniture key={order.id} spec={order.spec} selection={order.selection} scale="0.09" shadow="light" />
-        ))}
-      </div>
       <div className="mt-2 grid gap-2.5 sm:flex sm:flex-wrap">
         {blocked.map(({ id, number }) => (
           <ButtonLink key={id} href={`${orderPath(id)}#${MEASURE_ANCHOR}`} className="min-h-13">
             {text.waitAction(number)}
           </ButtonLink>
+        ))}
+      </div>
+      <div className="mt-4 flex flex-wrap items-end gap-6">
+        {blocked.map((order) => (
+          <Furniture key={order.id} spec={order.spec} selection={order.selection} scale="0.09" shadow="light" />
         ))}
       </div>
     </div>
@@ -455,6 +456,7 @@ function EmptyBatch() {
       </div>
       <figure className="min-w-0 rounded-md bg-paper-deep p-4 sm:p-7">
         <span className="rounded-sm bg-paper px-2 py-0.5 text-sm">{text.sampleTag}</span>
+        <figcaption className="mt-3 text-lg">{text.sampleText(batch.alone, batch.joined)}</figcaption>
         <div aria-hidden className="mb-6 mt-5 flex items-end justify-center gap-8 sm:gap-14">
           {pair.map(({ id, spec, selection }, i) => (
             <span key={id} className="flex items-end gap-3">
@@ -471,7 +473,6 @@ function EmptyBatch() {
           pieceOf={pieceOf}
           title={`${text.sampleTag}. ${t.engine.materials[sheet.material]}`}
         />
-        <figcaption className="mt-4 text-lg">{text.sampleText(batch.alone, batch.joined)}</figcaption>
       </figure>
     </div>
   );

@@ -194,7 +194,7 @@ export function MakerCalendar() {
         <h1 aria-live="polite" className="text-[clamp(2.25rem,11.5vw,3.25rem)] lg:text-poster">{text.title(months[0]!, months[1]?.toLowerCase() ?? null)}</h1>
         <div className="flex gap-1.5 lg:gap-2">
           {step(-1, "‹", text.previous)}
-          <button type="button" disabled={shift === 0} onClick={() => setShift(0)} className="min-h-12 rounded-md border border-graphite px-5 font-semibold disabled:border-line disabled:text-graphite-soft">
+          <button type="button" disabled={shift === 0} onClick={() => setShift(0)} className={cx(shift === 0 && "max-sm:hidden", "min-h-12 rounded-md border border-graphite px-5 font-semibold disabled:border-line disabled:text-graphite-soft")}>
             {t.maker.today}
           </button>
           {step(1, "›", text.next)}
@@ -255,19 +255,21 @@ export function MakerCalendar() {
 
       <div className="mt-4 px-4 pb-24 sm:px-8 lg:px-10 lg:pb-16 xl:hidden">
         {shift === 0 ? lateList : null}
-        {waiting.length ? (
-          <button type="button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)} className="mt-2 flex min-h-13 w-full items-center justify-between gap-3 rounded-md bg-paper-deep px-3 text-left font-semibold">
-            <span>{text.waitingCount(waiting.length)}</span>
-            <span className="underline underline-offset-4">{choosing ? text.less : text.chooseDay}</span>
-          </button>
+        {waiting.length || unanswered.length ? (
+          <div className="mt-2 flex gap-2">
+            {waiting.length ? (
+              <button type="button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)} className="min-h-13 grow basis-0 rounded-md bg-paper-deep px-3 py-2 text-left font-semibold leading-tight underline underline-offset-4">
+                {text.waitingCount(waiting.length)}
+              </button>
+            ) : null}
+            {unanswered.length ? (
+              <Link href="/usta/buyurtmalar" className="flex min-h-13 grow basis-0 items-center rounded-md bg-paper-deep px-3 py-2 font-semibold leading-tight underline underline-offset-4">
+                {text.answerCount(unanswered.length)}
+              </Link>
+            ) : null}
+          </div>
         ) : null}
         {choosing && waiting.length ? <div className="mt-2">{waitingList}</div> : null}
-        {unanswered.length ? (
-          <Link href="/usta/buyurtmalar" className="mt-2 flex min-h-13 items-center justify-between gap-3 rounded-md bg-paper-deep px-3 font-semibold">
-            <span>{text.unansweredCount(unanswered.length)}</span>
-            <span className="underline underline-offset-4">{t.maker.open}</span>
-          </Link>
-        ) : null}
         {empty ? (
           <div className="mt-6 max-w-xl">
             <h2 className="text-head">{orders.length || events.length ? text.emptyTitle : text.nothingYet}</h2>
@@ -518,7 +520,7 @@ function EventForm({ draft, orders, busy, error, onSave, onRemove, onClose }: Ev
           ))}
         </SelectField>
         {own ? (
-          <TextField label={text.whatTitle} hint={text.whatHint} maxLength={120} value={title} error={tried && !title.trim() ? text.needKind : null} onChange={(event) => set({ title: event.target.value })} />
+          <TextField label={form.kind === "other" ? text.whatTitle : text.whoTitle} hint={form.kind === "other" ? text.whatHint : text.whoHint} maxLength={120} value={title} error={tried && !title.trim() ? text.needKind : null} onChange={(event) => set({ title: event.target.value })} />
         ) : null}
         <div className="grid grid-cols-2 gap-4">
           <TextField label={text.date} type="date" value={form.date} error={tried && !form.date ? text.needDate : null} onChange={(event) => set({ date: event.target.value })} />

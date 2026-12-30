@@ -162,12 +162,13 @@ function Floor({ orders, tasks }: { orders: Order[]; tasks: Task[] }) {
   return (
     <div className="relative">
       {hidden ? (
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-10 flex w-24 items-start justify-end bg-linear-to-l from-graphite-deep to-transparent pr-3 lg:w-44 lg:pr-8">
+        <div aria-hidden>
+          <span className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-linear-to-l from-graphite-deep to-transparent lg:w-28" />
           <button
             type="button"
             tabIndex={-1}
             onClick={() => row.current?.scrollBy({ left: row.current.clientWidth * 0.7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
-            className="pointer-events-auto hidden min-h-11 whitespace-nowrap rounded-md bg-paper px-3 font-semibold text-graphite lg:block"
+            className="absolute -top-24 right-10 z-10 hidden min-h-11 whitespace-nowrap rounded-md border border-paper/60 px-4 font-semibold text-paper hover:border-paper lg:block"
           >
             {text.moreOnFloor(hidden)} →
           </button>
