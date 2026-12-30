@@ -47,6 +47,11 @@ export const konstruktor = {
     sizes: "Oʻlchamlar",
     explode: "Detallar",
   },
+  explode: {
+    hint: "Detalni bosing: yonadi, chizmasi ochiladi.",
+    live: "Oʻlchamni oʻzgartirsangiz, detallar ham oʻzgaradi.",
+    loading: "Detallar tayyorlanyapti.",
+  },
   stage: {
     label: (kind: string, size: string) => `${kind}, ${size}. Sudrab aylantirsa boʻladi.`,
     render: "3D tasvir",

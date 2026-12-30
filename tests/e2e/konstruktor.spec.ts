@@ -229,3 +229,73 @@ test("without WebGL the drawing and the numbers still work", async ({ page }) =>
   await type(width(page), "2000");
   await expect(width(page)).toHaveValue("2000");
 });
+
+test("the changed design comes apart, part by part, with the price in sight", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await start(page);
+  await tab(page, "Detallar").click();
+  const stage = page.locator("[data-stage=ready], [data-stage=flat]");
+  await expect(stage).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("slider")).toHaveValue("100");
+
+  // The bottom board follows the width: two sides of 16 mm stand outside of it.
+  const bottom = page.locator("button[data-row]", { hasText: /^\d+Tagi/ });
+  await expect(bottom).toContainText(/1\s768\s×/);
+  await bottom.click();
+  await expect(bottom).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("[data-card]")).toContainText("Kesish oʻlchami");
+  const before = await total(page);
+  await type(width(page), "2000");
+  await expect(bottom).toContainText(/1\s968\s×/);
+  await expect(bottom).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => total(page)).not.toBe(before);
+  await expect(page.getByTestId("total")).toBeInViewport();
+  await expect(button(page, "Buyurtma berish")).toBeInViewport();
+
+  // The picture follows the list. Without WebGL it is a drawing, which counts nothing.
+  const rows = await page.locator("button[data-row][aria-expanded]").count();
+  const drawn = async () => {
+    const counts = await page.locator("[data-stage]").getAttribute("data-counts");
+    return counts ? Object.keys((JSON.parse(counts) as { parts: object }).parts).length : rows;
+  };
+  await expect.poll(drawn, { timeout: 30_000 }).toBe(rows);
+
+  // The room is still there, with the same furniture.
+  await tab(page, "Tayyor").click();
+  await expect(page.locator("[data-stage]")).toHaveCount(0);
+  await expect(width(page)).toHaveValue("2000");
+  // The list was scrolled down to its line; the next view starts from its top.
+  expect(await page.evaluate(() => [window.scrollY, document.querySelector('[role="tabpanel"]')!.scrollTop])).toEqual([0, 0]);
+});
+
+test("a number on the picture opens its line, a fastener lights up", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await start(page, "/konstruktor/komod");
+  await tab(page, "Detallar").click();
+  const label = page.locator("[data-stage]:not([data-moving]) [data-label]").first();
+  await expect(label).toBeVisible({ timeout: 60_000 });
+  const no = await label.getAttribute("data-label");
+  await label.click();
+  await expect(page.locator(`button[data-row="${no}"]`)).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(`button[data-row="${no}"]`)).toBeInViewport();
+  await page.getByText(/^[\d\s]+ ta mahkamlagich$/).click();
+  const screw = page.locator("button[data-row][aria-pressed]").first();
+  await screw.click();
+  await expect(screw).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-card]")).toHaveCount(0);
+  await expect(page.getByText("usta hali tasdiqlamagan")).toBeVisible();
+});
+
+test("all four views fit on the narrowest phone", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await start(page);
+  for (const one of [tab(page, "Detallar"), button(page, "Ulashish")]) {
+    const box = (await one.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+  }
+  // The picture doesn't push the list off the screen.
+  await tab(page, "Detallar").click();
+  await expect(page.locator('button[data-row="2"]')).toBeInViewport({ ratio: 1, timeout: 30_000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
