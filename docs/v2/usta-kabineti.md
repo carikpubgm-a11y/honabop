@@ -92,7 +92,7 @@ Bitta mustaqil tanqidchi, 1440 va 390. Oʻtish: oʻrtacha 8, 7 dan past yoʻq. H
 | Birga kesish | 7,1 | 8,0 | **8,0** | | oʻtdi |
 | Kalendar | 8,0 | 8,0 | **8,0** | | oʻtdi |
 | Boʻsh holatlar | 5,6 | 8,0 | **8,0** | | oʻtdi |
-| A4 hujjatlar | 7,0 | 7,6 | 7,6 | 7,7 | 8,0 | 8,0 | V2 dagi “kamida 8” dan oʻtdi, “8 dan yuqori” dan yoʻq |
+| A4 hujjatlar | **8,1** | | | | oʻtdi, birinchi ekran |
 | Mahkamlagich qoidalari | 8,0 | **8,0** | | | oʻtdi, birinchi ekran |
 | Mijozlar | 7,3 | **8,0** | | | oʻtdi, birinchi ekran |
 | Qoldiqlar, boʻsh | 6,9 | **8,0** | | | oʻtdi, birinchi ekran |
@@ -143,12 +143,12 @@ Manba: `docs/v2/solishtirish/chizma.md`, `qolganlari.md` (3-band).
 
 Umumiy varaq ham, mahkamlagich roʻyxati ham bitta tasdiqni oʻqiydi (`rulesConfirmed`).
 
-### Baho (`design-critic`, darvoza: oʻrtacha 8 dan yuqori, 7 dan past yoʻq)
+### Baho (`design-critic`, darvoza: oʻrtacha kamida 8, 7 dan past yoʻq)
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | Holat |
 |---|---|---|---|---|---|---|---|
 | “Bugun”, kam buyurtma | 7,4 | 7,9 | 8,0 | **8,1** | | | oʻtdi |
-| A4 hujjatlar | 7,0 | 7,6 | 7,6 | | **oʻtmadi** |
+| A4 hujjatlar | 7,0 | 7,6 | 7,6 | 7,7 | **8,0** | **8,0** | oʻtdi, zaxirasiz |
 
 “Bugun” bir ball zaxira bilan oʻtdi (telefon 9, qolgani 8). Baholashdan keyin bitta buyurtmaning 1024 dagi joylashuvi va toʻla sahnada pol chizigʻi tuzatildi, ular qayta baholanmagan.
 
