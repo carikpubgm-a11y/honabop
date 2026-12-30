@@ -9,6 +9,8 @@ import { Mini } from "./panels";
 
 const text = t.konstruktor;
 
+const ROW = "flex min-h-20 items-center gap-5 py-2.5";
+
 /** The way to the other kinds of furniture. Each keeps its own unfinished work, and the order still goes to the same maker. */
 export function KindSheet({ open, onClose, kind, maker }: { open: boolean; onClose: () => void; kind: FurnitureKind; maker: string | null }) {
   return (
@@ -16,14 +18,28 @@ export function KindSheet({ open, onClose, kind, maker }: { open: boolean; onClo
       <div className="px-5 pb-8">
         <p className="pb-4 text-graphite-soft">{text.others.text(text.kinds[kind].toLowerCase())}</p>
         <ul>
-          {FURNITURE_KINDS.filter((one) => one !== kind && readyKinds.includes(one)).map((one) => (
-            <li key={one} className="border-t border-line">
-              <Link href={`/konstruktor/${KIND_SLUGS[one]}${maker ? `?usta=${encodeURIComponent(maker)}` : ""}`} className="flex min-h-20 items-center gap-5 py-2.5 hover:bg-paper-deep">
+          {FURNITURE_KINDS.filter((one) => readyKinds.includes(one)).map((one) => {
+            const content = (
+              <>
                 <Mini spec={defaultSpec(one)} selection={{ tier: "economy", variant: 2 }} className="h-16 w-24 shrink-0" />
                 <span className="display text-[1.75rem]">{text.kinds[one]}</span>
-              </Link>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={one} className="border-t border-line">
+                {one === kind ? (
+                  <p aria-current="page" className={ROW}>
+                    {content}
+                    <span className="ml-auto text-graphite-soft">{text.others.current}</span>
+                  </p>
+                ) : (
+                  <Link href={`/konstruktor/${KIND_SLUGS[one]}${maker ? `?usta=${encodeURIComponent(maker)}` : ""}`} className={`${ROW} hover:bg-paper-deep`}>
+                    {content}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </Sheet>

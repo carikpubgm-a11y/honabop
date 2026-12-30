@@ -303,7 +303,7 @@ test("all four views fit on the narrowest phone", async ({ page, isMobile }) => 
 test("another kind of furniture is one step away and the first one is kept", async ({ page }) => {
   await start(page);
   await type(width(page), "2000");
-  await page.getByRole("button", { name: "Boshqa mebel" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: /Boshqa mebel$/ }).filter({ visible: true }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Oshxona" }).click();
   await expect(page).toHaveURL(/\/konstruktor\/oshxona$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Oshxona");

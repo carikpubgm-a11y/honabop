@@ -197,6 +197,18 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
           {explode ? null : <span className="absolute bottom-3 left-3 rounded-sm bg-paper px-1.5 py-0.5 text-[13px] lg:bottom-6 lg:left-8">{flat ? text.stage.flat : text.stage.render}</span>}
           {view === "ready" ? (
             <>
+              <button
+                type="button"
+                aria-label={text.others.now(text.kinds[kind])}
+                aria-haspopup="dialog"
+                onClick={() => setSheet("kinds")}
+                className="absolute left-2.5 top-15 flex min-h-11 items-center gap-2 rounded-md bg-paper px-3 text-sm font-semibold lg:hidden"
+              >
+                {text.kinds[kind]}
+                <svg viewBox="0 0 12 8" className="w-2.5" aria-hidden>
+                  <path d="M0 0h12L6 8z" fill="currentColor" />
+                </svg>
+              </button>
               <div className="absolute bottom-2.5 right-2.5 flex gap-1.5 text-sm font-semibold lg:hidden">
                 {hasDoors ? (
                   <button type="button" aria-label={open ? text.stage.close : text.stage.open} onClick={() => setOpen(!open)} className="min-h-11 rounded-md bg-paper px-3">
@@ -255,12 +267,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
               {view === "ready" ? (
                 <>
                   <LookPanel design={design} quotes={quotes ?? before} leadDays={shown?.leadDays ?? null} onInside={() => show("inside")} />
-                  <div className="flex flex-wrap items-center justify-between gap-x-6">
-                    {liteBox}
-                    <button type="button" onClick={() => setSheet("kinds")} className="min-h-11 font-semibold underline decoration-line decoration-2 underline-offset-4 lg:hidden">
-                      {text.others.open}
-                    </button>
-                  </div>
+                  {liteBox}
                 </>
               ) : null}
               {view !== "inside" ? null : isWardrobe(spec) ? (

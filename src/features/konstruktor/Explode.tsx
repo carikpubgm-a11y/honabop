@@ -148,13 +148,16 @@ export const ExplodePanel = memo(function ExplodePanel({ build, selection, lit, 
     const chosen = key === null ? null : root.current?.querySelector<HTMLElement>("[data-on]");
     const panel = root.current?.closest<HTMLElement>('[role="tabpanel"]');
     if (!chosen || !panel) return;
-    const top = chosen.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
+    const choice = root.current!.querySelector<HTMLElement>("[data-choice]")!;
+    const over = getComputedStyle(choice).position === "sticky" ? choice.offsetHeight : 0;
+    const top = chosen.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop - over;
     panel.scrollTo({ top, behavior: still() ? "auto" : "smooth" });
   }, [list, key]);
 
   return (
-    <div ref={root} className="-mx-4 lg:-mx-7">
-      <div className="px-4 lg:px-7">
+    <div ref={root} className="-mx-4 -mt-2 lg:-mx-7">
+      {/* The choice stays in reach under a long list, except where the list itself has little room. Its top takes back the padding of the panel. */}
+      <div data-choice="" className="z-[1] bg-paper px-4 py-2 lg:px-7 [@media(min-height:721px)]:sticky [@media(min-height:721px)]:-top-3.5 lg:[@media(min-height:721px)]:-top-7">
         <Segmented<Lit["list"]>
           label={text.tabs.label}
           hideLabel
@@ -166,12 +169,14 @@ export const ExplodePanel = memo(function ExplodePanel({ build, selection, lit, 
           ]}
           className="[&>div]:flex-nowrap [&_label]:grow [&_label]:whitespace-nowrap [&_label]:px-2"
         />
+      </div>
+      <div className="px-4 lg:px-7">
         {list === "parts" ? (
-          <p className={cx("mt-3 text-graphite-soft max-lg:mt-2 max-lg:text-sm", TALL)}>
+          <p className={cx("mt-1 text-graphite-soft max-lg:mt-0 max-lg:text-sm", TALL)}>
             {own.hint} <span className="max-lg:hidden">{own.live}</span>
           </p>
         ) : (
-          <p className="mt-3 text-graphite-soft max-lg:mt-2 max-lg:text-sm">{text.hardwareList.unconfirmed}</p>
+          <p className="mt-1 text-graphite-soft max-lg:mt-0 max-lg:text-sm">{text.hardwareList.unconfirmed}</p>
         )}
       </div>
 
@@ -183,7 +188,7 @@ export const ExplodePanel = memo(function ExplodePanel({ build, selection, lit, 
             <span className="text-right">{text.list.cut}</span>
             <span className="text-right">{text.list.qty}</span>
           </div>
-          <ul className="max-lg:[@media(max-height:720px)]:mt-2">
+          <ul>
             {table.rows.map(({ no, name, place, cut, item }) => {
               const on = no === row?.no;
               return (

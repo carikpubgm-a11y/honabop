@@ -16,6 +16,8 @@ export const konstruktor = {
   others: {
     open: "Boshqa mebel",
     title: "Boshqa mebel",
+    now: (kind: string) => `${kind}. Boshqa mebel`,
+    current: "hozirgi",
     text: (kind: string) => `Hozirgi ${kind} shu qurilmada saqlanib turadi, istagan payt qaytasiz.`,
   },
   soon: {
