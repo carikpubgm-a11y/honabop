@@ -21,6 +21,7 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
+  PointLight,
   PMREMGenerator,
   Quaternion,
   Raycaster,
@@ -74,7 +75,22 @@ export interface Inset {
   left: number;
 }
 
+/** The camera goes up to what is chosen, or to the pieces of a step. */
+export interface Close {
+  /** Up to how many times nearer. 1: everything stays in sight. */
+  most: number;
+  /** ms since the last picture. Infinity: go there at once. */
+  since: number;
+  /** Words in the upper left corner that the furniture must not slide under, px. */
+  words?: { w: number; h: number };
+}
+
+/** Share of the picture the subject may take: what is around it says where it goes. */
+const FILL = 0.66;
 const FOV = 20;
+/** A screw is 2 pixels thick on the picture: when fasteners are the subject they are shown this much larger, and the list says so. */
+const LARGER = 2;
+const LARGE = new Set<string>(["handle", "slide-pair", "leg"]);
 const MEASURE = "#2b59e0";
 const BEECH = "#c99a62";
 /** Screws that fly out towards the eye at the end: where they stop on the picture (-1..1) and how they lie. */
@@ -85,11 +101,16 @@ const NEAR = [
 
 export interface World {
   resize(width: number, height: number, ratio: number, inset: Inset): void;
-  draw(state: WorldState, look: Look): void;
+  /** true: the camera is still on its way, so another picture is needed. */
+  draw(state: WorldState, look: Look, close?: Close): boolean;
+  /** How much closer the camera went by itself. */
+  zoom(): number;
   /** Part number or fastener under a point of the canvas. */
   pick(x: number, y: number): { no: number } | { key: string } | null;
   /** Pixels on the canvas for a point of the furniture. */
   project(p: Vec3): [number, number];
+  /** In a step: lines from the pieces that wait to where they go, px. */
+  ways(): [number, number, number, number][];
   eye(): Vec3;
   /** Where a piece is now, or null while it is away. */
   offset(id: string): Vec3 | null;
@@ -131,7 +152,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const { min, max } = plan.bounds;
   const middle = new Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
   const reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 + 50;
-  const lamp = new DirectionalLight("#fffaf3", 3.5);
+  const lamp = new DirectionalLight("#fffaf3", 2.7);
   lamp.position.copy(middle).add(new Vector3(-0.6, 0.95, 0.5).multiplyScalar(reach * 2));
   lamp.target.position.copy(middle);
   lamp.castShadow = true;
@@ -144,7 +165,10 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const rim = new DirectionalLight("#fff6ee", 1);
   rim.position.copy(middle).add(new Vector3(1.4, 0.25, -0.5).multiplyScalar(reach));
   rim.target.position.copy(middle);
-  scene.add(lamp, lamp.target, rim, rim.target, new AmbientLight("#fbf8f4", 0.3));
+  // Close by, so every board is brighter at the end that is nearer to it: flat white would look like paper.
+  const near = new PointLight("#fff7ec", 1.15, 0, 0);
+  near.position.set(min[0] - reach * 0.1, max[1] + reach * 0.12, max[2] + reach * 0.1);
+  scene.add(near, lamp, lamp.target, rim, rim.target, new AmbientLight("#fbf8f4", 0.3));
 
   /* Boards: one batch per finish, so fifty boards are a handful of draw calls. */
   const surfaces = createSurfaces({ lite, onChange });
@@ -165,6 +189,8 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   /** What is not the subject now: boards that stand already in a step. */
   const quiet = new Color("#d2cec9");
   /** The thin back is raw board: darker than the white ones, as on paper. */
+  /** Behind the fasteners when those are the subject. */
+  const dim = new Color("#aca39c");
   const raw = new Color("#d3c5b2");
   const tint = new Color();
   const slotOf = new Map<BatchedMesh, Slot[]>();
@@ -207,8 +233,9 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     }
     return made;
   };
-  const blue = new Color("#4f7dff");
-  const dark = new Color("#6f747a");
+  // Metal is mostly dark reflections: the blue has to be stronger than on paper.
+  const blue = new Color(0.35, 0.62, 2.4);
+  const bright = new Color("#ffffff");
   const steelGrey = new Color("#ccd0d4");
   const kinds = hardwareGroups(build, selection, { lite }).map((group) => {
     const mesh = new InstancedMesh(group.geometry, metal(group.finish), group.copies.length);
@@ -224,24 +251,26 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   /* A few real screws come close to the eye and are out of focus there. */
   const blur = lite ? null : createBlur(renderer);
   if (blur) free.push(blur);
-  const close = new Scene();
-  close.environment = studio.texture;
-  close.environmentIntensity = 0.9;
+  const foreground = new Scene();
+  foreground.environment = studio.texture;
+  foreground.environmentIntensity = 0.9;
   const closeLamp = new DirectionalLight("#fff1e0", 3.2);
   closeLamp.position.set(-1, 1.2, 1);
   // The room itself is orange, and metal shows it.
   const glow = new DirectionalLight("#ff6a2a", 2.6);
   glow.position.set(1, -0.7, 0.4);
-  close.add(closeLamp, glow, new AmbientLight("#ffd0b0", 0.3));
+  foreground.add(closeLamp, glow, new AmbientLight("#ffd0b0", 0.3));
   const nearby = pickNear(kinds.map((k) => k.group)).map((one, i) => {
     const steel = new MeshStandardMaterial({ color: "#9298a0", metalness: 1, roughness: 0.17, envMap: studio.texture, envMapIntensity: 1.2 });
     free.push(steel);
     const mesh = new Mesh(one.group.geometry, steel);
     mesh.visible = false;
     mesh.matrixAutoUpdate = false;
-    close.add(mesh);
+    foreground.add(mesh);
     return { ...one, mesh, home: NEAR[i]! };
   });
+
+  const spots = new Map<string, Vec3>(build.hardwareItems.flatMap((item) => item.places.map(({ id, box: { x, y, z, w, h, d } }) => [id, [x + w / 2, y + h / 2, z + d / 2] as Vec3] as const)));
 
   /* Contact shadow, only while the furniture stands on the floor. */
   const { width: W, depth: D } = build.spec;
@@ -258,6 +287,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const matrix = new Matrix4();
   const shift = new Matrix4();
   const hidden = new Matrix4().makeScale(0, 0, 0);
+  const larger = new Matrix4().makeScale(LARGER, LARGER, LARGER);
   const v = new Vector3();
 
   const offset = (id: string): Vec3 | null => {
@@ -277,6 +307,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       batch.setVisibleAt(index, o !== null && !lit);
       tint.copy(piece.part.role === "back" ? raw : white);
       if (state.step !== null && together.stepOf.get(piece.part.id) !== state.step) tint.multiply(quiet);
+      if (state.fasteners) tint.multiply(dim);
       batch.setColorAt(index, tint);
       if (o) batch.setMatrixAt(index, matrix.makeTranslation(centre.x + o[0], centre.y + o[1], centre.z + o[2]));
       if (lit && !slot.lit) {
@@ -294,10 +325,12 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     line.needsUpdate = true;
     for (const kind of kinds) {
       const { group, mesh } = kind;
-      const shade = group.key === state.hardware ? blue : group.finish === "beech" ? white : state.fasteners ? dark : steelGrey;
+      const shade = group.key === state.hardware ? blue : group.finish === "beech" ? white : state.fasteners ? bright : steelGrey;
       group.copies.forEach(({ placeId, matrix: own }, i) => {
         const o = offset(placeId);
-        mesh.setMatrixAt(i, o ? matrix.multiplyMatrices(shift.makeTranslation(o[0], o[1], o[2]), own) : hidden);
+        if (o) matrix.multiplyMatrices(shift.makeTranslation(o[0], o[1], o[2]), own);
+        if (state.fasteners && !LARGE.has(group.type)) matrix.multiply(larger);
+        mesh.setMatrixAt(i, o ? matrix : hidden);
         if (shade !== kind.shade) mesh.setColorAt(i, shade);
       });
       if (shade !== kind.shade) mesh.instanceColor!.needsUpdate = true;
@@ -310,11 +343,130 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     renderer.shadowMap.needsUpdate = true;
   }
 
+  /** In a step: ways from the pieces that wait to where they go, as pixels. */
+  function ways(): [number, number, number, number][] {
+    const fresh = state.step === null ? undefined : plan.steps[state.step - 1];
+    if (!fresh) return [];
+    const out: [number, number, number, number][] = [];
+    const add = (at: Vec3, id: string) => {
+      const [now, home] = [together.at(id, fresh.no, state.t), together.at(id, fresh.no, 0)];
+      if (!now || !home || Math.hypot(now[0] - home[0], now[1] - home[1], now[2] - home[2]) < 40) return;
+      const [a, b] = [now, home].map((o) => project([at[0] + o[0], at[1] + o[1], at[2] + o[2]])) as [[number, number], [number, number]];
+      out.push([...a, ...b]);
+    };
+    for (const { piece } of slots) {
+      const { id, name, x, y, z, w, h, d } = piece.part;
+      // The sides of a drawer box first go to its floor, and that has its own lines.
+      if (together.stepOf.get(id) !== fresh.no || (piece.part.drawer !== undefined && name !== "drawer-bottom" && name !== "drawer-front")) continue;
+      const [now, home] = [together.at(id, fresh.no, 1), together.at(id, fresh.no, 0)];
+      if (!now || !home) continue;
+      const move = [0, 1, 2].map((i) => Math.abs(now[i]! - home[i]!));
+      const along = move.indexOf(Math.max(...move));
+      for (const end of [0, 1]) {
+        const corner = [0, 1, 2].map((i) => (i === along ? 0.5 : end));
+        add([x + w * corner[0]!, y + h * corner[1]!, z + d * corner[2]!], id);
+      }
+    }
+    if (fresh.partIds.length === 0) for (const id of fresh.hardware.flatMap((own) => own.placeIds)) add(spots.get(id)!, id);
+    return out;
+  }
+
+  const project = ([x, y, z]: Vec3): [number, number] => {
+    v.set(x, y, z).project(camera);
+    return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height];
+  };
   const back = new Vector3();
   const side = new Vector3();
   const up = new Vector3();
   const target = new Vector3();
   let distance = 8000;
+
+  /** What the camera should go up to, as corner points. */
+  function subject(): Vec3[] {
+    const points: Vec3[] = [];
+    const box = ({ x, y, z, w, h, d }: Piece["part"], o: Vec3 | null) => {
+      if (o) for (let i = 0; i < 8; i++) points.push([x + (i & 1 ? w : 0) + o[0], y + (i & 2 ? h : 0) + o[1], z + (i & 4 ? d : 0) + o[2]]);
+    };
+    if (state.step !== null) {
+      // From where the pieces wait to where they go: the picture stands still while they come in.
+      const fresh = plan.steps[state.step - 1];
+      for (const { piece } of slots)
+        if (together.stepOf.get(piece.part.id) === state.step) for (const t of [0, 1]) box(piece.part, together.at(piece.part.id, state.step, t));
+      if (fresh && fresh.partIds.length === 0) for (const { placeIds } of fresh.hardware) for (const id of placeIds) spot(id);
+    } else if (state.selected !== null) {
+      for (const { piece } of slots) if (piece.no === state.selected) box(piece.part, offset(piece.part.id));
+    } else if (state.hardware !== null) for (const place of build.hardwareItems.find((own) => own.key === state.hardware)?.places ?? []) spot(place.id);
+    return points;
+
+    function spot(id: string) {
+      const at = spots.get(id);
+      const o = offset(id);
+      if (at && o) points.push([at[0] + o[0], at[1] + o[1], at[2] + o[2]]);
+    }
+  }
+  const auto = { zoom: 1, x: 0, y: 0 };
+
+  /** Goes a share of the way to the subject. The camera was just set to show everything. */
+  function approach({ most, since, words }: Close): boolean {
+    const { width, height, inset } = size;
+    const clear = { w: Math.max(40, width - inset.left - inset.right), h: Math.max(40, height - inset.top - inset.bottom) };
+    const goal = { zoom: 1, x: 0, y: 0 };
+    const points = most > 1 ? subject() : [];
+    if (points.length > 0) {
+      const [cx, cy] = [inset.left + clear.w / 2, inset.top + clear.h / 2];
+      const extent = () => {
+        const box = { l: Infinity, r: -Infinity, t: Infinity };
+        for (const { piece } of slots) {
+          const o = offset(piece.part.id);
+          if (!o) continue;
+          const { x, y, z, w, h, d } = piece.part;
+          for (let i = 0; i < 8; i++) {
+            v.set(x + (i & 1 ? w : 0) + o[0], y + (i & 2 ? h : 0) + o[1], z + (i & 4 ? d : 0) + o[2]).project(camera);
+            const [px, py] = [((v.x + 1) / 2) * width - cx, ((1 - v.y) / 2) * height - cy];
+            [box.l, box.r, box.t] = [Math.min(box.l, px), Math.max(box.r, px), Math.min(box.t, py)];
+          }
+        }
+        return box;
+      };
+      let [l, r, t, b] = [Infinity, -Infinity, Infinity, -Infinity];
+      for (const p of points) {
+        v.set(...p).project(camera);
+        const [x, y] = [((v.x + 1) / 2) * width - cx, ((1 - v.y) / 2) * height - cy];
+        [l, r, t, b] = [Math.min(l, x), Math.max(r, x), Math.min(t, y), Math.max(b, y)];
+      }
+      const best = Math.min(most, Math.max(1, Math.min((clear.w * FILL) / Math.max(1, r - l), (clear.h * FILL) / Math.max(1, b - t))));
+      // Never past the edge of the furniture: some of it always stays around the subject.
+      const hold = (value: number, half: number) => Math.min((goal.zoom - 1) * half, Math.max((1 - goal.zoom) * half, value));
+      const all = words ? extent() : null;
+      for (goal.zoom = best; ; goal.zoom = Math.max(1, goal.zoom - 0.05)) {
+        goal.x = hold((-goal.zoom * (l + r)) / 2, clear.w / 2);
+        goal.y = hold((-goal.zoom * (t + b)) / 2, clear.h / 2);
+        if (!words || !all || goal.zoom === 1) break;
+        const [left, right, top] = [cx + goal.zoom * all.l + goal.x, cx + goal.zoom * Math.max(r, all.r) + goal.x, cy + goal.zoom * all.t + goal.y];
+        const push = words.w - left;
+        if (top > words.h || push <= 0) break;
+        // Beside the words, if there is room for all of it.
+        if (right + push < width - inset.right) {
+          goal.x += push;
+          break;
+        }
+      }
+    }
+    const near = Math.abs(goal.zoom - auto.zoom) < 0.004 && Math.abs(goal.x - auto.x) < 0.6 && Math.abs(goal.y - auto.y) < 0.6;
+    const k = near ? 1 : 1 - Math.exp(-since / 120);
+    auto.zoom += (goal.zoom - auto.zoom) * k;
+    auto.x += (goal.x - auto.x) * k;
+    auto.y += (goal.y - auto.y) * k;
+    return k < 1;
+  }
+
+  function aim(look: Look, close: boolean) {
+    const { width, height, inset } = size;
+    const [zoom, x, y] = close ? [look.zoom * auto.zoom, look.zoom * auto.x + look.pan[0] * width, look.zoom * auto.y + look.pan[1] * height] : [1, 0, 0];
+    camera.zoom = zoom;
+    camera.setViewOffset(width, height, (inset.right - inset.left) / 2 - x, (inset.bottom - inset.top) / 2 - y, width, height);
+    camera.updateProjectionMatrix();
+  }
 
   /** Steps back just enough for every visible board to fit between the words. */
   function frame(look: Look) {
@@ -326,6 +478,8 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     side.set(Math.cos(look.yaw), 0, -Math.sin(look.yaw));
     up.crossVectors(back, side);
     const points: [number, number, number][] = [];
+    if (state.step !== null && plan.steps[state.step - 1]?.partIds.length === 0)
+      for (const [x, y, z] of subject()) points.push([v.set(x, y, z).dot(side), v.dot(up), v.dot(back)]);
     for (const { piece } of slots) {
       const o = offset(piece.part.id);
       if (!o) continue;
@@ -350,22 +504,13 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     distance = depth;
     camera.fov = FOV;
     camera.aspect = width / height;
-    camera.zoom = look.zoom;
     camera.near = Math.max(80, (depth - n) * 0.5);
     camera.far = depth + reach * 4;
     camera.position.copy(target).addScaledVector(back, depth);
     camera.up.set(0, 1, 0);
     camera.lookAt(target.addScaledVector(back, depth - 1000));
-    camera.setViewOffset(
-      width,
-      height,
-      (inset.right - inset.left) / 2 - look.pan[0] * width,
-      (inset.bottom - inset.top) / 2 - look.pan[1] * height,
-      width,
-      height,
-    );
-    camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    aim(look, false);
   }
 
   const turnNow = new Quaternion();
@@ -414,21 +559,25 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       renderer.setSize(size.width, size.height, false);
       blur?.resize(size.width, size.height);
     },
-    draw(next, look) {
+    zoom: () => auto.zoom,
+    draw(next, look, close = { most: 1, since: Infinity }) {
       state = next;
       const now = JSON.stringify(state);
       if (now !== shown || nearby.some((one) => one.mesh.visible)) place();
       shown = now;
       frame(look);
+      const more = approach(close);
+      aim(look, true);
       const come = placeNear(look);
       renderer.info.reset();
       renderer.render(scene, camera);
-      if (blur && come > 0) blur.draw(close, camera, come);
+      if (blur && come > 0) blur.draw(foreground, camera, come);
+      return more;
     },
     pick(x, y) {
       const ray = new Raycaster();
       ray.setFromCamera(new Vector2((x / size.width) * 2 - 1, 1 - (y / size.height) * 2), camera);
-      const targets: Object3D[] = scene.children.filter((o) => o.visible && o !== ground);
+      const targets: Object3D[] = scene.children.filter((o) => o.visible && o !== ground && o !== rims);
       const hit = ray.intersectObjects(targets, false)[0];
       if (!hit) return null;
       if (hit.object instanceof BatchedMesh) {
@@ -441,10 +590,8 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       }
       return typeof hit.object.userData.no === "number" ? { no: hit.object.userData.no } : null;
     },
-    project([x, y, z]) {
-      v.set(x, y, z).project(camera);
-      return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height];
-    },
+    project,
+    ways,
     eye: () => camera.position.toArray() as [number, number, number],
     offset,
     counts() {
@@ -523,7 +670,7 @@ const EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6,
 function boardLines(count: number) {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(count * EDGES.length * 3), 3));
-  const material = new LineBasicMaterial({ color: "#3a2a22", transparent: true, opacity: 0.42, depthWrite: false });
+  const material = new LineBasicMaterial({ color: "#3a2a22", transparent: true, opacity: 0.3, depthWrite: false });
   // A little nearer to the eye than the board, or the two fight for the same point.
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position.z -= 0.0006 * gl_Position.w;");

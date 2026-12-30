@@ -55,12 +55,11 @@ export function PartCard({ row, drawing, edge, onHardware, bare, className }: Pa
             {edge}
           </Fact>
         )}
-        <div className="col-span-2 flex items-start justify-between gap-6 border-t border-line py-1.5">
-          <dt className="pt-1 text-graphite-soft">
-            {text.card.fasteners}
-            {row.fasteners.length > 0 ? <span className="block whitespace-nowrap text-sm">{t.engine.rulesUnconfirmed}</span> : null}
+        <div className="col-span-2 border-t border-line py-1.5">
+          <dt className="text-graphite-soft">
+            {row.fasteners.length > 0 ? `${text.card.fasteners}, ${t.engine.rulesUnconfirmed}` : text.card.fasteners}
           </dt>
-          <dd className="flex flex-wrap justify-end gap-1.5">
+          <dd className="mt-1 flex flex-wrap gap-1.5">
             {row.fasteners.length === 0 ? text.card.none : null}
             {row.fasteners.map(({ line, count }) => (
               <button

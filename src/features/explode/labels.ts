@@ -22,18 +22,24 @@ interface Wanted {
   /** Fasteners of the step that is shown, after its boards. */
   extra: { key: string; placeIds: string[] }[];
   mode: "parts" | "hardware";
+  /** One step of the assembly: what stands already may be crossed by lines. */
+  step: boolean;
   /** The chosen number or key: gets its place first and a bigger bubble. */
   chosen: number | string | null;
   /** How many numbers at most. */
   few: number;
   /** Part of the canvas free of words, px. */
   area: { x: number; y: number; w: number; h: number };
+  /** Buttons over the picture, px: no number may lie under them. */
+  avoid?: { x: number; y: number; w: number; h: number };
 }
 
 const RADIUS = 14;
+/** Free way between a line and the dot of another number, px. */
+const KEEP = 8;
 
 /** Bubbles over the 3D picture. Same rule as on paper: a number touches only its own part. */
-export function labelsFor(world: World, { build, parts, extra, mode, chosen, few, area }: Wanted): Label[] {
+export function labelsFor(world: World, { build, parts, extra, mode, step, chosen, few, area, avoid }: Wanted): Label[] {
   const solids: Solid[] = [];
   for (const part of build.parts) {
     const o = world.offset(part.id);
@@ -50,6 +56,12 @@ export function labelsFor(world: World, { build, parts, extra, mode, chosen, few
   const { order } = paintOrder(solids, { project: world.project, eye: { at: world.eye() } });
   const seen = look(order, area, area.w < 640 ? 2.5 : 2);
 
+  if (avoid)
+    for (let i = 0; i < seen.room.length; i++) {
+      const [x, y] = [seen.x0 + (i % seen.columns) * seen.cell, seen.y0 + Math.floor(i / seen.columns) * seen.cell];
+      if (x > avoid.x - RADIUS && x < avoid.x + avoid.w + RADIUS && y > avoid.y - RADIUS && y < avoid.y + avoid.h + RADIUS) seen.room[i] = 0;
+    }
+
   const wishes: BubbleWish[] =
     mode === "parts"
       ? [
@@ -61,7 +73,7 @@ export function labelsFor(world: World, { build, parts, extra, mode, chosen, few
   const rest = wishes.filter((w) => w.key !== String(chosen));
   const waiting = extra.length > 0 ? rest : biggest(rest, seen);
   const all = first.length + waiting.length <= few;
-  const place = (wishes: BubbleWish[]) => placeBubbles(seen, wishes, { gap: 3, minSpot: 1, ...(chosen !== null && { lead: String(chosen) }), ...(!all && { longest: area.w < 640 ? 64 : 130 }), must: (key) => key === String(chosen) });
+  const place = (wishes: BubbleWish[]) => placeBubbles(seen, wishes, { gap: 3, minSpot: 1, keep: KEEP, over: 8, solid: mode === "parts" && !step, ...(chosen !== null && { lead: String(chosen) }), grid: 6, longest: area.w < 640 ? (all ? 100 : 64) : all && mode === "parts" ? 190 : 130, must: (key) => key === String(chosen) });
   // A number without a good place gives its turn to the next largest part.
   let own = [...first, ...waiting.splice(0, few - first.length)];
   let { bubbles, hidden } = place(own);

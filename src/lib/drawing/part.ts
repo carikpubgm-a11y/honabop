@@ -113,7 +113,7 @@ const TOGETHER = 4;
 export const part: Drawings["part"] = (input, no) => drawPart(input, no, [0, TOGETHER], { width: PAPER.width, rest: true });
 
 /** For a narrow card on screen: the first pattern only, 96 mm of paper wide. */
-export const partCard = (input: DrawingInput, no: number): Drawing => drawPart(input, no, [0, 1], { width: 96, height: 36, small: true });
+export const partCard = (input: DrawingInput, no: number): Drawing => drawPart(input, no, [0, 1], { width: 96, height: 31, small: true });
 
 interface Format {
   width: number;
@@ -204,7 +204,7 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   band(bands.right, ox + w + 0.9, y0, ox + w + 0.9, oy);
 
   for (const m of marks) {
-    const r = Math.max(0.55, (m.diameter * s) / 2);
+    const r = Math.max(small ? 0.4 : 0.55, (m.diameter * s) / 2);
     if (m.from === "near" || m.from === "far") {
       const dash = m.from === "far" ? ` stroke-dasharray=".6 .5"` : "";
       sheet.add(`<circle data-hole="" cx="${n(X(m.u))}" cy="${n(Y(m.v))}" r="${n(r)}" fill="${m.through ? INK : "#fff"}" stroke="${INK}" stroke-width="${HAIR + 0.07}"${dash}/>`);
@@ -261,14 +261,31 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   sheet.text(`${ends.top} ↑`, 0, y0 + 2, { anchor: "start", color: soft, weight: 520 });
   if (h > 9) sheet.text(`${ends.bottom} ↓`, 0, oy - 2, { anchor: "start", color: soft, weight: 520 });
   if (small) {
-    sheet.text(text.seenFrom(plan.seen), ox, bottom + 3, { anchor: "start", color: soft, weight: 520 });
-    return bottom + 6;
+    sheet.text(text.seenFrom(plan.seen), 0, bottom + 3, { anchor: "start", color: soft, weight: 520 });
+    return marks.length > 0 ? signs(sheet, marks, 0, bottom + 8, page) + 1.5 : bottom + 6;
   }
   if (marks.length > 0 && !crowded) bottom = legend(sheet, marks, ox, bottom + 3.5, page);
   if (several) return bottom + 5;
   sheet.text(scaleText(1 / s), page, bottom + 3, { anchor: "end", color: soft, weight: 560 });
   summary(sheet, plan, row, ox, bottom + 3);
   return bottom + 6;
+}
+
+/** On a small card only what the signs mean. */
+function signs(sheet: Sheet, marks: Mark[], x: number, y: number, page: number): number {
+  const of = (m: Mark) => (m.through ? "through" : m.from === "near" ? "blind" : m.from === "far" ? "far" : "edge");
+  const found = new Set(marks.map(of));
+  let [cx, cy] = [x, y];
+  for (const kind of ["through", "blind", "far", "edge"] as const) {
+    if (!found.has(kind)) continue;
+    const wide = textWidth(text.signs[kind]) + 4;
+    if (cx > x && cx + wide > page) [cx, cy] = [x, cy + 4.6];
+    if (kind === "edge") sheet.add(`<rect x="${n(cx)}" y="${n(cy - 0.7)}" width="2.4" height="1.4" fill="#fff" stroke="${INK}" stroke-width=".18" stroke-dasharray=".8 .4"/>`);
+    else sheet.add(`<circle cx="${n(cx + 1.1)}" cy="${n(cy)}" r=".9" fill="${kind === "through" ? INK : "#fff"}" stroke="${INK}" stroke-width=".25"${kind === "far" ? ` stroke-dasharray=".6 .5"` : ""}/>`);
+    sheet.text(text.signs[kind], cx + 3.2, cy, { anchor: "start", color: "#565b61", weight: 520 });
+    cx += wide + 2;
+  }
+  return cy + 1.5;
 }
 
 /** What to drill: diameter, depth and how many, in the signs used on the board. */
