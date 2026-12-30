@@ -11,3 +11,16 @@ Har qator: nima tanlandi va nega. Hammasini keyin o'zgartirsa bo'ladi.
 - **Shrift Onest** repoda saqlanadi, chunki `oʻ gʻ` belgisi (U+02BB) borligi tekshirildi va tashqi serverga so'rov ketmaydi.
 - **TypeScript 6 va ESLint 9:** Next.js 16 ning lint sozlamasi TypeScript 7 ni hali qo'llamaydi.
 - **React 19.3.x ga qotirilgan:** `@react-three/fiber` 9 React 19.4 ni qo'llamaydi.
+- **Bo'lim ichki eni 1200 mm dan oshmaydi.** Prototip 2660 mm shkafni bitta bo'lim va 1326 mm li eshiklar bilan qabul qilardi. Endi bunday buyurtma rad etiladi va nechta bo'lim kerakligi aytiladi.
+- **Eshik ortidagi tortma.** Prototipda tortma petlyaga tegardi. Endi ikki yonda 16 mm "rels taxtasi" bor, tortma yopiq eshikdan 40 mm ichkarida (tutqich 35 mm gacha).
+- **Devordan devorgacha** shkaf eng kichik o'lchovdan 10 mm tor qilinadi, aks holda joyiga kirmaydi.
+- **Ko'zgu va shisha eshik** tayyor o'lchamda buyurtma qilinadi: kromka va kesish sxemasiga kirmaydi.
+- **Mijoz ustaning tannarxini ko'rmaydi.** Narx serverda hisoblanadi, mijozga faqat jami summa va muddat boradi.
+- **Narx o'zgarsa, buyurtma saqlanmaydi:** mijozga eski va yangi narx ko'rsatiladi, u qayta tasdiqlaydi.
+- **Eski buyurtmalar:** detallar bugungi qoida bilan, narx kelishilganidek qoladi, farq bo'lsa sahifada aytiladi.
+- **Bosh sahifada 3D** birinchi harakatda (skroll, bosish) yoki 2,5 soniyadan keyin yuklanadi. Ungacha xuddi shu chizma oddiy rasm bo'lib turadi.
+- **Usta paroli bilan kiradi**, hisobni sayt egasi Supabase'da ochadi. Ochiq ro'yxatdan o'tish yo'q.
+- **Bosh sahifadagi buyurtma tugmasi** haqiqiy serverda `NEXT_PUBLIC_HOME_MAKER_SLUG` dagi ustaga boradi.
+- **CSP** faqat `frame-ancestors`, `object-src` va `base-uri` ni cheklaydi. `script-src` keyingi bosqich.
+- **`@react-three/drei` olib tashlandi:** hech qayerda ishlatilmadi.
+- **CI** (`.github/workflows/ci.yml`) lint, typecheck, test va build'ni yurgizadi. Brauzer testlari faqat qo'lda, `npm run test:e2e`.

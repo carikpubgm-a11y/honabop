@@ -21,8 +21,11 @@ Sessiya qayta boshlansa, shu fayldan davom et. Ish branch'i: `claude/project-thr
 - 2-to'lqin: material va yorug'lik, buyurtma boshidan oxirigacha yuradi.
 - 1-aylana: mustaqil sinov 1 jiddiy, 8 katta va bir qancha mayda xato topdi, tuzatildi. Test: 265 unit, 40 brauzer (2 tasi telefonda ataylab o'tkazib yuborilgan).
 
+- 2-aylana: yangi mustaqil sinov 1 katta (eshik ortidagi tortma) va 6 mayda xato topdi, tuzatildi.
+- T3: `docs/HISOBOT.md`, `docs/SAVOLLAR.md`, `docs/DEPLOY.md`, skrinshotlar. Yakuniy tekshiruv: 272 unit, 42 brauzer testi, build o'tdi.
+
 ## Jarayonda
-- 2-aylana: yangi mustaqil sinov.
+- Hech narsa. PR ochiq, birlashtirish qarori Jaloliddinniki.
 
 ## Keyingi qadam
-- Topilganlarni tuzatish, Lighthouse, skrinshotlar, `docs/HISOBOT.md`.
+- `docs/SAVOLLAR.md` ga javoblar, haqiqiy telefonda sinov, `docs/DEPLOY.md`.
