@@ -126,6 +126,13 @@
   .paper-parts :is(th, td) {
     padding-inline: 0.8mm;
   }
+  .paper-hardware td:nth-child(3) {
+    white-space: nowrap;
+  }
+  .paper-hardware td:last-child {
+    font-size: 8pt;
+    line-height: 1.25;
+  }
   .paper-hardware td {
     vertical-align: middle;
   }
@@ -178,8 +185,9 @@
     font-size: 8.5pt;
     font-weight: 400;
   }
-  .paper-patterns + .paper-part {
-    margin-top: 6mm;
+  .paper-hardware + .paper-part {
+    margin-top: 5mm;
+    margin-bottom: 0;
   }
   .paper-part {
     break-inside: avoid;

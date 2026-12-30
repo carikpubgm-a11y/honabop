@@ -64,6 +64,7 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
       <Page {...head} name={text.paper.hardware}>
         <p className="paper-note">{text.hardwareList.unconfirmed}</p>
         <HardwareTable table={table} />
+        {plain.length > 0 ? <PlainTable rows={plain} /> : null}
       </Page>
       <Page {...head} name={text.paper.steps}>
         <ol className="paper-steps">
@@ -84,7 +85,7 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
         </ol>
       </Page>
       <Page {...head} name={text.paper.details}>
-        <p className="paper-note">{[drilled.some((row) => variantsOf(input, row.item).length > 1) ? text.paper.variants : "", text.paper.thickLine].filter(Boolean).join(" ")}</p>
+        <p className="paper-note">{[drilled.some((row) => variantsOf(input, row.item).length > 1) ? text.paper.variants : "", text.paper.thickLine, plain.length > 0 ? text.paper.undrilled(plain.map((row) => row.no).join(", ")) : ""].filter(Boolean).join(" ")}</p>
         <div className="paper-patterns">
           {inPairs(drilled.flatMap((row) => partPatterns(input, row.no).map((pattern) => ({ row, ...pattern })))).map(({ row, variants, half, drawing }) => (
             <section key={variants[0]!.name} data-half={half ? "" : undefined}>
@@ -102,7 +103,6 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
             </section>
           ))}
         </div>
-        {plain.length > 0 ? <PlainTable rows={plain} /> : null}
       </Page>
       {cutting.some((own) => own.nest.sheets.length > 0) ? (
         <Page {...head} name={text.paper.sheets}>

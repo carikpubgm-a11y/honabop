@@ -85,6 +85,7 @@ export const explode = {
     upperRow: "Tepa qator",
     twins: (list: string) => `Xuddi shunday: ${list}.`,
     variants: "Bir raqamli detallarning oʻlchami bir xil, teshigi har xil boʻlsa harf qoʻshiladi: 2a, 2b. Harfni teshishdan oldin detal chetiga yozing.",
+    undrilled: (list: string) => `Teshiksiz detallar (${list}) bu yerda yoʻq, ular mahkamlagichlar betida.`,
     thickLine: "Chizmadagi qalin chiziq: shu chetga kromka yopishtiriladi, qalinligi mm da yozilgan.",
     mirrored: "koʻzgudagidek teskari",
     apartSaw: "alohida",
