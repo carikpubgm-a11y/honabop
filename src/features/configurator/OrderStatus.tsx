@@ -41,7 +41,7 @@ export function OrderStatus({ token }: { token: string }) {
     <main id="main" className="mx-auto grid min-h-svh max-w-xl content-center justify-items-start gap-5 px-5 py-16">
       {loaded.state === "missing" ? (
         <>
-          <h1 className="text-3xl">{text.notFound}</h1>
+          <h1 className="text-title">{text.notFound}</h1>
           <p className="text-graphite-soft">{loaded.mode === "demo" ? text.notFoundDemo : text.notFoundText}</p>
           <ButtonLink href="/">{t.common.toHome}</ButtonLink>
         </>
@@ -76,7 +76,7 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
       {demo ? <DemoBanner /> : null}
       <main id="main" className="mx-auto grid max-w-5xl gap-x-14 gap-y-9 px-4 py-8 lg:grid-cols-2 lg:py-14">
         <header className="lg:col-span-2">
-          <h1 ref={heading} tabIndex={-1} className="text-4xl tabular-nums outline-none sm:text-5xl">{text.title(order.number)}</h1>
+          <h1 ref={heading} tabIndex={-1} className="text-title tabular-nums outline-none">{text.title(order.number)}</h1>
           <p className="mt-3 text-graphite-soft">
             {text.maker}: <span className="font-semibold text-graphite">{order.makerName}</span>
           </p>
@@ -92,7 +92,7 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
 
         <div className="grid content-start gap-9">
           <section>
-            <h2 className="mb-4 text-xl">{text.timeline}</h2>
+            <h2 className="mb-4 text-head">{text.timeline}</h2>
             <ol>
               {ORDER_STATUSES.map((status, i) => {
                 const at = order.history.find((h) => h.status === status)?.at;
@@ -182,7 +182,7 @@ function SaveLink({ token, demo }: { token: string; demo: boolean }) {
   }
   return (
     <section className="rounded-lg bg-oak-pale p-4 sm:p-5">
-      <h2 className="text-xl">{text.saveLink}</h2>
+      <h2 className="text-head">{text.saveLink}</h2>
       <p className="mt-2">{demo ? text.saveLinkDemo : text.saveLinkText}</p>
       <input readOnly aria-label={text.link} value={link} onFocus={(e) => e.target.select()} className={cx(inputClass, "mt-4 text-sm")} />
       <div className="mt-3 flex flex-wrap items-center gap-3">

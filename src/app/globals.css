@@ -21,8 +21,25 @@
   --color-oak: #c79a63;
   --color-oak-pale: #f2e8da;
   --color-danger: #a8321f;
+  /* The scene where furniture comes apart, and nothing else as large. */
+  --color-ember-glow: #ee9a52;
+  --color-ember: #c4502a;
+  --color-ember-deep: #8c3217;
+  --color-ember-night: #46180c;
+  --color-graphite-deep: #17191c;
 
+  --font-display: var(--font-xonabop-display), var(--font-onest), var(--font-onest-cyrillic), var(--font-onest-cyrillic-ext), sans-serif;
   --font-sans: var(--font-onest), var(--font-onest-cyrillic), var(--font-onest-cyrillic-ext), system-ui, sans-serif;
+  /* Display sizes. "mega" once per page at most. */
+  --text-mega: clamp(4rem, 13.5vw, 13rem);
+  --text-mega--line-height: 0.82;
+  --text-poster: clamp(3.25rem, 8vw, 7.5rem);
+  --text-poster--line-height: 0.86;
+  --text-title: clamp(2.5rem, 4.6vw, 4.25rem);
+  --text-title--line-height: 0.92;
+  --text-head: clamp(1.875rem, 2.6vw, 2.5rem);
+  --text-head--line-height: 0.98;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --radius-*: initial;
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -42,7 +59,13 @@
     overflow-x: clip;
   }
   h1,
-  h2,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 720;
+    line-height: 0.95;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
   h3 {
     font-weight: 650;
     line-height: 1.08;
@@ -74,4 +97,40 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Display letters outside a heading: sizes, prices, numbers of parts. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 720;
+  line-height: 0.9;
+  letter-spacing: -0.005em;
+}
+
+/* Warm light from one lamp: the background of every exploded view, in 2D and 3D. */
+@utility ember-stage {
+  background-color: var(--color-ember);
+  background-image: radial-gradient(
+    ellipse 70% 80% at var(--glow-x, 58%) var(--glow-y, 42%),
+    var(--color-ember-glow) 0%,
+    #d9713a 28%,
+    var(--color-ember) 55%,
+    var(--color-ember-deep) 100%
+  );
+}
+
+/* Drafting paper: a line every 10 and 50 units. Only behind real drawings. */
+@utility mm-paper {
+  --mm: 8px;
+  background-image:
+    linear-gradient(rgb(43 89 224 / 0.13) 1px, transparent 1px), linear-gradient(90deg, rgb(43 89 224 / 0.13) 1px, transparent 1px),
+    linear-gradient(rgb(43 89 224 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(43 89 224 / 0.06) 1px, transparent 1px);
+  background-size: calc(var(--mm) * 10) calc(var(--mm) * 10), calc(var(--mm) * 10) calc(var(--mm) * 10), calc(var(--mm) * 2) calc(var(--mm) * 2), calc(var(--mm) * 2) calc(var(--mm) * 2);
+}
+
+@utility page-x {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 96rem;
+  padding-inline: clamp(1.25rem, 4vw, 4rem);
 }

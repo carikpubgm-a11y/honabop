@@ -27,7 +27,7 @@ export function MakerOrders() {
   const shown = ORDER_STATUSES.filter((status) => filter === "all" || filter === status);
   return (
     <>
-      <h1 className="text-3xl sm:text-4xl">{text.title}</h1>
+      <h1 className="text-title">{text.title}</h1>
       <div role="group" aria-label={text.filterLabel} className="mt-5 flex flex-wrap gap-2">
         <FilterButton label={text.all} count={orders.length} active={filter === "all"} onClick={() => setFilter("all")} />
         {ORDER_STATUSES.map((status) => (
@@ -46,7 +46,7 @@ export function MakerOrders() {
           if (!list.length) return filter === status ? <p key={status}>{text.noneInStatus}</p> : null;
           return (
             <section key={status} aria-labelledby={`status-${status}`}>
-              <h2 id={`status-${status}`} className="text-xl">
+              <h2 id={`status-${status}`} className="text-head">
                 {t.maker.statuses[status]} <span className="font-normal text-graphite-soft tabular-nums">{list.length}</span>
               </h2>
               <ul className="mt-3 border-b border-line">
@@ -138,7 +138,7 @@ function NoOrders() {
   ];
   return (
     <div className="max-w-2xl py-4">
-      <h1 className="text-3xl sm:text-4xl">{text.emptyTitle}</h1>
+      <h1 className="text-title">{text.emptyTitle}</h1>
       <p className="mt-4 text-lg">{demo ? text.emptyDemoText : text.emptyText}</p>
       <ul className="mt-8 border-b border-line">
         {steps.map((step) => (

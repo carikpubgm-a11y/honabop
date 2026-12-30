@@ -32,7 +32,7 @@ export function MaterialName({ material }: { material: MaterialId | null }) {
 export function PageHeading({ title, intro }: { title: string; intro: string }) {
   return (
     <>
-      <h1 className="text-3xl sm:text-4xl">{title}</h1>
+      <h1 className="text-title">{title}</h1>
       <p className="mt-3 text-lg">{intro}</p>
     </>
   );
@@ -42,7 +42,7 @@ export function Section({ title, aside, children, className }: { title: string; 
   return (
     <section className={cx("border-t border-line pt-6 print:border-0 print:pt-0", className)}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 className="text-2xl">{title}</h2>
+        <h2 className="text-head">{title}</h2>
         {aside}
       </div>
       {children}

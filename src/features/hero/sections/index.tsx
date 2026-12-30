@@ -1,8 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui";
 import { LEAD_DAYS, LIMITS } from "@/lib/contracts";
-import { cx } from "@/lib/cx";
 import { dataMode } from "@/lib/data/mode";
 import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -10,7 +8,7 @@ import { ORDER_PATH } from "@/lib/site";
 import { SampleSlot } from "./SampleSlot";
 
 const text = t.hero;
-const heading = "text-[clamp(2rem,4.6vw,3.75rem)] leading-[1.02] tracking-[-0.04em]";
+const heading = "text-poster";
 
 function Band({ tone, children }: { tone?: string; children: ReactNode }) {
   return (
@@ -109,7 +107,7 @@ export function Faq() {
 export function FinalCall() {
   return (
     <Band tone="bg-oak-pale">
-      <h2 className={cx(heading, "max-w-[16ch] md:text-[clamp(3rem,6.4vw,6rem)]")}>{text.final.title}</h2>
+      <h2 className="max-w-[16ch] text-mega">{text.final.title}</h2>
       <p className="mt-6 max-w-[40ch] text-xl leading-snug">{text.final.text}</p>
       <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
         <ButtonLink href={ORDER_PATH} className="min-h-13 px-7 text-lg">
@@ -118,24 +116,5 @@ export function FinalCall() {
         <p>{t.common.onlyWardrobes}</p>
       </div>
     </Band>
-  );
-}
-
-export function Footer() {
-  const link = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
-  return (
-    <footer className="mx-auto flex max-w-[88rem] flex-wrap items-center justify-between gap-x-10 gap-y-2 px-5 py-8 md:px-12">
-      <p>
-        <strong>{t.common.brand}</strong>, {text.footer.tagline}
-      </p>
-      <nav aria-label={text.footer.label} className="flex flex-wrap gap-x-7">
-        <Link href="/demo" className={link}>
-          {text.nav.customer}
-        </Link>
-        <Link href="/usta" prefetch={false} className={link}>
-          {text.nav.maker}
-        </Link>
-      </nav>
-    </footer>
   );
 }

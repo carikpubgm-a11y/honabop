@@ -1,12 +1,12 @@
-import { Faq, FinalCall, Footer, Makers, Sample, Steps } from "./sections";
-import { Header } from "./sections/Header";
+import { SiteFooter, SiteHeader } from "@/components/site";
+import { Faq, FinalCall, Makers, Sample, Steps } from "./sections";
 import { HeroStory } from "./story/HeroStory";
 import { Sketch } from "./story/Sketch";
 
 export function LandingPage() {
   return (
     <>
-      <Header />
+      <SiteHeader floating />
       <main id="main">
         <HeroStory sketch={<Sketch />} />
         <Steps />
@@ -15,7 +15,7 @@ export function LandingPage() {
         <Faq />
         <FinalCall />
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

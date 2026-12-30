@@ -109,9 +109,8 @@
 
 .title {
   max-width: 12em;
-  font-size: min(clamp(2.5rem, 11.4vw, 3.5rem), 12.5vw);
-  line-height: 1;
-  letter-spacing: -0.045em;
+  font-size: min(clamp(3rem, 15vw, 4.75rem), 16vw);
+  line-height: 0.9;
 }
 
 .lead {
@@ -164,7 +163,7 @@
 
   .title {
     max-width: none;
-    font-size: min(7.4vw, 12svh, 7rem);
+    font-size: min(9.6vw, 15svh, 9.5rem);
   }
 
   .lead {
@@ -198,7 +197,7 @@
   }
 
   .title {
-    font-size: min(5vw, 13svh);
+    font-size: min(6.4vw, 16svh);
     white-space: nowrap;
   }
 

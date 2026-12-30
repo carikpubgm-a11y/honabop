@@ -1,0 +1,40 @@
+.slider {
+  --track: var(--color-line);
+  --fill: var(--color-graphite);
+  --knob: var(--color-graphite);
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+.slider-ember {
+  --track: rgb(246 246 243 / 0.32);
+  --fill: var(--color-paper);
+  --knob: var(--color-paper);
+  outline-color: var(--color-paper);
+}
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--fill) var(--share), var(--track) var(--share));
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: var(--knob);
+}
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--fill) var(--share), var(--track) var(--share));
+}
+.slider::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--knob);
+}

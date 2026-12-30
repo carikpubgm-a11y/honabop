@@ -24,3 +24,13 @@ Har qator: nima tanlandi va nega. Hammasini keyin o'zgartirsa bo'ladi.
 - **CSP** faqat `frame-ancestors`, `object-src` va `base-uri` ni cheklaydi. `script-src` keyingi bosqich.
 - **`@react-three/drei` olib tashlandi:** hech qayerda ishlatilmadi.
 - **CI** (`.github/workflows/ci.yml`) lint, typecheck, test va build'ni yurgizadi. Brauzer testlari faqat qo'lda, `npm run test:e2e`.
+
+## V2
+
+- **Yangi maydonlar ixtiyoriy.** `kind` yo'q spec shkaf hisoblanadi, `interior` yo'q bo'lsa bo'limlar teng. Shuning uchun V1 buyurtma va qoralamalar o'zgarishsiz ochiladi (`fixtures/v1-storage.json` haqiqiy V1 kodi yozgan).
+- **Raqamlash bitta joyda** (`numberParts`): jadval, 3D, chizma, CSV shundan oladi. Shtanga ham raqam oladi, namuna rasmdagidek.
+- **Mahkamlagich qoidalari** `contracts/hardware.ts` da, `confirmed: false`. Usta ko'rmaguncha "tasdiqlanmagan" yoziladi.
+- **Sarlavha shrifti:** Sofia Sans Extra Condensed, `ʻ` belgisi qo'shilgan va OFL bo'yicha nomi o'zgartirilgan. Sababi: `docs/v2/dizayn-tizimi.md`.
+- **Tayyor bo'lmagan sahifa menyuda yo'q:** `src/lib/site-map.ts` dagi `ready`.
+- **Havola bilan ulashish** serversiz: dizayn manzilning o'zida (`src/lib/share.ts`), ochishda sxema tekshiradi.
+- **V2 `feat/v2` da**, modul PR lari ham shu branch'ga ochiladi. `main` ga faqat Jaloliddin qo'shadi.

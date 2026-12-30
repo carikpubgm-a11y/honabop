@@ -159,7 +159,7 @@ function SignIn({ onDone }: { onDone: () => Promise<void> }) {
   return (
     <form onSubmit={submit} className="mx-auto grid max-w-sm gap-5 py-8">
       <div className="grid gap-2">
-        <h1 className="text-3xl">{t.maker.signIn.title}</h1>
+        <h1 className="text-title">{t.maker.signIn.title}</h1>
         <p className="text-graphite-soft">{t.maker.signIn.text}</p>
       </div>
       <TextField

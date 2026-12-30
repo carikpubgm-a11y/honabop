@@ -44,7 +44,7 @@ export function MakerBatchCutting() {
   if (!accepted.length)
     return (
       <div className="grid max-w-2xl justify-items-start gap-4 py-4">
-        <h1 className="text-3xl sm:text-4xl">{text.emptyTitle}</h1>
+        <h1 className="text-title">{text.emptyTitle}</h1>
         <p className="text-lg">{text.emptyText}</p>
         <ButtonLink href="/usta">{text.toOrders}</ButtonLink>
       </div>
@@ -76,7 +76,7 @@ export function MakerBatchCutting() {
   return (
     <div className="grid gap-10 print:block">
       <div className="print:hidden">
-        <h1 className="text-3xl sm:text-4xl">{text.title}</h1>
+        <h1 className="text-title">{text.title}</h1>
         <p className="mt-3 max-w-2xl text-lg">{text.intro}</p>
       </div>
       <Section title={text.choose} aside={<span className="tabular-nums">{text.chosen(chosen.length)}</span>} className="print:hidden">

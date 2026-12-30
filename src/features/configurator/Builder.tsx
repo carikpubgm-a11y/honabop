@@ -228,7 +228,7 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
       className="lg:grid lg:min-h-svh lg:grid-cols-[minmax(0,1fr)_minmax(27rem,34rem)] lg:grid-rows-[auto_1fr]"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3 lg:col-start-2 lg:px-8 lg:pt-6">
-        <h1 className="text-xl">{maker?.name ?? (isDemo ? t.maker.data.demoMakerName : text.title)}</h1>
+        <h1 className="text-3xl">{maker?.name ?? (isDemo ? t.maker.data.demoMakerName : text.title)}</h1>
         <p className="text-sm text-graphite-soft">{isDemo ? t.common.onlyWardrobes : maker ? text.title : null}</p>
       </header>
 
@@ -268,7 +268,7 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
           }}
           className="grid gap-7"
         >
-          <h2 ref={heading} tabIndex={-1} className="text-2xl outline-none sm:text-3xl">
+          <h2 ref={heading} tabIndex={-1} className="text-head outline-none">
             {[text.size.title, text.inside.title, text.budget.title, text.confirm.title, text.order.title][step]}
           </h2>
           {step === 0 ? <SizeStep {...common} attempted={attempted} /> : null}

@@ -13,7 +13,6 @@ export const hero = {
     "Mato bilan qoplangan divan",
     "Iliq devorli xonada turgan tayyor divan",
   ],
-  nav: { label: "Asosiy menyu", customer: "Shkaf yigʻish", maker: "Ustalar uchun" },
   steps: {
     title: "Qanday ishlaydi",
     items: [
@@ -96,5 +95,4 @@ export const hero = {
     title: "Oʻlchamni kiriting, shkafingizni koʻring",
     text: "Buyurtma berishdan oldin hammasini 3D koʻrib chiqasiz.",
   },
-  footer: { label: "Sahifa pastidagi havolalar", tagline: "xonangizga mos mebel" },
 } as const;

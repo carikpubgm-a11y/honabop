@@ -48,13 +48,13 @@ export function Configurator({ slug }: { slug: string }) {
     <main id="main" className="mx-auto grid min-h-svh max-w-xl content-center justify-items-start gap-5 px-5 py-16">
       {loaded.state === "missing" ? (
         <>
-          <h1 className="text-3xl">{text.makerNotFound.title}</h1>
+          <h1 className="text-title">{text.makerNotFound.title}</h1>
           <p className="text-graphite-soft">{text.makerNotFound.text}</p>
           {slug === DEMO_MAKER_SLUG ? null : <ButtonLink href="/demo">{text.makerNotFound.demo}</ButtonLink>}
         </>
       ) : (
         <>
-          <h1 className="text-3xl">{text.title}</h1>
+          <h1 className="text-title">{text.title}</h1>
           <p role="alert" className="text-graphite-soft">
             {text.loadFailed}
           </p>

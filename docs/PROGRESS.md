@@ -1,6 +1,25 @@
 # Holat
 
-Sessiya qayta boshlansa, shu fayldan davom et. Ish branch'i: `claude/project-thread-txp0h3`.
+Sessiya qayta boshlansa, shu fayldan davom et.
+
+## V2 (2026-12-30 dan), branch `feat/v2`
+
+Topshiriq: `docs/XONABOP_V2_PROMPT.md`. Har modul alohida oynada, lead hammasini `feat/v2` ga yig'adi. Topshiriqlar: `docs/v2/topshiriq/`.
+
+| To'lqin | Modul | Holat |
+|---|---|---|
+| A | Audit, shartnomalar, dizayn tizimi, menyu | Tayyor. Lint, typecheck, 293 unit, 42 brauzer testi, build o'tdi. Dizayn tanqidchisi hali ko'rmagan: sahifalar C to'lqinda qayta quriladi |
+| B | 1 engine, 2 explode, 3 render, 4 konstruktor | Topshirig'i yozildi |
+| C | 5 bosh sahifa, 6 katalog, 7 usta kabineti, 8 xona va hisobim, 9 ustalar va matnlar | Kutmoqda |
+| D | 10 tanqidchi, 11 QA, tuzatish | Kutmoqda |
+
+Eslatma: bosh sahifada divan hali turibdi, C to'lqinda olinadi.
+
+---
+
+# V1 (tugagan)
+
+Ish branch'i: `claude/project-thread-txp0h3`.
 
 ## Reja (T1)
 1. 0-to'lqin: asos, dizayn tokenlari, `src/lib/contracts`, sahifalar, CI skriptlari.

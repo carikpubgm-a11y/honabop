@@ -12,6 +12,15 @@ const onest = localFont({
   display: "swap",
 });
 
+// Condensed display face for headings, sizes and prices. U+02BB was added to it, see scripts/patch-display-font.py.
+const display = localFont({
+  src: "../fonts/display-latin.woff2",
+  weight: "1 1000",
+  variable: "--font-xonabop-display",
+  display: "swap",
+  adjustFontFallback: false,
+});
+
 // Customers may type their name in Cyrillic; downloaded only then.
 const onestCyrillic = localFont({
   src: "../fonts/onest-cyrillic.woff2",
@@ -45,7 +54,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="uz" className={`${onest.variable} ${onestCyrillic.variable} ${onestCyrillicExt.variable}`}>
+    <html lang="uz" className={`${onest.variable} ${display.variable} ${onestCyrillic.variable} ${onestCyrillicExt.variable}`}>
       <body>
         <a
           href="#main"

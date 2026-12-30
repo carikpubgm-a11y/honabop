@@ -243,7 +243,7 @@ function ConfirmSwitch({ confirmed, disabled, onChange }: { confirmed: boolean; 
 function SampleCost({ priceList, queueDays }: { priceList: PriceList; queueDays: number }) {
   return (
     <section aria-labelledby="sample-cost">
-      <h2 id="sample-cost" className="text-xl">
+      <h2 id="sample-cost" className="text-head">
         {text.sampleTitle}
       </h2>
       <p className="mt-1 text-graphite-soft">{text.sampleAbout(sizeText(SAMPLE), SAMPLE.sections.length)}</p>

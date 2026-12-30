@@ -38,7 +38,7 @@ export function MakerOrder({ id }: { id: string }) {
   if (!data) return <Loading />;
   return (
     <div className="grid justify-items-start gap-4 py-4">
-      <h1 className="text-3xl">{t.maker.data.orderNotFound}</h1>
+      <h1 className="text-title">{t.maker.data.orderNotFound}</h1>
       <p>{text.missingText}</p>
       <ButtonLink href="/usta">{text.toList}</ButtonLink>
     </div>
@@ -74,7 +74,7 @@ function OrderPage({ order, onChange }: { order: Order; onChange: (order: Order)
         <Link href="/usta" className="inline-flex min-h-11 items-center text-graphite-soft underline underline-offset-4">
           {text.toList}
         </Link>
-        <h1 className="mt-1 text-3xl tabular-nums sm:text-4xl">{text.heading(number)}</h1>
+        <h1 className="mt-1 text-title tabular-nums">{text.heading(number)}</h1>
         <StatusSteps order={order} onChange={onChange} />
       </div>
 
@@ -188,7 +188,7 @@ function Wardrobe({ order, build }: { order: Order; build: FurnitureBuild }) {
   const { spec, selection } = order;
   return (
     <section aria-labelledby="wardrobe" className="min-w-0">
-      <h2 id="wardrobe" className="mb-4 text-2xl">
+      <h2 id="wardrobe" className="mb-4 text-head">
         {text.wardrobeTitle}
       </h2>
       {build.ok ? (
@@ -237,7 +237,7 @@ function Detail({ name, children }: { name: string; children: ReactNode }) {
 function CustomerDetails({ order: { customer, images, token } }: { order: Order }) {
   return (
     <section aria-labelledby="customer" className="min-w-0">
-      <h2 id="customer" className="mb-4 text-2xl">
+      <h2 id="customer" className="mb-4 text-head">
         {text.customerTitle}
       </h2>
       <p className="break-words text-xl font-semibold">{customer.name}</p>
