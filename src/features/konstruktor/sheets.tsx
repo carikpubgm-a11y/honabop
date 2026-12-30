@@ -166,7 +166,7 @@ function VariantCard({ slug, open, work, tallest, title, compared, children }: V
     </li>
   );
 }
-const sizeText = ({ spec }: Design) => `${spec.width} × ${spec.height} × ${spec.depth} mm`;
+const sizeText = ({ spec }: Design) => `${[spec.width, spec.height, spec.depth].map(formatNumber).join(" × ")} mm`;
 
 export function ShareSheet({ open, onClose, work, maker }: { open: boolean; onClose: () => void; work: Design; maker: string | null }) {
   const words = t.konstruktor.share;

@@ -11,6 +11,7 @@ import { newId } from "@/lib/data/random";
 import { buildWardrobe, specForSelection } from "@/lib/engine";
 import { formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { rememberOrder } from "@/lib/projects";
 import { DEMO_MAKER_SLUG } from "@/lib/site";
 import { checkCustomer } from "./logic/customer";
 import { parseDraft, parseLastOrder, parsePhotos, readStore, writeStore, type Draft, type LastOrder } from "./logic/draft";
@@ -206,6 +207,7 @@ export function Builder({ slug, maker, sampleOnly }: BuilderProps) {
         return send(id);
       });
       writeStore("last-order", slug, { token: order.token, number: order.number });
+      rememberOrder({ token: order.token, number: order.number });
       writeStore("draft", slug, null);
       writeStore("photos", slug, null);
       router.push(`/b/${order.token}`);
