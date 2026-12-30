@@ -1,0 +1,28 @@
+import type { Shape } from "./camera";
+
+/** Frames between "together" (0) and "in pieces" (last). Played backwards on the way home. */
+export const APART_FRAMES = 48;
+/** Steps in which the doors open in the finished room: one frame more than steps. */
+export const DOOR_FRAMES = 4;
+
+/** A phone, or anything held upright. The same border as in story.module.css. */
+export const TALL = "(max-aspect-ratio: 1/1)";
+/** Where the picture is held when the screen has another shape: share of its height that is cut off above. */
+export const anchorOf = (width: number, height: number): number => (width > height ? 0.55 : width / height < 0.65 ? 1 : 0.5);
+
+export type FrameName = `apart-${number}` | `home-${number}`;
+export const framePath = (shape: Shape, name: FrameName) => `/hero/${shape}/${name}.webp`;
+
+/** All frames, a rough story first and the steps between afterwards, so early scrolling already shows something. */
+export function frameOrder(): FrameName[] {
+  const order: FrameName[] = ["home-0", "apart-0", "apart-16", `apart-${APART_FRAMES - 1}`, `home-${DOOR_FRAMES}`];
+  for (const step of [8, 4, 2, 1]) for (let i = 0; i < APART_FRAMES; i += step) order.push(`apart-${i}`);
+  for (let i = 0; i <= DOOR_FRAMES; i++) order.push(`home-${i}`);
+  return [...new Set(order)];
+}
+
+/** Rendered pictures of the four scenes, for <RenderImage> and for the time before the frames. */
+export const STILLS = ["bosh-1-xona", "bosh-2-ochilgan", "bosh-3-ajratilgan", "bosh-4-xonada"] as const;
+export const tallId = (id: string) => `${id}-telefon`;
+/** The frame each still is made from. */
+export const STILL_FRAMES: readonly FrameName[] = ["home-0", "apart-16", `apart-${APART_FRAMES - 1}`, `home-${DOOR_FRAMES}`];

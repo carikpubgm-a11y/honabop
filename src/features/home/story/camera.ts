@@ -23,13 +23,16 @@ interface Pose {
 const POSES: Record<Shape, { room: Pose; apart: Pose }> = {
   wide: {
     room: { yaw: -27, rise: 1.5, lens: 34, window: { x0: 0.47, x1: 0.94, y0: 0.1, y1: 0.86 } },
-    apart: { yaw: -43, rise: 17, lens: 58, window: { x0: 0.27, x1: 0.97, y0: 0.06, y1: 0.95 } },
+    apart: { yaw: -52, rise: 17, lens: 58, window: { x0: 0.27, x1: 0.97, y0: 0.06, y1: 0.95 } },
   },
   tall: {
-    room: { yaw: -22, rise: 1.5, lens: 38, window: { x0: 0.08, x1: 0.92, y0: 0.4, y1: 0.9 } },
-    apart: { yaw: -31, rise: 29, lens: 60, window: { x0: 0.06, x1: 0.94, y0: 0.3, y1: 0.94 } },
+    room: { yaw: -22, rise: 1.5, lens: 38, window: { x0: 0.12, x1: 0.88, y0: 0.47, y1: 0.915 } },
+    apart: { yaw: -58, rise: 22, lens: 60, window: { x0: 0.05, x1: 0.95, y0: 0.33, y1: 0.95 } },
   },
 };
+
+/** Shares of the way the boards fly: a phone has height to give and no width. */
+export const SPREAD: Record<Shape, Vec3> = { wide: [1, 1, 1], tall: [0.85, 1.7, 0.72] };
 
 const SENSOR = 36;
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -56,7 +59,7 @@ export function cameraAt(build: FurnitureBuild, plan: ExplodePlan, shape: Shape,
     },
   };
   const points = build.parts.flatMap((part) => {
-    const [x, y, z] = offsetAt(plan.moves[part.id]!, s);
+    const [x, y, z] = placeOf(plan, part.id, shape, s);
     return corners(part.x + x, part.y + y, part.z + z, part.w, part.h, part.d);
   });
   return aim(points, pose, FRAME[shape].width / FRAME[shape].height);
@@ -112,5 +115,9 @@ export function project(camera: Camera, aspect: number, [x, y, z]: Vec3): { x: n
   return { x: 0.5 + right / depth / wide, y: 0.5 - (((y - ay) / depth - shift) / wide) * aspect, depth };
 }
 
-/** Where every board is for the slider value `t`. */
-export const placeOf = (plan: ExplodePlan, id: string, t: number): Vec3 => offsetAt(plan.moves[id]!, t);
+/** How far a board or a screw is from its place when the furniture is `s` apart. */
+export function placeOf(plan: ExplodePlan, id: string, shape: Shape, s: number): Vec3 {
+  const [x, y, z] = offsetAt(plan.moves[id]!, s);
+  const spread = SPREAD[shape];
+  return [x * spread[0], y * spread[1], z * spread[2]];
+}

@@ -1,8 +1,9 @@
 import { findSample } from "@/content/samples";
-import { offsetAt, type Design, type Vec3 } from "@/lib/contracts";
+import { type Design, type Vec3 } from "@/lib/contracts";
 import { explode } from "@/lib/explode";
 import { emberScene, madeOf, roomScene, type Camera, type Scene, type SceneFitting } from "@/lib/scene";
-import { cameraAt, FRAME, smooth, type Shape } from "./camera";
+import { APART_FRAMES, DOOR_FRAMES } from "./files";
+import { cameraAt, FRAME, placeOf, smooth, SPREAD, type Shape } from "./camera";
 
 /** The wardrobe of the story: one of the samples, so a visitor can open it in the constructor. */
 export const STORY_SLUG = "eman-yotoqxona-shkafi";
@@ -10,10 +11,7 @@ export const storyDesign: Design = findSample(STORY_SLUG)!;
 export const storyBuild = madeOf(storyDesign);
 export const storyPlan = explode(storyBuild);
 
-/** Frames between "together" (0) and "in pieces" (last). Played backwards on the way home. */
-export const APART_FRAMES = 40;
-/** Frames in which the doors open in the finished room. */
-export const DOOR_FRAMES = 4;
+export { APART_FRAMES, DOOR_FRAMES };
 
 const SEED = 5;
 const image = (shape: Shape, samples: number, scale = 1) => {
@@ -25,7 +23,7 @@ const image = (shape: Shape, samples: number, scale = 1) => {
 export function apartScene(id: string, shape: Shape, s: number): Scene {
   const camera = { ...cameraAt(storyBuild, storyPlan, shape, s), aperture: 8 };
   const last = cameraAt(storyBuild, storyPlan, shape, 1);
-  const base = emberScene({ id, design: storyDesign, plan: storyPlan, t: s, seed: SEED, shape: image(shape, 32) });
+  const base = emberScene({ id, design: storyDesign, plan: storyPlan, t: s, seed: SEED, spread: SPREAD[shape], shape: image(shape, 32) });
   return { ...base, camera, fittings: flyPast(base.fittings, s, last, shape), image: image(shape, 32) };
 }
 
@@ -80,9 +78,11 @@ function flyPast(fittings: SceneFitting[], s: number, last: Camera, shape: Shape
   const shift = (last.to[1] - last.at[1]) / distance;
   const { width, height } = FRAME[shape];
   return fittings.map((item) => {
-    const { tumble: _, ...plain } = item;
-    const offset = offsetAt(storyPlan.moves[item.id]!, s);
     const pick = chosen.get(item.id);
+    if (!pick && !item.tumble) return item;
+    // The scene builder sends some screws ahead for its own camera: those go back to their boards.
+    const { tumble: _, ...plain } = item;
+    const offset = placeOf(storyPlan, item.id, shape, s);
     if (!pick) return { ...plain, offset };
     const [u, v, share] = pick.spot;
     const depth = distance * share;
