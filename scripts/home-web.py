@@ -18,7 +18,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 WIDTH = {"wide": 1600, "tall": 900}
-QUALITY = 78
+# The four frames that stand still between the words are looked at longest.
+QUALITY, RESTING = 82, 92
 STILLS = {"home-0": "bosh-1-xona", "apart-24": "bosh-2-ochilgan", "apart-47": "bosh-3-ajratilgan", "home-4": "bosh-4-xonada"}
 STILL_WIDTHS = {"wide": [960, 1440, 1920], "tall": [480, 720, 900]}
 # Daylight for the room: middle tones up, black and white stay where they are.
@@ -52,7 +53,7 @@ def frame(file):
     picture = toned(file, name)
     width = WIDTH[shape]
     out.parent.mkdir(parents=True, exist_ok=True)
-    picture.resize((width, round(picture.height * width / picture.width)), Image.LANCZOS).save(out, quality=QUALITY, method=6)
+    picture.resize((width, round(picture.height * width / picture.width)), Image.LANCZOS).save(out, quality=RESTING if name in STILLS else QUALITY, method=6, use_sharp_yuv=True)
     return out.stat().st_size
 
 
