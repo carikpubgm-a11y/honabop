@@ -433,7 +433,7 @@ function Sheets({ work: { plans, numbers }, number }: { work: OrderWork; number:
     <>
       {board ? (
         <p className="mt-3 max-w-3xl text-graphite-soft print:text-black">
-          {t.maker.plan.sheets(sheets.length)}, {formatNumber(board.length)} × {formatNumber(board.width)} mm. {t.maker.plan.note(board.trim, board.kerf)}
+          {t.maker.plan.sheets(sheets.length)}, {formatNumber(board.length)} × {formatNumber(board.width)} mm. <span className="max-md:hidden print:inline">{t.maker.plan.note(board.trim, board.kerf)}</span>
         </p>
       ) : null}
       {plans.some(({ nest }) => nest.unplaced.length) ? <Message tone="error" className="mt-4">{t.maker.plan.unplaced}</Message> : null}
@@ -471,6 +471,8 @@ function Sheets({ work: { plans, numbers }, number }: { work: OrderWork; number:
           );
         })}
       </div>
+      {/* On a phone the button and the drawings come first. */}
+      {board ? <p className="mt-5 text-graphite-soft md:hidden print:hidden">{t.maker.plan.note(board.trim, board.kerf)}</p> : null}
       {!all && hidden > 0 ? (
         <Button tone="secondary" className="mt-5 min-h-13 w-full md:hidden" onClick={() => setAll(true)}>
           {text.moreSheets(hidden)}

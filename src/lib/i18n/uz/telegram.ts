@@ -30,7 +30,7 @@ export const telegram = {
     title: "Telegram xabarlari",
     off: "Yangi buyurtma tushsa, Telegramga xabar keladi. Hozir ulanmagan.",
     on: "Ulangan. Yangi buyurtma tushsa, Telegramga xabar keladi.",
-    nudge: "Yangi buyurtma haqida Telegramga xabar kelishi mumkin.",
+    nudge: "Yangi buyurtma tushsa, Telegramga xabar beramiz.",
     connect: "Telegramni ulash",
     reconnect: "Boshqa Telegramga ulash",
     disconnect: "Uzish",
@@ -38,7 +38,7 @@ export const telegram = {
   },
   customer: {
     title: "Holat oʻzgarsa, xabar beramiz",
-    text: "Telegramda “Start” tugmasini bosing.",
+    text: "Telegramda “Start” tugmasini bosing. Istagan payt toʻxtatasiz.",
     example: "Xabar shunday keladi:",
     follow: "Telegramda kuzatish",
   },
