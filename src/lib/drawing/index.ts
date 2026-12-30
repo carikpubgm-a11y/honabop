@@ -1,0 +1,9 @@
+import type { Drawings } from "@/lib/contracts";
+import { front, side } from "./elevation";
+import { exploded } from "./exploded";
+import { part } from "./part";
+import { sheet } from "./cutting";
+
+/** Every drawing of an order, from the engine's parts. One unit of the viewBox is one millimetre on paper. */
+export const drawings: Drawings = { front, side, exploded, part, sheet };
+export { drillingPlans } from "./part";
