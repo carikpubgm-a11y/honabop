@@ -27,6 +27,8 @@ export interface ExplodeStageProps {
   onHardware?: (key: string | null) => void;
   /** 1-based step of the assembly: `t` then moves only the pieces of this step. */
   step?: number | null;
+  /** The 3D picture, or the drawing in its place, can be seen. */
+  onReady?: () => void;
   /** Room for words over the picture, px. */
   inset?: Partial<Inset>;
   className?: string;
@@ -62,15 +64,17 @@ export function ExplodeStage(props: ExplodeStageProps) {
     const w = world.current;
     const element = root.current;
     if (!w || !element) return;
-    const { labels: on, mode: kind, selected: no, hardware: key, inset: free } = now.current;
+    const { labels: on, mode: kind, selected: no, hardware: key, step: at, inset: free } = now.current;
     if (!on) return setBubbles([]);
     const { labelsFor } = await import("./labels");
     if (world.current !== w) return;
     const { clientWidth: width, clientHeight: height } = element;
     const few = width < 640;
-    const area = { x: 6, y: free.top * 0.7, w: width - 12, h: height - free.top * 0.7 - free.bottom * 0.8 };
-    setBubbles(labelsFor(w, { build, parts, mode: kind, chosen: kind === "hardware" ? key : no, few, area }));
-  }, [build, parts]);
+    const fresh = new Set(at === null ? [] : plan.steps[at - 1]?.partIds);
+    const rows = at === null ? parts : parts.map((row) => ({ ...row, partIds: row.partIds.filter((id) => fresh.has(id)) })).filter((row) => row.partIds.length > 0);
+    const area = { x: 6, y: free.top * 0.85, w: width - 12, h: height - free.top * 0.85 - free.bottom * 0.8 };
+    setBubbles(labelsFor(w, { build, parts: rows, mode: kind, chosen: kind === "hardware" ? key : no, few, area }));
+  }, [build, parts, plan]);
 
   /** One picture at the next frame, however often it is asked for. */
   const redraw = useCallback(() => {
@@ -210,6 +214,12 @@ export function ExplodeStage(props: ExplodeStageProps) {
     return () => element.removeEventListener("wheel", wheel);
   }, [change]);
 
+  const ready = useRef(props.onReady);
+  useEffect(() => void (ready.current = props.onReady), [props.onReady]);
+  useEffect(() => {
+    if (status !== "loading") ready.current?.();
+  }, [status]);
+
   const chosen = mode === "hardware" ? hardware : selected === null ? null : String(selected);
 
   if (status === "flat") return <FlatStage {...props} parts={parts} plan={plan} />;
@@ -258,25 +268,26 @@ export function ExplodeStage(props: ExplodeStageProps) {
           </button>
         ))}
       </div>
-      <div className="absolute right-3 top-1/2 flex -translate-y-1/2 flex-col gap-1.5" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="absolute right-2 top-1/2 flex lg:right-3 -translate-y-1/2 flex-col gap-1.5" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
         <ViewButton name={text.zoomIn} path="M4 9h10M9 4v10" onClick={() => change({ zoom: 1.35 })} />
         <ViewButton name={text.zoomOut} path="M4 9h10" onClick={() => change({ zoom: 1 / 1.35 })} />
-        <ViewButton name={text.turnLeft} path="M11 4 6 9l5 5" onClick={() => change({ yaw: -0.3 })} />
-        <ViewButton name={text.turnRight} path="M7 4l5 5-5 5" onClick={() => change({ yaw: 0.3 })} />
+        <ViewButton wide name={text.turnLeft} path="M11 4 6 9l5 5" onClick={() => change({ yaw: -0.3 })} />
+        <ViewButton wide name={text.turnRight} path="M7 4l5 5-5 5" onClick={() => change({ yaw: 0.3 })} />
         {turned ? <ViewButton name={text.resetView} path="M4 9a5 5 0 1 1 2 4M4 14V9h5" onClick={() => void reset()} /> : null}
       </div>
     </div>
   );
 }
 
-function ViewButton({ name, path, onClick }: { name: string; path: string; onClick: () => void }) {
+/** `wide`: a finger does the same on a phone, where the picture needs the room. */
+function ViewButton({ name, path, wide, onClick }: { name: string; path: string; wide?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-label={name}
       title={name}
       onClick={onClick}
-      className="flex size-11 items-center justify-center rounded-md bg-ember-night/45 text-paper hover:bg-ember-night/75 focus-visible:outline-paper"
+      className={cx("flex size-11 items-center justify-center rounded-md bg-ember-night/45 text-paper hover:bg-ember-night/75 focus-visible:outline-paper", wide && "max-lg:hidden")}
     >
       <svg viewBox="0 0 18 18" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d={path} />

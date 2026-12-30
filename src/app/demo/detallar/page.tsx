@@ -1,15 +1,10 @@
-"use client";
-import { useEffect, useState } from "react";
-import { ExplodeStage } from "@/features/explode/ExplodeStage";
-import { buildFurniture, defaultSpec } from "@/lib/engine";
-const build = buildFurniture({ ...(defaultSpec("wardrobe") as object), width: 2200, height: 2300, depth: 600, sections: ["rail", "shelves", "drawers"], doors: true, mount: "freestanding" } as never);
-const selection = { tier: "economy", variant: 2 } as const;
+import type { Metadata } from "next";
+import { Detallar } from "./view";
+import { t } from "@/lib/i18n";
+
+/** For looking at the exploded view until the order screens use it. */
+export const metadata: Metadata = { title: t.explode.title, robots: { index: false, follow: false } };
+
 export default function Page() {
-  const [t, setT] = useState(1);
-  const [no, setNo] = useState<number | null>(8);
-  const [labels, setL] = useState<boolean | "hardware">(true);
-  const [key, setK] = useState<string | null>(null);
-  const [step, setS] = useState<number | null>(null);
-  useEffect(() => void Object.assign(window, { setT, setNo, setL, setK, setS }), []);
-  return <ExplodeStage build={build} selection={selection} t={t} selected={no} onSelect={setNo} labels={labels} hardware={key} onHardware={setK} step={step} className="h-dvh" />;
+  return <Detallar />;
 }

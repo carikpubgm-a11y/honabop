@@ -102,7 +102,7 @@ export function drillingPlans({ build }: Pick<DrawingInput, "build">, row: Numbe
 export function partSheets(input: DrawingInput, no: number): Drawing[] {
   const row = input.parts.find((p) => p.no === no);
   const count = !row || row.role === "metal" ? 1 : Math.max(1, Math.ceil(drillingPlans(input, row).length / 2));
-  return Array.from({ length: count }, (_, i) => drawPart(input, no, [i * 2, i * 2 + 2]));
+  return Array.from({ length: count }, (_, i) => drawPart(input, no, [i * 2, i * 2 + 2], { width: PAPER.width, height: 62 }));
 }
 
 /** At most this many patterns fit under each other. `partSheets` has all of them. */
@@ -144,11 +144,14 @@ function drawPart(input: DrawingInput, no: number, [from, to]: readonly [number,
   const all = drillingPlans(input, row);
   const plans = all.slice(from, to);
   const several = all.length > 1 && !format.small;
-  const width = page - (several ? 47 : 38);
+  // Without places of holes on the right a small drawing may take that room.
+  const bare = format.small && crowdedCard(plans[0]!);
+  const width = page - (several ? 47 : bare || plans[0]!.marks.length === 0 ? 24 : 38);
   let room = format.height ?? (plans.length === 1 ? 92 : plans.length === 2 ? 78 : 36);
   // Many patterns of one board share the page: smaller until all of them fit.
   for (;;) {
-    const s = 1 / scaleFor([plans[0]!.U, plans[0]!.V], [width, room]);
+    // Only paper needs a scale that is on a ruler.
+    const s = format.small ? Math.min(width / plans[0]!.U, room / plans[0]!.V) : 1 / scaleFor([plans[0]!.U, plans[0]!.V], [width, room]);
     const sheet = new Sheet();
     let y = 0;
     for (const plan of plans) y = board(sheet, plan, row, s, y, several, { ...format, crowded: plans.length > 3 });
@@ -162,12 +165,17 @@ function drawPart(input: DrawingInput, no: number, [from, to]: readonly [number,
   }
 }
 
+const distances = ({ marks }: Pick<Plan, "marks">) =>
+  (["u", "v"] as const).map((axis) => [...new Set(marks.map((m) => Math.round(m[axis] * 2) / 2))].sort((a, b) => a - b)) as [number[], number[]];
+const crowdedCard = (plan: Pick<Plan, "marks">) => {
+  const [us, vs] = distances(plan);
+  return us.length > 7 || vs.length > 6;
+};
+
 function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: number, several: boolean, { width: page, small, crowded }: Format): number {
   const { U, V, marks, ends, bands } = plan;
-  const count = (list: number[]) => [...new Set(list.map((v) => Math.round(v * 2) / 2))].sort((a, b) => a - b);
-  const [allU, allV] = [count(marks.map((m) => m.u)), count(marks.map((m) => m.v))];
   // A card on screen shows where the holes are; their places are on paper when there are many.
-  const [us, vs] = small && (allU.length > 7 || allV.length > 6) ? [[], []] : [allU, allV];
+  const [us, vs] = small && crowdedCard(plan) ? [[], []] : distances(plan);
   const [w, h] = [U * s, V * s];
   const ox = 19;
   let y0 = top + 12;
