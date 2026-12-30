@@ -298,10 +298,12 @@ export function emberScene(options: EmberOptions): Scene {
   if (farthest > FAR) throw new Error(`${id}: a board moves ${farthest} mm, the explode plan is broken`);
   const { pieces, fittings } = furniture(build, design.selection, { offset, turn: () => undefined });
   const boards: Box[] = pieces.map((piece) => ({ ...piece, x: piece.x + piece.offset[0], y: piece.y + piece.offset[1], z: piece.z + piece.offset[2] }));
-  const apart = (t100: number): Vec3[] =>
-    build.parts.flatMap((part) => {
-      const [x, y, z] = at(part.id, t100);
-      return corners({ ...part, x: part.x + x, y: part.y + y, z: part.z + z });
+  // Legs hang lowest, so they count too. Without them the edge of the picture cuts them.
+  const legs = build.hardwareItems.filter((item) => item.type === "leg").flatMap((item) => item.places);
+  const apart = (when: number): Vec3[] =>
+    [...build.parts.map((part) => ({ id: part.id, box: part as Box })), ...legs].flatMap(({ id: key, box }) => {
+      const [x, y, z] = at(key, when);
+      return corners({ ...box, x: box.x + x, y: box.y + y, z: box.z + z });
     });
   const tall = shape.width < shape.height;
   const view = {
