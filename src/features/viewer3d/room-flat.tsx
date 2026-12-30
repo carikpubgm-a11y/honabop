@@ -57,6 +57,10 @@ export function FlatFront({ build, selection, doors = "closed" }: FlatFrontProps
           <stop offset="1" stopColor="#aab5b8" />
         </linearGradient>
       </defs>
+      {/* First, so that the skirting hides the legs behind it. */}
+      {build.hardwareItems
+        .filter((item) => item.type === "leg")
+        .flatMap((item) => item.places.map(({ id, box: b }) => <path key={id} d={`M${b.x + 4} ${H - b.y - b.h}h${b.w - 8}l-6 ${b.h}h${20 - b.w}z`} fill="#34373a" />))}
       {pieces.map(({ part, finish }) => {
         const glass = finish === "glass-alu";
         const edge = glass ? 18 : 0;
@@ -78,9 +82,6 @@ export function FlatFront({ build, selection, doors = "closed" }: FlatFrontProps
           />
         );
       })}
-      {build.hardwareItems
-        .filter((item) => item.type === "leg")
-        .flatMap((item) => item.places.map(({ id, box: b }) => <path key={id} d={`M${b.x + 4} ${H - b.y - b.h}h${b.w - 8}l-6 ${b.h}h${20 - b.w}z`} fill="#34373a" />))}
       {appliancesOf(build).map(({ type, x, y, w, h }) =>
         type === "sink" ? (
           <path key={`${type}${x}`} d={`M${x + w / 2 - 80} ${H - y - h}v-260a60 60 0 0 1 120 0v30`} fill="none" stroke="#8d9296" strokeWidth="22" />

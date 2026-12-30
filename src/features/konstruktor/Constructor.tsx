@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from "react";
 import { Button, DemoBanner, Message, SamplePriceTag } from "@/components/ui";
@@ -13,9 +14,11 @@ import { dataMode } from "@/lib/data/mode";
 import { specForSelection } from "@/lib/engine";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { DEMO_MAKER_SLUG, ORDER_PATH } from "@/lib/site";
+import { DEMO_MAKER_SLUG, HOME_MAKER_SLUG } from "@/lib/site";
 import { AssistantBar, AssistantPanel } from "./AssistantBox";
 import { ArrowIcon } from "./controls";
+import type { Lit } from "./Explode";
+import { KindSheet } from "./KindSheet";
 import { baysOf } from "./logic/bays";
 import { buildOf } from "./logic/edit";
 import { OptionsPanel } from "./options";
@@ -28,9 +31,12 @@ import { useDesign } from "./useDesign";
 import { useSettled, useWeakDevice, useWide } from "./useDevice";
 
 const text = t.konstruktor;
-const HOME_MAKER = ORDER_PATH.startsWith("/m/") ? ORDER_PATH.slice(3) : DEMO_MAKER_SLUG;
-type View = "ready" | "inside" | "sizes";
-const VIEWS: View[] = ["ready", "inside", "sizes"];
+type View = "ready" | "inside" | "sizes" | "explode";
+const VIEWS: View[] = ["ready", "inside", "sizes", "explode"];
+
+/** Loaded when somebody wants to see the parts. */
+const ExplodePane = dynamic(() => import("./Explode").then((all) => all.ExplodePane), { ssr: false, loading: () => <div className="ember-stage absolute inset-0" /> });
+const ExplodePanel = dynamic(() => import("./Explode").then((all) => all.ExplodePanel), { ssr: false, loading: () => <p role="status">{text.explode.loading}</p> });
 
 /** Lying phones and large text: there is no height to share, so the page scrolls as usual. */
 const LOW = {
@@ -46,16 +52,17 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
   const [view, setView] = useState<View>("ready");
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<{ section: number; shelf: number | null }>({ section: 0, shelf: null });
-  const [sheet, setSheet] = useState<"variants" | "share" | "order" | null>(null);
+  const [sheet, setSheet] = useState<"variants" | "share" | "order" | "kinds" | null>(null);
   const [talking, setTalking] = useState(false);
   const [choosingRoom, setChoosingRoom] = useState(false);
+  const [lit, setLit] = useState<Lit>({ list: "parts", key: null });
   const [flat, setFlat] = useState(false);
   const weak = useWeakDevice();
   const [liteChoice, setLite] = useState<boolean | null>(null);
   const lite = liteChoice ?? weak;
   const stage = useRef<StageHandle | null>(null);
   const assistant = useAssistant(design, claude);
-  const slug = design.maker ?? HOME_MAKER;
+  const slug = design.maker ?? HOME_MAKER_SLUG;
   const maker = useMaker(slug);
 
   useEffect(() => {
@@ -86,7 +93,10 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
 
   const section = Math.min(picked.section, baysOf(build).length - 1);
   const pick = (next: number, shelf: number | null) => setPicked({ section: next, shelf });
-  const inside = view !== "ready";
+  const inside = view === "inside" || view === "sizes";
+  const explode = view === "explode";
+  // The list changes at once, the heavier picture right after it.
+  const apart = useSettled(covered, 200);
   const hasDoors = build.parts.some((part) => part.name === "door") && covered.parts.some((part) => part.name === "door");
   const inset = useMemo(() => {
     if (wide) return { top: 92, right: 24, bottom: inside ? 40 : 84, left: 24 };
@@ -123,23 +133,26 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
     <div className={cx("flex h-dvh flex-col overflow-hidden", LOW.page)}>
       {dataMode === "demo" ? <DemoBanner /> : null}
       <header className="flex h-14 shrink-0 items-center border-b border-line px-4 lg:px-6">
-        <Link href="/" className="display mr-4 text-3xl">
+        <Link href="/" className="display mr-2 text-3xl sm:mr-4">
           {t.common.brand}
         </Link>
         <h1 className="font-sans text-base font-normal tracking-normal text-graphite-soft max-lg:sr-only">
           {text.metaTitle(text.kinds[kind])}. <span className="max-xl:hidden">{design.saved ? text.top.saved : null}</span>
         </h1>
-        <div className="-mr-2.5 ml-auto flex items-center lg:mr-0 lg:gap-1">
+        <button type="button" onClick={() => setSheet("kinds")} className="ml-4 min-h-11 whitespace-nowrap font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite max-lg:hidden">
+          {text.others.open}
+        </button>
+        <div className="-mr-1.5 ml-auto min-[380px]:-mr-2.5 flex items-center lg:mr-0 lg:gap-1">
           <IconButton label={text.top.undo} disabled={!design.canUndo} onClick={undo}>
             <ArrowIcon />
           </IconButton>
           <IconButton label={text.top.redo} disabled={!design.canRedo} onClick={redo}>
             <ArrowIcon flip />
           </IconButton>
-          <button type="button" onClick={() => setSheet("variants")} className="min-h-11 rounded-md px-2.5 font-semibold hover:bg-paper-deep lg:px-4">
+          <button type="button" onClick={() => setSheet("variants")} className="min-h-11 rounded-md px-1.5 font-semibold min-[380px]:px-2.5 hover:bg-paper-deep lg:px-4">
             {text.top.variants}
           </button>
-          <button type="button" onClick={() => setSheet("share")} className="min-h-11 rounded-md px-2.5 font-semibold hover:bg-paper-deep lg:border lg:border-graphite lg:px-4">
+          <button type="button" onClick={() => setSheet("share")} className="min-h-11 rounded-md px-1.5 font-semibold min-[380px]:px-2.5 hover:bg-paper-deep lg:border lg:border-graphite lg:px-4">
             {text.top.share}
           </button>
         </div>
@@ -148,6 +161,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
       <main id="main" className="flex min-h-0 grow flex-col lg:flex-row">
         <div className={cx("relative h-[43svh] shrink-0 lg:h-auto lg:min-w-0 lg:shrink lg:grow", LOW.stage)}>
           <RoomStage
+            covered={explode}
             className="h-full"
             handleRef={stage}
             label={text.stage.label(text.kinds[kind], size)}
@@ -166,21 +180,35 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
             <Overlay stageRef={stage} build={build} design={design} editable={view === "inside"} wide={wide} section={section} shelf={picked.shelf} onPick={pick} />
           ) : null}
 
+          {explode ? <ExplodePane build={apart} selection={selection} lit={lit} onLit={setLit} wide={wide} /> : null}
+
           <Tabs view={view} onView={show} />
           {why && wide ? (
             <p role="status" className="absolute left-8 top-26 max-w-sm rounded-md bg-clay-pale px-4 py-3 font-medium">
               {why}
             </p>
           ) : null}
-          {!inside && hasDoors ? (
+          {view === "ready" && hasDoors ? (
             <button type="button" onClick={() => setOpen(!open)} className="absolute right-8 top-5 min-h-11 rounded-md bg-paper px-4 font-semibold hover:bg-white max-lg:hidden">
               {open ? text.stage.close : text.stage.open}
             </button>
           ) : null}
 
-          <span className="absolute bottom-3 left-3 rounded-sm bg-paper px-1.5 py-0.5 text-[13px] lg:bottom-6 lg:left-8">{flat ? text.stage.flat : text.stage.render}</span>
-          {!inside ? (
+          {explode ? null : <span className="absolute bottom-3 left-3 rounded-sm bg-paper px-1.5 py-0.5 text-[13px] lg:bottom-6 lg:left-8">{flat ? text.stage.flat : text.stage.render}</span>}
+          {view === "ready" ? (
             <>
+              <button
+                type="button"
+                aria-label={text.others.now(text.kinds[kind])}
+                aria-haspopup="dialog"
+                onClick={() => setSheet("kinds")}
+                className="absolute left-2.5 top-15 flex min-h-11 items-center gap-2 rounded-md bg-paper px-3 text-sm font-semibold lg:hidden"
+              >
+                {text.kinds[kind]}
+                <svg viewBox="0 0 12 8" className="w-2.5" aria-hidden>
+                  <path d="M0 0h12L6 8z" fill="currentColor" />
+                </svg>
+              </button>
               <div className="absolute bottom-2.5 right-2.5 flex gap-1.5 text-sm font-semibold lg:hidden">
                 {hasDoors ? (
                   <button type="button" aria-label={open ? text.stage.close : text.stage.open} onClick={() => setOpen(!open)} className="min-h-11 rounded-md bg-paper px-3">
@@ -214,10 +242,12 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
         </div>
 
         <div className="flex min-h-0 grow flex-col lg:w-[27.5rem] lg:shrink-0 lg:grow-0 lg:border-l lg:border-line">
-          {talking && !wide && !inside ? (
+          {talking && !wide && view === "ready" ? (
             <AssistantPanel assistant={assistant} onUndo={undo} onClose={() => setTalking(false)} />
           ) : (
             <div
+              // Every view starts from its top.
+              key={view}
               role="tabpanel"
               aria-label={text.views[view]}
               className="grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain px-4 py-3.5 lg:gap-7 lg:px-7 lg:py-7"
@@ -228,7 +258,12 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
                   {why}
                 </p>
               ) : null}
-              {view === "sizes" ? null : <SizeHeader design={design} />}
+              {view === "sizes" ? null : (
+                // A short phone has room for the first parts or for the sizes, which have a view of their own.
+                <div className={cx(explode && "max-lg:[@media(max-height:720px)]:hidden")}>
+                  <SizeHeader design={design} />
+                </div>
+              )}
               {view === "ready" ? (
                 <>
                   <LookPanel design={design} quotes={quotes ?? before} leadDays={shown?.leadDays ?? null} onInside={() => show("inside")} />
@@ -240,6 +275,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
               ) : (
                 <OptionsPanel design={design} bay={section} onPick={(next) => pick(next, null)} />
               )}
+              {explode ? <ExplodePanel build={covered} selection={selection} lit={lit} onLit={setLit} /> : null}
               {view === "sizes" ? <SizesPanel design={design} build={covered} /> : null}
             </div>
           )}
@@ -275,6 +311,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
         </div>
       </main>
 
+      <KindSheet open={sheet === "kinds"} onClose={() => setSheet(null)} kind={kind} maker={design.maker} />
       <VariantsSheet open={sheet === "variants"} onClose={() => setSheet(null)} design={design} slug={slug} />
       <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} work={{ spec, selection }} maker={design.maker} />
       <OrderSheet
@@ -356,7 +393,7 @@ function Tabs({ view, onView }: { view: View; onView: (view: View) => void }) {
     list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
   };
   return (
-    <div ref={list} role="tablist" aria-label={text.views.label} onKeyDown={keys} className="absolute left-0 top-0 flex gap-5 rounded-br-lg bg-paper px-4 pt-0.5 lg:gap-8 lg:px-8 lg:pt-3">
+    <div ref={list} role="tablist" aria-label={text.views.label} onKeyDown={keys} className="absolute left-0 top-0 flex gap-3.5 rounded-br-lg bg-paper px-4 pt-0.5 sm:gap-5 lg:gap-7 lg:px-8 lg:pt-3">
       {VIEWS.map((name) => (
         <button
           key={name}
@@ -365,7 +402,7 @@ function Tabs({ view, onView }: { view: View; onView: (view: View) => void }) {
           aria-selected={name === view}
           tabIndex={name === view ? 0 : -1}
           onClick={() => onView(name)}
-          className={cx("display min-h-11 border-b-4 pb-1.5 pt-2 text-3xl lg:pb-2 lg:text-5xl", name === view ? "border-graphite" : "border-transparent hover:border-line")}
+          className={cx("display min-h-11 border-b-4 whitespace-nowrap pb-1.5 pt-2 text-[clamp(1.5rem,7.4vw,1.875rem)] lg:pb-2 lg:text-5xl", name === view ? "border-graphite" : "border-transparent hover:border-line")}
         >
           {text.views[name]}
         </button>
