@@ -15,14 +15,11 @@
 .boards li + li {
   box-shadow: -10px 0 18px -10px rgb(23 25 28 / 0.55);
 }
-.boards li:is(:hover, :focus-visible) {
+.boards li:hover {
   flex-grow: 2.1;
 }
-.boards:not(:has(li:is(:hover, :focus-visible))) li:nth-child(2) {
+.boards:not(:has(li:hover)) li:nth-child(2) {
   flex-grow: 2.1;
-}
-.boards li:focus-visible {
-  outline-offset: -6px;
 }
 .words {
   position: absolute;
@@ -47,7 +44,7 @@
     height: auto;
   }
   .boards li,
-  .boards:not(:has(li:is(:hover, :focus-visible))) li:nth-child(2) {
+  .boards:not(:has(li:hover)) li:nth-child(2) {
     flex: none;
     padding-top: 7.5rem;
     background-size: 100% auto;

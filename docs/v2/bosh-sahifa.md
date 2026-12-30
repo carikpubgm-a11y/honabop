@@ -30,3 +30,28 @@ Bitta kamera yo'li (`story/camera.ts`): kamera doim gorizontal, tik chiziqlar ti
 6. Namunalar: notekis joylashgan katta rasmlar.
 7. Ustalar: to'q fonda haqiqiy kesish listi.
 8. Savollar.
+
+## 6. Qayerda nima
+| Fayl | Vazifasi |
+|---|---|
+| `src/features/home/story/timeline.ts` | Skrolldan holat: sof funksiya, orqaga aynan qaytadi |
+| `story/camera.ts`, `scenes.ts`, `frames.ts` | Kadr sahnasi va kamera, Blender uchun ham, belgilar uchun ham bitta manba |
+| `story/player.ts` | Kadrlarni yuklash va canvas'ga chizish |
+| `story/labels.ts` | Detal belgisi qayerga tegishini kameradan hisoblaydi |
+| `scripts/home-frames.ts` → `scripts/home-web.py` | Kadrlarni chizish, keyin `public/hero` va `bosh-*` rasmlarga aylantirish |
+| `scripts/home-drawing.ts` | Raqamlangan chizma, `public/hero/chizma.svg` |
+
+Kadr yoki shkaf o'zgarsa: `npx tsx scripts/home-frames.ts && scripts/render/.cache/venv/bin/python scripts/home-web.py scripts/render/.cache/home && npx tsx scripts/home-drawing.ts`.
+
+## 7. O'zgargan testlar
+Eski testlar divan sahnasini tekshirardi. Ma'nosi saqlandi, faqat nishon almashdi.
+
+| Test | Oldin | Endi | Nega |
+|---|---|---|---|
+| Orqaga skroll aynan o'sha rasm | 3 nuqta, WebGL canvas | **9 nuqta**, kadrlar canvas'i | Topshiriq 9 nuqta so'raydi |
+| Matnlar ikkitasi birga ko'rinmaydi | bor | o'zgarmadi, canvas'ni yashirish olib tashlandi | Kadrlar yengil |
+| Harakatsiz rejim: 4 ta rasm | `[data-copy] img` | `[data-scene] img`, yangi sarlavhalar | Rasm endi matn ichida emas, ostida |
+| WebGL'siz: 4 ta statik rasm | WebGL'siz hikoya to'xtardi | Kadrlar kelmasa 4 ta rasm (yangi test). WebGL'siz hikoya to'liq ishlaydi, jonli bo'lak tekis chizma bo'ladi | Hikoyaga WebGL kerak emas |
+| `/demo` WebGL'siz old ko'rinish | bor | o'zgarmadi | |
+| Yangi | | JavaScript'siz 4 ta rasm; birinchi harakatgacha kadr so'ralmaydi | Topshiriq |
+| `hero.test.ts` divan modeli va GLB | o'lcham, yuzalar yo'nalishi | O'chirildi: model yo'q. O'rnida `home.test.ts`: har kadrda detal va mahkamlagich soni ro'yxatga teng, belgi ko'rinib turgan detalga tegadi, chizma dvigatelniki bilan bir xil | Divan olib tashlandi |

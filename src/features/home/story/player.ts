@@ -1,5 +1,5 @@
 import { FRAME, type Shape } from "./camera";
-import { ANCHOR, APART_FRAMES, DOOR_FRAMES, frameOrder, framePath, type FrameName } from "./files";
+import { anchorOf, APART_FRAMES, DOOR_FRAMES, frameOrder, framePath, type FrameName } from "./files";
 import type { StoryState } from "./timeline";
 
 /** Opened pictures kept in memory. One of a phone takes 4 MB, so only the neighbours of the current frame stay. */
@@ -157,7 +157,7 @@ export class Player {
     const frame = FRAME[this.options.shape];
     const scale = Math.max(canvas.width / frame.width, canvas.height / frame.height);
     const [w, h] = [frame.width * scale, frame.height * scale];
-    const anchor = ANCHOR[this.options.shape];
+    const anchor = anchorOf(this.options.shape, canvas.width / canvas.height);
     const [x, y] = [(canvas.width - w) * anchor.x, (canvas.height - h) * anchor.y];
     for (const { name, alpha } of layers) {
       context.globalAlpha = alpha;

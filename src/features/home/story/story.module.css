@@ -28,6 +28,12 @@
 .tallOnly {
   display: none;
 }
+/* A tablet lying down: the doors at the right matter more than the wall at the left. */
+@media (max-aspect-ratio: 3/2) {
+  .cover {
+    left: calc((100cqw - var(--w)) * 0.9);
+  }
+}
 
 @media (max-aspect-ratio: 1/1) {
   .cover {
@@ -115,5 +121,16 @@
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .story[data-mode="moving"] .hint {
     visibility: visible;
+  }
+}
+/* Tablets have fewer words beside the picture, their place belongs to the text of the scene. */
+@media (min-width: 768px) and (orientation: portrait) {
+  .tallOnly [data-label="bottom"] {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 3/2) {
+  .wideOnly :is([data-label="side"], [data-label="back"]) {
+    display: none;
   }
 }

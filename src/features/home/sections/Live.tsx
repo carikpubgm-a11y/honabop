@@ -43,7 +43,7 @@ export default function Live() {
         <RoomStage
           build={build}
           selection={SELECTION}
-          style="sage"
+          style="light"
           doors="open"
           inset={wide ? INSET.wide : INSET.phone}
           pad={PAD}

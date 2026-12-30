@@ -21,8 +21,8 @@ const top = "pt-[clamp(1.25rem,calc((100svh-41rem)*0.45),7rem)]";
 /** The words of the four scenes. Counts are those of the wardrobe in the picture. */
 export const copies = [
   <div key="1" className={cx(box, "pb-5 pt-21 lg:justify-center lg:pb-16 lg:pt-24")}>
-    <h1 className="max-w-[9ch] text-[clamp(3.25rem,14.5vw,5rem)] leading-[0.86] md:max-lg:max-w-none md:max-lg:text-[4rem] lg:text-[clamp(5rem,8vw,8.5rem)]">{text.first.title}</h1>
-    <p className="mt-3 max-w-[36ch] text-[1.0625rem] leading-snug md:max-w-[34ch] md:text-xl lg:mt-7">{text.first.text}</p>
+    <h1 className="max-w-[9ch] text-[clamp(3.25rem,14.5vw,5rem)] leading-[0.86] md:max-lg:max-w-none md:max-lg:text-[4rem] lg:text-[clamp(4.25rem,8vw,8.5rem)]">{text.first.title}</h1>
+    <p className="mt-3 max-w-[36ch] text-[1.0625rem] leading-snug md:max-w-[34ch] md:text-xl lg:mt-7 lg:max-xl:max-w-[25ch]">{text.first.text}</p>
     <div className="mt-auto flex items-center gap-6 lg:mt-9">
       <ButtonLink href={PAGES.build.href} className="min-h-14 px-8 text-lg">
         {text.first.cta}
@@ -31,12 +31,12 @@ export const copies = [
     <p className={cx(s.hint, "absolute bottom-6 hidden lg:block")}>{text.first.hint}</p>
   </div>,
   <div key="2" className={cx(box, top, "text-paper lg:justify-center lg:pt-0")}>
-    <h2 className="max-w-[11ch] text-[clamp(3.25rem,15vw,5.5rem)] leading-[0.86] lg:max-w-[8ch] lg:text-[clamp(4.5rem,7.4vw,8rem)]">{text.second.title(parts)}</h2>
-    <p className="mt-4 max-w-[26ch] text-lg leading-snug md:text-xl lg:mt-7">{text.second.text}</p>
+    <h2 className="max-w-[11ch] md:portrait:max-w-none text-[clamp(3.25rem,15vw,5.5rem)] leading-[0.86] lg:max-w-[8ch] md:portrait:text-[4.25rem] lg:text-[clamp(3.4rem,7.4vw,8rem)] lg:max-xl:text-[3.4rem]">{text.second.title(parts)}</h2>
+    <p className="mt-4 max-w-[26ch] md:portrait:mt-2 md:portrait:max-w-none text-lg leading-snug md:text-xl lg:mt-7 lg:max-xl:max-w-[18ch] lg:max-xl:text-lg">{text.second.text}</p>
   </div>,
-  <div key="3" className={cx(box, top, "text-paper lg:justify-end lg:pb-16 lg:pt-0")}>
-    <h2 className="text-[clamp(2.75rem,12.6vw,5rem)] leading-[0.86] lg:max-w-[9ch] lg:text-[clamp(3.5rem,5.4vw,6rem)]">{text.third.title}</h2>
-    <p className="mt-2 max-w-[46ch] leading-snug lg:mt-5 lg:max-w-[26ch] lg:text-lg">
+  <div key="3" className={cx(box, top, "text-paper md:portrait:justify-end md:portrait:pb-5 lg:justify-end lg:pb-16 lg:pt-0")}>
+    <h2 className="text-[clamp(2.75rem,12.6vw,5rem)] leading-[0.86] lg:max-w-[9ch] lg:text-[clamp(3rem,5.4vw,6rem)] lg:max-xl:text-[2.4rem]">{text.third.title}</h2>
+    <p className="mt-2 max-w-[46ch] leading-snug lg:mt-5 lg:max-w-[26ch] lg:text-lg lg:max-xl:max-w-[17ch] lg:max-xl:text-base">
       {text.third.text(fasteners)} {unconfirmed ? `(${t.engine.rulesUnconfirmed})` : null}
     </p>
   </div>,
@@ -55,18 +55,18 @@ const Labels = ({ shape, className }: { shape: Shape; className?: string }) => {
   return (
     <div className={className}>
       <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-        {labels.map(({ no, x, y, target }) => (
-          <line key={no} x1={x * 100} y1={y * 100} x2={target.x * 100} y2={target.y * 100} stroke="#f6f6f3" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        {labels.map(({ no, name, x, y, target }) => (
+          <line key={no} data-label={name} x1={x * 100} y1={y * 100} x2={target.x * 100} y2={target.y * 100} stroke="#f6f6f3" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
       {labels.map((label) => (
-        <span key={label.no} aria-hidden className="absolute size-2 -translate-1/2 rounded-full bg-paper" style={at(label.target)} />
+        <span key={label.no} data-label={label.name} aria-hidden className="absolute size-2 -translate-1/2 rounded-full bg-paper" style={at(label.target)} />
       ))}
       <ul>
         {labels.map((label) => (
           <li
             key={label.no}
-            data-label
+            data-label={label.name}
             style={at(label)}
             className="absolute flex -translate-1/2 items-center gap-2 whitespace-nowrap rounded-sm bg-paper py-1 pl-1 pr-2.5 text-sm leading-none text-graphite lg:text-base"
           >

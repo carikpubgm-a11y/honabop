@@ -31,8 +31,8 @@ const PICKS: Record<Shape, { name: PartName; near: [number, number]; at: [number
     { name: "drawer-front", near: [0.72, 0.72], at: [0.68, 0.82] },
   ],
   tall: [
-    { name: "top", near: [0.5, 0.37], at: [0.74, 0.345] },
-    { name: "door", near: [0.85, 0.5], at: [0.76, 0.415] },
+    { name: "top", near: [0.5, 0.37], at: [0.74, 0.355] },
+    { name: "door", near: [0.85, 0.5], at: [0.76, 0.42] },
     { name: "bottom", near: [0.4, 0.9], at: [0.32, 0.945] },
   ],
 };

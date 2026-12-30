@@ -47,13 +47,13 @@ export function Samples() {
                   <span className={cx("relative block overflow-hidden", ...ratio)}>
                     <RenderImage id={render} alt={text.alt(sample.title, size)} sizes={sizes} cover className="!absolute inset-0 transition-transform duration-700 ease-out-soft group-hover:scale-[1.03]" />
                   </span>
-                  <span className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-2 max-md:px-5">
+                  <span className="mt-4 flex flex-col justify-between gap-x-6 gap-y-2 max-md:px-5 xl:flex-row">
                     <span>
                       <span className="display block text-head">{sample.title}</span>
                       <span className="mt-1.5 block tabular-nums">{size}</span>
                     </span>
-                    <span className="md:text-right">
-                      <span className="flex items-center gap-2.5 tabular-nums">
+                    <span className="xl:text-right">
+                      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
                         {offer.isSample ? <SamplePriceTag /> : null}
                         <span className="text-lg font-semibold">{formatSom(offer.total)}</span>
                       </span>

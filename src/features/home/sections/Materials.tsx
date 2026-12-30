@@ -40,7 +40,6 @@ export function Materials() {
           return (
             <li
               key={id}
-              tabIndex={0}
               data-dark={id === "mdf-painted" || id === "veneer-oak"}
               style={{ backgroundColor: color, backgroundImage: render ? `url(/render/${render.id}/${render.widths.at(-1)}.webp)` : undefined }}
             >
