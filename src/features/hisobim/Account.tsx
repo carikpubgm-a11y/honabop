@@ -236,7 +236,10 @@ function Chosen({ piece, narrow, calm, total, full, onRename, onCopy, onSave, on
     <section aria-label={name} className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-5 pt-1 lg:pb-9 lg:pt-7">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4 max-lg:w-full">
         <div className="lg:w-88 max-lg:hidden">
-          <p className="text-sm text-graphite-soft">{project ? text.piece.name : text.unfinished}</p>
+          <p className="flex justify-between gap-4 text-sm text-graphite-soft">
+            <span>{project ? text.piece.name : text.unfinished}</span>
+            {project ? <span>{text.piece.changedShort(formatDate(todayIso(new Date(project.updatedAt))))}</span> : null}
+          </p>
           {narrow ? null : <NameField piece={piece} large onRename={onRename} />}
         </div>
         <p className="flex flex-wrap items-baseline gap-x-3">

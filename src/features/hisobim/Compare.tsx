@@ -19,7 +19,7 @@ const text = t.hisobim.compare;
 const SCENE =
   "[background-size:100%_calc(100%-46px),100%_100%] bg-no-repeat bg-[linear-gradient(104deg,transparent_22%,rgb(255_250_235/0.32)_22.2%,rgb(255_250_235/0.22)_44%,transparent_44.2%,transparent_47%,rgb(255_250_235/0.22)_47.2%,rgb(255_250_235/0.12)_68%,transparent_68.2%),linear-gradient(to_top,#c6a987_0_17px,#ab8d6c_17px_18px,#cdb495_18px_31px,#b1946f_31px_32px,#c9ae8e_32px_40px,#f4f2ea_40px_46px,#cfcabd_46px)] pb-5";
 /** What this one is better at. */
-const NOTE = "inline-block whitespace-nowrap rounded-sm bg-paper-deep px-2 py-0.5 text-sm font-medium max-lg:mt-1 max-lg:block max-lg:w-fit lg:ml-3";
+const NOTE = "inline-block rounded-sm lg:whitespace-nowrap bg-paper-deep px-2 py-0.5 text-sm font-medium max-lg:mt-1 max-lg:block max-lg:w-fit lg:ml-3";
 /** Between the closed and the open picture of one piece, mm. */
 const BETWEEN = 220;
 

@@ -85,7 +85,7 @@ export function Rooms() {
                 <ol className="w-full max-w-md border-t border-line">
                   {text.checks.map((check, i) => (
                     <li key={check} className="flex items-baseline gap-4 border-b border-line py-2.5 font-medium lg:py-3.5 lg:text-lg">
-                      <span aria-hidden className="display w-4 text-xl text-measure lg:text-2xl">{i + 1}</span>
+                      <span aria-hidden className="display w-4 text-xl lg:text-2xl">{i + 1}</span>
                       {check}
                     </li>
                   ))}

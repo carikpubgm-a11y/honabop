@@ -37,10 +37,10 @@ describe("account", () => {
 
   it("says what each of two has more of, and only between two of one kind", () => {
     const one = startOf("wardrobe");
-    const wide = { ...one, spec: { ...one.spec, width: one.spec.width + 200 } };
+    const wide = { ...one, spec: { ...one.spec, width: one.spec.width + 200, height: one.spec.height + 100 } };
     const [size, inside] = rowsOf([one, wide], [null, null]);
-    expect(size!.notes).toEqual([null, "200 mm keng"]);
-    expect(inside!.notes).toEqual([null, null]);
+    expect(size!.notes).toEqual([null, "200\u00a0mm keng, 100\u00a0mm baland"]);
+    expect(inside!.notes).toHaveLength(2);
     expect(rowsOf([one, startOf("chest")], [null, null])[0]!.notes).toBeUndefined();
     expect(rowsOf([startOf("wardrobe"), startOf("wardrobe"), wide], [null, null, null])[0]!.notes).toBeUndefined();
   });

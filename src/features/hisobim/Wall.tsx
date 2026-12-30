@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { KIND_SLUGS } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { formatDate, formatNumber, todayIso } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { Front, heightOf } from "./Front";
 import { KINDS, sizeOf, startOf, type Piece } from "./logic";
@@ -140,8 +140,7 @@ export function Wall({ pieces, selected, onSelect, marked, onMark, panel, field,
               {/* The picture above is the button; its name does the same. */}
               <p onClick={() => onSelect(piece.id)} className={cx("max-w-42 cursor-pointer truncate px-2.5 pb-1 font-semibold", !on && "underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite")}>{piece.name}</p>
               <p className="mt-0.5 whitespace-nowrap text-sm text-graphite-soft">{piece.project ? `${sizeOf(piece.design)} mm` : text.unfinished}</p>
-              {/* The price of the selected one is large right below. */}
-              <p className="mt-0.5 text-sm font-medium">{on && piece.project ? text.piece.changedShort(formatDate(todayIso(new Date(piece.project.updatedAt)))) : price(piece)}</p>
+              <p className="mt-0.5 text-sm font-medium">{price(piece)}</p>
               {compare(piece)}
               </div>
               )}

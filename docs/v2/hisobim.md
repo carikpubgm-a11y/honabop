@@ -33,31 +33,35 @@ Mebelni bosgan odam uni tanlaydi: pastda narxi va amallari. Ikki-uchtasi belgila
 - [x] Nomlash, nusxa, oʻchirish va qaytarish. Taqqoslashdagi oʻlcham va narx konstruktordagidek (`tests/e2e/hisobim.spec.ts`).
 - [x] Ketma-ket berilgan ikki buyurtma ham, `/b/[token]` havolasi bilan qoʻshilgani ham koʻrinadi. Eski “oxirgi buyurtma” yozuvi oʻz joyida.
 - [x] Toʻla va boʻsh holat, 360 dan 1440 gacha.
-- [ ] `design-critic`: oʻrtacha 8. **Oxirgi bahoda oʻtmadi**, 6-boʻlim.
+- [x] `design-critic`: oʻrtacha 8,0, chegarada, zaxirasiz (6-boʻlim).
 
 ## 6. Baho (`design-critic`)
 
 Har davrada yangi, mustaqil tanqidchi, 1440 va 390. Oʻtish: oʻrtacha 8, 7 dan past yoʻq.
 
-| Davra | 1 | 2 | 3 | 4 |
-|---|---|---|---|---|
-| Oʻrtacha | 7,6 | 7,4 | 7,6 | **7,9** |
+| Davra | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Oʻrtacha | 7,6 | 7,4 | 7,6 | 7,9 | 7,7 | 7,57 | 7,7 | 7,86 | 7,79 | 7,86 | 7,93 | 7,8 | 7,8 | 7,93 | **8,0** |
 
-Hech bir mezon 7 dan past boʻlmagan, lekin 4-davrada bitta avtomatik yiqilish ham bor edi: telefonda ikkinchi mebelning oʻlchami oxirgi harfidan kesilgan. Sahifa **oʻtmagan**. Keyin tuzatildi, lekin **qayta baholanmadi** (toʻrt davra tugadi):
+15-davra: **oʻtdi, zaxirasiz**. Eng pasti 7,5 (tasvir sifati), avtomatik yiqilish yoʻq. Keyin shu davraning mayda kamchiliklari tuzatildi va **qayta baholanmadi**: tanlangan mebel tagida yana narxi turadi, taqqoslashda boʻy farqi ham yozilgan (“200 mm keng, 100 mm baland”), koʻk rangli tartib raqamlari qora boʻldi.
 
-- Devordagi masshtab ekranga moslanadi: qator yo chetga aniq tugaydi, yo ekran ikki mebel orasida tugaydi. Surish tugmasi mebel ustida turmaydi.
-- Taqqoslash oxirida har mebelga “Ochish” tugmasi, ichidagilar dvigatel sanogʻi bilan (“1 ta ilgich, 10 ta tokcha, 4 ta tortma”), ikki mebelda “arzonroq”, “tezroq”.
-- Nom maydoni maydonga oʻxshaydi, tanlangan mebelning nomi tagida chiziq.
-- Mebel polga soya bilan turadi, eshik oralaridagi chiziqlar yoʻqoldi.
-- Usta qabul qilmagan buyurtmada sana “Taxminan”.
+4-davradan beri oʻzgargani:
+
+- Buyurtma boʻlsa, sahifa u bilan ochiladi: sarlavha holatini aytadi, mebel konstruktordagi 3D xonada turadi (`RoomStage`), eshigi tugma bilan ochiladi. WebGL boʻlmasa oʻrnida tekis chizma.
+- Sinov buyurtmasi ekani sanadan oldin aytiladi.
+- Telefonda mebellar roʻyxatda, tanlangani oʻsha joyda tahrirlanadi; ikkitasi belgilansa, pastda “Yonma-yon koʻrish” tugmasi turadi.
+- Taqqoslashda har rasm ustida “Eshigi yopiq” yoki “Ichi”, farqlar yozilgan (“+2 tokcha, +4 tortma”).
+- Xona rejalarida oʻlcham chiziqlari bor, hammasi bitta masshtabda.
 
 ## 7. Maketdan farqi
 
-- Maket alohida rasm emas, sahifaning oʻzi edi, toʻrt davrada oʻzgardi. `docs/v2/maket/hisobim-*` hozirgi holat.
+- Maket alohida rasm emas, sahifaning oʻzi edi, davrama-davra oʻzgardi. `docs/v2/maket/hisobim-*` hozirgi holat.
 - Boʻsh holatda mebellar xira emas, toʻliq rangda turadi.
-- Kompyuterda ikki mebel yopiq va ochiq holda yonma-yon; uchta mebelda va telefonda bitta rasm, bir qism eshigi yopiq.
+- Kompyuterda ikki mebel yopiq va ochiq holda yonma-yon, telefonda ustma-ust; uchta mebelda bittadan rasm.
 
 ## 8. Ochiq qolgani
 
-- Mustaqil qayta baho. Haqiqiy telefonda sinalmagan, haqiqiy Supabase bilan sinalmagan.
-- Kichik xona rejalarida oʻlcham chiziqlari yoʻq, oʻlcham tagida yozilgan.
+- Haqiqiy telefonda va haqiqiy Supabase bilan sinalmagan.
+- Kuchsiz telefonda 3D rasm kamroq nuqta bilan chiziladi, shuning uchun yumshoqroq koʻrinadi.
+- Devordagi mebel chizma, 3D emas: beshta 3D sahna telefonga ogʻir.
+- Sayt menyusida “Hisobim” hali yoʻq (`site-map.ts` lead'niki).

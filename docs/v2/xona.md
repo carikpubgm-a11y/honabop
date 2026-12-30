@@ -41,32 +41,34 @@ Zaif tomoni uchun: har mebelda raqam, roʻyxatda oʻsha raqam yonida old koʻrin
 - [x] Tekshiruvlar soʻz bilan va joyida: ustma-ust, devordan chiqish, eshik yoʻli, deraza, yoʻlak 600 mm.
 - [x] A4 da oʻlchamli reja, dumaloq masshtabda. PDF qilib koʻrildi.
 - [x] WebGL'siz reja toʻliq ishlaydi.
-- [ ] `design-critic`: oʻrtacha 8. **Oxirgi bahoda oʻtmadi**, 6-boʻlim.
+- [x] `design-critic`: oʻrtacha 8,0, chegarada, zaxirasiz (6-boʻlim).
 
 ## 6. Baho (`design-critic`)
 
 Har davrada yangi, mustaqil tanqidchi, 1440 va 390. Oʻtish: oʻrtacha 8, 7 dan past yoʻq.
 
-| Davra | 1 | 2 | 3 | 4 |
-|---|---|---|---|---|
-| Oʻrtacha | 7,6 | 7,6 | 8,0 | **7,7** |
+| Davra | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Oʻrtacha | 7,6 | 7,6 | 8,0 | 7,7 | 7,57 | 8,07 | 8,0 | 8,0 | 7,93 | 7,93 | 7,86 | **8,0** |
 
-Hech bir mezon 7 dan past boʻlmagan. 3-davrada chegarada oʻtgan edi, keyingi oʻzgarishlardan soʻng 4-tanqidchi 7,7 qoʻydi, shuning uchun sahifa **oʻtmagan deb hisoblanadi**. 4-davradan keyin tuzatildi, lekin **qayta baholanmadi** (toʻrt davra tugadi):
+12-davra: **oʻtdi, zaxirasiz**. Eng pasti 7,5 (tasvir sifati: 3D), avtomatik yiqilish yoʻq. 11-davrada bitta avtomatik yiqilish bor edi: tanlash ramkasi devor harfini yopgan, tuzatilgan. 12-davradan keyin ikki mayda narsa qoʻshildi va **qayta baholanmadi**: “Hammasi sigʻadi” yonida belgi, telefondagi roʻyxat ustida “Eni × boʻyi × chuq., mm”.
 
-- 3D da ochiq eshik shaffof edi va karavot ustiga tushardi: endi devor bilan birga past kesilgan, ostona yorugʻ.
-- “Mebelni bosing va suring” maslahati birinchi harakatgacha turadi, 3D da aylantirish maslahati, tanlangan mebelda klaviatura yoʻriqnomasi.
-- “Band joy” yarim shaffof: pol koʻrinadi, asosiy narsa mebelning oʻzi.
-- Ogohlantirish xatodan boshqa rangda (gil rang), matni qisqa: “Shkaf oldi tor: 450 mm”.
-- Rejadagi hamma nom bir xil oq yorliqda. Telefonda “Nusxa / Oʻchirish” ekranga sigʻadi, boʻsh holatda avval mebel turadi.
+4-davradan beri oʻzgargani:
+
+- Rejada yumshoq yorugʻlik va soya, karavotda choyshab va yostiq. Ustma-ust tushgan joyning oʻlchami boʻsh polda, chiziq bilan. Bitta mebel tanlansa, qolganlari xiralashadi.
+- Hukm raqam bilan: “Eshik ochiladi, mebel oldi kamida 800 mm boʻsh”. Xatoda asosiy (koʻk) tugma “Joy topish”, unda mebellarning raqami turadi.
+- Mebel eshik yonida tursa, masofa ochiq eshikkacha oʻlchanadi.
+- 3D da eshik past kesilgan, devorlar yorugʻroq. A4 da D devor boʻylab ham oʻlcham zanjiri bor.
 
 ## 7. Maketdan farqi
 
-- Maket alohida rasm emas, sahifaning oʻzi edi: reja birinchi tanqiddan oldin kodda chizildi, keyin toʻrt davrada oʻzgardi. `docs/v2/maket/xona-*` hozirgi holat.
+- Maket alohida rasm emas, sahifaning oʻzi edi: reja birinchi tanqiddan oldin kodda chizildi, keyin davrama-davra oʻzgardi. `docs/v2/maket/xona-*` hozirgi holat.
 - Yozilgan raqamlar mebel atrofida xoch boʻlib turadi, telefonda bitta qatorda: balandlik yetmadi.
-- Oʻz buyumi (karavot) uchun chizma yoʻq, faqat joyi: nima ekanini hech kim bizga aytmagan.
+- Karavot, divan va shunga oʻxshash tanish buyumlar oddiy chiziladi, qolganlarining faqat joyi: nima ekanini hech kim bizga aytmagan.
 
 ## 8. Ochiq qolgani
 
-- Mustaqil qayta baho. Haqiqiy telefon va haqiqiy printerda sinalmagan.
-- Oʻng tomondagi masofa ochiq eshik yoʻlidan oʻtib devorgacha oʻlchanadi, eshikkacha emas.
-- Telefonda tor mebelning nomi rejada yozilmaydi (raqami bor, nomi roʻyxatda).
+- Haqiqiy telefon va haqiqiy printerda sinalmagan.
+- 3D eng zaif joyi: gilam, chiroq, gul yoʻq, oʻrin-koʻrpa oddiy.
+- Xona oʻlchami maydonida “4200” probelsiz: umumiy `NumberInput` konstruktorniki.
+- Rejadan buyurtmaga toʻgʻridan-toʻgʻri yoʻl yoʻq, faqat chop etish: buyurtma har mebel uchun konstruktorda beriladi.
