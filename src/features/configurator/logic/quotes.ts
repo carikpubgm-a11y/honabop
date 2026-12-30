@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { DataError, type PublicQuote, type TierSelection, type WardrobeSpec } from "@/lib/contracts";
+import { DataError, type FurnitureSpec, type PublicQuote, type TierSelection } from "@/lib/contracts";
 import { getRepository } from "@/lib/data";
 import { t } from "@/lib/i18n";
 
@@ -17,7 +17,7 @@ interface Answer {
 }
 
 /** The maker's prices for one wardrobe. Prices of another wardrobe are never returned. null: nothing to ask yet. */
-export function useQuotes(slug: string, spec: WardrobeSpec | null) {
+export function useQuotes(slug: string, spec: FurnitureSpec | null) {
   const key = spec && JSON.stringify(spec);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [round, setRound] = useState(0);
@@ -28,7 +28,7 @@ export function useQuotes(slug: string, spec: WardrobeSpec | null) {
     const ask = async () => {
       let next: Answer;
       try {
-        const list = await getRepository().getQuotes(slug, JSON.parse(key) as WardrobeSpec);
+        const list = await getRepository().getQuotes(slug, JSON.parse(key) as FurnitureSpec);
         next = { key, quotes: Object.fromEntries(list.map((q) => [selectionKey(q.selection), q])), fresh: true, error: null };
       } catch (error) {
         next = { key, quotes: null, fresh: false, error: error instanceof DataError ? error.message : t.configurator.budget.failed };

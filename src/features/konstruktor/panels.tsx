@@ -3,15 +3,21 @@
 import { useMemo, type ReactNode } from "react";
 import { Segmented, Slider } from "@/components/ui";
 import { FlatFront } from "@/features/viewer3d/room-flat";
+import { topOf } from "@/features/viewer3d/room-shape";
 import { selectionKey, type Quotes } from "@/features/configurator/logic/quotes";
-import { LIMITS, mountSchema, sectionKindSchema, tierSchema, type FurnitureBuild, type TierSelection, type VariantIndex, type WardrobeSpec } from "@/lib/contracts";
+import {
+  LIMITS, isWardrobe, mountSchema, sectionKindSchema, tierSchema,
+  type FurnitureBuild, type FurnitureSpec, type TierSelection, type VariantIndex, type WardrobeSpec,
+} from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { addWorkingDays, specForSelection } from "@/lib/engine";
 import { formatDate, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { NumberInput, Stepper, TextButton } from "./controls";
-import { addShelf, attempt, buildOf, evenShelves, evenWidths, insideOf, removeSection, removeShelf, setDrawers, setSectionKind, splitSection, type Axis } from "./logic/edit";
+import { NumberInput, SmallButton, Stepper, TextButton } from "./controls";
+import { addShelf, attempt, buildOf, evenShelves, evenWidths, insideOf, removeSection, removeShelf, setDrawers, setSectionKind, splitSection, type Axis, type Outcome } from "./logic/edit";
+import { limitsOf } from "./logic/bays";
 import { readMm, readSize } from "./logic/number";
+import { insideText, lookName, variantsOf } from "./logic/words";
 import { tagOf } from "./Overlay";
 import type { DesignState } from "./useDesign";
 
@@ -23,7 +29,7 @@ const VARIANT_LIST: VariantIndex[] = [1, 2, 3];
 const sizeInput = (design: DesignState, axis: Axis) => ({
   label: `${text.size[axis]}, mm`,
   value: design.spec[axis],
-  read: (raw: string) => readSize(raw, axis),
+  read: (raw: string) => readSize(raw, limitsOf(design.spec)[axis]),
   onChange: (value: number) => design.move({ type: "size", axis }, value),
   onStep: (value: number) => design.move({ type: "size", axis }, value, `size:${axis}`),
   onSettle: design.settle,
@@ -55,10 +61,10 @@ export function SizeHeader({ design }: { design: DesignState }) {
 }
 
 /** The front from the same parts as the big picture. */
-export function Mini({ spec, selection, doors, className }: { spec: WardrobeSpec; selection: TierSelection; doors?: "closed" | "off"; className?: string }) {
+export function Mini({ spec, selection, doors, className }: { spec: FurnitureSpec; selection: TierSelection; doors?: "closed" | "off"; className?: string }) {
   const build = useMemo(() => buildOf(specForSelection(spec, selection)), [spec, selection]);
   return (
-    <svg aria-hidden viewBox={`-10 -10 ${spec.width + 20} ${spec.height + 20}`} className={className}>
+    <svg aria-hidden viewBox={`-10 ${spec.height - topOf(build) - 10} ${spec.width + 20} ${topOf(build) + 20}`} className={className}>
       <FlatFront build={build} selection={selection} doors={doors} />
     </svg>
   );
@@ -97,7 +103,7 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
           ))}
         </div>
         <div role="radiogroup" aria-label={text.look.material} className="mt-3 grid grid-cols-3 gap-3 lg:mt-4">
-          {VARIANT_LIST.map((variant) => {
+          {variantsOf(spec, selection).map((variant) => {
             const on = variant === selection.variant;
             const price = quotes?.[selectionKey({ tier, variant })]?.total;
             return (
@@ -107,7 +113,7 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
                   <Mini spec={spec} selection={{ tier, variant }} className="h-14 w-full lg:h-36" />
                 </span>
                 <span className={cx("text-sm leading-snug", on && "font-semibold")}>
-                  {names.variants[tier][variant]}
+                  {lookName(spec, { tier, variant })}
                   <span className="block min-h-5 font-normal tabular-nums text-graphite-soft">{price === undefined ? null : formatSom(price)}</span>
                 </span>
               </label>
@@ -121,7 +127,7 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
       <div className="flex items-center gap-4 border-t border-line pt-4 lg:pt-5">
         <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:h-32 lg:w-28" />
         <dl className="grid grow gap-1 text-sm lg:text-base">
-          <Row name={text.look.inside}>{spec.sections.map((kind) => text.inside.kinds[kind].toLowerCase()).join(", ")}</Row>
+          <Row name={text.look.inside}>{insideText(spec).toLowerCase()}</Row>
           <Row name={text.look.parts}>{text.look.pieces(buildOf(specForSelection(spec, selection)).parts.length)}</Row>
           {leadDays === null ? null : <Row name={text.look.ready}>{text.look.by(formatDate(addWorkingDays(todayIso(), leadDays)))}</Row>}
           <div>
@@ -148,9 +154,10 @@ interface InsidePanelProps {
 }
 
 export function InsidePanel({ design, section, shelf, onPick }: InsidePanelProps) {
-  const { spec, edit, move, settle } = design;
+  const { spec, move, settle } = design;
   const inside = insideOf(spec);
-  if (!inside) return null;
+  if (!isWardrobe(spec) || !inside) return null;
+  const edit = (change: (old: WardrobeSpec) => Outcome) => design.edit((old) => (isWardrobe(old) ? change(old) : { spec: old, reason: null }));
   const kind = spec.sections[section]!;
   const shelves = inside.shelves[section]!;
   const count = spec.sections.length;
@@ -276,14 +283,9 @@ export function InsidePanel({ design, section, shelf, onPick }: InsidePanelProps
   );
 }
 
-const SmallButton = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) => (
-  <button type="button" onClick={onClick} disabled={disabled} className="min-h-11 rounded-md bg-paper-deep px-3 hover:bg-line disabled:opacity-45">
-    {children}
-  </button>
-);
-
 export function SizesPanel({ design, build }: { design: DesignState; build: FurnitureBuild }) {
   const { spec, edit, move, settle } = design;
+  const limits = limitsOf(spec);
   return (
     <div className="grid gap-4 lg:gap-7">
       {AXES.map((axis) => (
@@ -291,7 +293,7 @@ export function SizesPanel({ design, build }: { design: DesignState; build: Furn
           <div className="flex items-end justify-between">
             <span aria-hidden>
               <span className="block font-semibold">{text.size[axis]}</span>
-              <span className="text-sm text-graphite-soft">{text.size.range(LIMITS[axis].min, LIMITS[axis].max)}</span>
+              <span className="text-sm text-graphite-soft">{text.size.range(limits[axis].min, limits[axis].max)}</span>
             </span>
             <span className="flex items-end gap-1.5">
               <NumberInput {...sizeInput(design, axis)} className="w-[4.4ch] text-right text-4xl lg:text-6xl" />
@@ -303,8 +305,8 @@ export function SizesPanel({ design, build }: { design: DesignState; build: Furn
           <div onPointerUp={settle} onKeyUp={settle}>
             <Slider
               label={text.size[axis]}
-              min={LIMITS[axis].min}
-              max={LIMITS[axis].max}
+              min={limits[axis].min}
+              max={limits[axis].max}
               step={10}
               value={spec[axis]}
               valueText={`${spec[axis]} mm`}

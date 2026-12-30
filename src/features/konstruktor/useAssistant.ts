@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { AssistantReply, AssistantTurn, WardrobeSpec } from "@/lib/contracts";
+import { isWardrobe, kindOf, type AssistantReply, type AssistantTurn, type FurnitureSpec } from "@/lib/contracts";
 import { askAssistant } from "@/lib/ai/ask";
 import { t } from "@/lib/i18n";
 import type { DesignState } from "./useDesign";
@@ -12,7 +12,7 @@ export function useAssistant(design: DesignState, claude: boolean) {
   const [question, setQuestion] = useState<AssistantReply["question"]>();
   const [busy, setBusy] = useState(false);
   /** The furniture the last answer made: undo is offered while it is still there. */
-  const [made, setMade] = useState<WardrobeSpec | null>(null);
+  const [made, setMade] = useState<FurnitureSpec | null>(null);
   const asking = useRef(false);
 
   const say = async (words: string) => {
@@ -25,7 +25,7 @@ export function useAssistant(design: DesignState, claude: boolean) {
     setMade(null);
     setBusy(true);
     const before = design.spec;
-    const reply = await askAssistant({ kind: "wardrobe", turns: next, current: before }, claude).catch(
+    const reply = await askAssistant({ kind: kindOf(before), turns: next, current: before }, claude).catch(
       (): AssistantReply => ({ text: t.konstruktor.assistant.failed }),
     );
     asking.current = false;
@@ -33,11 +33,17 @@ export function useAssistant(design: DesignState, claude: boolean) {
     setTurns([...next, { role: "assistant", text: reply.text }]);
     setQuestion(reply.question);
     if (reply.spec) {
-      const spec = reply.spec as WardrobeSpec;
+      const { spec } = reply;
       design.edit(() => ({ spec, reason: null }));
       setMade(spec);
     }
   };
-  return { turns, question, busy, say, canUndo: made !== null && design.spec === made };
+  const words = t.konstruktor.assistant;
+  const sizesOnly = !isWardrobe(design.spec);
+  return {
+    hello: sizesOnly ? words.helloSizes : words.hello,
+    placeholder: sizesOnly ? words.placeholderSizes : words.placeholder,
+    examples: sizesOnly ? words.examplesSizes : words.examples,
+    turns, question, busy, say, canUndo: made !== null && design.spec === made };
 }
 export type AssistantState = ReturnType<typeof useAssistant>;

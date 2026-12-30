@@ -2,12 +2,16 @@
 
 import { useState, type ReactNode } from "react";
 import { Button, inputClass, Message, SamplePriceTag, Sheet } from "@/components/ui";
+import { topOf } from "@/features/viewer3d/room-shape";
 import { selectionKey, useQuotes } from "@/features/configurator/logic/quotes";
+import { kindOf, type Design } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { designPath } from "@/lib/share";
-import { MAX_PROJECTS, newProject, sameDesign, usable, type Work } from "./logic/store";
+import { buildOf } from "./logic/edit";
+import { MAX_PROJECTS, newProject, sameDesign, usable } from "./logic/store";
+import { insideText, lookName } from "./logic/words";
 import { Mini } from "./panels";
 import type { DesignState } from "./useDesign";
 
@@ -23,14 +27,14 @@ interface VariantsSheetProps {
 /** What is on the page now and what was saved, side by side on the same scale. */
 export function VariantsSheet({ open, onClose, design, slug }: VariantsSheetProps) {
   const [failed, setFailed] = useState(false);
-  const now: Work = { spec: design.spec, selection: design.selection };
+  const now: Design = { spec: design.spec, selection: design.selection };
   const mine = design.projects.flatMap((project) => {
-    const work = usable(project);
+    const work = usable(project, kindOf(now.spec));
     return work ? [{ project, work }] : [];
   });
   const full = design.projects.length >= MAX_PROJECTS;
   const known = mine.some(({ work }) => sameDesign(work, now));
-  const tallest = Math.max(now.spec.height, ...mine.map(({ work }) => work.spec.height));
+  const tallest = Math.max(...[now, ...mine.map(({ work }) => work)].map(({ spec }) => topOf(buildOf(spec))));
   const current = useTotal(slug, now, open);
 
   const save = () => {
@@ -100,7 +104,7 @@ export function VariantsSheet({ open, onClose, design, slug }: VariantsSheetProp
   );
 }
 
-function useTotal(slug: string, { spec, selection }: Work, open: boolean) {
+function useTotal(slug: string, { spec, selection }: Design, open: boolean) {
   const { quotes } = useQuotes(slug, open ? spec : null);
   return quotes?.[selectionKey(selection)] ?? null;
 }
@@ -108,22 +112,21 @@ function useTotal(slug: string, { spec, selection }: Work, open: boolean) {
 interface VariantCardProps {
   slug: string;
   open: boolean;
-  work: Work;
+  work: Design;
   /** Tallest of all, so that the pictures keep one scale. */
   tallest: number;
   title: ReactNode;
-  compared?: { work: Work; total: ReturnType<typeof useTotal> };
+  compared?: { work: Design; total: ReturnType<typeof useTotal> };
   children?: ReactNode;
 }
 
 function VariantCard({ slug, open, work, tallest, title, compared, children }: VariantCardProps) {
   const quote = useTotal(slug, work, open);
   const { spec, selection } = work;
-  const names = t.configurator.budget;
   const rows: { name: string; value: string; before?: string }[] = [
     { name: text.size, value: sizeText(work), before: compared && sizeText(compared.work) },
-    { name: text.inside, value: insideText(work), before: compared && insideText(compared.work) },
-    { name: text.material, value: names.variants[selection.tier][selection.variant], before: compared && names.variants[compared.work.selection.tier][compared.work.selection.variant] },
+    { name: text.inside, value: insideText(spec), before: compared && insideText(compared.work.spec) },
+    { name: text.material, value: lookName(spec, selection), before: compared && lookName(compared.work.spec, compared.work.selection) },
     {
       name: text.days,
       value: quote ? t.konstruktor.price.days(quote.leadDays) : "",
@@ -136,7 +139,7 @@ function VariantCard({ slug, open, work, tallest, title, compared, children }: V
       {title}
       <div className="grid h-52 items-end justify-items-center rounded-md bg-paper-deep p-4 lg:h-80">
         <span className="grid h-full w-full items-end">
-          <span className="grid w-full" style={{ height: `${(spec.height / tallest) * 100}%` }}>
+          <span className="grid w-full" style={{ height: `${(topOf(buildOf(spec)) / tallest) * 100}%` }}>
             <Mini spec={spec} selection={selection} className="h-full w-full" />
           </span>
         </span>
@@ -162,10 +165,9 @@ function VariantCard({ slug, open, work, tallest, title, compared, children }: V
     </li>
   );
 }
-const sizeText = ({ spec }: Work) => `${spec.width} × ${spec.height} × ${spec.depth} mm`;
-const insideText = ({ spec }: Work) => spec.sections.map((kind) => t.konstruktor.inside.kinds[kind]).join(", ");
+const sizeText = ({ spec }: Design) => `${spec.width} × ${spec.height} × ${spec.depth} mm`;
 
-export function ShareSheet({ open, onClose, work, maker }: { open: boolean; onClose: () => void; work: Work; maker: string | null }) {
+export function ShareSheet({ open, onClose, work, maker }: { open: boolean; onClose: () => void; work: Design; maker: string | null }) {
   const words = t.konstruktor.share;
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   // Drawn only after a tap, so there is always a window.

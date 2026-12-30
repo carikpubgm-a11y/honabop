@@ -2,8 +2,10 @@ import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Shader
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { MATERIALS, type Finish, type FurnitureBuild, type Part, type TierSelection } from "@/lib/contracts";
 import { boardGeometry, centreOf } from "./boards";
+import { createEquipment } from "./room-equipment";
 import { handleFinish, piecesOf } from "./pieces";
 import { handleBars, type Box } from "./room-furniture-handles";
+import { blocksOf } from "./room-shape";
 import type { Surfaces } from "./surfaces";
 
 const GLASS_FRAME_MM = 38;
@@ -86,7 +88,7 @@ function createContact(w: number, along: number, reach: number, strength: number
 
 /** Engine boards as few meshes as possible: one per material and moving piece. */
 export function createFurniture(build: FurnitureBuild, selection: TierSelection, surfaces: Surfaces): RoomFurniture {
-  const { width: W, height: H, depth: D } = build.spec;
+  const { width: W, depth: D } = build.spec;
   const root = new Group();
   root.position.x = -W / 2;
   const geometries: BufferGeometry[] = [];
@@ -185,12 +187,20 @@ export function createFurniture(build: FurnitureBuild, selection: TierSelection,
   });
 
   const seams = createSeams(build);
-  const floor = createContact(W, D, 170, 0.62);
+  const blocks = blocksOf(build);
+  const lifted = blocks[0]?.y ?? 0;
+  // The higher it hangs, the wider and paler the shadow under it. Legs let some light in too.
+  const floor = createContact(W, D, 170 + lifted * 0.6, lifted > 120 ? 0.3 : lifted > 40 ? 0.5 : 0.62);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(W / 2, 1.5, D / 2);
-  const wall = createContact(W, H, 200, 0.4);
-  wall.position.set(W / 2, H / 2, 1.5);
-  const extras = [seams, floor, wall];
+  const walls = blocks.map((block) => {
+    const wall = createContact(block.w, block.h, 200, 0.4);
+    wall.position.set(block.x + block.w / 2, block.y + block.h / 2, 1.5);
+    return wall;
+  });
+  const extras = [seams, floor, ...walls];
+  const equipment = createEquipment(build, surfaces);
+  root.add(equipment.root);
   root.add(...extras);
 
   return {
@@ -200,6 +210,7 @@ export function createFurniture(build: FurnitureBuild, selection: TierSelection,
     seams,
     dispose() {
       geometries.forEach((g) => g.dispose());
+      equipment.dispose();
       for (const { geometry, material } of extras) {
         geometry.dispose();
         (material as MeshBasicMaterial).dispose();

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
-import type { FurnitureBuild } from "@/lib/contracts";
+import { isWardrobe, type FurnitureBuild } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import type { Projection, StageHandle } from "@/features/viewer3d/room-stage";
-import { freeGaps, insideHeight, valueOf, type Target } from "./logic/edit";
+import { baysOf, hasBays, levelsOf, spanOf, uprightAfter } from "./logic/bays";
+import { freeGaps, valueOf, type Target } from "./logic/edit";
 import type { DesignState } from "./useDesign";
 
 const text = t.konstruktor;
@@ -43,7 +44,7 @@ export function keyed(event: KeyboardEvent, value: number): number | null {
 }
 
 /** Dimension lines over the picture, and the handles that move boards. */
-export function Overlay({ stageRef, build, design, editable, wide, section, shelf, onPick }: OverlayProps) {
+export function Overlay({ stageRef, build, design, editable: canEdit, wide, section, shelf, onPick }: OverlayProps) {
   const [view, setView] = useState<Projection | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const drag = useRef<{ target: Target; from: Spot; value: number } | null>(null);
@@ -59,15 +60,14 @@ export function Overlay({ stageRef, build, design, editable, wide, section, shel
   const scale = Math.abs(at(W, 0).x - at(0, 0).x) / W;
   const mm = (px: number) => px / scale;
 
-  const floor = (() => {
-    const bottom = build.parts.find((p) => p.name === "bottom");
-    return bottom ? bottom.y + bottom.h : BOARD;
-  })();
-  const ceiling = floor + insideHeight(spec);
-  const sections = build.sectionWidths.reduce<{ x: number; w: number }[]>((all, w) => {
-    const last = all.at(-1);
-    return [...all, { x: last ? last.x + last.w + BOARD : BOARD, w }];
-  }, []);
+  const { from: floor, to: ceiling } = spanOf(build);
+  const sections = baysOf(build);
+  const wardrobe = isWardrobe(spec);
+  const kitchen = spec.kind === "kitchen";
+  /** A cabinet is chosen by tapping what hangs over it, too. */
+  const reach = kitchen && spec.upper.length === spec.lower.length ? H : ceiling;
+  const nameOf = wardrobe ? text.inside.section : kitchen ? text.options.module : text.options.column;
+  const editable = canEdit && hasBays(spec);
   const shelvesOf = (k: number) => build.parts.filter((p) => p.name === "shelf" && p.section === k).sort((a, b) => a.y - b.y);
 
   const pointAt = (event: PointerEvent): Spot | null => {
@@ -140,10 +140,12 @@ export function Overlay({ stageRef, build, design, editable, wide, section, shel
   const beside = ({ x, y }: Spot): Spot => ({ x: x + (wide ? 48 : 28), y: y + (wide ? 16 : 8) });
   const big = wide ? "bg-paper text-measure text-4xl" : "bg-paper text-measure text-xl";
   const small = wide ? "text-xl" : "text-base";
+  const levels = levelsOf(spec);
+  const inner = -mm(wide ? 16 : 8);
   const active = Math.min(section, sections.length - 1);
   const measured = wide && !editable ? sections.map((_, k) => k) : [active];
   const heights =
-    editable && !wide
+    !(wardrobe || spec.kind === "walk-in") || (editable && !wide)
       ? []
       : measured.flatMap((k) => freeGaps(spec, k).map((gap, i) => ({ key: `${k}-${i}`, x: sections[k]!.x + mm(wide ? 20 : 13), from: floor + gap.from, to: floor + gap.to })));
 
@@ -157,7 +159,8 @@ export function Overlay({ stageRef, build, design, editable, wide, section, shel
         {sections.map((s, i) => line(at(s.x, -near), at(s.x + s.w, -near), `w${i}`, editable && i === active ? 2.5 : 1.25))}
         {line(...outer.width, "W", 1.5)}
         {line(...outer.height, "H", 1.5)}
-        {editable ? null : line(...deep, "D", 1.5)}
+        {canEdit ? null : line(...deep, "D", 1.5)}
+        {levels.map((y) => line(at(inner, 0), at(inner, y), `l${y}`))}
         {heights.map((h) => line(at(h.x, h.from), at(h.x, h.to), `h${h.key}`))}
         {editable ? <rect x={low.x} y={high.y} width={Math.max(0, high.x - low.x)} height={Math.max(0, low.y - high.y)} strokeWidth="2.5" /> : null}
       </svg>
@@ -165,7 +168,8 @@ export function Overlay({ stageRef, build, design, editable, wide, section, shel
         {label(...outer.width, W, "W", big)}
         {label(...outer.height, H, "H", big)}
         {/* Beside its line, which is too short to carry a number. */}
-        {editable ? null : label(beside(deep[0]), beside(deep[1]), D, "D", big)}
+        {levels.map((y) => label(at(inner, 0), at(inner, y), y, `l${y}`, cx(small, "bg-paper text-measure")))}
+        {canEdit ? null : label(beside(deep[0]), beside(deep[1]), D, "D", big)}
         {heights.map((h) => (
           <span
             key={h.key}
@@ -180,14 +184,14 @@ export function Overlay({ stageRef, build, design, editable, wide, section, shel
         )}
       </div>
 
-      {sections.map((s, k) => {
-        const [a, b] = [at(s.x, floor), at(s.x + s.w, ceiling)];
-        const own = shelvesOf(k);
+      {(hasBays(spec) ? sections : []).map((s, k) => {
+        const [a, b] = [at(s.x, floor), at(s.x + s.w, reach)];
+        const own = wardrobe ? shelvesOf(k) : [];
         return (
           <button
             key={k}
             type="button"
-            aria-label={text.inside.section(k + 1)}
+            aria-label={nameOf(k + 1)}
             aria-pressed={k === active}
             className={cx("pointer-events-auto absolute", editable ? "touch-none" : "cursor-pointer")}
             style={{ left: a.x, top: b.y, width: Math.max(0, b.x - a.x), height: Math.max(0, a.y - b.y) }}
@@ -215,7 +219,7 @@ export function Overlay({ stageRef, build, design, editable, wide, section, shel
         );
       })}
 
-      {editable
+      {editable && wardrobe
         ? shelvesOf(active).map((board, i) => {
             const spot = at(board.x + board.w / 2, board.y + board.h / 2);
             const target: Target = { type: "shelf", section: active, shelf: i };
@@ -247,18 +251,20 @@ export function Overlay({ stageRef, build, design, editable, wide, section, shel
         : null}
       {editable
         ? sections.slice(0, -1).map((s, i) => {
-            const spot = at(s.x + s.w + BOARD / 2, wide ? floor + (ceiling - floor) * 0.42 : 270);
-            const target: Target = { type: "section", section: i };
+            const target = uprightAfter(spec, i);
+            if (!target) return null;
+            const spot = at(s.x + s.w + (kitchen ? 0 : BOARD / 2), floor + (ceiling - floor) * (wide ? 0.42 : 0.12) + (kitchen ? 160 : 0));
+            const value = valueOf(spec, target) ?? 0;
             return (
               <span
                 key={i}
                 role="slider"
                 tabIndex={0}
-                aria-label={text.inside.dividerHandle(i + 1, i + 2)}
+                aria-label={(kitchen ? text.options.handle : text.inside.dividerHandle)(i + 1, i + 2)}
                 aria-valuemin={0}
                 aria-valuemax={s.w + sections[i + 1]!.w}
-                aria-valuenow={s.w}
-                aria-valuetext={`${s.w} mm`}
+                aria-valuenow={value}
+                aria-valuetext={`${value} mm`}
                 {...keys(target)}
                 onPointerDown={(event) => event.button === 0 && start(event, target)}
                 onPointerMove={follow}

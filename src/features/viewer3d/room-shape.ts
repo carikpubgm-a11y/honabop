@@ -1,4 +1,5 @@
 import type { FurnitureBuild } from "@/lib/contracts";
+import { appliancesOf } from "@/lib/engine";
 
 /**
  * The room around the furniture, mm. The furniture stands with its back to
@@ -19,12 +20,30 @@ export interface RoomShape {
 /** Room left on each side of a niche, all in all. The engine makes the piece this much narrower. */
 const NICHE_GAP = 5;
 
-export function roomAround({ spec }: Pick<FurnitureBuild, "spec">): RoomShape {
+/** The highest thing to be seen: a shelf unit on a desk or a screen on the wall goes over the height of the piece. */
+export const topOf = (build: FurnitureBuild) => [...build.parts, ...appliancesOf(build)].reduce((top, { y, h }) => Math.max(top, y + h), build.spec.height);
+
+/** Bodies with free wall between them, from the floor up: a low cabinet and what hangs over it. */
+export function blocksOf({ parts }: Pick<FurnitureBuild, "parts">): { x: number; y: number; w: number; h: number }[] {
+  const blocks: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  for (const { x, y, w, h } of [...parts].sort((a, b) => a.y - b.y)) {
+    const last = blocks.at(-1);
+    if (last && y <= last.y1 + 20) {
+      last.x0 = Math.min(last.x0, x);
+      last.x1 = Math.max(last.x1, x + w);
+      last.y1 = Math.max(last.y1, y + h);
+    } else blocks.push({ x0: x, x1: x + w, y0: y, y1: y + h });
+  }
+  return blocks.map(({ x0, x1, y0, y1 }) => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }));
+}
+
+export function roomAround(build: FurnitureBuild): RoomShape {
+  const { spec } = build;
   const half = spec.width / 2;
   // Enough floor on the left for the light to fall on, on the right the wall runs out of the picture.
   const left = -(half + 1150);
   const right = half + 3400;
-  const height = Math.max(2750, spec.height + 60);
+  const height = Math.max(2750, topOf(build) + 60);
   return {
     left,
     right,
@@ -44,9 +63,10 @@ export interface Frame {
 }
 
 /** Everything that must stay in the picture. `pad`: mm for dimension lines and handles. */
-export function frameOf({ spec }: Pick<FurnitureBuild, "spec">, pad: { x: number; top: number; bottom: number }): Frame {
+export function frameOf(build: FurnitureBuild, pad: { x: number; top: number; bottom: number }): Frame {
+  const { spec } = build;
   const half = spec.width / 2;
-  return { min: [-half - pad.x, -pad.bottom, 0], max: [half + pad.x, spec.height + pad.top, spec.depth] };
+  return { min: [-half - pad.x, -pad.bottom, 0], max: [half + pad.x, topOf(build) + pad.top, spec.depth] };
 }
 
 /**

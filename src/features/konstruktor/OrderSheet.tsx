@@ -14,7 +14,7 @@ import type { Patch } from "@/features/configurator/Builder";
 import { Fact, Facts } from "@/features/configurator/steps/ConfirmStep";
 import { OrderStep } from "@/features/configurator/steps/OrderStep";
 import { issueText } from "@/features/configurator/steps/SizeStep";
-import { DataError, type PublicMaker, type PublicQuote, type WardrobeSpec } from "@/lib/contracts";
+import { DataError, type FurnitureSpec, type PublicMaker, type PublicQuote } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { getRepository } from "@/lib/data";
 import { newId } from "@/lib/data/random";
@@ -22,6 +22,7 @@ import { addWorkingDays, specForSelection } from "@/lib/engine";
 import { formatDate, formatMm, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { checkPlace, type Place } from "./logic/order";
+import { insideText, lookName } from "./logic/words";
 import type { DesignState } from "./useDesign";
 
 const text = t.konstruktor.order;
@@ -208,15 +209,15 @@ export function OrderSheet({ open, onClose, design, slug, maker, sampleOnly, quo
   );
 }
 
-const sizeOf = (spec: WardrobeSpec) => [spec.width, spec.height, spec.depth].map((mm) => mm).join(" × ") + " mm";
+const sizeOf = (spec: FurnitureSpec) => [spec.width, spec.height, spec.depth].map((mm) => mm).join(" × ") + " mm";
 
 interface MeasureStepProps {
   draft: Draft;
   patch: Patch;
   place: Place;
-  spec: WardrobeSpec;
+  spec: FurnitureSpec;
   attempted: boolean;
-  onFix: (spec: WardrobeSpec) => void;
+  onFix: (spec: FurnitureSpec) => void;
 }
 
 function MeasureStep({ draft, patch, place, spec, attempted, onFix }: MeasureStepProps) {
@@ -339,7 +340,7 @@ function ReviewStep({ design, place, quote, sampleOnly, confirmed, invalid, onCo
         <Fact name={words.width} strong>{formatMm(spec.width)}</Fact>
         <Fact name={words.height} strong>{formatMm(spec.height)}</Fact>
         <Fact name={words.depth} strong>{formatMm(spec.depth)}</Fact>
-        <Fact name={words.sections}>{spec.sections.map((kind) => t.konstruktor.inside.kinds[kind]).join(", ")}</Fact>
+        <Fact name={t.konstruktor.variants.inside}>{insideText(spec)}</Fact>
       </Facts>
       <Facts title={words.measured}>
         <Fact name={words.width}>{room.widths.map(formatMm).join(", ")}</Fact>
@@ -349,7 +350,7 @@ function ReviewStep({ design, place, quote, sampleOnly, confirmed, invalid, onCo
       </Facts>
       <Facts title={words.choice}>
         <Fact name={words.material}>
-          {old.budget.tiers[selection.tier].title}: {old.budget.variants[selection.tier][selection.variant]}
+          {old.budget.tiers[selection.tier].title}: {lookName(spec, selection)}
         </Fact>
         {quote ? <Fact name={words.ready}>{words.readyBy(formatDate(addWorkingDays(todayIso(), quote.leadDays)))}</Fact> : null}
       </Facts>

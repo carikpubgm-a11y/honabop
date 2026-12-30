@@ -17,10 +17,12 @@ interface NumberInputProps {
   onSettle: () => void;
   onFocus?: () => void;
   className?: string;
+  /** Counted things go one by one with the arrow keys too. */
+  single?: boolean;
 }
 
 /** A number that is typed, or moved with the arrow keys. It counts when Enter is pressed or the field is left. */
-export function NumberInput({ label, value, read, onChange, onStep, onSettle, onFocus, className }: NumberInputProps) {
+export function NumberInput({ label, value, read, onChange, onStep, onSettle, onFocus, className, single }: NumberInputProps) {
   const [typed, setTyped] = useState<string | null>(null);
   const [bad, setBad] = useState(false);
   const take = () => {
@@ -55,7 +57,8 @@ export function NumberInput({ label, value, read, onChange, onStep, onSettle, on
           if (event.key === "Escape") return setTyped(null);
           if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
           event.preventDefault();
-          const next = keyed(event, (typed === null ? null : read(typed)) ?? value);
+          const now = (typed === null ? null : read(typed)) ?? value;
+          const next = single ? now + (event.key === "ArrowUp" ? 1 : -1) : keyed(event, now);
           setTyped(null);
           if (next !== null) onStep(next);
         }}
@@ -74,7 +77,7 @@ export function NumberInput({ label, value, read, onChange, onStep, onSettle, on
   );
 }
 
-interface StepperProps extends Omit<NumberInputProps, "className"> {
+interface StepperProps extends Omit<NumberInputProps, "className" | "single"> {
   /** Smallest change of the buttons. */
   step?: number;
   size?: "md" | "lg";
@@ -94,11 +97,17 @@ export function Stepper({ step = STEP, size = "lg", ...input }: StepperProps) {
   return (
     <span className="flex items-center gap-1.5">
       {button(-1)}
-      <NumberInput {...input} className={cx("w-24 text-center", size === "lg" ? "text-4xl" : "text-3xl border-transparent")} />
+      <NumberInput {...input} single={step === 1} className={cx("w-24 text-center", size === "lg" ? "text-4xl" : "text-3xl border-transparent")} />
       {button(1)}
     </span>
   );
 }
+
+export const SmallButton = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) => (
+  <button type="button" onClick={onClick} disabled={disabled} className="min-h-11 rounded-md bg-paper-deep px-3 hover:bg-line disabled:opacity-45">
+    {children}
+  </button>
+);
 
 /** A plain button that reads as part of the text. */
 export function TextButton({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) {

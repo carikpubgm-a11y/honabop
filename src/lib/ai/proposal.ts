@@ -78,4 +78,7 @@ export function replyFor(before: FurnitureSpec, wish: Proposal, question?: Assis
   return { text: describe(before, outcome), ...(outcome.spec !== before && { spec: outcome.spec }), ...(question && { question }) };
 }
 
+/** The words for "not understood", with what can be asked for in this kind. */
+export const lost = (spec: FurnitureSpec) => (isWardrobe(spec) ? `${text.unclear} ${text.onlyFurniture}` : text.onlySizes);
+
 export const kindName = (spec: FurnitureSpec) => t.konstruktor.kinds[kindOf(spec)].toLowerCase();

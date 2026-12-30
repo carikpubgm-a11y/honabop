@@ -1,13 +1,9 @@
-import { designSchema, isWardrobe, roomStyleSchema, savedProjectSchema, type Design, type RoomStyle, type SavedProject, type WardrobeSpec } from "@/lib/contracts";
+import { designSchema, KIND_SLUGS, kindOf, roomStyleSchema, savedProjectSchema, type Design, type FurnitureKind, type RoomStyle, type SavedProject } from "@/lib/contracts";
 import { newId } from "@/lib/data/random";
 import { buildOf } from "./edit";
 
-/** What the constructor works on today: a wardrobe and its material. */
-export interface Work extends Design {
-  spec: WardrobeSpec;
-}
-
-const WORK_KEY = "xonabop.konstruktor.v1.wardrobe";
+/** One unfinished piece of every kind. */
+const workKey = (kind: FurnitureKind) => `xonabop.konstruktor.v1.${KIND_SLUGS[kind]}`;
 /** Shared with /hisobim: every saved piece of every kind. */
 export const PROJECTS_KEY = "xonabop.projects.v2";
 export const MAX_PROJECTS = 12;
@@ -30,19 +26,19 @@ function write(key: string, value: unknown): boolean {
 }
 
 /** Only what the engine still builds: rules may have changed since it was saved or sent. */
-export function usable(design: Design | null | undefined): Work | null {
-  if (!design || !isWardrobe(design.spec) || !buildOf(design.spec).ok) return null;
+export function usable(design: Design | null | undefined, kind: FurnitureKind): Design | null {
+  if (!design || kindOf(design.spec) !== kind || !buildOf(design.spec).ok) return null;
   return { spec: design.spec, selection: design.selection };
 }
 
-export function loadWork(): { work: Work | null; room: RoomStyle | null } {
-  const raw = read(WORK_KEY);
+export function loadWork(kind: FurnitureKind): { work: Design | null; room: RoomStyle | null } {
+  const raw = read(workKey(kind));
   return {
-    work: usable(designSchema.safeParse(raw).data),
+    work: usable(designSchema.safeParse(raw).data, kind),
     room: roomStyleSchema.safeParse((raw as { room?: unknown } | null)?.room).data ?? null,
   };
 }
-export const saveWork = (work: Work, room: RoomStyle) => write(WORK_KEY, { ...work, room });
+export const saveWork = (work: Design, room: RoomStyle) => write(workKey(kindOf(work.spec)), { ...work, room });
 
 /** One damaged entry does not take the others with it. */
 export function loadProjects(): SavedProject[] {
@@ -51,7 +47,7 @@ export function loadProjects(): SavedProject[] {
 }
 export const saveProjects = (projects: SavedProject[]) => write(PROJECTS_KEY, projects);
 
-export function newProject(name: string, { spec, selection }: Work, now = new Date().toISOString()): SavedProject {
+export function newProject(name: string, { spec, selection }: Design, now = new Date().toISOString()): SavedProject {
   return { id: newId(), name, spec, selection, createdAt: now, updatedAt: now };
 }
 

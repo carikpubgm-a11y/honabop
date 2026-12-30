@@ -7,7 +7,7 @@ import { selectionKey, useQuotes, type Quotes } from "@/features/configurator/lo
 import { weakDevice } from "@/features/configurator/Stage";
 import { RoomStage, type StageHandle } from "@/features/viewer3d/room-stage";
 import { ROOM_LOOKS, ROOM_STYLES } from "@/features/viewer3d/room-styles";
-import type { PublicMaker, RoomStyle } from "@/lib/contracts";
+import { isWardrobe, type FurnitureKind, type PublicMaker, type RoomStyle } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { getRepository } from "@/lib/data";
 import { dataMode } from "@/lib/data/mode";
@@ -17,7 +17,9 @@ import { t } from "@/lib/i18n";
 import { DEMO_MAKER_SLUG, ORDER_PATH } from "@/lib/site";
 import { AssistantBar, AssistantPanel } from "./AssistantBox";
 import { ArrowIcon } from "./controls";
+import { baysOf } from "./logic/bays";
 import { buildOf } from "./logic/edit";
+import { OptionsPanel } from "./options";
 import { OrderSheet } from "./OrderSheet";
 import { Overlay } from "./Overlay";
 import { InsidePanel, LookPanel, SizeHeader, SizesPanel } from "./panels";
@@ -38,8 +40,8 @@ const LOW = {
 };
 
 /** `claude`: the server has a key. Without one the assistant answers by rules. */
-export function Constructor({ claude }: { claude: boolean }) {
-  const design = useDesign();
+export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boolean }) {
+  const design = useDesign(kind);
   const { spec, selection, reason, room, undo, redo } = design;
   const wide = useWide();
   const [view, setView] = useState<View>("ready");
@@ -82,7 +84,7 @@ export function Constructor({ claude }: { claude: boolean }) {
   const quote = quotes?.[selectionKey(selection)] ?? null;
   const shown = (quotes ?? before)?.[selectionKey(selection)] ?? null;
 
-  const section = Math.min(picked.section, spec.sections.length - 1);
+  const section = Math.min(picked.section, baysOf(build).length - 1);
   const pick = (next: number, shelf: number | null) => setPicked({ section: next, shelf });
   const inside = view !== "ready";
   const hasDoors = build.parts.some((part) => part.name === "door") && covered.parts.some((part) => part.name === "door");
@@ -92,8 +94,8 @@ export function Constructor({ claude }: { claude: boolean }) {
   }, [wide, inside]);
   const pad = useMemo(() => {
     if (!inside) return undefined;
-    return wide ? { x: 260, top: 20, bottom: 330 } : { x: 170, top: 10, bottom: 380 };
-  }, [wide, inside]);
+    return wide ? { x: Math.max(260, spec.width * 0.12), top: 20, bottom: 330 } : { x: Math.max(170, spec.width * 0.16), top: 10, bottom: 380 };
+  }, [wide, inside, spec.width]);
   const size = `${spec.width} × ${spec.height} × ${spec.depth} mm`;
   const why = reason ? [reason.message, reason.fix].filter(Boolean).join(". ") : null;
 
@@ -125,7 +127,7 @@ export function Constructor({ claude }: { claude: boolean }) {
           {t.common.brand}
         </Link>
         <h1 className="font-sans text-base font-normal tracking-normal text-graphite-soft max-lg:sr-only">
-          {text.metaTitle(text.kinds.wardrobe)}. <span className="max-xl:hidden">{design.saved ? text.top.saved : null}</span>
+          {text.metaTitle(text.kinds[kind])}. <span className="max-xl:hidden">{design.saved ? text.top.saved : null}</span>
         </h1>
         <div className="-mr-2.5 ml-auto flex items-center lg:mr-0 lg:gap-1">
           <IconButton label={text.top.undo} disabled={!design.canUndo} onClick={undo}>
@@ -148,7 +150,7 @@ export function Constructor({ claude }: { claude: boolean }) {
           <RoomStage
             className="h-full"
             handleRef={stage}
-            label={text.stage.label(text.kinds.wardrobe, size)}
+            label={text.stage.label(text.kinds[kind], size)}
             build={covered}
             selection={selection}
             style={room}
@@ -233,7 +235,11 @@ export function Constructor({ claude }: { claude: boolean }) {
                   {liteBox}
                 </>
               ) : null}
-              {view === "inside" ? <InsidePanel design={design} section={section} shelf={picked.shelf} onPick={pick} /> : null}
+              {view !== "inside" ? null : isWardrobe(spec) ? (
+                <InsidePanel design={design} section={section} shelf={picked.shelf} onPick={pick} />
+              ) : (
+                <OptionsPanel design={design} bay={section} onPick={(next) => pick(next, null)} />
+              )}
               {view === "sizes" ? <SizesPanel design={design} build={covered} /> : null}
             </div>
           )}
@@ -312,7 +318,7 @@ function Notices({ design, flat, makerMissing }: { design: ReturnType<typeof use
       {arrival ? (
         <Message tone={arrival === "bad-link" ? "error" : "info"} className="grid justify-items-start gap-1">
           {arrival === "bad-link" ? <p className="font-semibold">{text.badLink.title}</p> : null}
-          <p>{arrival === "bad-link" ? text.badLink.text : text.shared.text}</p>
+          <p>{arrival === "bad-link" ? text.badLink.text : arrival === "sample" ? text.shared.sample : text.shared.text}</p>
           <button type="button" onClick={design.dismiss} className="min-h-11 font-semibold underline underline-offset-4">
             {text.badLink.action}
           </button>

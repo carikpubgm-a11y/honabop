@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function Page({ params }: PageProps) {
   const kind = kindFromSlug((await params).tur);
   if (!kind) notFound();
-  if (kind === "wardrobe" && readyKinds.includes(kind)) return <Constructor claude={Boolean(process.env.ANTHROPIC_API_KEY)} />;
+  if (readyKinds.includes(kind)) return <Constructor key={kind} kind={kind} claude={Boolean(process.env.ANTHROPIC_API_KEY)} />;
   return (
     <main id="main" className="mx-auto grid min-h-svh max-w-2xl content-center justify-items-start gap-6 px-5 py-16">
       <h1 className="text-title">{text.soon.title(text.kinds[kind])}</h1>

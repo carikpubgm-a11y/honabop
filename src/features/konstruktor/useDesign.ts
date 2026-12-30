@@ -1,30 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Issue, RoomStyle, SavedProject, TierSelection, WardrobeSpec } from "@/lib/contracts";
+import type { Design, FurnitureKind, FurnitureSpec, Issue, RoomStyle, SavedProject, TierSelection } from "@/lib/contracts";
+import { findSample } from "@/content/samples";
 import { defaultSpec } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { decodeDesign } from "@/lib/share";
 import { place, type Outcome, type Target } from "./logic/edit";
 import { commit, redo, settle, startHistory, undo, type History } from "./logic/history";
-import { loadProjects, loadWork, MAX_PROJECTS, newProject, sameDesign, saveProjects, saveWork, usable, type Work } from "./logic/store";
+import { loadProjects, loadWork, MAX_PROJECTS, newProject, sameDesign, saveProjects, saveWork, usable } from "./logic/store";
 
-export type Edit = (change: (spec: WardrobeSpec) => Outcome<WardrobeSpec>, tag?: string) => void;
+export type Edit = (change: (spec: FurnitureSpec) => Outcome, tag?: string) => void;
 /** Why the page did not open what the address asked for, or what it did with the earlier work. */
-export type Arrival = "bad-link" | "shared" | null;
+export type Arrival = "bad-link" | "shared" | "sample" | null;
 
 interface State {
-  history: History<Work>;
+  history: History<Design>;
   /** The engine's words when the last change stopped short. */
   reason: Issue | null;
 }
 
-const START: Work = { spec: defaultSpec("wardrobe", { width: 1800 }) as WardrobeSpec, selection: { tier: "economy", variant: 2 } };
+const startOf = (kind: FurnitureKind): Design => ({ spec: defaultSpec(kind), selection: { tier: "economy", variant: 2 } });
 const SLUG = /^[a-z0-9-]{1,60}$/;
 
 /** The furniture being made: undo, redo, saving and what came with the address. */
-export function useDesign() {
-  const [{ history, reason }, setState] = useState<State>(() => ({ history: startHistory(START), reason: null }));
+export function useDesign(kind: FurnitureKind) {
+  const [{ history, reason }, setState] = useState<State>(() => ({ history: startHistory(startOf(kind)), reason: null }));
   const [room, setRoom] = useState<RoomStyle>("sage");
   const [projects, setProjects] = useState<SavedProject[]>([]);
   const [arrival, setArrival] = useState<Arrival>(null);
@@ -40,34 +41,38 @@ export function useDesign() {
     queueMicrotask(() => {
       const address = new URL(window.location.href);
       const link = address.searchParams.get("d");
+      const named = address.searchParams.get("namuna");
       const wanted = address.searchParams.get("usta");
-      const mine = loadWork();
+      const mine = loadWork(kind);
       const list = loadProjects();
-      const sent = usable(decodeDesign(link));
+      const sample = link === null && named !== null ? findSample(named) : null;
+      const sent = usable(link === null ? sample : decodeDesign(link), kind);
       if (mine.room) setRoom(mine.room);
       if (wanted && SLUG.test(wanted)) setMaker(wanted);
       let next = mine.work;
-      if (link !== null) {
+      if (link !== null || named !== null) {
         if (sent === null) setArrival("bad-link");
         else {
           next = sent;
+          if (sample) setRoom(sample.room);
           // Someone else's design must not wipe out one's own.
-          if (mine.work && !sameDesign(mine.work, sent) && !sameDesign(mine.work, START)) {
+          if (mine.work && !sameDesign(mine.work, sent) && !sameDesign(mine.work, startOf(kind))) {
             const known = list.some((project) => sameDesign(project, mine.work!));
             if (!known && list.length < MAX_PROJECTS) list.push(newProject(t.konstruktor.shared.kept, mine.work));
             saveProjects(list);
-            setArrival("shared");
+            setArrival(sample ? "sample" : "shared");
           }
         }
         // From now on a reload opens the work as it is, not the link again.
         address.searchParams.delete("d");
+        address.searchParams.delete("namuna");
         window.history.replaceState(window.history.state, "", address);
       }
       setProjects(list);
       if (next) setState({ history: startHistory(next), reason: null });
       setRestored(true);
     });
-  }, []);
+  }, [kind]);
 
   const work = history.present;
   // Written at once, not after a pause: a phone may close the page at any moment.
@@ -85,7 +90,7 @@ export function useDesign() {
     });
   }, []);
   const move = useCallback((target: Target, value: number, tag?: string) => edit((spec) => place(spec, target, value), tag), [edit]);
-  const open = useCallback((next: Work) => setState((old) => ({ history: commit(old.history, next), reason: null })), []);
+  const open = useCallback((next: Design) => setState((old) => ({ history: commit(old.history, next), reason: null })), []);
   const select = useCallback(
     (selection: TierSelection) => setState((old) => ({ history: commit(old.history, { ...old.history.present, selection }), reason: null })),
     [],

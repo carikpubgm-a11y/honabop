@@ -156,9 +156,20 @@ describe("unclear and hostile words change nothing", () => {
   });
 });
 
-describe("kinds the engine can't build yet", () => {
-  it("changes nothing and doesn't crash", async () => {
+describe("other kinds", () => {
+  it("changes the outer sizes and says what came out", async () => {
     const reply = await say("eni 1 metr", defaultSpec("chest"), "chest");
+    expect(reply.spec).toMatchObject({ kind: "chest", width: 1000, height: 850 });
+    expect(buildFurniture(reply.spec!).ok).toBe(true);
+    expect(reply.text).toContain("1000 × 850 × 450");
+  });
+  it("knows the limits of the kind", async () => {
+    expect((await say("3 metrli oshxona", defaultSpec("kitchen"), "kitchen")).spec).toMatchObject({ width: 3000 });
+    const reply = await say("eni 9 metr", defaultSpec("desk"), "desk");
     expect(reply.spec).toBeUndefined();
+    expect(reply.text).toMatch(/2\s400\smm/);
+  });
+  it("says what it can do when it is asked for the inside", async () => {
+    expect((await say("tortma qoʻshib ber", defaultSpec("chest"), "chest")).text).toBe(text.onlySizes);
   });
 });

@@ -27,7 +27,7 @@ function Ask({ assistant, className }: { assistant: AssistantState; className?: 
     >
       <input
         aria-label={text.label}
-        placeholder={text.placeholder}
+        placeholder={assistant.placeholder}
         maxLength={600}
         autoComplete="off"
         enterKeyHint="send"
@@ -89,10 +89,10 @@ export function AssistantPanel({ assistant, onUndo, onClose }: AssistantProps & 
         </button>
       </div>
       <div className="grid min-h-0 grow content-start gap-3 overflow-y-auto overscroll-contain px-4 py-3">
-        <p>{text.hello}</p>
+        <p>{assistant.hello}</p>
         {turns.length === 0 ? (
           <div className="grid justify-items-start gap-1.5">
-            {text.examples.map((example) => (
+            {assistant.examples.map((example) => (
               <button key={example} type="button" onClick={() => void assistant.say(example)} className="min-h-11 rounded-md bg-paper-deep px-3.5 text-left font-medium">
                 {example}
               </button>

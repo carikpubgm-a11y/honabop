@@ -4,7 +4,7 @@ import { z } from "zod";
 import { sectionKindSchema, type Assistant, type FurnitureSpec } from "@/lib/contracts";
 import { defaultSpec } from "@/lib/engine";
 import { t } from "@/lib/i18n";
-import { carryOut, describe, proposalSchema } from "./proposal";
+import { carryOut, describe, lost, proposalSchema } from "./proposal";
 import { ruleAssistant } from "./rule-assistant";
 
 const text = t.konstruktor.assistant;
@@ -107,7 +107,7 @@ export function claudeAssistant(key: string): Assistant {
         if (about === "price") return { text: text.price };
         if (about === "material") return { text: text.material };
         if (about === "question" && question) return { text: question.text, question };
-        if (about !== "change") return { text: `${text.unclear} ${text.onlyFurniture}` };
+        if (about !== "change") return { text: lost(spec) };
         const outcome = carryOut(spec, wish);
         return {
           text: [describe(spec, outcome), question?.text].filter(Boolean).join(" "),

@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { appliancesOf } from "@/lib/engine";
 import { MATERIALS, type FurnitureBuild, type MaterialId, type TierSelection } from "@/lib/contracts";
 import { hash01 } from "./boards";
 import { piecesOf } from "./pieces";
 import { handleBars } from "./room-furniture-handles";
+import { topOf } from "./room-shape";
 import type { DoorState, Inset, Projection } from "./room-render";
 import type { StageHandle } from "./room-stage";
 
@@ -75,6 +77,18 @@ export function FlatFront({ build, selection, doors = "closed" }: FlatFrontProps
           />
         );
       })}
+      {build.hardwareItems
+        .filter((item) => item.type === "leg")
+        .flatMap((item) => item.places.map(({ id, box: b }) => <path key={id} d={`M${b.x + 4} ${H - b.y - b.h}h${b.w - 8}l-6 ${b.h}h${20 - b.w}z`} fill="#34373a" />))}
+      {appliancesOf(build).map(({ type, x, y, w, h }) =>
+        type === "sink" ? (
+          <path key={`${type}${x}`} d={`M${x + w / 2 - 80} ${H - y - h}v-260a60 60 0 0 1 120 0v30`} fill="none" stroke="#8d9296" strokeWidth="22" />
+        ) : type === "hob" ? (
+          <rect key={`${type}${x}`} x={x} y={H - y - h - 14} width={w} height={14} fill="#25282b" />
+        ) : (
+          <rect key={`${type}${x}`} x={x} y={H - y - h} width={w} height={h} rx="6" fill={type === "hood" || type === "dishwasher" ? "#c3c6c8" : "#25282b"} stroke={JOINT} strokeWidth="3" />
+        ),
+      )}
       {bars.map(({ partId, box }) => (
         <rect key={`${partId}h`} x={box.x} y={H - box.y - box.h} width={box.w} height={box.h} fill="#34373a" />
       ))}
@@ -94,13 +108,16 @@ export function RoomFlat({ build, selection, doors, pad, inset, ref }: RoomFlatP
   const listeners = useRef(new Set<(p: Projection) => void>());
   const [size, setSize] = useState({ width: 0, height: 0 });
   const { width: W, height: H } = build.spec;
+  /** Over the height of the desk itself, when something stands on it. */
+  const over = topOf(build) - H;
   const place = useMemo((): (Projection & { scale: number; x: number; y: number }) | null => {
     const w = size.width - inset.left - inset.right;
     const h = size.height - inset.top - inset.bottom;
     if (w < 20 || h < 20) return null;
-    const scale = Math.min(w / (W + 2 * pad.x), h / (H + pad.top + pad.bottom));
+    const all = H + over + pad.top + pad.bottom;
+    const scale = Math.min(w / (W + 2 * pad.x), h / all);
     const x = inset.left + (w - W * scale) / 2;
-    const y = inset.top + (h - (H + pad.top + pad.bottom) * scale) / 2 + pad.top * scale;
+    const y = inset.top + (h - all * scale) / 2 + (pad.top + over) * scale;
     return {
       ...size,
       scale,
@@ -109,7 +126,7 @@ export function RoomFlat({ build, selection, doors, pad, inset, ref }: RoomFlatP
       toScreen: (px, py) => ({ x: x + px * scale, y: y + (H - py) * scale }),
       toPlane: (px, py) => ({ x: (px - x) / scale, y: H - (py - y) / scale }),
     };
-  }, [size, inset, pad, W, H]);
+  }, [size, inset, pad, W, H, over]);
   const latest = useRef(place);
 
   useEffect(() => {
