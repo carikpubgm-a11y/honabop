@@ -14,7 +14,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 BIG = Path(__file__).resolve().parent / ".cache" / "textures"
@@ -150,12 +150,63 @@ def square(name, size_mm, px, paint, web=None):
     save(name, paint(lambda rng, *s: field(rng, shape, mm, s), size_mm, px), web)
 
 
-def chipboard(f, _mm, _px):
-    """The raw core of a laminated board: pressed chips."""
-    rng = np.random.default_rng(71)
-    a, b, c, d = f(rng, 0.45, 2.2), f(rng, 1.3, 0.5), f(rng, 0.25, 0.9), f(rng, 6, 6)
-    tone = 0.45 + 0.16 * np.sign(a) * np.abs(a) ** 0.7 + 0.13 * b + 0.08 * c + 0.04 * d
-    return tint(tone, "#dcc096", "#b8945f", "#6e4f2c")
+def chips(along_mm, across_mm, scale, seed, dust_mm=0.0):
+    """Sawn core of a laminated board: flat chips of every size pressed on top of
+    each other, seen from the side. `dust_mm`: the fine layer under both faces."""
+    rng = np.random.default_rng(seed)
+    # Drawn three times larger, so the slanted sides come out smooth.
+    size_px, scale = (round(across_mm * scale), round(along_mm * scale)), scale * 3
+    h, w = size_px[1] * 3, size_px[0] * 3
+    shades = [rgb(c) for c in ("#e3c99f", "#d6b888", "#c8a675", "#b8915f", "#a27b4b", "#86613a", "#efdab5")]
+    sheet = Image.new("RGB", (w, h), "#9c784c")
+    pen = ImageDraw.Draw(sheet)
+
+    def ink(colour):
+        return tuple(int(v * 255) for v in np.clip(colour, 0, 1))
+
+    area = along_mm * across_mm
+    # Big ones first, then smaller ones between them.
+    for long, thin, count in ((9, 1.0, 0.16), (5, 0.7, 0.5), (2.6, 0.45, 1.6), (1.2, 0.3, 4.0), (0.8, 0.24, 6.0)):
+        for _ in range(int(area * count)):
+            size = rng.lognormal(0, 0.45) * long * scale
+            fat = max(1.0, rng.lognormal(0, 0.4) * thin * scale)
+            cy, cx = rng.random() * h, rng.random() * w
+            near = min(cx, w - cx) / scale
+            if dust_mm and near < dust_mm * rng.uniform(0.7, 1.3):
+                if long > 2:
+                    continue
+                size, fat = size * 0.55, max(1.0, fat * 0.6)
+            tilt = rng.normal(0, 0.16) + (rng.uniform(-1.2, 1.2) if rng.random() < 0.12 else 0)
+            t = np.sort(rng.uniform(-0.5, 0.5, 4))
+            top = [(a * size, rng.uniform(0.25, 0.5) * fat) for a in t]
+            low = [(a * size, -rng.uniform(0.25, 0.5) * fat) for a in t[::-1]]
+            ring = np.array([(-0.5 * size, 0), *top, (0.5 * size, 0), *low])
+            c, s = np.cos(tilt), np.sin(tilt)
+            # x of the picture goes through the board, y along it.
+            pts = np.stack([ring[:, 0] * s + ring[:, 1] * c, ring[:, 0] * c - ring[:, 1] * s], 1)
+            shade = shades[rng.integers(len(shades))] * rng.uniform(0.84, 1.06)
+            for oy in (-h, 0, h):
+                for ox in (-w, 0, w):
+                    if abs(cy + oy - h / 2) < h / 2 + size and abs(cx + ox - w / 2) < w / 2 + size:
+                        pen.polygon([(float(a + cx + ox), float(b + cy + oy)) for a, b in pts], fill=ink(shade))
+    # Small dark gaps where nothing filled the space.
+    for _ in range(int(area * 0.09)):
+        cy, cx = rng.random() * h, rng.random() * w
+        if dust_mm and min(cx, w - cx) / scale < dust_mm:
+            continue
+        a, b = max(1.5, rng.uniform(0.1, 0.25) * scale), max(1.5, rng.uniform(0.3, 1.1) * scale)
+        pen.ellipse((cx - a, cy - b, cx + a, cy + b), fill=ink(rgb("#4a321c")))
+    return np.asarray(sheet.resize(size_px, Image.LANCZOS), np.float32) / 255
+
+
+def chipboard(_f, mm, px):
+    """Tile for the 3D view of the site."""
+    return chips(mm, mm, px / mm, 71)
+
+
+def core_strip():
+    """One sawn side, 16 mm thick and 640 mm long."""
+    save("core", chips(640, 16, 14, 72, 2.4))
 
 
 def stone(f, _mm, _px):
@@ -195,7 +246,7 @@ def concrete(f, _mm, _px):
 
 
 SQUARES = {
-    "chipboard": (260, 1024, chipboard, 256),
+    "chipboard": (130, 1024, chipboard, 256),
     "worktop-stone": (900, 2048, stone, 512),
     "linen": (120, 1024, linen, None),
     "plaster": (600, 1024, plaster, None),
@@ -213,7 +264,7 @@ def main():
     if (BIG / "done").exists() and "--force" not in sys.argv:
         return
     with ProcessPoolExecutor(3) as pool:
-        jobs = [pool.submit(paint_wood, name) for name in WOODS] + [pool.submit(paint_square, name) for name in SQUARES]
+        jobs = [pool.submit(paint_wood, name) for name in WOODS] + [pool.submit(paint_square, name) for name in SQUARES] + [pool.submit(core_strip)]
         for job in jobs:
             job.result()
     (BIG / "done").write_text("")

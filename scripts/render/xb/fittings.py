@@ -184,7 +184,9 @@ def handle(item, material):
     inset = min(16, length * 0.08)
     add(inset, inset + foot, 0, reach - bar + 1, 0.8)
     add(length - inset - foot, length - inset, 0, reach - bar + 1, 0.8)
-    return pose(blocks(item["id"], parts, material, 1.6, 3), item)
+    obj = pose(blocks(item["id"], parts, material, 1.6, 3), item)
+    obj["kind"] = "handle"
+    return obj
 
 
 def runner(item, material):
@@ -280,11 +282,11 @@ def build(items):
         elif kind == "slide-pair":
             runner(item, zinc)
         elif kind == "hinge":
-            hinge(item, mat.finish("metal-light"))
+            hinge(item, mat.nickel())
         elif kind == "leg":
             leg(item, material)
         elif kind == "wall-bracket":
-            bracket(item, zinc)
+            bracket(item, mat.plain("hanger", "#dedbd4", 0.45))
         elif kind == "rail-holder":
             holder(item, mat.finish("metal-light"))
         else:
