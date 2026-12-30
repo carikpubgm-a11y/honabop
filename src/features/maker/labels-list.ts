@@ -1,4 +1,7 @@
-import type { MaterialId } from "@/lib/contracts";
+import type { CutItem, MaterialId } from "@/lib/contracts";
+import { formatNumber } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { formatDecimal } from "./describe";
 import { sheetsOf, type OrderWork } from "./order-work";
 import type { PartRow } from "./parts";
 
@@ -26,4 +29,18 @@ export function partLabels({ rows, plans }: Pick<OrderWork, "rows" | "plans">): 
   );
   const done = new Set(sawn.map(({ key }) => key));
   return [...sawn, ...[...all.values()].filter(({ key }) => !done.has(key))];
+}
+
+/** "Kromka 0,4 mm: 1 ta 2 300, 2 ta 600 tomon": sides by their length, there is no drawing on a sticker to look A and B up. */
+export function edgeLine({ a, b, edges: { a1, a2, b1, b2 } }: Pick<CutItem, "a" | "b" | "edges">): string {
+  const text = t.maker.labels;
+  const lines = [...new Set([a1, a2, b1, b2])]
+    .filter((mm) => mm > 0)
+    .map((mm) => {
+      const count = (sides: number[]) => sides.filter((side) => side === mm).length;
+      const [long, short] = [count([a1, a2]), count([b1, b2])];
+      const sides = long + short === 4 ? text.allSides : text.sides([...(long ? [text.side(long, formatNumber(a))] : []), ...(short ? [text.side(short, formatNumber(b))] : [])]);
+      return text.edge(formatDecimal(mm), sides);
+    });
+  return lines.join("; ") || text.noEdge;
 }

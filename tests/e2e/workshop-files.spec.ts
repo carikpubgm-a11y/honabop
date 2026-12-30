@@ -18,15 +18,31 @@ test("the saw gets a DXF and every board gets one sticker", async ({ page }) => 
   await page.getByRole("link", { name: "Yorliqlar", exact: true }).click();
   await expect(heading(page, "Detal yorliqlari")).toBeVisible();
   const labels = page.locator("[data-label]");
-  await expect(labels.first().locator("img")).toBeVisible();
+  await expect(labels.first().locator("img")).toBeVisible({ timeout: 20_000 });
   expect(await labels.filter({ hasText: /\d-list/ }).count()).toBe(sawn);
-  // Nothing runs over the edge of its sticker, not even with every line there is and the edges on two of them.
+  // Nothing runs over the edge of its sticker, not even the longest banding there is (labels-list.test.ts).
   await labels.first().evaluate((label) => {
-    const lines = label.querySelectorAll("p");
-    lines[lines.length - 1]!.textContent = "Kromka: A: 1 ta × 2 mm, A: 1 ta × 0,4 mm, B: 1 ta × 2 mm, B: 1 ta × 0,4 mm";
-    if (lines.length < 6) lines[2]!.after(lines[3]!.cloneNode(true));
+    label.querySelector("div:last-child > p:last-child")!.textContent = "Kromka 0,4 mm: 1 ta 2 300, 2 ta 600 tomon";
   });
-  expect(await labels.evaluateAll((all) => all.filter((label) => label.scrollHeight > label.clientHeight + 1).map((label) => label.textContent))).toEqual([]);
+  const outside = await labels.evaluateAll((all) =>
+    all.flatMap((label) => {
+      const box = label.getBoundingClientRect();
+      // Printers leave the edge of the paper white: 5 mm of the 70 stay free on every side.
+      const free = (box.width / 70) * 4.8;
+      return [...label.querySelectorAll("p, img")]
+        .filter((part) => {
+          const range = document.createRange();
+          range.selectNodeContents(part);
+          // Up and down by the line, sideways by the letters: a line is as wide as its column.
+          const r = part.getBoundingClientRect();
+          const right = part instanceof HTMLImageElement ? r.right : range.getBoundingClientRect().right;
+          const cut = getComputedStyle(part).textOverflow === "ellipsis" ? part.scrollWidth > part.clientWidth + 1 : right > box.right - free;
+          return cut || r.left < box.left + free || r.top < box.top + free || r.bottom > box.bottom - free;
+        })
+        .map((part) => `${label.textContent}: ${part.textContent || "QR"}`);
+    }),
+  );
+  expect(outside).toEqual([]);
 
   const pages = await page.locator(".label-sheet").count();
   if (test.info().project.name === "desktop") {

@@ -46,7 +46,7 @@ function Connection({ makerId }: { makerId: string }) {
               </Button>
             ) : null}
           </div>
-          <p className="mt-3 text-graphite-soft">{text.hint}</p>
+          {data.on ? null : <p className="mt-3 text-graphite-soft">{text.hint}</p>}
         </>
       ) : null}
       {problem ? (

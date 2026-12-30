@@ -434,11 +434,11 @@ function Sheets({ work: { plans, numbers }, number }: { work: OrderWork; number:
       ) : null}
       {plans.some(({ nest }) => nest.unplaced.length) ? <Message tone="error" className="mt-4">{t.maker.plan.unplaced}</Message> : null}
       {sheets.length ? (
-        <div className="mt-5 print:hidden">
-          <Button tone="secondary" onClick={() => downloadText(t.maker.dxf.file(number), sheetsDxf(sheets, (piece) => pieceOf(piece).no), "application/dxf")}>
+        <div className="mt-5 items-center gap-4 md:flex print:hidden">
+          <Button tone="secondary" className="shrink-0" onClick={() => downloadText(t.maker.dxf.file(number), sheetsDxf(sheets, (piece) => pieceOf(piece).no), "application/dxf")}>
             {t.maker.dxf.download}
           </Button>
-          <p className="mt-2 text-graphite-soft">{t.maker.dxf.hint}</p>
+          <p className="text-graphite-soft max-md:mt-2">{t.maker.dxf.hint}</p>
         </div>
       ) : null}
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-2 print:block">

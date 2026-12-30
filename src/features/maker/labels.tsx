@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, ButtonLink, Message } from "@/components/ui";
 import type { Order } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
-import { partLabels, type PartLabel } from "./labels-list";
+import { edgeLine, partLabels, type PartLabel } from "./labels-list";
 import { orderPath } from "./next-step";
 import { OrderMissing } from "./order";
 import { workOf, type OrderWork } from "./order-work";
-import { edgeText, materialName } from "./parts";
+import { materialName } from "./parts";
 import { sizeOf } from "./parts-table";
 import { Page } from "./pieces";
 import { Loading, useCabinet } from "./shell";
@@ -68,6 +69,7 @@ function Labels({ order, work }: { order: Order; work: OrderWork }) {
         </Link>
         <h1 className="mt-1 text-title">{text.title}</h1>
         <p className="mt-3 text-graphite-soft">{text.intro}</p>
+        <Message tone="warning" className="mt-3">{text.together}</Message>
         <p role="status" className="mt-4 font-semibold tabular-nums">{text.count(labels.length, pages.length)}</p>
         {qr === null ? <Message tone="warning" className="mt-3">{text.noQr}</Message> : null}
         <Button className="mt-3 min-h-14 w-full text-lg" disabled={qr === undefined} onClick={() => window.print()}>
@@ -92,32 +94,37 @@ function Labels({ order, work }: { order: Order; work: OrderWork }) {
   );
 }
 
-/** Sizes are in shares of the page, so a sticker looks the same on a phone and on paper. */
+/** Printers leave a few millimetres at the edge of the paper white: everything stands 5 mm inside its sticker. */
 function Label({ label: { row, copy, sheet }, number, qr }: { label: PartLabel; number: string; qr: string | null }) {
   const { item, name, no, material } = row;
+  const sawn = item.cutA !== item.a || item.cutB !== item.b;
+  const edges = edgeLine(item);
   return (
-    <li data-label={no} className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_8.4cqw] gap-[0.8cqw] overflow-hidden px-[2.2cqw] py-[1cqw] text-[1.3cqw] leading-[1.2] outline outline-1 outline-line print:outline-none">
-      <div className="min-w-0">
-        <p className="flex items-baseline gap-[1cqw]">
-          <b className="display text-[3.9cqw] leading-[0.9]">{no}</b>
-          <span className="whitespace-nowrap font-semibold">{number}</span>
-        </p>
-        <p className="mt-[0.4cqw] truncate text-[1.7cqw] font-semibold">
-          {name}
-          {item.qty > 1 ? `, ${copy} / ${item.qty}` : null}
-        </p>
-        <p className="display whitespace-nowrap text-[2.7cqw] leading-[1.15]">{sizeOf(item.a, item.b)}</p>
-        {/* What the tape shows before the edge banding is on. */}
-        {item.cutA !== item.a || item.cutB !== item.b ? <p className="whitespace-nowrap">{text.sawn(sizeOf(item.cutA, item.cutB))}</p> : null}
-        <p className="truncate">{materialName(material)}</p>
-        <p className="line-clamp-2">
-          {text.edges}: {edgeText(item.edges)}
-        </p>
-      </div>
-      <div className="flex min-w-0 flex-col justify-between text-right">
+    // Sizes are in shares of the page (1cqw = 2.1 mm), so a sticker looks the same on a phone and on paper.
+    <li data-label={no} className="grid min-h-0 min-w-0 content-between overflow-hidden px-[2.6cqw] py-[2.4cqw] text-[1.5cqw] leading-[1.15] outline outline-1 outline-line print:outline-none">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_9cqw] gap-[0.8cqw]">
+        <div className="min-w-0">
+          <p className="flex items-baseline gap-[1cqw]">
+            <b className="display text-[3.4cqw] leading-[0.9]">{no}</b>
+            <span className="whitespace-nowrap font-semibold">{number}</span>
+          </p>
+          <p className="mt-[0.3cqw] truncate font-semibold">
+            {name}
+            {item.qty > 1 ? `, ${copy} / ${item.qty}` : null}
+          </p>
+          <p className="whitespace-nowrap">
+            <span className="display text-[2.5cqw] leading-[1.05]">{sizeOf(item.a, item.b)}</span>
+            {sawn ? ` ${text.finished}` : null}
+          </p>
+          {/* What the tape shows before the edge banding is on. */}
+          {sawn ? <p className="whitespace-nowrap font-semibold">{text.sawn(sizeOf(item.cutA, item.cutB))}</p> : null}
+        </div>
         {/* eslint-disable-next-line @next/next/no-img-element -- a data address made on this page */}
-        {qr ? <img src={qr} alt="" className="block aspect-square w-full" /> : <span />}
-        {sheet ? <span className="whitespace-nowrap">{text.sheet(sheet.index)}</span> : null}
+        {qr ? <img src={qr} alt="" className="block aspect-square w-full" /> : null}
+      </div>
+      <div className="min-w-0">
+        <p className="truncate">{[materialName(material), sheet ? text.sheet(sheet.index) : null].filter(Boolean).join(", ")}</p>
+        <p className={cx("whitespace-nowrap", edges.length > 34 && "text-[1.25cqw]")}>{edges}</p>
       </div>
     </li>
   );

@@ -1,6 +1,6 @@
 export const ar = {
-  open: "Xonamda koʻrish",
-  title: "Xonamda koʻrish",
+  open: "Kamerada koʻrish",
+  title: "Kamerada koʻrish",
   text: (size: string) => `Mebel telefon kamerasida, xonangizning oʻzida turadi. Oʻlchami haqiqiy: ${size}.`,
   how: ["Telefonni polga qarating va sekin aylantiring.", "Mebel chiqqach, uni barmoq bilan devor yoniga suring.", "Atrofida yurib koʻring."],
   start: "Kamerani ochish",
