@@ -275,7 +275,10 @@ export interface EmberOptions extends Common {
   pitch?: number;
   /** Share of the way the boards fly. The order stays, wide furniture stays bigger in the picture. */
   spread?: Vec3;
-  /** Past `from` mm towards the viewer only this share of the way counts. The order stays, the gap before the doors shrinks. */
+  /**
+   * Past `from` mm towards the viewer only this share of the way counts, more if the doors would
+   * else stand in front of the drawers. The order stays, the gap before the doors shrinks.
+   */
   reach?: { from: number; share: number };
   /** Keep the camera of the fully exploded picture, so a sequence does not jump. */
   steady?: boolean;
@@ -289,13 +292,23 @@ export function emberScene(options: EmberOptions): Scene {
   const { id, design, shape, plan, t } = options;
   const build = madeOf(design);
   const seed = options.seed ?? seedOf(id);
-  const { spread = [1, 1, 1], reach = { from: Infinity, share: 1 } } = options;
+  const { spread = [1, 1, 1], reach = { from: Infinity, share: 1 }, yaw = -52 } = options;
+  let share = reach.share;
   const at = (key: string, when: number): Vec3 => {
     const move = plan.moves[key];
     const [x, y, z] = move ? offsetAt(move, when) : STILL;
     const forward = z * spread[2];
-    return [x * spread[0], y * spread[1], forward > reach.from ? Math.round(reach.from + (forward - reach.from) * reach.share) : forward];
+    return [x * spread[0], y * spread[1], forward > reach.from ? Math.round(reach.from + (forward - reach.from) * share) : forward];
   };
+  // How far to the right a point is in the picture.
+  const across = (x: number, z: number) => x * Math.cos((yaw * Math.PI) / 180) - z * Math.sin((yaw * Math.PI) / 180);
+  const edges = (name: string, right: 0 | 1) =>
+    build.parts.filter((part) => part.name === name).map((part) => {
+      const [x, , z] = at(part.id, 1);
+      return across(part.x + right * part.w + x, part.z + right * part.d + z);
+    });
+  // The doors are nearer to the lens, which moves them further aside than this counts.
+  while (reach.from < Infinity && share < 1 && Math.min(...edges("door", 0)) < Math.max(...edges("drawer-front", 1)) - 150) share += 0.02;
   const offset = (key: string) => at(key, t);
   const farthest = Math.max(...build.parts.map((part) => Math.max(...offset(part.id).map(Math.abs))));
   if (farthest > FAR) throw new Error(`${id}: a board moves ${farthest} mm, the explode plan is broken`);
@@ -310,7 +323,7 @@ export function emberScene(options: EmberOptions): Scene {
     });
   const tall = shape.width < shape.height;
   const view = {
-    yaw: options.yaw ?? -52,
+    yaw,
     pitch: options.pitch ?? 17,
     lens: 60,
     aspect: shape.width / shape.height,

@@ -62,7 +62,7 @@ export function allShots(): Shot[] {
     const kitchen = kindOf(sample.spec) === "kitchen";
     const upper = "hutch" in sample.spec && sample.spec.hutch;
     const wide = kitchen ? { spread: [0.62, 0.36, 0.95] as Vec3 } : upper ? { spread: [0.8, 0.42, 1] as Vec3 } : { reach: { from: 1000, share: 0.35 } };
-    const upright = kitchen ? { spread: [0.45, 0.6, 0.8] as Vec3 } : upper ? { spread: [0.6, 0.6, 0.8] as Vec3 } : { spread: [0.8, 1.15, 0.9] as Vec3, reach: { from: 800, share: 0.26 } };
+    const upright = kitchen ? { spread: [0.45, 0.6, 0.8] as Vec3 } : upper ? { spread: [0.6, 0.6, 0.8] as Vec3 } : { spread: [0.8, 1.15, 0.9] as Vec3, reach: { from: 800, share: 0.26 }, yaw: -58 };
     add(`namuna-${sample.slug}-ajratilgan`, ember(sample, 1, wide));
     add(`namuna-${sample.slug}-ajratilgan-telefon`, ember(sample, 1, { ...upright, shape: SHAPES.upright }));
   }
