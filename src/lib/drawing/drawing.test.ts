@@ -6,8 +6,8 @@ import { rowsOf } from "@/features/explode/rows";
 import { explode } from "@/lib/explode";
 import { letterOf } from "@/lib/explode/shapes";
 import { drawings, explodedSheet, stepDrawing } from ".";
-import { partCard, partPatterns, partSheets, variantsOf } from "./part";
-import { PAPER, spread } from "./svg";
+import { drillingPlans, partCard, partPatterns, partSheets, SIGNS, variantsOf } from "./part";
+import { mm, PAPER, spread } from "./svg";
 import { paintOrder, parallelView, solidOf, type Solid } from "./view";
 
 const selection = { tier: "economy", variant: 2 } as const;
@@ -278,7 +278,12 @@ describe("drawing of one board", () => {
           noOverlaps(page, { ...input.build.spec, no: row.no });
         }
         const holes = (svg: string) => svg.split("data-hole").length;
-        if (pages.length <= 2) expect(pages.reduce((sum, page) => sum + holes(page.svg) - 1, 1)).toBe(holes(drawing.svg));
+        const plans = row.role === "metal" ? [] : drillingPlans(input, row);
+        const all = (own: typeof plans) => own.reduce((sum, plan) => sum + plan.marks.length, 1);
+        expect(pages.reduce((sum, page) => sum + holes(page.svg) - 1, 1)).toBe(all(plans));
+        // What one page has no room for is said on it.
+        const left = Number(drawing.labels.map((l) => l.text.match(/yana (\d+) xili/)?.[1]).find(Boolean) ?? 0);
+        expect(holes(drawing.svg)).toBe(all(plans.slice(0, plans.length - left)));
       }
   });
 });
@@ -315,6 +320,89 @@ describe("boards of one number that are drilled differently", () => {
           expect(drawing.width).toBe(half ? 90 : PAPER.width);
         }
       }
+  });
+});
+
+describe("a drilling plan cannot be misread", () => {
+  const some = [...cases.slice(0, 40), ...cases.filter((_, i) => i > 200 && i % 5 === 0)];
+  const boards = some.flatMap((input) => input.parts.filter((r) => r.role !== "metal").flatMap((row) => partPatterns(input, row.no).map((pattern, i) => ({ input, row, pattern, plan: drillingPlans(input, row)[i]! }))));
+  const half = (v: number) => mm(Math.floor(Math.round(v * 2) / 2)) + (Math.round(v * 2) % 2 ? ",5" : "");
+  /** The board itself: the first rectangle. */
+  const boardOf = (svg: string) => svg.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/)!.slice(1).map(Number) as [number, number, number, number];
+  const blue = (drawing: Drawing) => drawing.labels.filter((l) => /^[\d\u00a0\u202f ]+(,5)?$/.test(l.text));
+
+  it("one sign is one diameter, in the board, the legend and the large picture", () => {
+    const signs = new Map<string, Set<string>>();
+    for (const [diameter, shape] of Object.entries(SIGNS)) {
+      const drawn = shape((x, y) => `${x} ${y}`, "circle");
+      signs.set(drawn, (signs.get(drawn) ?? new Set()).add(diameter));
+    }
+    for (const own of signs.values()) expect([...own]).toHaveLength(1);
+    const used = new Set(boards.flatMap(({ plan }) => plan.marks.filter((m) => m.from === "near" || m.from === "far").map((m) => m.diameter)));
+    for (const diameter of used) expect(SIGNS[diameter], `Ø${diameter}`).toBeDefined();
+    // Edges are drilled for dowels, which have a line along the middle, and for screws, which have none.
+    expect(new Set(boards.flatMap(({ plan }) => plan.marks.filter((m) => m.from !== "near" && m.from !== "far").map((m) => m.diameter)))).toEqual(new Set([5, 8]));
+  });
+
+  it("numbers of an edge drilled at places of its own stand at that edge", () => {
+    let seen = 0;
+    for (const { plan, pattern } of boards) {
+      const at = (from: string, axis: "u" | "v") => new Set(plan.marks.filter((m) => m.from === from).map((m) => half(m[axis])));
+      const [x, y] = boardOf(pattern.drawing.svg);
+      const [left, right, up, down] = [at("u-", "v"), at("u+", "v"), at("v+", "u"), at("v-", "u")];
+      if (left.size > 0 && right.size > 0)
+        for (const v of left) if (!right.has(v)) (seen++, expect(blue(pattern.drawing).some((l) => l.text === v && l.x < x), v).toBe(true));
+      if (up.size > 0 && down.size > 0) for (const u of up) if (!down.has(u)) (seen++, expect(blue(pattern.drawing).some((l) => l.text === u && l.y < y), u).toBe(true));
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+
+  it("holes of the other face have rows of their own, under its name", () => {
+    let seen = 0;
+    for (const { plan, pattern, row } of boards) {
+      const far = plan.marks.filter((m) => m.from === "far" && !m.through);
+      if (far.length === 0) continue;
+      seen++;
+      const [x, y, w, h] = boardOf(pattern.drawing.svg);
+      const words = pattern.drawing.labels.map((l) => l.text);
+      expect(words, String(row.no)).toContain(plan.behind);
+      expect(words.some((own) => own.startsWith(plan.seen)), String(row.no)).toBe(true);
+      const rest = plan.marks.filter((m) => !far.includes(m));
+      for (const m of far) {
+        expect(blue(pattern.drawing).some((l) => l.text === half(m.u) && l.y < y)).toBe(true);
+        expect(blue(pattern.drawing).some((l) => l.text === half(m.v) && l.x < x)).toBe(true);
+      }
+      // And none of them among those of the face that is shown.
+      const below = blue(pattern.drawing).filter((l) => l.y > y + h && l.y < y + h + 22 && l.h > l.w && l.x < x + w).map((l) => l.text);
+      const own = new Set(rest.map((m) => half(m.u)));
+      if (!pattern.drawing.svg.includes("data-detail")) for (const u of below) expect(own.has(u), `${row.no} ${u}`).toBe(true);
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
+  it("holes that run together are drawn once more, large, with their distances", () => {
+    let seen = 0;
+    for (const { plan, pattern, row } of boards) {
+      const s = pattern.drawing.scale;
+      const r = (d: number) => Math.max(0.64, (d * s) / 2);
+      const flat = plan.marks.filter((m) => m.from === "near" || m.from === "far");
+      const tight = flat.some((a, i) => flat.slice(i + 1).some((b) => Math.hypot(a.u - b.u, a.v - b.v) * s < r(a.diameter) + r(b.diameter) - 0.01));
+      if (!tight) continue;
+      seen++;
+      expect(pattern.half, String(row.no)).toBe(false);
+      expect(pattern.drawing.svg, String(row.no)).toContain('data-detail="I"');
+      expect(pattern.drawing.labels.filter((l) => l.text === "I").length).toBeGreaterThan(0);
+      for (const [, values] of pattern.drawing.svg.matchAll(/data-chain="([^"]+)"/g)) {
+        const own = values!.split(" ").map(Number);
+        for (let i = 1; i < own.length; i++) expect(blue(pattern.drawing).map((l) => l.text)).toContain(half(own[i]! - own[i - 1]!));
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
+  it("says which of the boards it is of", () => {
+    for (const { pattern, row } of boards)
+      for (const own of pattern.variants) if (own.partIds.length < row.qty) expect(own.where, own.name).not.toBe("");
   });
 });
 

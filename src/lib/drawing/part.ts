@@ -2,7 +2,7 @@ import type { Drawing, DrawingInput, Drawings, DrillHole, FurnitureBuild, Number
 import { MATERIALS } from "@/lib/contracts";
 import { drillHoles } from "@/lib/engine";
 import { t } from "@/lib/i18n";
-import { colorOf } from "./exploded";
+import { colorOf, isPanel } from "./exploded";
 import { HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, path, scaleFor, scaleText, spread, textWidth } from "./svg";
 import { whereabouts } from "./where";
 
@@ -35,8 +35,9 @@ interface Plan {
   bands: { left: number; right: number; top: number; bottom: number };
   /** The grain runs along the paper. */
   grainAlong: boolean;
-  /** Which face the reader looks at, in words. */
+  /** Which face the reader looks at, in words, and the one behind it. */
   seen: string;
+  behind: string;
 }
 
 /** One board flat on the table, seen from the face with more holes. Never mirrored: it is what the maker sees. */
@@ -74,6 +75,7 @@ function planOf(part: Part, row: NumberedPart, holes: DrillHole[]): Omit<Plan, "
     bands: { top: turned ? vMinus : vPlus, bottom: turned ? vPlus : vMinus, left: right ? uMinus : uPlus, right: right ? uPlus : uMinus },
     grainAlong: u === grain,
     seen: text.seen[AXES[thin]][toward === 1 ? 1 : 0],
+    behind: text.seen[AXES[thin]][toward === 1 ? 0 : 1],
   };
 }
 
@@ -146,7 +148,10 @@ export function partPatterns(input: DrawingInput, no: number): { variants: Varia
   if (!row || row.role === "metal") return [];
   const { plans, variants } = named(input, row);
   // Left and right of a pair are compared: both on half a page, or both on all of it.
-  const half = plans.every((plan) => scaleFor([plan.U, plan.V], [HALF.width - sidesOf(plan), HALF.height]) <= SMALLEST);
+  const half = plans.every((plan) => {
+    const scale = scaleFor([plan.U, plan.V], [HALF.width - sidesOf(plan), HALF.height]);
+    return scale <= SMALLEST && clustersOf(plan, 1 / scale, 0).length === 0;
+  });
   return plans.map((plan, i) => {
     const draw = (own: boolean) => drawPart(input, no, [i, i + 1], { width: own ? HALF.width : PAPER.width, height: own ? HALF.height : crowd(plan) ? 50 : 39.8, alone: true });
     return { variants: variants[i]!, half, drawing: draw(half), whole: () => draw(false) };
@@ -159,19 +164,49 @@ function crowd(plan: Plan): boolean {
   return flat.some((a, i) => flat.slice(i + 1).some((b) => Math.hypot(a.u - b.u, a.v - b.v) * s < 1.25));
 }
 /** Words and numbers left and right of a board that has the page for itself, mm. Heights stand in two columns. */
-const sidesOf = ({ marks }: Pick<Plan, "marks">) => LEFT + 8.4 + 2 * Math.max(4, ...distances({ marks })[1].map((v) => textWidth(mmHalf(v)))) + 1.6;
+const sidesOf = (plan: Pick<Plan, "marks">) => leftOf(plan) + 8.4 + 2 * Math.max(4, longest(distances(plan).vs)) + 1.6 + (distances(plan).farVs.length > 0 ? NAME : 0);
 const LEFT = 19;
+/** Holes in the left edge that are not across from those in the right one have their heights on their own side. */
+const leftOf = (plan: Pick<Plan, "marks">) => {
+  const { lefts, farVs } = distances(plan);
+  return LEFT + (lefts.length + farVs.length > 0 ? 3 : 0) + (lefts.length > 0 ? longest(lefts) + 1.4 : 0) + (farVs.length > 0 ? longest(farVs) + 1.4 + NAME : 0);
+};
+/** A line of words that says which face a row of numbers is of. */
+const NAME = 4.6;
+const longest = (values: number[]) => Math.max(0, ...values.map((v) => textWidth(mmHalf(v))));
 
-/** On paper no more than two patterns share a page: small drawings of holes help nobody. */
+/** Room for a drawing on a page that has a head of its own, mm. */
+const SHEET = 236;
+/** Most room for one board: more only where the page would stay empty. */
+const ROOMS = [100, 90, 80, 70, 60, 47];
+
+/** All patterns on as few pages as they fit on, at the largest scale that fills them. */
 export function partSheets(input: DrawingInput, no: number): Drawing[] {
   const row = input.parts.find((p) => p.no === no);
-  const count = !row || row.role === "metal" ? 1 : Math.max(1, Math.ceil(drillingPlans(input, row).length / 2));
-  return Array.from({ length: count }, (_, i) => drawPart(input, no, [i * 2, i * 2 + 2], { width: PAPER.width, height: 47 }));
+  const count = !row || row.role === "metal" ? 1 : Math.max(1, drillingPlans(input, row).length);
+  const out: Drawing[] = [];
+  for (let from = 0; from < count; ) {
+    let left = Math.min(3, count - from);
+    const at = (height: number) => drawPart(input, no, [from, from + left], { width: PAPER.width, height });
+    while (left > 1 && at(47).height > SHEET) left--;
+    // One or two leave room for a drawing of another board, three have the page for themselves.
+    const small = at(47);
+    out.push(small.height < SHEET * 0.55 ? small : ROOMS.map(at).find((own) => own.height <= SHEET) ?? small);
+    from += left;
+  }
+  return out;
 }
 
 /** At most this many patterns fit under each other. `partSheets` has all of them. */
 const TOGETHER = 4;
-export const part: Drawings["part"] = (input, no) => drawPart(input, no, [0, TOGETHER], { width: PAPER.width, rest: true });
+export const part: Drawings["part"] = (input, no) => {
+  const row = input.parts.find((p) => p.no === no);
+  // Fewer of them when they would get too small to read.
+  for (let count = TOGETHER; ; count--) {
+    const drawing = drawPart(input, no, [0, count], { width: PAPER.width, rest: true });
+    if (count === 1 || !row || (drawing.height <= PAPER.height && Math.max(row.a, row.b) * drawing.scale >= 45)) return drawing;
+  }
+};
 
 /** For a narrow card on screen: the first pattern only, 96 mm of paper wide. */
 export const partCard = (input: DrawingInput, no: number): Drawing => drawPart(input, no, [0, 1], { width: 96, height: 27, small: true });
@@ -186,6 +221,8 @@ interface Format {
   small?: boolean;
   /** Too many patterns on one page for a list of holes under each. */
   crowded?: boolean;
+  /** No room for places drawn large. */
+  tight?: boolean;
   /** One pattern under a head of its own. */
   alone?: boolean;
 }
@@ -212,7 +249,8 @@ function drawPart(input: DrawingInput, no: number, [from, to]: readonly [number,
   const several = variants.flat().length > 1 && !format.small && !format.alone;
   // Without places of holes on the right a small drawing may take that room.
   const bare = format.small && crowdedCard(plans[0]!);
-  const width = page - (several ? 47 : format.alone ? sidesOf(plans[0]!) : bare || plans[0]!.marks.length === 0 ? 24 : 38);
+  const more = Math.max(...plans.map(leftOf)) - LEFT;
+  const width = page - (several ? 47 + more : format.alone ? sidesOf(plans[0]!) : bare || plans[0]!.marks.length === 0 ? 24 : 38 + more);
   let room = format.height ?? (plans.length === 1 ? 92 : plans.length === 2 ? 78 : 36);
   // Many patterns of one board share the page: smaller until all of them fit.
   for (;;) {
@@ -220,7 +258,7 @@ function drawPart(input: DrawingInput, no: number, [from, to]: readonly [number,
     const s = format.small ? Math.min(width / plans[0]!.U, room / plans[0]!.V) : 1 / scaleFor([plans[0]!.U, plans[0]!.V], [width, room]);
     const sheet = new Sheet();
     let y = 0;
-    for (const [i, plan] of plans.entries()) y = board(sheet, plan, row, s, y, several ? variants[from + i]! : [], { ...format, crowded: plans.length > 3 });
+    for (const [i, plan] of plans.entries()) y = board(sheet, plan, row, s, y, several ? variants[from + i]! : [], { ...format, crowded: plans.length > 3, tight: plans.length > 3 });
     if (format.rest && all.length > to) {
       sheet.text(text.morePatterns(all.length - to), 0, y + 3, { anchor: "start", weight: 720 });
       y += 5;
@@ -231,30 +269,74 @@ function drawPart(input: DrawingInput, no: number, [from, to]: readonly [number,
   }
 }
 
-const distances = ({ marks }: Pick<Plan, "marks">) =>
-  (["u", "v"] as const).map((axis) => [...new Set(marks.map((m) => Math.round(m[axis] * 2) / 2))].sort((a, b) => a - b)) as [number[], number[]];
+const spotsOf = (marks: readonly Mark[], axis: "u" | "v") => [...new Set(marks.map((m) => Math.round(m[axis] * 2) / 2))].sort((a, b) => a - b);
+/**
+ * Where the holes are: `us` below the board and `vs` right of it. When opposite edges are drilled at different
+ * places, those of the left edge stand on the left (`lefts`) and those of the upper one above (`tops`):
+ * nobody has to guess which edge a number is of. Blind holes in the other face have rows of their own there too
+ * (`farUs`, `farVs`), under the name of that face.
+ */
+function distances({ marks }: Pick<Plan, "marks">): { us: number[]; vs: number[]; lefts: number[]; tops: number[]; farUs: number[]; farVs: number[] } {
+  const side = (from: Mark["from"], other: Mark["from"], axis: "u" | "v") => {
+    const across = new Set(spotsOf(marks.filter((m) => m.from === other), axis));
+    return across.size === 0 ? [] : spotsOf(marks.filter((m) => m.from === from), axis).filter((v) => !across.has(v));
+  };
+  const behind = (m: Mark) => m.from === "far" && !m.through;
+  const [far, front] = [marks.filter(behind), marks.filter((m) => !behind(m))];
+  const [lefts, tops] = [side("u-", "u+", "v"), side("v+", "v-", "u")];
+  const rest = (from: Mark["from"], own: number[], axis: "u" | "v") => spotsOf(front.filter((m) => m.from !== from || !own.includes(Math.round(m[axis] * 2) / 2)), axis);
+  return { us: rest("v+", tops, "u"), vs: rest("u-", lefts, "v"), lefts, tops, farUs: spotsOf(far, "u"), farVs: spotsOf(far, "v") };
+}
 const crowdedCard = (plan: Pick<Plan, "marks">) => {
-  const [us, vs] = distances(plan);
-  return us.length > 7 || vs.length > 6;
+  const { us, vs, lefts, tops, farUs, farVs } = distances(plan);
+  return us.length > 7 || tops.length + farUs.length > 7 || vs.length > 6 || lefts.length + farVs.length > 6;
 };
 
-function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: number, variants: Variant[], { width: page, small, crowded, alone }: Format): number {
+/** Radius of the sign of a hole on paper. */
+const signOf = (diameter: number, s: number) => Math.max(0.64, (diameter * s) / 2);
+/** Holes whose signs run into each other at this scale, and cannot be told apart. `gap`: paper that has to stay free between two. */
+function clustersOf({ marks }: Pick<Plan, "marks">, s: number, gap: number): Mark[][] {
+  const flat = marks.filter((m) => m.from === "near" || m.from === "far");
+  const left = new Set(flat);
+  const out: Mark[][] = [];
+  for (const first of flat) {
+    if (!left.delete(first)) continue;
+    const own = [first];
+    for (const a of own)
+      for (const b of left)
+        if (Math.hypot(a.u - b.u, a.v - b.v) * s < signOf(a.diameter, s) + signOf(b.diameter, s) + gap) {
+          left.delete(b);
+          own.push(b);
+        }
+    if (own.length > 1) out.push(own);
+  }
+  return out;
+}
+/** Free paper between two signs, mm. Less on a board that has only half of the page: there it gets the whole page first. */
+const CLEAR = 0.4;
+/** Paper for a place drawn large, beside the board. */
+const DETAIL = { width: 34, height: 26 };
+
+function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: number, variants: Variant[], { width: page, small, crowded, tight, alone }: Format): number {
   const { U, V, marks, ends, bands } = plan;
   const several = variants.length > 0;
   // A card on screen shows where the holes are; their places are on paper when there are many.
-  const [us, vs] = small && crowdedCard(plan) ? [[], []] : distances(plan);
+  const none = { us: [], vs: [], lefts: [], tops: [], farUs: [], farVs: [] };
+  const { us, vs, lefts, tops, farUs, farVs } = small && crowdedCard(plan) ? none : distances(plan);
   const [w, h] = [U * s, V * s];
-  const ox = LEFT;
+  const ox = lefts.length + farVs.length > 0 ? leftOf(plan) : LEFT;
+  /** Room for the numbers of the upper edge, between the board and its size. */
+  const crest = tops.length + farUs.length > 0 ? 3.6 + (tops.length > 0 ? longest(tops) + 1.4 : 0) + (farUs.length > 0 ? longest(farUs) + 1.4 : 0) : 0;
   // The ends of a wide board are named on the line of its size, those of a narrow one over it.
   const level = alone === true && w > 2 * Math.max(textWidth(`${ends.left} ←`), textWidth(`→ ${ends.right}`)) + textWidth(mm(U)) + 9;
-  let y0 = top + (level ? 9.2 : alone ? 11.1 : 12);
+  let y0 = top + (level ? 9.2 : alone ? 11.6 : 12) + crest;
   if (several) {
     const words = variants.map((own) => text.variant(own.name, own.partIds.length, own.where, own.mirrored)).join("  ·  ");
     const note = fold(words, page - 16);
     note.forEach((line, i) => sheet.text(line, 0, top + 3 + i * 4.6, { anchor: "start", weight: 720 }));
     const under = top + 3 + note.length * 4.6;
     summary(sheet, plan, row, 0, under, page);
-    y0 = under + 14;
+    y0 = under + 14 + crest;
   }
   const oy = y0 + h;
   const X = (u: number) => ox + u * s;
@@ -271,14 +353,14 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   band(bands.right, ox + w + 0.9, y0, ox + w + 0.9, oy);
 
   for (const m of marks) {
-    const r = Math.max(small ? 0.55 : 0.64, (m.diameter * s) / 2);
+    const r = small ? Math.max(0.55, (m.diameter * s) / 2) : signOf(m.diameter, s);
     if (m.from === "near" || m.from === "far") {
       sheet.add(sign(m, X(m.u), Y(m.v), r, ` data-hole=""`));
     } else {
       const deep = m.depth * s;
       const [x, y] = [X(m.u), Y(m.v)];
       const box = m.from === "u-" ? [ox, y - r, deep, 2 * r] : m.from === "u+" ? [ox + w - deep, y - r, deep, 2 * r] : m.from === "v-" ? [x - r, oy - deep, 2 * r, deep] : [x - r, y0, 2 * r, deep];
-      sheet.add(`<rect data-hole="" x="${n(box[0]!)}" y="${n(box[1]!)}" width="${n(box[2]!)}" height="${n(box[3]!)}" fill="#fff" fill-opacity=".7" stroke="${INK}" stroke-width="${HAIR}" stroke-dasharray=".8 .4"/>`);
+      sheet.add(edge(m.diameter, box as [number, number, number, number], ` data-hole=""`));
     }
   }
 
@@ -309,10 +391,10 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   }
 
   // Overall sizes above and on the left, places of holes below and on the right, all from one corner.
-  sheet.dimension(ox, ox + w, y0 - 5, U);
-  sheet.dimension(y0, oy, ox - 6, V, { upright: true });
-  sheet.text(`← ${ends.left}`, level ? ox + 1.4 : ox - 1, y0 - (level ? 7.6 : 9.6), { anchor: "start", color: soft, weight: 520 });
-  sheet.text(`${ends.right} →`, level ? ox + w - 1.4 : ox + w + 1, y0 - (level ? 7.6 : 9.6), { anchor: "end", color: soft, weight: 520 });
+  sheet.dimension(ox, ox + w, y0 - crest - 5, U);
+  sheet.dimension(y0, oy, LEFT - 6, V, { upright: true });
+  sheet.text(`← ${ends.left}`, level ? ox + 1.4 : ox - 1, y0 - crest - (level ? 7.6 : 10.2), { anchor: "start", color: soft, weight: 520 });
+  sheet.text(`${ends.right} →`, level ? ox + w - 1.4 : ox + w + 1, y0 - crest - (level ? 7.6 : 10.2), { anchor: "end", color: soft, weight: 520 });
   // Several boards on one page: heights in two columns, so they take half the room.
   const columns = several || alone ? 2 : 1;
   const apart = STEP / columns;
@@ -343,6 +425,30 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
       bottom = Math.max(bottom, right[i]! + 3);
     });
   }
+  // The same on the left and above, for an edge drilled at places of its own and for the other face, each in its row.
+  const beside = spread([...lefts, ...farVs].map(Y), STEP, y0 - 2, Math.max(oy + 2, y0 - 2 + (lefts.length + farVs.length - 1) * STEP));
+  const farLeft = lefts.length > 0 ? longest(lefts) + 1.4 : 0;
+  [...lefts, ...farVs].forEach((v, i) => {
+    const far = i >= lefts.length;
+    const end = ox - 3.6 - (far ? farLeft : 0);
+    sheet.add(`<path data-side="${far ? "far" : "left"}" d="M${n(ox - 1.8)} ${n(Y(v))}h-.8L${n(ox - 3.6)} ${n(beside[i]!)}H${n(end)}" stroke="${MEASURE}" stroke-width="${HAIR}"/>`);
+    sheet.text(mmHalf(v), end - 0.4, beside[i]!, { color: MEASURE, anchor: "end" });
+    bottom = Math.max(bottom, beside[i]! + 3);
+  });
+  const over = spread([...tops, ...farUs].map(X), STEP, ox - 2, page - 3);
+  const farUp = tops.length > 0 ? longest(tops) + 1.4 : 0;
+  [...tops, ...farUs].forEach((u, i) => {
+    const far = i >= tops.length;
+    const end = y0 - 3.4 - (far ? farUp : 0);
+    sheet.add(`<path data-side="${far ? "far" : "top"}" d="M${n(X(u))} ${n(y0 - 1.8)}v-.6L${n(over[i]!)} ${n(y0 - 3.4)}V${n(end)}" stroke="${MEASURE}" stroke-width="${HAIR}"/>`);
+    sheet.text(mmHalf(u), over[i]!, end - 0.5, { color: MEASURE, anchor: "start", turn: true });
+  });
+  if (farUs.length > 0) {
+    // Two faces, two sets of numbers: each says whose it is.
+    const edges = marks.some((m) => m.from !== "near" && m.from !== "far");
+    sheet.text(plan.behind, ox - 5.4, y0 - 3.9 - farUp - longest(farUs) / 2, { anchor: "end", color: MEASURE, weight: 640 });
+    sheet.text(edges ? text.andEdges(plan.seen) : plan.seen, 0, oy + 8.6, { anchor: "start", color: MEASURE, weight: 640 });
+  }
   // Clear of the turned size beside them: on a low board that is longer than the board is high.
   const own = textWidth(mm(V)) / 2 + 1.7;
   sheet.text(`${ends.top} ↑`, 0, Math.min(y0 + 2, y0 + h / 2 - own), { anchor: "start", color: soft, weight: 520 });
@@ -351,39 +457,139 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
     sheet.text([text.seenFrom(plan.seen), ...(grained ? [text.grain(plan.grainAlong ? "↔" : "↕")] : [])].join(", "), 0, bottom + 3, { anchor: "start", color: soft, weight: 520 });
     return marks.length > 0 ? signs(sheet, marks, 0, bottom + 8, page) + 1.5 : bottom + 6;
   }
+  // Holes that run together on the board are drawn once more, large, beside it.
+  const beyond = ox + w + 7.2 + (vs.length > 0 ? columns * wide : 0);
+  const clusters = tight ? [] : clustersOf(plan, s, page > HALF.width ? CLEAR : 0);
+  const room = page - beyond - 3;
+  const inside = (alone || (several && !crowded)) && page - beyond - 5 >= 58;
+  /** Under each other beside the board, or beside each other under it. */
+  const large = (x: number, y: number, width: number, row = false) => {
+    let [at, low] = [y, y];
+    for (const [i, own] of kindsOf(clusters, plan).slice(0, several && !row ? 1 : 2).entries()) {
+      const end = detail(sheet, plan, own, ["I", "II"][i]!, s, { X, Y, x: row ? x + i * width : x, y: at, width }) + 3;
+      if (!row) at = end;
+      low = Math.max(low, end);
+    }
+    return low;
+  };
+  if (clusters.length > 0 && !inside && room >= 24) bottom = Math.max(bottom, large(beyond + 3, y0 - 4, room));
   // A short board leaves half of the line free: what to drill stands there, and the page holds more boards.
-  const [wx, wr] = [ox + w + 7.2 + (vs.length > 0 ? 2 * wide : 0) + 5, page];
-  if (alone && wr - wx >= 58) {
+  const wx = beyond + 5;
+  if (inside) {
     let y = y0 + 1;
     if (marks.length > 0) y = legend(sheet, marks, wx, y, wx + 58) + 4;
+    if (several) return Math.max(bottom, clusters.length > 0 ? large(wx, y + 1, kindsOf(clusters, plan).length > 1 ? 29 : 58, true) : y) + 5;
     y = summary(sheet, plan, row, wx, y, wx + 58, true) + 4.8;
     sheet.text(scaleText(1 / s), wx, y, { anchor: "start", color: soft, weight: 560 });
-    return Math.max(bottom, y + 1.5);
+    return Math.max(bottom, clusters.length > 0 ? large(wx, y + 5, kindsOf(clusters, plan).length > 1 ? 29 : 58, true) : y + 1.5);
   }
+  if (clusters.length > 0 && room < 24) bottom = large(ox, bottom + 5, (page - ox) / 2, true) - 1;
   if (marks.length > 0 && !crowded) bottom = legend(sheet, marks, alone ? 0 : ox, bottom + 3.5, page);
   if (several) return bottom + 5;
   sheet.text(scaleText(1 / s), page, bottom + 3, { anchor: "end", color: soft, weight: 560 });
   return summary(sheet, plan, row, alone ? 0 : ox, bottom + 3, page - 15, alone) + 3;
 }
 
+/** One of each kind of cluster: the same holes at the same distances. */
+function kindsOf(clusters: Mark[][], { V }: Pick<Plan, "V">): Mark[][][] {
+  const kinds = new Map<string, Mark[][]>();
+  for (const own of clusters) {
+    const u = Math.min(...own.map((m) => m.u));
+    // At the same height too: the numbers of one large picture are true for all of its places.
+    const key = own.map((m) => [Math.round((m.u - u) * 2), Math.round(m.v * 2), m.diameter, m.through, m.from].join()).sort().join(";");
+    kinds.set(key, [...(kinds.get(key) ?? []), own]);
+  }
+  return [...kinds.values()].sort((a, b) => b[0]!.length - a[0]!.length || Math.min(a[0]![0]!.v, V - a[0]![0]!.v) - Math.min(b[0]![0]!.v, V - b[0]![0]!.v));
+}
+
+/** One place of a board drawn large, with the distances between its holes. Returns where the paper is free again. */
+function detail(sheet: Sheet, { U, V, marks: all }: Plan, places: Mark[][], name: string, small: number, at: { X: (u: number) => number; Y: (v: number) => number; x: number; y: number; width: number }): number {
+  const marks = places[0]!;
+  const around = (axis: "u" | "v", list = marks): [number, number] => [Math.min(...list.map((m) => m[axis] - m.diameter / 2)), Math.max(...list.map((m) => m[axis] + m.diameter / 2))];
+  // Thin rings on the board: all the places that look like this one, by their name where it has room.
+  places.forEach((own, i) => {
+    const [[u1, u2], [v1, v2]] = [around("u", own), around("v", own)];
+    const r = Math.max(1.6, (Math.hypot(u2 - u1, v2 - v1) * small) / 2 + 0.7);
+    sheet.add(`<circle data-place-of="${name}" cx="${n(at.X((u1 + u2) / 2))}" cy="${n(at.Y((v1 + v2) / 2))}" r="${n(r)}" stroke="${MEASURE}" stroke-width=".18"/>`);
+    const [cx, cy, inward] = [at.X((u1 + u2) / 2), at.Y((v1 + v2) / 2), v1 + v2 > V ? 1 : -1];
+    const long = textWidth(name) / 2;
+    const spots = [[cx, cy + inward * (r + 2.2)], [cx + r + 1 + long, cy + inward * 1.4], [cx - r - 1 - long, cy + inward * 1.4], [cx, cy - inward * (r + 2.2)]] as const;
+    const clear = ([x, y]: readonly [number, number]) => x - long > at.X(0) && x + long < at.X(U) && y - 1.7 > at.Y(V) && y + 1.7 < at.Y(0) && all.every((m) => Math.abs(at.X(m.u) - x) > long + 1 || Math.abs(at.Y(m.v) - y) > 2.6) && !sheet.labels.some((l) => Math.abs(l.x - x) < l.w / 2 + long + 0.4 && Math.abs(l.y - y) < l.h / 2 + 1.9);
+    const spot = spots.find(clear) ?? (i === 0 ? spots[0] : undefined);
+    if (spot) sheet.text(name, spot[0], spot[1], { color: MEASURE, weight: 720 });
+  });
+  // The nearest edge belongs to it: from there the maker measures.
+  const REACH = 60;
+  const window = (axis: "u" | "v", size: number): { from: number; to: number; edge: number | null } => {
+    const [a, b] = around(axis);
+    const near = Math.min(a, size - b) > REACH ? null : a <= size - b ? 0 : size;
+    return { from: near === 0 ? 0 : Math.max(0, a - 8), to: near === size ? size : Math.min(size, b + 8), edge: near };
+  };
+  const [wu, wv] = [window("u", U), window("v", V)];
+  const [du, dv] = [wu.to - wu.from, wv.to - wv.from];
+  const numbers = 11;
+  const largest = scaleFor([du, dv], [Math.min(at.width, DETAIL.width + numbers) - numbers, DETAIL.height]);
+  // No larger than it takes to tell the holes apart.
+  const scale = largest < 4 && clustersOf({ marks }, 1 / 4, CLEAR).length === 0 ? 4 : largest;
+  const s = 1 / scale;
+  const [ox, oy] = [at.x, at.y + 5 + dv * s];
+  const X = (u: number) => ox + (u - wu.from) * s;
+  const Y = (v: number) => oy - (v - wv.from) * s;
+  sheet.text(`${name}, ${scaleText(scale)}`, at.x, at.y + 1.6, { anchor: "start", weight: 720 });
+  sheet.add(`<g data-detail="${name}"><rect x="${n(ox)}" y="${n(oy - dv * s)}" width="${n(du * s)}" height="${n(dv * s)}" fill="#fff" stroke="${MEASURE}" stroke-width=".14" stroke-dasharray="1 .7"/>`);
+  const edges = [wu.from === 0 && [X(0), Y(wv.from), X(0), Y(wv.to)], wu.to === U && [X(U), Y(wv.from), X(U), Y(wv.to)], wv.from === 0 && [X(wu.from), Y(0), X(wu.to), Y(0)], wv.to === V && [X(wu.from), Y(V), X(wu.to), Y(V)]].filter((own) => own !== false);
+  sheet.add(edges.map(([x1, y1, x2, y2]) => `<path d="M${n(x1!)} ${n(y1!)}L${n(x2!)} ${n(y2!)}" stroke="${INK}" stroke-width="${LINE}"/>`).join(""));
+  for (const m of marks) sheet.add(sign(m, X(m.u), Y(m.v), signOf(m.diameter, s)));
+  sheet.add("</g>");
+  /** A chain from the edge from hole to hole. */
+  const chain = (values: number[], paper: (v: number) => number, upright: boolean) => {
+    const steps = values.slice(1).map((v, i) => [values[i]!, v] as const);
+    if (steps.length === 0) return 0;
+    const line = upright ? ox + du * s + 2 : oy + 2;
+    const p = (along: number, across: number) => (upright ? `${n(across)} ${n(along)}` : `${n(along)} ${n(across)}`);
+    const middles = steps.map(([a, b]) => (paper(a) + paper(b)) / 2);
+    const spots = spread(middles, STEP, -Infinity, Infinity);
+    const long = Math.max(...steps.map(([a, b]) => textWidth(mmHalf(b - a))));
+    sheet.add(
+      `<path data-chain="${values.join(" ")}" d="M${p(paper(values[0]!), line)}L${p(paper(values.at(-1)!), line)}${values.map((v) => `M${p(paper(v), line - 0.9)}L${p(paper(v), line + 0.9)}`).join("")}${middles.map((v, i) => `M${p(v, line)}L${p(spots[i]!, line + 1.9)}`).join("")}" stroke="${MEASURE}" stroke-width="${HAIR + 0.02}"/>`,
+    );
+    steps.forEach(([a, b], i) =>
+      upright ? sheet.text(mmHalf(b - a), line + 2.4, spots[i]!, { color: MEASURE, anchor: "start" }) : sheet.text(mmHalf(b - a), spots[i]!, line + 2.6, { color: MEASURE, anchor: "end", turn: true }),
+    );
+    return upright ? Math.max(...spots) + 2 : line + 2.6 + long;
+  };
+  const along = (axis: "u" | "v", edge: number | null) => [...new Set([...spotsOf(marks, axis), ...(edge === null ? [] : [edge])])].sort((a, b) => a - b);
+  const [low, side] = [chain(along("u", wu.edge), X, false), chain(along("v", wv.edge), Y, true)];
+  return Math.max(oy + 2, low, side) + 1;
+}
+
 /**
  * One hole seen from above. At this scale a pilot hole and a dowel hole are both a dot, and the wrong drill
- * spoils the board: so the shape says the diameter, filled is through, dashed is a blind one in the other face.
+ * spoils the board: every diameter has a shape of its own, the same in the whole set of documents.
+ * Filled is through, dashed is a blind one in the other face.
  */
+export const SIGNS: Record<number, (p: (dx: number, dy: number) => string, circle: string) => string> = {
+  2: (p) => `M${p(0, -1.15)}L${p(1.1, 0.8)}L${p(-1.1, 0.8)}Z`,
+  3: (p) => `M${p(0, 1.15)}L${p(1.1, -0.8)}L${p(-1.1, -0.8)}Z`,
+  4: (p) => `M${p(0, -1.25)}L${p(1.25, 0)}L${p(0, 1.25)}L${p(-1.25, 0)}Z`,
+  5: (_, circle) => circle,
+  6: (p) => `M${p(-0.45, -1.2)}L${p(0.45, -1.2)}L${p(0.45, -0.45)}L${p(1.2, -0.45)}L${p(1.2, 0.45)}L${p(0.45, 0.45)}L${p(0.45, 1.2)}L${p(-0.45, 1.2)}L${p(-0.45, 0.45)}L${p(-1.2, 0.45)}L${p(-1.2, -0.45)}L${p(-0.45, -0.45)}Z`,
+  7: (p) => `M${p(-0.95, -0.95)}L${p(0.95, -0.95)}L${p(0.95, 0.95)}L${p(-0.95, 0.95)}Z`,
+  8: (p, circle) => `${circle}M${p(-1, 0)}L${p(1, 0)}M${p(0, -1)}L${p(0, 1)}`,
+  15: (p, circle) => `${circle}M${p(-0.5, 0)}L${p(0, -0.5)}L${p(0.5, 0)}L${p(0, 0.5)}Z`,
+  35: (p, circle) => `${circle}M${p(-0.71, -0.71)}L${p(0.71, 0.71)}M${p(-0.71, 0.71)}L${p(0.71, -0.71)}`,
+};
 function sign({ diameter, through, from }: Pick<Mark, "diameter" | "through" | "from">, x: number, y: number, r: number, data = ""): string {
   const at = (dx: number, dy: number) => `${n(x + dx * r)} ${n(y + dy * r)}`;
   const circle = `M${at(-1, 0)}A${n(r)} ${n(r)} 0 1 1 ${at(1, 0)}A${n(r)} ${n(r)} 0 1 1 ${at(-1, 0)}Z`;
-  const shape =
-    diameter <= 3
-      ? `M${at(0, -1.15)}L${at(1.1, 0.8)}L${at(-1.1, 0.8)}Z`
-      : diameter <= 4
-        ? `M${at(0, -1.25)}L${at(1.25, 0)}L${at(0, 1.25)}L${at(-1.25, 0)}Z`
-        : diameter <= 6
-          ? circle
-          : diameter <= 7
-            ? `M${at(-0.95, -0.95)}H${n(x + 0.95 * r)}V${n(y + 0.95 * r)}H${n(x - 0.95 * r)}Z`
-            : `${circle}M${at(-1, 0)}L${at(1, 0)}M${at(0, -1)}L${at(0, 1)}`;
-  return `<path${data} d="${shape}" fill="${through ? INK : "#fff"}" stroke="${INK}" stroke-width="${HAIR + 0.07}"${from === "far" && !through ? ` stroke-dasharray=".6 .5"` : ""}/>`;
+  const shape = (SIGNS[diameter] ?? SIGNS[8]!)(at, circle);
+  return `<path${data} data-diameter="${diameter}" d="${shape}" fill="${through ? INK : "#fff"}" stroke="${INK}" stroke-width="${HAIR + 0.07}"${from === "far" && !through ? ` stroke-dasharray=".6 .5"` : ""}/>`;
+}
+
+/** A hole in the edge lies down. The one for a dowel has a line along its middle, so it is not taken for that of a screw. */
+function edge(diameter: number, [x, y, w, h]: readonly [number, number, number, number], data: string): string {
+  const middle = diameter < 8 ? "" : w >= h ? `<path d="M${n(x)} ${n(y + h / 2)}h${n(w)}" stroke="${INK}" stroke-width=".18"/>` : `<path d="M${n(x + w / 2)} ${n(y)}v${n(h)}" stroke="${INK}" stroke-width=".18"/>`;
+  return `<rect${data} data-diameter="${diameter}" x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="#fff" fill-opacity=".7" stroke="${INK}" stroke-width="${HAIR}" stroke-dasharray=".8 .4"/>${middle}`;
 }
 
 /** On a small card only what the signs mean. */
@@ -396,17 +602,13 @@ function signs(sheet: Sheet, marks: Mark[], x: number, y: number, page: number):
     if (!found.has(kind)) continue;
     // One sign for each diameter, then what is common to them.
     const signs = [...found.get(kind)!].sort((a, b) => a - b).map((d) => ({ d, words: `Ø${mmHalf(d)}` }));
-    const wide = (kind === "edge" ? 3.4 : signs.reduce((sum, { words }) => sum + textWidth(words) + 4.4, 0)) + textWidth(text.signs[kind]) + 1;
+    const wide = signs.reduce((sum, { words }) => sum + textWidth(words) + 4.4, 0) + textWidth(text.signs[kind]) + 1;
     if (cx > x && cx + wide > page) [cx, cy] = [x, cy + 4.6];
-    if (kind === "edge") {
-      sheet.add(edgeSign(20, cx, cy));
-      cx += 3.4;
-    } else
-      for (const { d, words } of signs) {
-        sheet.add(sign({ diameter: d, through: kind === "through", from: kind === "far" ? "far" : "near" }, cx + 1.1, cy, 0.95));
-        sheet.text(words, cx + 2.9, cy, { anchor: "start", color: "#565b61", weight: 640 });
-        cx += textWidth(words) + 4.4;
-      }
+    for (const { d, words } of signs) {
+      sheet.add(kind === "edge" ? edgeSign(20, d, cx + 0.2, cy) : sign({ diameter: d, through: kind === "through", from: kind === "far" ? "far" : "near" }, cx + 1.1, cy, 0.95));
+      sheet.text(words, cx + 2.9, cy, { anchor: "start", color: "#565b61", weight: 640 });
+      cx += textWidth(words) + 4.4;
+    }
     sheet.text(text.signs[kind], cx - 0.4, cy, { anchor: "start", color: "#565b61", weight: 520 });
     cx += textWidth(text.signs[kind]) + 3.4;
   }
@@ -415,8 +617,7 @@ function signs(sheet: Sheet, marks: Mark[], x: number, y: number, page: number):
 
 /** A hole in the edge, lying down: a deep one is longer. */
 const edgeWidth = (depth: number) => Math.min(2.8, Math.max(1.4, depth / 12));
-const edgeSign = (depth: number, x: number, y: number) =>
-  `<rect data-sign="" x="${n(x)}" y="${n(y - 0.7)}" width="${n(edgeWidth(depth))}" height="1.4" fill="#fff" stroke="${INK}" stroke-width=".18" stroke-dasharray=".8 .4"/>`;
+const edgeSign = (depth: number, diameter: number, x: number, y: number) => edge(diameter, [x, y - 0.7, edgeWidth(depth), 1.4], ` data-sign=""`);
 
 /** What to drill: diameter, depth and how many, in the signs used on the board. */
 function legend(sheet: Sheet, marks: Mark[], x: number, y: number, page: number): number {
@@ -438,7 +639,7 @@ function legend(sheet: Sheet, marks: Mark[], x: number, y: number, page: number)
     const gap = (flat ? 2.2 : edgeWidth(depth)) + 1.2;
     const wide = textWidth(words) + gap + 0.8;
     if (cx > x && cx + wide > page) [cx, cy] = [x, cy + 4.6];
-    sheet.add(flat ? sign(mark, cx + 1.1, cy, 1) : edgeSign(depth, cx, cy));
+    sheet.add(flat ? sign(mark, cx + 1.1, cy, 1) : edgeSign(depth, diameter, cx, cy));
     sheet.text(words, cx + gap, cy, { anchor: "start", weight: 560 });
     cx += wide + 4;
   }
@@ -461,7 +662,7 @@ const mmHalf = (value: number) => (Number.isInteger(value) ? mm(value) : `${mm(M
 
 /** How the board is cut out of the sheet and what is glued on. `short`: what a thick line means is said once on the page. */
 function summary(sheet: Sheet, { grainAlong, bands, seen }: Plan, row: NumberedPart, x: number, y: number, page: number, short = false): number {
-  const words = [`A ${grainAlong ? "↔" : "↕"} ${mm(row.a)}, B ${grainAlong ? "↕" : "↔"} ${mm(row.b)}`, `${row.thickness} mm`, seen];
+  const words = [`A ${grainAlong ? "↔" : "↕"} ${mm(row.a)}, B ${grainAlong ? "↕" : "↔"} ${mm(row.b)}`, isPanel(row) ? t.explode.general.whole(mm(row.thickness)) : `${row.thickness} mm`, seen];
   const banded = [...new Set(Object.values(bands).filter((b) => b > 0))];
   if (MATERIALS[row.material!].grain) words.push(text.grain(grainAlong ? "↔" : "↕"));
   if (banded.length > 0) words.push((short ? text.bandShort : text.band)(banded.map((b) => String(b).replace(".", ",")).join(", ")));

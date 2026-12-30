@@ -142,6 +142,7 @@ export const explode = {
     seen: { x: ["chap yuzi", "oʻng yuzi"], y: ["ostki yuzi", "ustki yuzi"], z: ["orqa yuzi", "old yuzi"] },
     hole: (diameter: string, depth: string | null, count: number, side: "near" | "far" | "edge") =>
       `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
+    andEdges: (face: string) => `${face}, chetlar`,
     signs: { through: "teshib oʻtadi", blind: "chuqurcha", far: "orqa yuzidan", edge: "chetidan" },
     behind: "Orqadan",
     /** One door stands for all: only the fitting is alike, not the side it is on. */
@@ -174,6 +175,9 @@ export const explode = {
     roomHeight: (height: string) => `boʻyi ${height}`,
     check: "Kesishdan oldin joyida oʻlchab tekshiriladi.",
     place: (name: string) => `${name} oʻrni`,
+    /** Ordered as a finished door: the thickness is of all of it, not of the glass alone. */
+    panel: (name: string, thickness: string) => `${name}, tayyor panel, umumiy qalinligi ${thickness} mm`,
+    whole: (thickness: string) => `umumiy qalinligi ${thickness} mm`,
     screen: "Televizor oʻrni",
     cutout: (names: string) => `${names} oʻrni andozasi boʻyicha kesiladi.`,
     wall: (count: number, height: string) => `Devorga mahkamlanadi: ${count} ta vint, poldan ${height} mm balandda.`,

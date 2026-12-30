@@ -1,7 +1,7 @@
 import type { Drawing, DrawingInput, HardwareItem, HardwarePlace, NumberedPart, Part } from "@/lib/contracts";
 import { appliancesOf } from "@/lib/engine";
 import { t } from "@/lib/i18n";
-import { colorOf, GLASS, isGlass, nested, plainView } from "./exploded";
+import { colorOf, GLASS, isGlass, isPanel, nested, plainView } from "./exploded";
 import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, scaleText, textWidth } from "./svg";
 import { BLOCK, drawBlock, type DocumentInfo } from "./title-block";
 
@@ -270,6 +270,12 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
   const [depth, base] = [deep(["top", "bottom", "shelf"]), upper && all.filter((p) => touches(p) && p.name === "bottom").sort((a, b) => a.y - b.y)[0]];
   if (depth && depth.d !== D) dim({ axis: "z", span: zOf(depth) }, z(depth.z + depth.d), z(depth.z), top - 3.2, { edge: top, after: true });
   if (base && base !== depth) dim({ axis: "z", span: zOf(base) }, z(base.z + base.d), z(base.z), floor + 5.2, { edge: floor, after: true });
+  // Doors and all: this is how far the upper cabinets come out of the wall. In the free space under them.
+  if (upper) {
+    const own = all.filter((p) => p.y >= upper.height[0] - 5);
+    const [span, low] = [around(own.map(zOf)), floor - Math.min(...own.map((p) => p.y)) * s];
+    if (!depth || span[1] !== depth.z + depth.d || span[0] !== depth.z) dim({ axis: "z", span }, z(span[1]), z(span[0]), low + 5.2, { edge: low, after: true });
+  }
   caption(text.cut, sx + (D * s) / 2, floor + layout.under - 4.5);
   // Where it was cut, and which way one looks.
   const mark = inside.x(cut);
@@ -416,7 +422,7 @@ function notesOf({ build, parts }: DrawingInput, { room }: DocumentInfo, doors: 
   return notes.map((words, i) => `${i + 1}. ${words}`);
 }
 
-const materialOf = (row: NumberedPart) => (row.material ? `${t.engine.materials[row.material]} ${mm(row.thickness)} mm` : null);
+const materialOf = (row: NumberedPart) => (row.material ? (isPanel(row) ? text.panel : (name: string, thick: string) => `${name} ${thick} mm`)(t.engine.materials[row.material], mm(row.thickness)) : null);
 
 function wrap(notes: readonly string[], width: number): string[] {
   const out: string[] = [];

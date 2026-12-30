@@ -26,6 +26,8 @@ export const shade = (hex: string, k: number) =>
 export const colorOf = (row: NumberedPart | undefined) => (row?.material ? MATERIALS[row.material].color : "#b4b8bb");
 
 export const isGlass = (row: NumberedPart | undefined) => !!row?.material && MATERIALS[row.material].look === "glass";
+/** Bought as a finished door, cut to size by its maker: its thickness is that of the whole panel. */
+export const isPanel = (row: NumberedPart | undefined) => !!row?.material && ["glass", "mirror"].includes(MATERIALS[row.material].look);
 /** Glass on a drawing is a tint: what stands behind it is seen. */
 export const GLASS = ' fill-opacity=".3"';
 

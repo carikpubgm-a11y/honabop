@@ -68,6 +68,30 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
     for (const kind of readyKinds) expect(cases.filter(({ name }) => new RegExp(`^${kind} (min|max) `).test(name)).length, kind).toBeGreaterThanOrEqual(4);
   });
 
+  it("says how far upper cabinets come out of the wall, doors and all, and names what is bought elsewhere", () => {
+    let seen = 0;
+    for (const { name, build, drawing } of sheets) {
+      if (build.spec.kind !== "kitchen" || build.spec.upper.length === 0) continue;
+      const upper = build.parts.filter((p) => p.y > (build.spec as { counterHeight: number }).counterHeight + 100);
+      const [from, to] = [Math.min(...upper.map((p) => p.z)), Math.max(...upper.map((p) => p.z + p.d))];
+      expect(drawing.svg, name).toContain(`data-dim="z" data-from="${from}" data-to="${to}"`);
+      seen++;
+      for (const { type } of appliancesOf(build)) expect(drawing.svg, name).toContain(`data-appliance="${type}"`);
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+
+  it("does not call a door with a mirror a mirror of 16 mm", () => {
+    const build = buildFurniture(defaultSpec("wardrobe"));
+    const looks = [{ tier: "medium", variant: 3 }, { tier: "premium", variant: 3 }] as const;
+    for (const selection of looks) {
+      const parts = numberParts(build, selection);
+      const words = generalSheet({ build, selection, parts }, info).labels.map((l) => l.text).join(" ");
+      expect(words).toContain("tayyor panel, umumiy qalinligi 16 mm");
+      expect(words).not.toMatch(/(Koʻzgu|alyumin) 16 mm/);
+    }
+  });
+
   it("measures the furniture of the engine and nothing else", () => {
     for (const { name, build, drawing } of sheets) {
       const edges = { x: new Set<number>(), y: new Set<number>([0]), z: new Set<number>() };
