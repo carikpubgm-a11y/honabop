@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maket: bosh sahifa</title>
+<style>
+@font-face{font-family:D;src:url(../../../../src/fonts/display-latin.woff2);font-weight:100 900}
+@font-face{font-family:O;src:url(../../../../src/fonts/onest-latin.woff2);font-weight:100 900}
+:root{--p:#f6f6f3;--pd:#ebeae4;--g:#23262a;--gs:#565b61;--l:#d3d2ca;--m:#2b59e0;--gd:#17191c;--e:#c4502a}
+*{box-sizing:border-box;margin:0}body{font:400 16px/1.5 O,sans-serif;background:var(--p);color:var(--g);overflow-x:hidden}
+h1,h2,h3,.d{font-family:D,sans-serif;font-weight:700;letter-spacing:-.005em}
+h2{font-size:clamp(40px,4.6vw,66px);line-height:.96}h3{font-size:26px;line-height:1.05}
+img{display:block;width:100%;height:100%;object-fit:cover}a{color:inherit;text-underline-offset:5px;font-weight:600;font-size:15px}
+.w{padding:0 4vw}.b{display:inline-flex;align-items:center;min-height:56px;padding:0 32px;border-radius:8px;background:var(--m);color:#fff;font-weight:600;font-size:17px;text-decoration:none}
+.b.s{min-height:44px;padding:0 20px;font-size:16px}.n{font-size:13px;background:#f2e8da;color:var(--g);padding:2px 7px;border-radius:4px;white-space:nowrap;font-family:O}
+.t{position:absolute;right:12px;bottom:12px;background:#17191cc9;color:#fff;font-size:13px;padding:2px 8px;border-radius:4px}
+.k{position:relative;overflow:hidden}
+header{position:absolute;z-index:5;left:0;right:0;top:0;height:72px;display:flex;align-items:center;gap:32px;padding:0 4vw;font-size:16px;font-weight:500}
+header .d{font-size:27px;margin-right:auto}
+.hero{position:relative;height:900px;display:grid;grid-template-rows:1fr auto;overflow:hidden}
+.hero .pic{position:relative;overflow:hidden}.hero .pic>img{position:absolute;inset:0}
+.hero .tx{position:absolute;left:4vw;top:250px}.hero h1{font-size:112px;line-height:.98}
+.hero p{font-size:20px;margin:22px 0 28px;max-width:21em}
+.dim{position:absolute;inset:0;width:100%;height:100%}
+.dim text{font:700 26px D}
+.kinds{background:var(--p);display:flex;align-items:center;height:84px;padding:0 4vw;gap:0;justify-content:space-between}
+.kinds .d{font-size:23px;text-decoration:none;font-weight:700;padding:10px 0}.kinds span{color:var(--gs);font-size:15px}
+.story{position:relative;height:900px;background:var(--e);color:var(--p);overflow:hidden}
+.story>img{position:absolute;inset:0}.story h2{position:absolute;left:4vw;top:96px;font-size:72px}
+.skip{position:absolute;right:4vw;top:36px;color:#fff}
+.lead{position:absolute;inset:0;width:100%;height:100%}.lead text{fill:#fff;font:500 16px O}.lead .d{font:700 24px D}.lead path{stroke:#fff;stroke-width:1.25;fill:none}
+.sec{padding:112px 0}
+.mos{display:grid;gap:24px 20px;grid-template-columns:repeat(12,1fr);margin-top:44px}
+.mos figure .k{border-radius:4px}.mos figcaption{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding-top:12px;flex-wrap:wrap}
+.pr{font-weight:600;font-size:16px;white-space:nowrap}
+.a{grid-column:span 7}.a .k{height:440px}.c{grid-column:span 5}.c .k{height:440px}
+.e{grid-column:span 4}.e .k{height:270px}.f{grid-column:span 6}.f .k{height:330px}
+.live{background:var(--pd)}
+.live .k{height:607px}.live .ui{display:grid;grid-template-columns:1fr auto;gap:8px 56px;padding:36px 4vw 0;align-items:end}
+.facts{display:flex;gap:40px}.facts b{display:block;font:700 30px/1.1 D}.facts span{font-size:14px}
+.sl{position:relative;height:74px}.sl i{position:absolute;left:0;right:0;top:36px;border-top:2px solid var(--g)}
+.sl u{position:absolute;top:36px;height:10px;border-left:1.5px solid var(--g)}.sl s{position:absolute;top:50px;font-size:14px;text-decoration:none;transform:translateX(-50%)}
+.kn{position:absolute;left:51%;top:20px;width:34px;height:34px;border-radius:99px;background:var(--m);border:5px solid var(--p);outline:2px solid var(--m)}
+.sw{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;padding:32px 4vw 0}.sw .k{height:150px;border-radius:4px}.sw .on .k{outline:3px solid var(--m);outline-offset:3px}
+.sw b{display:block;font-size:16px;margin-top:12px;line-height:1.25}.sw span{font-size:14px;color:var(--gs)}
+.sam{display:grid;grid-template-columns:7fr 5fr;gap:24px 24px;margin-top:44px}
+.sam .k{border-radius:4px}.sam .big .k{height:620px}.sam .two{display:grid;gap:24px}.sam .two .k{height:252px}
+.cap{padding-top:12px;display:grid;grid-template-columns:1fr auto;gap:2px 16px}.cap span{color:var(--gs);font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(12,1fr);gap:56px 24px;margin-top:48px}
+.steps .k{height:400px;border-radius:4px}.s5{grid-column:span 5}.s7{grid-column:span 7}
+.steps h3{font-size:34px;margin-top:16px}.steps p{color:var(--gs);max-width:32em;margin-top:4px;font-size:17px}
+.mk{background:var(--gd);color:var(--p)}.mk .g{display:grid;grid-template-columns:7fr 5fr;gap:24px;margin-top:44px}
+.mk .pp{background:var(--p);border-radius:4px;overflow:hidden}.mk .pp img{object-fit:contain}
+.mk table{width:100%;border-collapse:collapse;font-size:15px}.mk td,.mk th{border-bottom:1px solid #ffffff2b;padding:9px 0;text-align:left;font-weight:400}.mk th{font-size:14px;color:#c9cacb}.mk td:first-child{color:#8fabff;font-weight:600;width:52px}.mk td:nth-child(n+3),.mk th:nth-child(n+3){text-align:right}
+.faq{display:grid;grid-template-columns:4fr 8fr;gap:40px}.faq li{list-style:none;border-top:1px solid var(--l);padding:20px 0;font-weight:600;font-size:18px;display:flex;justify-content:space-between}.faq ul{padding:0;border-bottom:1px solid var(--l)}
+.end{background:#f3e3da;padding:96px 4vw;display:flex;justify-content:space-between;align-items:center;gap:32px}.end h2{font-size:92px}
+.po{display:none}
+@media(max-width:700px){
+ .w{padding:0 20px}.pc{display:none!important}.po{display:block}header{padding:0 20px;height:64px}
+ .hero{height:844px}.hero .tx{left:20px;right:20px;top:84px}.hero h1{font-size:56px}.hero p{font-size:17px;margin:12px 0 18px}.hero .pic>img{object-position:50% 100%}
+ .kinds{overflow:hidden;gap:26px;height:72px;padding:0 0 0 20px;justify-content:flex-start}.kinds .d{white-space:nowrap}
+ .story{height:844px}.story h2{left:20px;top:84px;font-size:46px}.skip{right:auto;left:20px;top:auto;bottom:24px}
+ .sec{padding:72px 0}.mos{gap:26px 12px;margin-top:28px}.a,.f.full,.c.full{grid-column:span 12}.a .k,.c.full .k{height:240px}.c,.e,.f{grid-column:span 6}.c .k,.e .k,.f .k{height:170px}
+ h3{font-size:23px}.mos figcaption{display:block}.pr{white-space:normal;font-size:15px}
+ .live .k{height:330px}.live .ui{grid-template-columns:1fr;padding:24px 20px 0}.facts{gap:22px}.facts b{font-size:24px}.live .ui .b{justify-content:center;margin-top:8px}
+ .sw{grid-template-columns:repeat(3,1fr);padding:24px 20px 0;gap:18px 12px}.sw .k{height:104px}.sw b{font-size:14px}
+ .sam,.cap{grid-template-columns:1fr}.sam .big .k{height:250px}.steps{gap:36px;grid-template-columns:1fr}.s5,.s7{grid-column:auto}.steps .k{height:220px}
+ .mk .g,.faq{grid-template-columns:1fr}.mk .g{margin-top:28px}.end{display:block;padding:64px 20px}.end h2{font-size:52px;margin-bottom:24px}
+}
+</style></head><body>
+<header><span class="d">Xonabop</span><span class="pc">Katalog</span><span class="pc">Namunalar</span><span class="pc">Materiallar</span><span class="pc">Xona rejasi</span><span class="pc">Ustalarga</span><span class="pc">Hisobim</span><a class="b s pc">Mebel yigʻish</a><span class="po" style="border:1.5px solid;border-radius:8px;padding:8px 14px">Menyu</span></header>
+
+<section class="hero">
+ <div class="pic">
+  <img class="pc" src="../../../../public/render/bosh-1-xona/1920.webp" alt=""><img class="po" src="../../../../public/render/bosh-1-xona-telefon/900.webp" alt="">
+  <svg class="dim pc" viewBox="0 0 1440 816" preserveAspectRatio="none" id="dimw"></svg>
+  <svg class="dim po" viewBox="0 0 390 772" preserveAspectRatio="none" id="dimp"></svg>
+  <div class="tx"><h1>Oʻlchamingizga<br>mos mebel</h1><p>Oʻlchamini kiriting, narxini koʻring. Demo: buyurtma ustaga bormaydi.</p><a class="b">Mebel yigʻish</a></div>
+  <span class="t">3D tasvir</span>
+ </div>
+ <nav class="kinds"><a class="d">Shkaf</a><a class="d">Kiyim xonasi</a><a class="d">Komod va tumba</a><a class="d">TV zona</a><a class="d">Kitob javoni</a><a class="d">Yozuv stoli</a><a class="d">Oshxona</a></nav>
+</section>
+
+<section class="story">
+ <img class="pc" src="../../../../public/hero/wide/apart-47.webp" alt=""><img class="po" src="../../../../public/hero/tall/apart-47.webp" alt="">
+ <h2>Har biri<br>hisoblangan</h2><a class="skip">Oʻtkazib yuborish</a>
+ <svg class="lead pc" viewBox="0 0 1440 900" id="lw"></svg><svg class="lead po" viewBox="0 0 390 844" id="lp"></svg>
+ <span class="t">3D tasvir</span>
+</section>
+
+<section class="sec"><div class="w"><h2>Nima yigʻamiz?</h2>
+<div class="mos">
+ <figure class="a"><div class="k"><img src="../../../../public/render/tur-shkaf/1280.webp"><span class="t">3D tasvir</span></div><figcaption><h3>Shkaf</h3><span class="pr">3 978 872 soʻmdan <span class="n">namuna narx</span></span></figcaption></figure>
+ <figure class="c full"><div class="k"><img src="../../../../public/render/tur-oshxona/1280.webp"><span class="t">3D tasvir</span></div><figcaption><h3>Oshxona</h3><span class="pr">5 010 745 soʻmdan <span class="n">namuna narx</span></span></figcaption></figure>
+ <figure class="e"><div class="k"><img src="../../../../public/render/tur-kiyim-xonasi/1280.webp"><span class="t">3D tasvir</span></div><figcaption><h3>Kiyim xonasi</h3><span class="pr">2 580 121 soʻmdan <span class="n">namuna narx</span></span></figcaption></figure>
+ <figure class="e"><div class="k"><img src="../../../../public/render/tur-komod/1280.webp"><span class="t">3D tasvir</span></div><figcaption><h3>Komod va tumba</h3><span class="pr">3 709 387 soʻmdan <span class="n">namuna narx</span></span></figcaption></figure>
+ <figure class="e"><div class="k"><img src="../../../../public/render/tur-yozuv-stoli/1280.webp"><span class="t">3D tasvir</span></div><figcaption><h3>Yozuv stoli</h3><span class="pr">2 641 252 soʻmdan <span class="n">namuna narx</span></span></figcaption></figure>
+ <figure class="f"><div class="k"><img src="../../../../public/render/tur-tv-zona/1280.webp"><span class="t">3D tasvir</span></div><figcaption><h3>TV zona</h3><span class="pr">3 550 459 soʻmdan <span class="n">namuna narx</span></span></figcaption></figure>
+ <figure class="f full"><div class="k"><img src="../../../../public/render/tur-kitob-javoni/1280.webp"><span class="t">3D tasvir</span></div><figcaption><h3>Kitob javoni</h3><span class="pr">1 504 870 soʻmdan <span class="n">namuna narx</span></span></figcaption></figure>
+</div></div></section>
+
+<section class="live" style="padding-bottom:88px">
+ <div class="k"><img src="jonli.webp"><svg class="dim" viewBox="0 0 1440 607" preserveAspectRatio="xMidYMid slice" id="dl"></svg><span class="t">3D tasvir</span></div>
+ <div class="ui"><h2>Enini oʻzgartirib koʻring</h2><div class="facts"><div><span>Detallar</span><b>48 ta</b></div><div><span>Muddat</span><b>10 ish kuni</b></div><div><span>Narx <span class="n">namuna narx</span></span><b>6 388 356 soʻm</b></div></div>
+ <div class="sl" id="sl"></div><a class="b">Oʻzimga moslash</a></div>
+ <div class="sw">
+ <div><div class="k"><img src="../../../../public/render/material-ldsp-white/640.webp"></div><b>Oq LDSP</b><span>tejamkor</span></div>
+ <div><div class="k"><img src="../../../../public/render/material-ldsp-oak/640.webp"></div><b>Yogʻoch naqshli LDSP</b><span>tejamkor</span></div>
+ <div class="on"><div class="k"><img src="../../../../public/render/material-mdf-film-matte/640.webp"></div><b>Mat plyonkali MDF</b><span>oʻrta</span></div>
+ <div><div class="k"><img src="../../../../public/render/material-mdf-film-oak/640.webp"></div><b>Yogʻoch naqshli MDF</b><span>oʻrta</span></div>
+ <div><div class="k"><img src="../../../../public/render/material-mdf-painted/640.webp"></div><b>Boʻyalgan mat MDF</b><span>premium</span></div>
+ <div><div class="k"><img src="../../../../public/render/material-veneer-oak/640.webp"></div><b>Tabiiy shpon</b><span>premium</span></div></div>
+</section>
+
+<section class="sec"><div class="w"><h2>Tayyor loyihadan boshlang</h2>
+<div class="sam"><div class="big"><div class="k"><img src="../../../../public/render/namuna-eman-oshxona-tosh-usti/1280.webp"><span class="t">3D tasvir</span></div><div class="cap"><h3>Eman shponli, tosh naqshli stol ustli oshxona</h3><span class="pr" style="color:inherit">15 762 493 soʻm <span class="n">namuna narx</span></span><span>3 400 × 2 300 × 600 mm</span><a>Oʻzimga moslash</a></div></div>
+<div class="two"><div><div class="k"><img src="../../../../public/render/namuna-ish-stoli-tortmali/1280.webp"><span class="t">3D tasvir</span></div><div class="cap"><h3>Tortmali ish stoli</h3><span class="pr" style="color:inherit">2 641 252 soʻm <span class="n">namuna narx</span></span><span>1 400 × 750 × 650 mm</span><a>Oʻzimga moslash</a></div></div>
+<div><div class="k"><img src="../../../../public/render/namuna-tokchali-tv-devor/1280.webp"><span class="t">3D tasvir</span></div><div class="cap"><h3>Tokchali TV devori</h3><span class="pr" style="color:inherit">3 550 459 soʻm <span class="n">namuna narx</span></span><span>2 600 × 2 000 × 420 mm</span><a>Oʻzimga moslash</a></div></div></div></div>
+</div></section>
+
+<section class="sec" style="background:var(--pd)"><div class="w"><h2>Buyurtma qanday boʻladi</h2>
+<div class="steps">
+<div class="s5"><div class="k"><img src="../../../../public/render/olchash-xona/1280.webp" style="object-position:88% 50%"></div><h3>1. Joyni oʻlchaysiz</h3><p>Eni, boʻyi va chuqurligi. Qayerdan oʻlchashni rasm bilan koʻrsatamiz.</p></div>
+<div class="s7"><div class="k"><img src="konst.webp" style="object-position:50% 25%"></div><h3>2. Yigʻasiz va narxini koʻrasiz</h3><p>Ichini, yuzasini tanlaysiz. Narx har oʻzgarishda yangilanadi.</p></div>
+<div class="s7"><div class="k"><img src="../../../../public/render/ustalar-hero/1280.webp"></div><h3>3. Usta tekshiradi va yasaydi</h3><p>Ustaga chizma va kesish listi tayyor boradi. Demo: buyurtma hozir ustaga bormaydi.</p></div>
+<div class="s5"><div class="k"><img src="../../../../public/render/bosh-4-xonada/1440.webp" style="object-position:86% 50%"></div><h3>4. Yetkazib oʻrnatadi</h3><p>Mebel xonangizda, oʻz joyida turadi.</p></div>
+</div></div></section>
+
+<section class="sec mk"><div class="w"><h2>Ustalar uchun:<br>chizma tayyor keladi</h2>
+<div class="g"><div class="pp"><img src="chizma.webp"></div><div><table><tr><th>Raqam</th><th>Detal</th><th>Oʻlchami, mm</th><th>Soni</th></tr><tr><td>1</td><td>Yon devor</td><td>2 300 × 579</td><td>2</td></tr><tr><td>2</td><td>Tepasi</td><td>2 168 × 579</td><td>1</td></tr><tr><td>3</td><td>Tagi</td><td>2 168 × 579</td><td>1</td></tr><tr><td>4</td><td>Tsokol</td><td>2 168 × 80</td><td>1</td></tr><tr><td>5</td><td>Orqa devor</td><td>2 220 × 1 464</td><td>1</td></tr><tr><td>8</td><td>Tokcha</td><td>712 × 559</td><td>10</td></tr></table>
+<p style="margin:14px 0 22px"><a style="text-decoration:underline">Hamma 17 raqam</a></p><img src="kesish.webp" style="height:auto"><p style="font-size:15px;margin-top:10px">Oq LDSP, 2 750 × 1 830 mm. Listning 89 foizi ishlatiladi.</p></div></div>
+<p style="margin-top:36px"><a class="b" style="background:var(--p);color:var(--g)">Ustalarga</a></p></div></section>
+
+<section class="sec"><div class="w faq"><div><h2>Koʻp soʻraladi</h2></div><ul><li>Nimalarni buyurtma qilsa boʻladi?<b>+</b></li><li>Koʻrsatilgan narx yakuniymi?<b>+</b></li><li>Oʻlchashda adashsam-chi?<b>+</b></li><li>Qancha kutaman?<b>+</b></li></ul></div></section>
+<section class="end"><h2>Oʻlchamingiz tayyormi?</h2><div><a class="b">Mebel yigʻish</a>&emsp;<a style="text-decoration:underline">Qanday oʻlchash kerak</a></div></section>
+<script>
+const ln=(x1,y1,x2,y2,t,o)=>{const a=Math.atan2(y2-y1,x2-x1)*180/Math.PI,k=8,c=o.c||'#2b59e0',cx=(x1+x2)/2,cy=(y1+y2)/2,w=t.length*(o.s||26)*.42+16;
+const tick=(x,y)=>`<path d="M${x-k} ${y+k}L${x+k} ${y-k}" stroke="${c}" stroke-width="2"/>`;
+return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="2"/>${tick(x1,y1)}${tick(x2,y2)}`+(o.ext||[]).map(e=>`<path d="M${e}" stroke="${c}" stroke-width="1"/>`).join('')+`<g transform="translate(${cx} ${cy}) rotate(${o.rot??a})"><rect x="${-w/2}" y="-17" width="${w}" height="34" rx="4" fill="#f6f6f3"/><text text-anchor="middle" y="9" fill="${c}" style="font-size:${o.s||26}px">${t}</text></g>`};
+const $=i=>document.getElementById(i);
+window.DIMS&&0;
+$('dimw').innerHTML=ln(845,712,1262,656,'2 200 mm',{ext:['845 697L845 720','1262 638L1262 664']})+ln(1290,128,1290,632,'2 300 mm',{rot:-90,ext:['1264 128L1298 128','1264 632L1298 632']});
+$('dimp').innerHTML=ln(65,716,331,668,'2 200 mm',{s:20,ext:['65 700L65 722','331 652L331 674']})+ln(350,377,350,648,'2 300 mm',{s:20,rot:-90,ext:['334 377L356 377','334 648L356 648']});
+$('dl').innerHTML=ln(536,28,935,24,'1 800 mm',{ext:['536 18L536 56','935 14L935 50']});
+const lead=(id,L)=>$(id).innerHTML=L.map(([x,y,px,py,a,b,m,up])=>`<path d="M${px} ${py}L${x} ${y}"/><circle cx="${px}" cy="${py}" r="3.5" fill="#fff"/><text class="d" x="${m?x:x-8}" y="${up?y-34:m?y+26:y-4}" text-anchor="${m||'end'}">${a}</text><text x="${m?x:x-8}" y="${up?y-11:m?y+48:y+18}" text-anchor="${m||'end'}">${b}</text>`).join('');
+lead('lw',[[300,330,456,330,'Orqa devor','2 220 × 1 464 mm'],[300,470,505,470,'Yon devor, 2 ta','2 300 × 579 mm'],[300,745,600,745,'Tagi','2 168 × 579 mm'],[1078,745,1078,655,'Tortma oldi, 4 ta','196 × 676 mm','end'],[1187,200,1187,262,'Eshik, 6 ta','2 216 × 363–364 mm','middle',1]]);
+$('sl').innerHTML='<i></i>'+[...Array(20)].map((_,i)=>`<u style="left:${i*5.2}%"></u>`).join('')+[['1 000',10],['1 500',36],['2 000',62],['2 500',88]].map(([t,x])=>`<s style="left:${x}%">${t}</s>`).join('')+'<span class="kn"></span>';
+</script></body></html>

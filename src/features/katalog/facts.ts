@@ -1,7 +1,9 @@
 import {
   type PartName,
+  DEFAULT_SHEET,
   HARDWARE_TYPES,
   TIERS,
+  VARIANTS,
   isWardrobe,
   kindOf,
   type FurnitureBuild,
@@ -16,6 +18,7 @@ import {
 } from "@/lib/contracts";
 import { samples } from "@/content/samples";
 import { buildFurniture, numberParts, quote, samplePriceList, specForSelection } from "@/lib/engine";
+import { letterOf } from "@/lib/explode/shapes";
 import { piecesOf } from "@/features/viewer3d/pieces";
 import { topOf } from "@/features/viewer3d/room-shape";
 import type { CardFacts, ColorGroup } from "./filter";
@@ -33,7 +36,8 @@ export interface SampleFacts {
   parts: NumberedPart[];
   /** How many boards and rails, each piece counted. */
   partCount: number;
-  hardware: { type: HardwareType; qty: number }[];
+  /** With the letters it has on the drawing of the parts. */
+  hardware: { type: HardwareType; qty: number; letters: string[] }[];
   hardwareCount: number;
   front: MaterialId;
   color: ColorGroup;
@@ -99,6 +103,7 @@ export function factsOf(sample: Sample): SampleFacts {
   const hardware = HARDWARE_TYPES.map((type) => ({
     type,
     qty: build.hardwareItems.filter((item) => item.type === type).reduce((sum, item) => sum + item.qty, 0),
+    letters: build.hardwareItems.flatMap((item, i) => (item.type === type && item.places.length > 0 ? [letterOf(i)] : [])),
   }))
     .filter(({ qty }) => qty > 0)
     .sort((a, b) => b.qty - a.qty);
@@ -122,16 +127,31 @@ export function factsOf(sample: Sample): SampleFacts {
 
 export const samplesOf = (kind: FurnitureKind): Sample[] => samples.filter((sample) => kindOf(sample.spec) === kind);
 
+/** How much of the price is board bought and not used: a small piece still takes whole sheets. */
+function offcutShare({ quote: { lines, total }, parts }: SampleFacts): number {
+  const lost = lines.reduce((sum, { key, material, qty, amount }) => {
+    if (key !== "sheets") return sum;
+    const used = parts.filter((row) => row.material === material).reduce((area, { a, b, qty: count }) => area + a * b * count, 0);
+    return sum + amount * (1 - used / (qty * DEFAULT_SHEET.length * DEFAULT_SHEET.width));
+  }, 0);
+  return lost / total;
+}
+/** From here on the price looks like a mistake unless the card says why. */
+const MUCH_OFFCUT = 0.3;
+
 /** What the browser needs to filter and to write a caption. */
 const FRONTS = new Set<PartName>(["door", "drawer-front"]);
 
 export function cardOf(sample: Sample): CardFacts {
-  const { kind, build, quote: price, color, ratio, front } = factsOf(sample);
+  const facts = factsOf(sample);
+  const { kind, build, quote: price, color, ratio, front } = facts;
   // Boards only: a television on top is not furniture.
   const top = Math.max(...build.parts.map((part) => part.y + part.h));
   const { width, height, depth } = sample.spec;
-  const fronted = build.parts.some((part) => FRONTS.has(part.name));
-  return { slug: sample.slug, title: sample.title, kind, front: fronted ? front : null, width, height, depth, price: price.total, days: price.leadDays, tier: sample.selection.tier, top: top > height + 20 ? Math.round(top) : null, style: sample.style, color, ratio };
+  // Open furniture for clothes is seen by its boards: naming the material of its few drawers would mislead.
+  const open = (kind === "walk-in" || kind === "wardrobe") && !build.parts.some((part) => part.name === "door");
+  const fronted = !open && build.parts.some((part) => FRONTS.has(part.name));
+  return { slug: sample.slug, title: sample.title, kind, front: fronted ? front : VARIANTS[sample.selection.tier][sample.selection.variant].body, open: !fronted, width, height, depth, price: price.total, days: price.leadDays, tier: sample.selection.tier, top: top > height + 20 ? Math.round(top) : null, style: sample.style, color, ratio, sheets: offcutShare(facts) >= MUCH_OFFCUT ? price.sheetCount : null };
 }
 
 /** The cheapest sample of a kind: "from" prices are prices of something one can open. */

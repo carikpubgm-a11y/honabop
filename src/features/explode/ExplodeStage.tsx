@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FurnitureBuild, TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { drawings } from "@/lib/drawing";
+import { drawings, mm } from "@/lib/drawing";
 import { numberParts } from "@/lib/engine";
 import { explode } from "@/lib/explode";
 import { t as words } from "@/lib/i18n";
 import type { Label } from "./labels";
+import type { KitchenRow } from "./rows";
 import type { Inset, Look, World } from "./world";
 
 const text = words.explode;
@@ -33,15 +34,17 @@ export interface ExplodeStageProps {
   inset?: Partial<Inset>;
   /** More buttons beside those that zoom. With them the row lies in the lower corner of a phone. */
   tools?: ReactNode;
+  /** Only the lower or the upper cabinets of a kitchen: on a small phone both together are too small to read. */
+  row?: KitchenRow | null;
   /** false: only fingers zoom, the picture has no room for the buttons. */
   zoomButtons?: boolean;
   className?: string;
 }
 
 /** Numbers that fit between fingers on a phone. Closer up there is room for more. */
-export const FEW = 13;
+const FEW = 16;
 /** More than this hides a kitchen behind its own numbers. The rest come closer up or when they are chosen. */
-export const MANY = 22;
+export const MANY = 32;
 /** Name and size of the furniture, over the picture in the upper left corner. */
 const WORDS = { w: 236, h: 160 };
 /** Thin edges of far boards break into dashes at one point per pixel, so a computer always draws two. */
@@ -51,7 +54,7 @@ const isLite = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8
 
 /** The furniture in the air: turned with a finger, every piece can be touched. */
 export function ExplodeStage(props: ExplodeStageProps) {
-  const { build, t, selected, onSelect, labels = true, hardware = null, onHardware, step = null, inset, zoomButtons = true, className } = props;
+  const { build, t, selected, onSelect, labels = true, hardware = null, onHardware, step = null, inset, row = null, zoomButtons = true, className } = props;
   const { top = 24, right = 24, bottom = 24, left = 24 } = inset ?? {};
   // By value: a parent may make a new object on every render.
   const { tier, variant } = props.selection;
@@ -66,11 +69,12 @@ export function ExplodeStage(props: ExplodeStageProps) {
   const [status, setStatus] = useState<"loading" | "ready" | "flat">("loading");
   const [bubbles, setBubbles] = useState<Label[]>([]);
   const [ways, setWays] = useState<[number, number, number, number][]>([]);
+  const [height, setHeight] = useState<ReturnType<World["height"]>>(null);
   const [turned, setTurned] = useState(false);
   const mode: "parts" | "hardware" = labels === "hardware" ? "hardware" : "parts";
 
   // The newest props for code that runs outside of React.
-  const now = useRef({ t, selected, hardware, step, labels, mode, inset: { top, right, bottom, left } });
+  const now = useRef({ t, selected, hardware, step, row, labels, mode, inset: { top, right, bottom, left } });
   const frame = useRef(0);
   const lastFrame = useRef(0);
   const slow = useRef(0);
@@ -83,6 +87,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
     if (!w || !element) return;
     const { labels: on, mode: kind, selected: no, hardware: key, step: at, inset: free } = now.current;
     setWays(at === null ? [] : w.ways());
+    setHeight(w.height());
     if (!on) return setBubbles([]);
     const nearer = w.zoom();
     const { labelsFor } = await import("./labels");
@@ -120,20 +125,20 @@ export function ExplodeStage(props: ExplodeStageProps) {
         coarse.current = true;
         world.current?.resize(root.current.clientWidth, root.current.clientHeight, 1, now.current.inset);
       }
-      const { t: share, selected: no, hardware: key, step: at, mode: kind } = now.current;
+      const { t: share, selected: no, hardware: key, step: at, row: own, mode: kind } = now.current;
       if (!world.current || !eye.current || !root.current) return;
       const phone = root.current.clientWidth < 640;
       const most = at !== null ? (phone ? 2.2 : 1.45) : phone && (no !== null || key !== null) ? 1.9 : 1;
       const since = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? Infinity : Math.min(gap, 60);
-      if (world.current.draw({ t: share, selected: no, hardware: key, step: at, fasteners: kind === "hardware" }, eye.current, { most, since, ...(!phone && { words: WORDS }) })) again.current();
+      if (world.current.draw({ t: share, selected: no, hardware: key, step: at, fasteners: kind === "hardware", row: at === null ? own : null }, eye.current, { most, since, ...(!phone && { words: WORDS }) })) again.current();
     });
   }, [label]);
   useEffect(() => void (again.current = redraw), [redraw]);
 
   useEffect(() => {
-    now.current = { t, selected, hardware, step, labels, mode, inset: { top, right, bottom, left } };
+    now.current = { t, selected, hardware, step, row, labels, mode, inset: { top, right, bottom, left } };
     redraw();
-  }, [t, selected, hardware, step, labels, mode, top, right, bottom, left, redraw]);
+  }, [t, selected, hardware, step, row, labels, mode, top, right, bottom, left, redraw]);
 
   useEffect(() => {
     const element = root.current;
@@ -276,8 +281,9 @@ export function ExplodeStage(props: ExplodeStageProps) {
       <div className="pointer-events-none absolute inset-0 transition-opacity duration-150 group-data-moving/stage:opacity-0" aria-hidden>
         <svg className="absolute inset-0 h-full w-full" fill="none">
           {ways.map(([x1, y1, x2, y2], i) => (
-            <path key={i} d={`M${x1} ${y1}L${x2} ${y2}`} strokeWidth="1.5" strokeDasharray="5 4" className="stroke-paper" />
+            <path key={i} d={`M${x1} ${y1}L${x2} ${y2}`} strokeWidth="1.5" strokeDasharray="5 4" className={height ? "stroke-measure" : "stroke-paper"} />
           ))}
+          {height ? <path d={`M${height.from}L${height.to}M${height.from[0] - 7} ${height.from[1]}h14M${height.to[0] - 7} ${height.to[1]}h14`} strokeWidth="2" className="stroke-measure" /> : null}
           {bubbles.map(({ key, x, y, target, behind, hardware: item }) =>
             target ? (
               <g key={key} className={cx("transition-opacity", chosen !== null && key !== chosen && "opacity-45")}>
@@ -289,6 +295,11 @@ export function ExplodeStage(props: ExplodeStageProps) {
             ) : null,
           )}
         </svg>
+        {height ? (
+          <span data-height="" style={{ left: `min(${(height.from[0] + height.to[0]) / 2}px, 100% - 3rem)`, top: (height.from[1] + height.to[1]) / 2 }} className="display absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm bg-paper px-1.5 py-0.5 text-[1.125rem] leading-none text-measure">
+            {`${mm(height.mm)} mm`}
+          </span>
+        ) : null}
         {bubbles.map(({ key, text: name, no, hardware: item, x, y, radius }) => (
           <button
             key={key}

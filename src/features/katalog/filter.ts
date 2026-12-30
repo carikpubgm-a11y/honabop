@@ -15,13 +15,17 @@ export interface CardFacts {
   price: number;
   days: number;
   tier: Sample["selection"]["tier"];
-  /** What the visible front is made of. null: open, no doors and no drawers. */
-  front: MaterialId | null;
+  /** What is seen most: the fronts, or the boards of open furniture. */
+  front: MaterialId;
+  /** Nothing in front of its shelves. */
+  open: boolean;
   /** Total height when something stands on top of `height`. null: nothing does. */
   top: number | null;
   style: Sample["style"];
   color: ColorGroup;
   ratio: number;
+  /** Whole sheets it takes, when most of their price is offcuts. null: used well. */
+  sheets: number | null;
 }
 
 export interface Filter {

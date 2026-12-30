@@ -8,7 +8,7 @@ export const DEMO_MAKER_SLUG = "namuna-usta";
 export const HOME_MAKER_SLUG = process.env.NEXT_PUBLIC_HOME_MAKER_SLUG || DEMO_MAKER_SLUG;
 
 /** Where "Buyurtma berish" on our own pages leads. */
-export const ORDER_PATH = "/konstruktor/shkaf";
+export const ORDER_PATH = "/konstruktor";
 
 /** Absolute origin for links and QR codes. */
 export const siteUrl = () =>

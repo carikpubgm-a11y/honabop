@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Button, ButtonLink } from "@/components/ui";
+import { Button, ButtonLink, inputClass } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import { PAGES } from "@/lib/site-map";
@@ -31,7 +31,7 @@ export function Finder({ visuals, boards }: { visuals: Record<VisualId, ReactNod
             {text.title}
           </label>
         </h1>
-        <form role="search" onSubmit={show} className="mt-4 flex items-end gap-4 border-b-4 border-graphite pb-3 focus-within:border-measure md:gap-8 md:pb-4">
+        <form role="search" onSubmit={show} className="mt-6 flex max-w-3xl items-stretch gap-3">
           <input
             id={id}
             type="search"
@@ -41,9 +41,9 @@ export function Finder({ visuals, boards }: { visuals: Record<VisualId, ReactNod
             maxLength={60}
             autoComplete="off"
             enterKeyHint="search"
-            className="display w-full min-w-0 appearance-none border-l-4 border-measure bg-transparent pl-3 text-[clamp(3rem,10vw,9.5rem)] leading-none placeholder:text-graphite/45 focus-visible:border-transparent focus-visible:outline-none md:pl-5 [&::-webkit-search-cancel-button]:hidden"
+            className={cx(inputClass, "min-h-14 min-w-0 appearance-none px-4 text-xl md:min-h-16 md:px-5 md:text-2xl [&::-webkit-search-cancel-button]:hidden")}
           />
-          <Button type="submit" className="mb-1 min-h-13 shrink-0 px-5 text-lg md:mb-3 md:px-9">
+          <Button type="submit" className="shrink-0 px-5 text-lg md:px-9">
             {text.find}
           </Button>
         </form>
