@@ -22,14 +22,22 @@ export function MeasurePage() {
         <SiteHeader floating />
         <main id="main">
           <Hero />
-          <section className="page-x py-20 md:py-32">
-            <div className="grid gap-x-10 gap-y-20 md:grid-cols-2 lg:gap-x-16">
-              <Steps title={text.width.title} steps={text.width.steps}>
-                <WidthDrawing className="block w-full" />
-              </Steps>
-              <Steps title={text.height.title} steps={text.height.steps}>
-                <HeightDrawing className="block w-full" />
-              </Steps>
+          <section className="page-x pt-20 md:pt-28">
+            <div className="grid gap-x-16 gap-y-6 md:grid-cols-[1fr_1.3fr]">
+              <h2 className="text-title">{text.width.title}</h2>
+              <Steps steps={text.width.steps} />
+            </div>
+            <Paper className="mt-8 md:mt-12">
+              <WidthDrawing />
+            </Paper>
+          </section>
+          <section className="page-x grid items-center gap-x-16 gap-y-8 py-20 md:grid-cols-[1.25fr_1fr] md:py-32">
+            <Paper className="max-md:order-2">
+              <HeightDrawing />
+            </Paper>
+            <div>
+              <h2 className="text-title">{text.height.title}</h2>
+              <Steps steps={text.height.steps} className="mt-6 md:mt-8" />
             </div>
           </section>
           <section className="bg-paper-deep py-20 md:py-28">
@@ -39,7 +47,7 @@ export function MeasurePage() {
                 <p className="max-w-[56ch] text-lg">{text.depth.text}</p>
               </div>
               <Paper className="mt-10 md:mt-14">
-                <DepthDrawing className="mx-auto block w-full max-w-5xl" />
+                <DepthDrawing />
               </Paper>
             </div>
           </section>
@@ -71,21 +79,15 @@ const Paper = ({ children, className }: { children: React.ReactNode; className?:
   <div className={cx("mm-paper overflow-hidden rounded-md bg-white [--mm:5px] md:[--mm:7px]", className)}>{children}</div>
 );
 
-function Steps({ title, steps, children }: { title: string; steps: readonly string[]; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col">
-      <h2 className="text-title">{title}</h2>
-      <Paper className="mt-6 md:mt-8">{children}</Paper>
-      <ol className="mt-6 grid list-decimal gap-3 pl-6 text-lg marker:font-semibold md:mt-8">
-        {steps.map((step) => (
-          <li key={step} className="max-w-[48ch] pl-2">
-            {step}
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
+const Steps = ({ steps, className }: { steps: readonly string[]; className?: string }) => (
+  <ol className={cx("grid list-decimal gap-3 pl-6 text-lg marker:font-semibold", className)}>
+    {steps.map((step) => (
+      <li key={step} className="max-w-[48ch] pl-2">
+        {step}
+      </li>
+    ))}
+  </ol>
+);
 
 /** The dimension lines lie on the photo-like picture and end where its walls end: both come from room.ts. */
 function Overlay({ view, className }: { view: ViewName; className?: string }) {

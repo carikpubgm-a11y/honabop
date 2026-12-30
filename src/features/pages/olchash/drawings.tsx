@@ -51,33 +51,60 @@ export function FrontView({ children }: { children?: ReactNode }) {
 
 const box = (view: { x: number; y: number; width: number; height: number }) => `${view.x} ${view.y} ${view.width} ${view.height}`;
 
-export function WidthDrawing({ className }: { className?: string }) {
-  const min = least(NICHE.widths);
+/** Letters in a drawing shrink with it, so a phone gets the same drawing with bigger ones. */
+export function Fitted({ draw, wide, phone, className }: { draw: (unit: number) => ReactNode; wide: number; phone: number; className?: string }) {
   return (
-    <svg viewBox={box(FRONT)} role="img" aria-label={t.pages.olchash.width.drawing} className={className}>
-      <FrontView>
-        {NICHE.widthsAt.map((y, i) => (
-          <Dim key={y} unit={5.6} strong={NICHE.widths[i] === min} from={{ x: 0, y: -y }} to={{ x: rightWall(y), y: -y }} label={formatMm(NICHE.widths[i]!)} />
-        ))}
-      </FrontView>
-    </svg>
+    <div className={className}>
+      <div className="md:hidden">{draw(phone)}</div>
+      <div className="max-md:hidden">{draw(wide)}</div>
+    </div>
   );
 }
 
-export function HeightDrawing({ className }: { className?: string }) {
+/** Length of a tape that hangs `sag` below a straight line of `span`: a parabola is close enough for a tape. */
+export function saggingLength(span: number, sag: number): number {
+  const k = (4 * sag) / span;
+  return Math.round((span / 2) * (Math.sqrt(1 + k * k) + Math.asinh(k) / k));
+}
+
+const SAG = 170;
+/** Two tapes between the same walls: a hanging one reads too much. Everything to scale, the sag too. */
+export function WidthDrawing() {
+  const text = t.pages.olchash.width;
+  const span = least(NICHE.widths);
+  const wrong = saggingLength(span, SAG);
+  const [top, low] = [150, 560];
+  const draw = (unit: number) => (
+    <svg viewBox="-230 -40 2306 780" role="img" aria-label={text.drawing(formatMm(wrong), formatMm(span))} className="block w-full">
+      <path d="M-230 -40H0V740H-230ZM1846 -40H2076V740H1846Z" fill={WALL} />
+      <path d="M0 -40V740M1846 -40V740" stroke={INK} strokeWidth="9" />
+      <path d={`M0 ${top}Q${span / 2} ${top + SAG * 2} ${span} ${top}`} fill="none" stroke="#dcae45" strokeWidth="26" />
+      <path d={`M0 ${top}H${span}`} stroke={INK} strokeWidth="4" strokeDasharray="22 16" opacity="0.5" />
+      <text x={span / 2} y={top + SAG + 22 + unit * 15} textAnchor="middle" fontSize={unit * 17} fontWeight="600" fill="#a8321f">
+        {text.sagging}: {formatMm(wrong)}
+      </text>
+      <path d={`M0 ${low}H${span}`} stroke="#dcae45" strokeWidth="26" />
+      <Dim unit={unit} from={{ x: 0, y: low + 13 }} to={{ x: span, y: low + 13 }} label={`${text.taut}: ${formatMm(span)}`} />
+    </svg>
+  );
+  return <Fitted draw={draw} wide={2.7} phone={5.6} />;
+}
+
+export function HeightDrawing() {
   const min = least(NICHE.heights);
-  return (
-    <svg viewBox={box(FRONT)} role="img" aria-label={t.pages.olchash.height.drawing} className={className}>
+  const draw = (unit: number) => (
+    <svg viewBox={box(FRONT)} role="img" aria-label={t.pages.olchash.height.drawing} className="block w-full">
       <FrontView>
         {NICHE.heightsAt.map((x, i) => (
-          <Dim key={x} unit={5.6} strong={NICHE.heights[i] === min} from={{ x, y: 0 }} to={{ x, y: -beam(x) }} at={0.4 + i * 0.1} label={formatMm(NICHE.heights[i]!)} />
+          <Dim key={x} unit={unit} strong={NICHE.heights[i] === min} from={{ x, y: 0 }} to={{ x, y: -beam(x) }} at={0.36 + i * 0.13} shift={i === 0 ? 60 : i === 2 ? -80 : 0} label={formatMm(NICHE.heights[i]!)} />
         ))}
       </FrontView>
     </svg>
   );
+  return <Fitted draw={draw} wide={4.6} phone={6.5} />;
 }
 
-export const TOP = { x: -420, y: -170, width: 2700, height: 1470 };
+export const TOP = { x: -540, y: -170, width: 2940, height: 1470 };
 
 /** From above: back wall at the top, the room below. The wardrobe is the biggest one the engine allows here. */
 export function TopView({ cabinet = true, children }: { cabinet?: boolean; children?: ReactNode }) {
@@ -113,25 +140,26 @@ export function TopView({ cabinet = true, children }: { cabinet?: boolean; child
   );
 }
 
-export function DepthDrawing({ className }: { className?: string }) {
+export function DepthDrawing() {
   const spec = fitToRoom({ ...EXAMPLE_ROOM, depth: 600 });
   const doors = buildFurniture(spec).parts.filter(({ role }) => role === "door");
   const swing = Math.max(...doors.map(({ w }) => w));
   const right = rightWall(NICHE.widthsAt[1]);
   const front = NICHE.skirting.depth + spec.depth;
   const text = t.pages.olchash.depth;
-  return (
-    <svg viewBox={box(TOP)} role="img" aria-label={text.drawing} className={className}>
+  const draw = (unit: number) => (
+    <svg viewBox={box(TOP)} role="img" aria-label={text.drawing} className="mx-auto block w-full max-w-5xl">
       <TopView>
-        <text x={right / 2} y={NICHE.depth / 2} textAnchor="middle" fontSize="72" fontWeight="600" fill={INK}>
+        <text x={right / 2} y={NICHE.depth / 2} textAnchor="middle" fontSize={unit * 18} fontWeight="600" fill={INK}>
           {text.cabinet} {formatMm(spec.depth)}
         </text>
-        <text x={right / 2} y={front + swing + 96} textAnchor="middle" fontSize="64" fill={INK}>
+        <text x={right / 2} y={front + swing + unit * 26} textAnchor="middle" fontSize={unit * 17} fill={INK}>
           {text.door}
         </text>
-        <Dim unit={4.2} from={{ x: right + 170, y: 0 }} to={{ x: right + 170, y: NICHE.depth }} label={formatMm(NICHE.depth)} />
-        <Dim unit={4.2} strong={false} from={{ x: right + 170, y: front }} to={{ x: right + 170, y: front + swing }} at={0.72} label={formatMm(swing)} />
+        <Dim unit={unit} from={{ x: right + 262, y: 0 }} to={{ x: right + 262, y: NICHE.depth }} label={formatMm(NICHE.depth)} />
+        <Dim unit={unit} strong={false} from={{ x: -262, y: front }} to={{ x: -262, y: front + swing }} at={0.56} label={formatMm(swing)} />
       </TopView>
     </svg>
   );
+  return <Fitted draw={draw} wide={3.8} phone={6.6} />;
 }

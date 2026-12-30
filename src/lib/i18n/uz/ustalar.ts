@@ -40,6 +40,7 @@ export const ustalar = {
       `List ${length} × ${width}, arra izi ${kerf} mm, chetidan ${trim} mm kesib tashlanadi. Orqa devor (HDF) sanalmagan. Alohida hisobda har buyurtma yangi listdan boshlanadi: qoldiqni hozir ham ishlatayotgan boʻlsangiz, farq kamroq boʻladi.`,
   },
   live: {
+    legend: "Kesish: listdan kesiladigan oʻlcham. Tayyor: kromka yopishgandan keyingisi. 1 mm dan yupqa kromka ayirilmaydi. Raqami sakragani boshqa material jadvalida.",
     title: "Mijoz enini oʻzgartirdi. Roʻyxat ham oʻzgardi.",
     text: "Bu rasm emas, usta kabinetining oʻzi. Surgichni torting.",
     width: "Shkafning eni",

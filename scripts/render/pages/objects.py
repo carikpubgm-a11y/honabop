@@ -4,7 +4,7 @@
 
 edges: LDSP and MDF side by side, sawn edge to the viewer, a strip of banding half peeled (/savollar).
 table: an oak table from above with room for a sheet of paper in the middle (/aloqa).
-table-phone: the same things in a low strip, for the top of a phone screen.
+table-phone: the same things in a narrow and very long table for a phone: the paper lies on it whatever its length.
 Textures are painted by scripts/render/textures.py.
 """
 
@@ -39,7 +39,7 @@ def board(name, finish, x, y, z, w, h, d, grain="x", banded=(), turn=0.0, bevel=
 
 def camera(at, target, lens, f_stop=None):
     data = bpy.data.cameras.new("camera")
-    data.sensor_width, data.lens, data.clip_start = 36, lens, 0.01
+    data.sensor_width, data.lens, data.clip_start, data.sensor_fit = 36, lens, 0.01, "HORIZONTAL"
     eye = link(bpy.data.objects.new("camera", data))
     eye.location = p(*at)
     way = Vector(p(*target)) - eye.location
@@ -68,13 +68,76 @@ def pencil(a, b, color):
     tube("pencil lead", [tuple(b + way * 17), tuple(b + way * 22)], 1.15, mat.plain("lead", "#33343a", 0.4), radii=[1, 0.2])
 
 
+def flakes():
+    """The core of chipboard close up: flat chips pressed along the board, finer towards the faces."""
+    m = bpy.data.materials.new("flakes")
+    m.use_nodes = True
+    tree = m.node_tree
+    new, link_ = tree.nodes.new, tree.links.new
+    where = new("ShaderNodeTexCoord")
+    bend = new("ShaderNodeTexNoise")
+    bend.inputs["Scale"].default_value = 260
+    mixed = new("ShaderNodeVectorMath")
+    mixed.operation = "MULTIPLY_ADD"
+    mixed.inputs[1].default_value = (0.0035, 0.0035, 0.0025)
+    link_(bend.outputs["Color"], mixed.inputs[0])
+    link_(where.outputs["Object"], mixed.inputs[2])
+
+    def chips(size_mm):
+        scale = new("ShaderNodeMapping")
+        scale.inputs["Scale"].default_value = tuple(1000 / v for v in size_mm)
+        link_(mixed.outputs[0], scale.inputs["Vector"])
+        cells = new("ShaderNodeTexVoronoi")
+        cells.inputs["Scale"].default_value = 1
+        link_(scale.outputs[0], cells.inputs["Vector"])
+        split = new("ShaderNodeSeparateColor")
+        link_(cells.outputs["Color"], split.inputs[0])
+        ramp = new("ShaderNodeValToRGB")
+        ramp.color_ramp.interpolation = "CONSTANT"
+        tones = ["#8a623a", "#b98d5c", "#d3ae7c", "#a87a4a", "#e0c193", "#c39a68", "#96704a", "#cfa873"]
+        ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = srgb(tones[0]), srgb(tones[-1])
+        ramp.color_ramp.elements[1].position = 0.9
+        for i, tone in enumerate(tones[1:-1], 1):
+            ramp.color_ramp.elements.new(i / len(tones)).color = srgb(tone)
+        link_(split.outputs[0], ramp.inputs[0])
+        return ramp.outputs[0], cells.outputs["Distance"]
+
+    big, depth = chips((7.5, 7.5, 1.7))
+    small, _ = chips((2.4, 2.4, 0.7))
+    pick = new("ShaderNodeTexNoise")
+    pick.inputs["Scale"].default_value = 320
+    step = new("ShaderNodeMath")
+    step.operation, step.inputs[1].default_value = "GREATER_THAN", 0.52
+    link_(pick.outputs[0], step.inputs[0])
+    both = new("ShaderNodeMix")
+    both.data_type = "RGBA"
+    link_(step.outputs[0], both.inputs["Factor"])
+    link_(big, both.inputs[6])
+    link_(small, both.inputs[7])
+    skin = tree.nodes["Principled BSDF"]
+    skin.inputs["Roughness"].default_value = 0.92
+    skin.inputs["Specular IOR Level"].default_value = 0.15
+    link_(both.outputs[2], skin.inputs["Base Color"])
+    bump = new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.5, 0.0004
+    link_(depth, bump.inputs["Height"])
+    link_(bump.outputs[0], skin.inputs["Normal"])
+    return m
+
+
 def edges():
-    s.render.resolution_x, s.render.resolution_y = 1920, 1080
+    sawn = flakes()
+    s.render.resolution_x, s.render.resolution_y = 1920, 900
     swatch.build({"pieces": [{"finish": "ldsp-oak"}]})
-    board("ldsp", "ldsp-oak", -268, 0, -150, 250, 18, 300, grain="z")
-    board("ldsp top", "ldsp-white", -248, 18, -190, 250, 18, 290, grain="z", turn=3)
-    board("mdf", "mdf-film-matte", 26, 0, -150, 250, 18, 300, grain="z", turn=-2)
-    board("mdf top", "mdf-film-oak", 40, 18, -186, 240, 18, 290, grain="z", turn=2)
+    board("ldsp", "ldsp-oak", -262, 0, -150, 236, 18, 300, grain="z")
+    board("ldsp top", "ldsp-white", -236, 18, -190, 216, 18, 290, grain="z", turn=3)
+    board("mdf", "mdf-film-matte", 30, 0, -150, 236, 18, 300, grain="z", turn=-2)
+    board("mdf top", "mdf-painted", 46, 18, -190, 212, 18, 290, grain="z", turn=2)
+
+    for obj in list(s.objects):
+        for slot in obj.material_slots:
+            if slot.material and slot.material.name.startswith("chipboard"):
+                slot.material = sawn
 
     def strip(i, j):
         """Banding on the front edge of the lower board, lifted at its free end."""
@@ -83,23 +146,22 @@ def edges():
         if run > flat:
             a = (run - flat) / 95
             x, z = flat + 87 * math.sin(a), 74 * (1 - math.cos(a))
-        return (-268 + x, 0.2 + 18.6 * j, 150.6 + z)
+        return (-262 + x, 0.2 + 18.6 * j, 150.6 + z)
 
     ribbon = grid("banding", 61, 2, strip, mat.finish("ldsp-oak"), uv_mm=(0.03, 0.12))
     thick = ribbon.modifiers.new("thick", "SOLIDIFY")
     thick.thickness, thick.offset = 1.0 * MM, 0
-    camera((60, 300, 760), (-4, 2, 40), 55, f_stop=16)
+    camera((40, 300, 800), (0, 34, 20), 47, f_stop=16)
     s.view_settings.exposure = 0.35
 
 
-def tabletop(chips, handle, black, blue, tape, blade):
+def tabletop(planks, chips, handle, blue, tape, blade):
     every = ("x-", "x+", "y-", "y+", "z-", "z+")
-    for i in range(8):
-        board(f"plank{i}", "worktop-oak", -900, -30, -560 + i * 160, 1800, 30, 159.4, banded=every, bevel=0.8)
+    for i in range(planks):
+        board(f"plank{i}", "worktop-oak", -900 - 71 * (i * 5 % 7), -30, -560 + i * 160, 2300, 30, 159.4, banded=every, bevel=0.8)
     for i, (finish, x, z, turn) in enumerate(chips):
         board(f"chip{i}", finish, x, 0, z, 118, 16, 84, turn=turn, bevel=0.7)
     pencil(*blue, "#2b59e0")
-    pencil(*black, "#26292d")
     # A tape measure with some blade pulled out.
     x, z = tape
     case, yellow, ink = mat.plain("case", "#26292d", 0.5), mat.plain("blade", "#e9b52f", 0.35), mat.plain("ink", "#1f1d1a", 0.6)
@@ -120,7 +182,9 @@ def tabletop(chips, handle, black, blue, tape, blade):
     node = world.node_tree.nodes["Background"]
     node.inputs[0].default_value, node.inputs[1].default_value = srgb("#e8edf2"), 0.5
     s.world = world
-    area((-1500, 1100, -900), (0, 0, 0), 0.7, 0.9, 62, "#fff0dc")
+    # One long window on the left, so that a tall picture is lit evenly from top to bottom.
+    far = -560 + planks * 80
+    area((-1700, 1250, far - 500), (0, 0, far), 0.7, planks * 0.16 + 0.6, 40 + planks * 4, "#fff0dc")
     s.view_settings.exposure = 0.45
 
 
@@ -132,17 +196,17 @@ def above(width_mm, z):
 
 
 def table():
-    s.render.resolution_x, s.render.resolution_y = 1920, 1500
-    chips = [("ldsp-white", -520, -300, -9), ("ldsp-oak", -468, -196, 6), ("mdf-film-matte", -545, -96, -3), ("mdf-painted", -470, 6, 8), ("veneer-oak", 372, 206, -7)]
-    tabletop(chips, ((-560, 190), (-420, 214)), ((-398, 4, 262), (-250, 4, 300)), ((400, 4, -250), (462, 4, -96)), (452, 20), 260)
-    above(1150, 75)
+    s.render.resolution_x, s.render.resolution_y = 1920, 1900
+    chips = [("ldsp-white", -520, -300, -9), ("ldsp-oak", -468, -196, 6), ("mdf-film-matte", -545, -96, -3), ("mdf-painted", -470, 6, 8)]
+    tabletop(10, chips, ((-530, 150), (-392, 128)), ((400, 4, -250), (462, 4, -96)), (452, 20), 260)
+    above(1150, 1150 * 1900 / 1920 / 2 - 374)
 
 
 def table_phone():
-    s.render.resolution_x, s.render.resolution_y = 1200, 760
+    s.render.resolution_x, s.render.resolution_y = 1200, 4800
     chips = [("ldsp-white", -262, -150, -8), ("ldsp-oak", -128, -128, 5), ("mdf-film-matte", -250, -44, 4), ("mdf-painted", -112, -22, -6)]
-    tabletop(chips, ((104, -110), (114, 20)), ((-250, 4, 92), (-90, 4, 78)), ((62, 4, -120), (52, 4, 40)), (150, -146), 170)
-    above(560, 0)
+    tabletop(17, chips, ((104, -110), (114, 20)), ((62, 4, -120), (52, 4, 40)), (150, -146), 170)
+    above(560, 560 * 2 - 178)
 
 
 {"edges": edges, "table": table, "table-phone": table_phone}[view]()

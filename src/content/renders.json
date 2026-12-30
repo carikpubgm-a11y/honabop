@@ -6,7 +6,7 @@
   {"id":"olchash-pastki","width":1320,"height":1100,"widths":[480,800,1320],"color":"#cdbba8"},
   {"id":"olchash-tokcha","width":1200,"height":1500,"widths":[480,800,1200],"color":"#cebfaf"},
   {"id":"olchash-xona","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#dcd1c6"},
-  {"id":"savollar-kesim","width":768,"height":432,"widths":[768],"color":"#b59a80"},
+  {"id":"savollar-kesim","width":960,"height":540,"widths":[480,960],"color":"#b69b82"},
   {"id":"ustalar-hero","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#53493f"},
   {"id":"ustalar-hero-phone","width":1200,"height":1320,"widths":[480,800,1200],"color":"#564b40"}
 ]

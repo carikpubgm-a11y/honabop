@@ -2,6 +2,7 @@ import { SheetMap } from "@/features/ustalar/SheetMap";
 import { LEAD_DAYS, MATERIALS, TIERS, type FurnitureSpec, type TierSelection } from "@/lib/contracts";
 import { RenderImage, SamplePriceTag } from "@/components/ui";
 import { buildFurniture, materialCutList, planCutting, quote, samplePriceList } from "@/lib/engine";
+import { cx } from "@/lib/cx";
 import { formatMm, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { VisualId } from "./data";
@@ -15,18 +16,28 @@ const SHADES = ["#23262a", "#a8593a", "#c79a63", "#dcae45", "#86a3ad", "#a9b8a4"
 export function Visual({ id }: { id: VisualId }) {
   if (id === "price") return <PriceBar />;
   if (id === "days") return <Days />;
-  if (id === "cut") return <Cut />;
+  if (id === "edge") return <Edge />;
   return <OneSheet />;
 }
 
-function Cut() {
+/** The strip of banding from the same picture, close. */
+function Edge() {
   return (
-    <div className="relative overflow-hidden rounded-md">
-      <RenderImage id="savollar-kesim" alt={text.cut.alt} sizes="(min-width: 1024px) 62vw, 100vw" />
-      <p aria-hidden className="display contents text-[clamp(1.5rem,3.6vw,3.25rem)]">
-        <span className="absolute left-[4%] top-[5%]">{text.cut.ldsp}</span>
-        <span className="absolute left-[58%] top-[5%]">{text.cut.mdf}</span>
-        <span className="absolute left-[38%] top-[86%] text-[0.72em]">{text.cut.edge}</span>
+    <div className="relative aspect-[16/9] max-w-2xl overflow-hidden rounded-md">
+      <RenderImage id="savollar-kesim" alt={text.cut.edgeAlt} sizes="(min-width: 1024px) 90vw, 200vw" cover className="!absolute inset-0 [&_img]:!w-[190%] [&_img]:max-w-none [&_img]:!h-[190%] [&_img]:!top-auto [&_img]:bottom-0" />
+    </div>
+  );
+}
+
+/** The whole width of the page: what the two boards look like where they were sawn. */
+export function Boards() {
+  return (
+    <div className="relative">
+      <RenderImage id="savollar-kesim" alt={text.cut.alt} sizes="100vw" />
+      <p aria-hidden className="display contents text-[clamp(1.75rem,5.2vw,5.5rem)] text-graphite-deep">
+        <span className="absolute left-[24%] top-[8%]">{text.cut.ldsp}</span>
+        <span className="absolute left-[66%] top-[8%]">{text.cut.mdf}</span>
+        <span className="absolute left-[46%] top-[86%] text-[0.62em]">{text.cut.edge}</span>
       </p>
     </div>
   );
@@ -88,11 +99,29 @@ function OneSheet() {
   const [plan] = planCutting([{ orderRef: "A", cutList: materialCutList(build, SELECTION).cutList, selection: SELECTION, spec: SPEC }]);
   const { sheet, sheets } = plan!.nest;
   return (
-    <figure className="max-w-lg">
-      <SheetMap sheet={sheet} placements={sheets[0]!.placements} grain={MATERIALS[plan!.material].grain} label={text.sheet} plain />
-      <figcaption className="mt-3 text-graphite-soft">
-        {formatNumber(sheet.length)} × {formatMm(sheet.width)}. {text.sheet}
-      </figcaption>
+    <figure>
+      <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 text-lg font-semibold text-measure">
+        <Measured>{formatMm(sheet.length)}</Measured>
+        <span />
+        <SheetMap sheet={sheet} placements={sheets[0]!.placements} grain={MATERIALS[plan!.material].grain} label={text.sheet} plain large />
+        <Measured upright>{formatMm(sheet.width)}</Measured>
+      </div>
+      <figcaption className="mt-4 text-graphite-soft">{text.sheet}</figcaption>
     </figure>
+  );
+}
+
+function Measured({ upright, children }: { upright?: boolean; children: string }) {
+  const line = "grow bg-measure";
+  const tick = upright ? "h-0.5 w-3 bg-measure" : "h-3 w-0.5 bg-measure";
+  const side = upright ? "w-0.5" : "h-0.5";
+  return (
+    <span className={cx("flex items-center gap-0 whitespace-nowrap", upright && "flex-col")}>
+      <span aria-hidden className={tick} />
+      <span aria-hidden className={cx(line, side)} />
+      <span className={cx("px-2 py-1", upright && "[writing-mode:vertical-rl] !px-0 !py-2")}>{children}</span>
+      <span aria-hidden className={cx(line, side)} />
+      <span aria-hidden className={tick} />
+    </span>
   );
 }

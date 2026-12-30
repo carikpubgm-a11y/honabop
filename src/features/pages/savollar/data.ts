@@ -5,7 +5,7 @@ import { formatMm } from "@/lib/format";
 import { dataMode } from "@/lib/data/mode";
 
 export type GroupId = "price" | "size" | "material" | "order";
-export type VisualId = "price" | "days" | "sheet" | "cut";
+export type VisualId = "price" | "days" | "sheet" | "edge";
 export interface Question {
   id: string;
   group: GroupId;
@@ -18,6 +18,9 @@ export interface Question {
 const demo = dataMode === "demo";
 const kinds = readyKinds.map((kind) => t.engine.kinds[kind].toLowerCase()).join(", ");
 const days = TIERS.map((tier) => LEAD_DAYS[tier]);
+
+/** Questions that stand open: the first of each group, and the one whose picture carries its group. */
+export const OPEN = new Set(["narx", "chegara", "haqiqiy"]);
 
 /** Every number comes from the engine or the contracts, so an answer cannot disagree with the program. */
 export const QUESTIONS: Question[] = [
@@ -49,10 +52,17 @@ export const QUESTIONS: Question[] = [
     a: "Sayt orqali toʻlov yoʻq, karta raqami soʻralmaydi. Oldindan toʻlov va hujjatni usta bilan kelishasiz.",
   },
   {
+    id: "chegara",
+    group: "size",
+    q: "Qanday oʻlchamda yasatsa boʻladi?",
+    a: `Eni ${formatMm(LIMITS.width.min)} dan ${formatMm(LIMITS.width.max)} gacha, boʻyi ${formatMm(LIMITS.height.max)} gacha, chuqurligi ${formatMm(LIMITS.depth.min)} dan ${formatMm(LIMITS.depth.max)} gacha. Chegarani list oʻlchami belgilaydi: detal listga sigʻishi kerak.`,
+    visual: "sheet",
+  },
+  {
     id: "olchash",
     group: "size",
     q: "Oʻzim oʻlchasam boʻladimi?",
-    a: "Ha. Enini va boʻyini uch joydan, chuqurligi va shiftni bir martadan oʻlchaysiz. Dastur eng kichigini oladi. Chop etiladigan varaq ham bor.",
+    a: "Ha. Enini va boʻyini uch joydan, chuqurligini va shiftni bir martadan oʻlchaysiz. Dastur eng kichigini oladi. Chop etiladigan varaq ham bor.",
     link: { page: "measure", text: "Qanday oʻlchash kerak" },
   },
   {
@@ -69,24 +79,17 @@ export const QUESTIONS: Question[] = [
     link: { page: "measure", text: "Shift qoidasini chizmada koʻrish" },
   },
   {
-    id: "chegara",
-    group: "size",
-    q: "Qanday oʻlchamda yasatsa boʻladi?",
-    a: `Eni ${formatMm(LIMITS.width.min)} dan ${formatMm(LIMITS.width.max)} gacha, boʻyi ${formatMm(LIMITS.height.max)} gacha, chuqurligi ${formatMm(LIMITS.depth.min)} dan ${formatMm(LIMITS.depth.max)} gacha. Chegarani list oʻlchami belgilaydi: detal listga sigʻishi kerak.`,
-    visual: "sheet",
-  },
-  {
     id: "ldsp",
     group: "material",
     q: "LDSP va MDF nimasi bilan farq qiladi?",
     a: "LDSP payrahadan presslanadi, ustida tayyor qoplama bor. Arzonroq, korpusga yaxshi. MDF mayda toladan, zich va silliq: boʻyasa, plyonka yopishtirsa boʻladi, shuning uchun eshikka koʻproq ishlatiladi. Suvdan ikkalasini ham asrash kerak.",
-    visual: "cut",
   },
   {
     id: "kromka",
     group: "material",
     q: "Kromka nima?",
     a: "Taxtaning kesilgan qirrasini yopadigan tasma. U namlikni toʻsadi va qirrani uchishdan saqlaydi. Eshikka qalinrogʻi, ichki detallarga yupqasi yopishtiriladi.",
+    visual: "edge",
   },
   {
     id: "rang",

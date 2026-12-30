@@ -1,28 +1,71 @@
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { RenderImage } from "@/components/ui";
+import { buildFurniture } from "@/lib/engine";
+import type { FurnitureSpec, MaterialId } from "@/lib/contracts";
+import { Elevation } from "@/features/ustalar/Elevation";
+import { dataMode } from "@/lib/data/mode";
+import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { Dim } from "../olchash/Dim";
 import { Routes } from "./Routes";
 
 const text = t.pages.aloqa;
+const SPEC: FurnitureSpec = { width: 1600, height: 2300, depth: 600, sections: ["rail", "drawers"], doors: true, mount: "freestanding" };
+/** Under each chip of the picture, in percent of it: see `table` in scripts/render/pages/objects.py. */
+const CHIPS: { id: MaterialId; x: number; y: number }[] = [
+  { id: "ldsp-white", x: 5, y: 14.6 },
+  { id: "ldsp-oak", x: 9.4, y: 23.9 },
+  { id: "mdf-film-matte", x: 2.8, y: 32.6 },
+  { id: "mdf-painted", x: 9.2, y: 41.6 },
+];
 
 /** A sheet of paper on a workshop table: the three people who write to us, each with their own shortest way. */
 export function ContactPage() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="relative bg-paper-deep md:min-h-[56vw]">
-        <div className="relative h-60 md:absolute md:inset-0 md:h-auto">
-          <RenderImage id="aloqa-stol" phoneId="aloqa-stol-telefon" alt={text.alt} sizes="100vw" priority cover className="!absolute inset-0 [&_img]:object-top max-md:[&_figcaption]:bottom-14" />
+      {/* The table does not grow with the form: the picture is long enough and keeps its scale. */}
+      <main id="main" className="relative overflow-hidden bg-[#c08a55] md:min-h-[calc(100svh-4.5rem)]">
+        <div className="absolute left-1/2 top-0 w-full -translate-x-1/2 md:min-w-[90rem]">
+          <RenderImage id="aloqa-stol" phoneId="aloqa-stol-telefon" alt={text.alt} sizes="(max-width: 767px) 100vw, max(100vw, 1440px)" priority className="[&_figcaption]:hidden" />
+          <ul aria-hidden className="max-xl:hidden">
+            {CHIPS.map(({ id, x, y }) => (
+              <li key={id} style={{ left: `${x}%`, top: `${y}%` }} className="absolute whitespace-nowrap text-sm font-semibold text-graphite-deep">
+                {t.engine.materials[id]}
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="relative px-3 pb-10 max-md:-mt-10 md:px-6 md:pb-28 md:pt-20">
-          <div className="mx-auto max-w-2xl rounded-sm bg-paper px-5 pb-8 pt-9 shadow-[0_1px_2px_rgb(35_38_42/0.3),0_18px_40px_-12px_rgb(35_38_42/0.45)] md:px-12 md:pb-10 md:pt-14">
-            <h1 className="text-title">{text.title}</h1>
-            <Routes />
-            <p className="mt-8 text-graphite-soft">{text.missing}</p>
+        <p className="absolute right-3 top-3 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper md:bottom-3 md:top-auto">{t.common.render}</p>
+        <div className="relative px-3 pb-12 pt-60 md:px-6 md:pb-28 md:pt-16">
+          <div className="relative mx-auto max-w-2xl">
+            <Plan />
+            <div className="relative rounded-sm bg-paper px-5 pb-8 pt-9 shadow-[0_1px_2px_rgb(35_38_42/0.3),0_18px_40px_-12px_rgb(35_38_42/0.45)] md:px-12 md:pb-10 md:pt-14">
+              <h1 className="text-title">{text.title}</h1>
+              <Routes />
+              <p className="mt-8 text-graphite-soft">{dataMode === "demo" ? `${text.demo} ${text.missing}` : text.missing}</p>
+            </div>
           </div>
         </div>
       </main>
       <SiteFooter />
     </>
+  );
+}
+
+/** A drawing from the engine that sticks out from under the paper. */
+function Plan() {
+  const build = buildFurniture(SPEC);
+  const { width, height } = build.spec;
+  return (
+    <div aria-hidden className="absolute -right-44 top-24 w-80 rotate-6 rounded-sm bg-white p-7 pl-24 shadow-[0_1px_2px_rgb(35_38_42/0.3),0_12px_28px_-10px_rgb(35_38_42/0.4)] max-lg:hidden">
+      <svg viewBox={`-20 -20 ${width + 420} ${height + 400}`} className="block w-full">
+        <svg x={-8} y={-8} width={width + 16} height={height + 16} viewBox={`-8 -8 ${width + 16} ${height + 16}`}>
+          <Elevation build={build} />
+        </svg>
+        <Dim unit={9} strong={false} from={{ x: 0, y: height + 190 }} to={{ x: width, y: height + 190 }} label={formatMm(width)} />
+        <Dim unit={9} strong={false} from={{ x: width + 190, y: 0 }} to={{ x: width + 190, y: height }} />
+      </svg>
+    </div>
   );
 }

@@ -14,16 +14,18 @@ interface DimProps {
   strong?: boolean;
   /** Where on the line the label sits, 0 to 1. */
   at?: number;
+  /** Moves the label off its line, in drawing units to the right. */
+  shift?: number;
   /** Colour under the label. */
   paper?: string;
   className?: string;
 }
 
 /** A dimension line that ends in ticks across it, with its number on the line. */
-export function Dim({ from, to, unit, label, strong = true, at = 0.5, paper = "#ffffff", className }: DimProps) {
+export function Dim({ from, to, unit, label, strong = true, at = 0.5, shift = 0, paper = "#ffffff", className }: DimProps) {
   const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
   const [nx, ny] = [(-(to.y - from.y) / length) * unit * 7, ((to.x - from.x) / length) * unit * 7];
-  const x = from.x + (to.x - from.x) * at;
+  const x = from.x + (to.x - from.x) * at + shift;
   const y = from.y + (to.y - from.y) * at;
   const size = unit * (strong ? 19 : 16);
   const width = label ? label.length * size * 0.56 + size * 0.9 : 0;

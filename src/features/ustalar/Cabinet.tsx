@@ -70,7 +70,10 @@ export default function Cabinet() {
         <div className="relative">
           <div tabIndex={0} role="group" aria-label={text.scroll} className="h-[34rem] overflow-y-auto px-5 pb-20 pt-4 md:px-7 lg:h-[37rem]">
           {view === "parts" ? (
-            <PartsTable rows={rows} />
+            <>
+              <p className="mb-4 max-w-[60ch] text-graphite-soft">{text.legend}</p>
+              <PartsTable rows={rows} />
+            </>
           ) : (
             <CuttingPlan plans={plans} name={text.planName} labelOf={(piece) => String(labels.get(piece.id) ?? "")} />
           )}

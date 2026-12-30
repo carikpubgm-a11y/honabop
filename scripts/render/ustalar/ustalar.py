@@ -133,7 +133,8 @@ for ly in (-0.7, -0.24, 0.24, 0.7):
 z = BENCH_H
 for index, sheet in enumerate(data["cut"]):
     # Pushed on by hand, one after another: every sheet can be counted.
-    dx, dy = rng.uniform(-0.016, 0.016), (-1) ** index * rng.uniform(0.006, 0.016)
+    # Steps towards the viewer: a carpenter counts the sheets, so every edge has to show.
+    dx, dy = rng.uniform(-0.016, 0.016), -(len(data["cut"]) - 1 - index) * 0.017 + rng.uniform(-0.003, 0.003)
     for n, piece in enumerate(sheet["pieces"]):
         x, y, w, h = (piece[k] * MM for k in ("x", "y", "w", "h"))
         item = board(f"cut-{index}-{n}", FACES[sheet["material"]], x - L / 2, y - W / 2, w, h, T, (L / 2 + index * 0.37, W / 2 + index * 0.21))
@@ -155,7 +156,7 @@ for i, name in enumerate(data["whole"]):
     item = board(f"whole-{i}", FACES[name], 0, 0, L, W, T, (i * 0.9, i * 0.3))
     # Lying flat its face looks up; stood up and tilted back its face looks at us.
     item.rotation_euler = (math.radians(90) - lean, 0, 0)
-    item.location = (0.0 + i * 0.56, WALL_Y - 0.07 - W * math.sin(lean) - i * (T + 0.03) / math.cos(lean), 0.02)
+    item.location = (0.0 + i * 0.56, WALL_Y - 0.07 - W * math.sin(lean) - i * (T + 0.085) / math.cos(lean), 0.02)
 box("skid", timber, (1.9, WALL_Y - 0.36, 0.01), (3.6, 0.3, 0.02), bevel=0.002)
 
 # Room.

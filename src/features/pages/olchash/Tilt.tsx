@@ -6,7 +6,7 @@ import type { WardrobeSpec } from "@/lib/contracts";
 import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { BLUE, Dim } from "./Dim";
-import { EXAMPLE_ROOM } from "./drawings";
+import { EXAMPLE_ROOM, Fitted } from "./drawings";
 import { NICHE } from "./room";
 
 const text = t.pages.olchash.ceiling;
@@ -18,7 +18,7 @@ export const tallestUnder = (ceiling: number) =>
   fitToRoom({ ...EXAMPLE_ROOM, ceiling, heights: [ceiling, ceiling, ceiling], depth: DEPTH });
 
 /** Side view at the worst moment of standing the wardrobe up: one corner is straight above the other. */
-function TiltDrawing({ ceiling, spec }: { ceiling: number; spec: WardrobeSpec }) {
+function TiltDrawing({ ceiling, spec, unit }: { ceiling: number; spec: WardrobeSpec; unit: number }) {
   const { height } = spec;
   // Seen from the side many parts lie behind each other: each outline once.
   const outlines = [...new Map(buildFurniture(spec).parts.map(({ y, z, h, d }) => [`${y}/${z}/${h}/${d}`, { y, z, h, d }])).values()];
@@ -42,8 +42,8 @@ function TiltDrawing({ ceiling, spec }: { ceiling: number; spec: WardrobeSpec })
       <path d="M-900 0H2800" stroke={INK} strokeWidth="16" />
       <path d={`M-900 ${-ceiling}H2800V${-ceiling - 300}H-900Z`} fill="#c9c8c0" />
       <path d={`M-900 ${-ceiling}H2800`} stroke={INK} strokeWidth="16" />
-      <Dim unit={6.4} strong={false} from={{ x: 0, y: 0 }} to={{ x: 0, y: -diagonal }} at={0.55} label={formatMm(Math.floor(diagonal))} />
-      <Dim unit={6.4} from={{ x: 2380, y: 0 }} to={{ x: 2380, y: -ceiling }} at={0.6} label={formatMm(ceiling)} />
+      <Dim unit={unit} strong={false} from={{ x: 0, y: 0 }} to={{ x: 0, y: -diagonal }} at={0.55} label={formatMm(Math.floor(diagonal))} />
+      <Dim unit={unit * 0.9} from={{ x: 2290, y: 0 }} to={{ x: 2290, y: -ceiling }} at={0.6} label={formatMm(ceiling)} />
       <circle cx="0" cy={-diagonal} r="26" fill={BLUE} />
     </svg>
   );
@@ -69,7 +69,7 @@ export function Tilt() {
         <p className="mt-4 max-w-[46ch] text-graphite-soft">{text.note(formatMm(DEPTH))}</p>
       </div>
       <div className="mm-paper rounded-md bg-white [--mm:5px] md:[--mm:7px]">
-        <TiltDrawing ceiling={ceiling} spec={spec} />
+        <Fitted wide={6.4} phone={9.6} draw={(unit) => <TiltDrawing ceiling={ceiling} spec={spec} unit={unit} />} />
       </div>
     </div>
   );

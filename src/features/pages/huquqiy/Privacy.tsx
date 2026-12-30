@@ -51,21 +51,25 @@ export function PrivacyPage() {
           <p className="mt-5 max-w-[56ch] text-lg">{text.table.text}</p>
           <Table />
         </section>
-        <section className="border-t border-line py-20 md:py-28">
-          <div className="page-x grid gap-x-16 gap-y-12 lg:grid-cols-[1.4fr_1fr]">
-            <dl className="grid gap-9">
+        <section className="bg-oak-pale">
+          <div className="page-x grid gap-x-16 gap-y-14 py-20 md:py-28 lg:grid-cols-[1.5fr_1fr]">
+            <div>
+              <h2 className="max-w-[12ch] text-poster">{text.rest.title}</h2>
+              <p className="mt-6 max-w-[46ch] text-xl">{text.rest.text}</p>
+              {PAGES.contact.ready ? (
+                <ButtonLink href={`${PAGES.contact.href}#yozish`} className="mt-8 min-h-13 px-7 text-lg">
+                  {text.rest.contact}
+                </ButtonLink>
+              ) : null}
+            </div>
+            <dl className="grid content-end gap-8 lg:border-l lg:border-graphite/25 lg:pl-12">
               {text.rest.items.map(({ name, text: body }) => (
                 <div key={name}>
-                  <dt className="text-2xl font-semibold">{name}</dt>
-                  <dd className="mt-2 max-w-[60ch] text-lg">{body}</dd>
+                  <dt className="text-xl font-semibold">{name}</dt>
+                  <dd className="mt-2 max-w-[46ch] text-lg">{body}</dd>
                 </div>
               ))}
             </dl>
-            {PAGES.contact.ready ? (
-              <ButtonLink href={`${PAGES.contact.href}#yozish`} tone="secondary" className="self-end justify-self-start lg:justify-self-end">
-                {text.rest.contact}
-              </ButtonLink>
-            ) : null}
           </div>
         </section>
       </main>

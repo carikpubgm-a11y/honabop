@@ -52,7 +52,7 @@ class Place(room.Room):
     def shell(self):
         wall, trim = self.wall_paint(), mat.plain("trim", self.style["trim"], 0.45)
         x0, x1, z1, t = self.x0, self.x1, self.z1, 160
-        box("back", -300, 0, -t, x1 + 300, TOP, t, wall, 0)
+        box("back", -300, 0, -t, x1 + 300, TOP, t, mat.paint("#a3a996"), 0)
         box("front", x0 - t, 0, z1, x1 - x0 + 2 * t, TOP, t, wall, 0)
         box("ceiling", x0 - t, TOP, -t, x1 - x0 + 2 * t, t, z1 + 2 * t, mat.paint(self.style["ceiling"]), 0)
         box("side", x1, 0, 0, t, TOP, z1, wall, 0)
@@ -87,7 +87,7 @@ class Place(room.Room):
     def socket(self):
         s = niche["socket"]
         x, y, size = s["x"], s["y"], s["size"]
-        white = mat.plain("socket", "#f6f5f1", 0.32)
+        white = mat.plain("socket", "#ffffff", 0.32)
         box("socket", x - size / 2, y - size / 2, 0, size, size, 9, white, 3, 3)
         ring = [(x + 27 * math.cos(a), y + 27 * math.sin(a), 9.5) for a in [i * math.tau / 48 for i in range(48)]]
         tube("socket ring", ring, 2.2, white, closed=True)
@@ -97,22 +97,21 @@ class Place(room.Room):
             lathe_disc(x + side, y, 9.9, 3, mat.plain("socket hole", "#1c1b1a", 0.8))
 
     def tape(self):
-        """A tape measure across the floor of the niche, its case against the right wall."""
-        z, y = 420, 1.2
-        yellow = mat.plain("tape blade", "#e9b52f", 0.35)
-        right = right_wall(0) - niche["skirting"]["depth"]
-        left = niche["skirting"]["depth"]
-        box("blade", left, y, z - 12, right - left - 66, 0.6, 24, yellow, 0)
+        """A tape measure on the ledge of the skirting, across the back wall: the way the page tells to hold it."""
+        h, wide = niche["skirting"]["height"] + 1, 25
+        yellow = mat.plain("tape blade", "#edb62c", 0.35)
+        right = right_wall(h)
+        box("blade", 1, h, 5, right - 92, wide, 0.7, yellow, 0)
         ink = mat.plain("tape ink", "#1f1d1a", 0.6)
-        for mm in range(10, int(right - left) - 70, 10):
-            long = 15 if mm % 100 == 0 else 9 if mm % 50 == 0 else 5
-            box("tick", left + mm, y + 0.6, z - 12, 1.1, 0.15, long, ink, 0)
-        case = box("case", right - 72, 0, z - 24, 70, 68, 44, mat.plain("tape case", "#26292d", 0.55), 11, 5)
+        for mm in range(10, int(right) - 96, 10):
+            long = 16 if mm % 100 == 0 else 10 if mm % 50 == 0 else 6
+            box("tick", mm, h, 5.8, 1.6, long, 0.15, ink, 0)
+        case = box("case", right - 94, h - 1, 0, 92, 88, 46, mat.plain("tape case", "#26292d", 0.55), 14, 5)
         case.name = "case"
-        side = mat.plain("tape side", "#e9b52f", 0.4)
-        disc = lathe("case disc", [(0, 0), (22, 0), (23, 0.6), (22, 1.6), (0, 1.6)], side, (0, 0, 0))
+        side = mat.plain("tape side", "#edb62c", 0.4)
+        disc = lathe("case disc", [(0, 0), (29, 0), (30, 0.6), (29, 1.6), (0, 1.6)], side, (0, 0, 0))
         disc.rotation_euler = (math.radians(90), 0, 0)
-        disc.location = p(right - 37, 36, z + 20)
+        disc.location = p(right - 48, h + 45, 46)
 
     def radiator_pipe(self):
         """Pencil and folded note on the floor: somebody is about to write the numbers down."""

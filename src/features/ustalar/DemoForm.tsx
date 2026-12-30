@@ -19,12 +19,14 @@ const EMPTY = { name: "", phone: "", city: "", note: "" };
 interface DemoFormProps {
   /** "question": the contact page. The same request, but the text is required and the city is not asked. */
   about?: "demo" | "question";
+  /** What the text starts with. */
+  note?: string;
   className?: string;
 }
 
-export function DemoForm({ about = "demo", className }: DemoFormProps) {
+export function DemoForm({ about = "demo", note = "", className }: DemoFormProps) {
   const asks = about === "question";
-  const [values, setValues] = useState(EMPTY);
+  const [values, setValues] = useState({ ...EMPTY, note });
   const [tried, setTried] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [failure, setFailure] = useState<string | null>(null);
@@ -110,7 +112,7 @@ export function DemoForm({ about = "demo", className }: DemoFormProps) {
       </Field>
       {failure ? <Message tone="error" className="sm:col-span-2">{failure}</Message> : null}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
-        <Button type="submit" tone={demo ? "secondary" : "primary"} disabled={state === "sending"} className="min-h-13 px-7 text-lg max-sm:w-full">
+        <Button type="submit" tone={demo && !asks ? "secondary" : "primary"} disabled={state === "sending"} className="min-h-13 px-7 text-lg max-sm:w-full">
           {state === "sending" ? text.sending : demo ? text.submitDemo : asks ? question.submit : text.submit}
         </Button>
         {PAGES.privacy.ready ? (
