@@ -18,7 +18,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 WIDTH = {"wide": 1600, "tall": 900}
 QUALITY = 78
-STILLS = {"home-0": "bosh-1-xona", "apart-16": "bosh-2-ochilgan", "apart-47": "bosh-3-ajratilgan", "home-4": "bosh-4-xonada"}
+STILLS = {"home-0": "bosh-1-xona", "apart-24": "bosh-2-ochilgan", "apart-47": "bosh-3-ajratilgan", "home-4": "bosh-4-xonada"}
 STILL_WIDTHS = {"wide": [960, 1440, 1920], "tall": [480, 720, 900]}
 # Daylight for the room: middle tones up, black and white stay where they are.
 ROOM = 1.16

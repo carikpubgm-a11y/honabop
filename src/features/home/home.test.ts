@@ -60,7 +60,7 @@ describe("story pictures", () => {
     const fasteners = sorted(storyBuild.hardwareItems.flatMap((item) => item.places.map((place) => place.id)));
     expect(storyParts.reduce((sum, row) => sum + row.qty, 0)).toBe(boards.length);
     for (const shape of SHAPES)
-      for (const scene of [homeScene("a", shape, 0), apartScene("b", shape, 0), apartScene("c", shape, 16 / 47), apartScene("d", shape, 1), homeScene("e", shape, 1)]) {
+      for (const scene of [homeScene("a", shape, 0), apartScene("b", shape, 0), apartScene("c", shape, 24 / 47), apartScene("d", shape, 1), homeScene("e", shape, 1)]) {
         expect(sorted(scene.pieces.map((piece) => piece.id)), `${shape} ${scene.id}`).toEqual(boards);
         expect(sorted(scene.fittings.map((fitting) => fitting.id)), `${shape} ${scene.id}`).toEqual(fasteners);
       }

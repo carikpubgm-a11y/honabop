@@ -17,7 +17,7 @@ export interface StoryState {
 /** Middle of the rest of each scene: where a focused button and the tests land. */
 export const REST_POINTS = [0, 0.35, 0.62, 0.99] as const;
 /** Share of the way apart in the second scene: the doors are off, the inside can be seen. */
-export const HALF_APART = 16 / 47;
+export const HALF_APART = 24 / 47;
 
 const ramp = (p: number, from: number, to: number) => Math.min(1, Math.max(0, (p - from) / (to - from)));
 /** In between `a` and `b`, out between `c` and `d`. */
