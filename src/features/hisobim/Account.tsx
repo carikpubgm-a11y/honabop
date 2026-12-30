@@ -236,10 +236,7 @@ function Chosen({ piece, narrow, calm, total, full, onRename, onCopy, onSave, on
     <section aria-label={name} className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-5 pt-1 lg:pb-9 lg:pt-7">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4 max-lg:w-full">
         <div className="lg:w-88 max-lg:hidden">
-          <p className="flex justify-between gap-4 text-sm text-graphite-soft">
-            <span>{project ? text.piece.name : text.unfinished}</span>
-            {project ? <span>{text.piece.changed(formatDate(todayIso(new Date(project.updatedAt))))}</span> : null}
-          </p>
+          <p className="text-sm text-graphite-soft">{project ? text.piece.name : text.unfinished}</p>
           {narrow ? null : <NameField piece={piece} large onRename={onRename} />}
         </div>
         <p className="flex flex-wrap items-baseline gap-x-3">
@@ -252,7 +249,7 @@ function Chosen({ piece, narrow, calm, total, full, onRename, onCopy, onSave, on
           </span>
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 max-lg:w-full lg:gap-x-5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 max-lg:w-full lg:gap-x-3">
         <ButtonLink href={designPath(design)} tone={calm ? "light" : "primary"} className={cx("max-lg:grow max-lg:px-3", calm && "bg-graphite! text-paper! hover:bg-graphite-deep!")}>
           {text.piece.openIn}
         </ButtonLink>
@@ -261,9 +258,11 @@ function Chosen({ piece, narrow, calm, total, full, onRename, onCopy, onSave, on
         </ButtonLink>
         {project ? (
           <>
-            <TextButton onClick={onCopy} disabled={full}>
-              {text.piece.copy}
-            </TextButton>
+            <span className="lg:ml-5">
+              <TextButton onClick={onCopy} disabled={full}>
+                {text.piece.copy}
+              </TextButton>
+            </span>
             <span className="font-normal text-graphite-soft max-lg:ml-auto lg:ml-5">
               <TextButton onClick={onRemove}>{text.piece.remove}</TextButton>
             </span>

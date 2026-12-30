@@ -39,7 +39,10 @@ export function Front({ design, scale, doors = "closed", full = false, className
       className={cx("block overflow-visible", className)}
       style={{ width: `calc(${scale} * ${width / 1000})`, height: `calc(${scale} * ${top / 1000})` }}
     >
-      <FlatFront build={build} selection={design.selection} doors={open ? "off" : "closed"} />
+      {/* The drawing's own lines are for reading sizes. Here light and shadow tell the boards apart. */}
+      <g className="[&_[vector-effect]]:[stroke-opacity:0.3]">
+        <FlatFront build={build} selection={design.selection} doors={open ? "off" : "closed"} />
+      </g>
       {kindOf(design.spec) === "desk" ? <Knees build={build} /> : null}
       <Depth build={build} open={open} />
       {full && open ? <Things build={build} /> : null}
@@ -176,7 +179,7 @@ function Things({ build }: { build: FurnitureBuild }) {
 
 /**
  * What tells one door from the next: each is cut from another place of the board, its left edge
- * catches the light and its right one does not.
+ * catches the light and there is a dark gap at its right.
  */
 function Faces({ build, selection, open }: { build: FurnitureBuild; selection: Design["selection"]; open: boolean }) {
   const uid = useId();
@@ -187,11 +190,12 @@ function Faces({ build, selection, open }: { build: FurnitureBuild; selection: D
   return (
     <g>
       <defs>
-        <linearGradient id={`${uid}sheen`}>
-          <stop offset="0" stopColor="#fff" stopOpacity="0.16" />
-          <stop offset="0.45" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.55" stopColor="#1d150c" stopOpacity="0" />
-          <stop offset="1" stopColor="#1d150c" stopOpacity="0.1" />
+        {/* One window lights the whole piece: from the upper left to the lower right, over all its doors. */}
+        <linearGradient id={`${uid}sheen`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={build.spec.width} y2={H}>
+          <stop offset="0" stopColor="#fff" stopOpacity="0.2" />
+          <stop offset="0.45" stopColor="#fff" stopOpacity="0.02" />
+          <stop offset="0.5" stopColor="#1d150c" stopOpacity="0.01" />
+          <stop offset="1" stopColor="#1d150c" stopOpacity="0.16" />
         </linearGradient>
         {faces.map(({ part, finish }) =>
           MATERIALS[finish as MaterialId].look === "wood" ? (
@@ -209,7 +213,9 @@ function Faces({ build, selection, open }: { build: FurnitureBuild; selection: D
             {MATERIALS[finish as MaterialId].look === "wood" ? <rect x={x} y={y} width={w} height={h} fill={`url(#${uid}${part.id})`} /> : null}
             <rect x={x} y={y} width={w} height={h} fill={tone > 0 ? "#fff" : "#1d150c"} opacity={Math.abs(tone) * 0.1} />
             <rect x={x} y={y} width={w} height={h} fill={`url(#${uid}sheen)`} />
-            <path d={`M${x + 4} ${y + h}V${y + 4}H${x + w}`} fill="none" stroke="#fff" strokeOpacity="0.34" strokeWidth="8" />
+            <path d={`M${x + 4} ${y + h}V${y + 4}H${x + w}`} fill="none" stroke="#fff" strokeOpacity="0.3" strokeWidth="6" />
+            {/* The gap to the next one. */}
+            <path d={`M${x + w} ${y}V${y + h}H${x}`} fill="none" stroke="#1d150c" strokeOpacity="0.42" strokeWidth="6" />
           </g>
         );
       })}

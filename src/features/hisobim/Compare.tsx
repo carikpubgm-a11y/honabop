@@ -90,7 +90,8 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
               </tr>
             ) : null}
             <tr>
-              <td className="w-40 max-lg:hidden" />
+              {/* The wall goes on over the names of the rows. */}
+              <td className="w-40 bg-[linear-gradient(to_top,#c6a987_0_17px,#ab8d6c_17px_18px,#cdb495_18px_31px,#b1946f_31px_32px,#c9ae8e_32px_40px,#f4f2ea_40px_46px,#cfcabd_46px)] max-lg:hidden" />
               {pieces.map(({ id, design }) => (
                 <th key={id} scope="col" className={cx(SCENE, "overflow-hidden px-2 pt-4 text-left align-bottom font-normal lg:px-4 lg:pt-6")}>
                   <span className="block [--tall:11rem] lg:[--tall:21rem]">
