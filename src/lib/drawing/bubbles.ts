@@ -38,21 +38,23 @@ const crosses = (a: Point, b: Point, c: Point, d: Point) => {
  */
 export function placeBubbles(seen: Seen, wishes: BubbleWish[], options: { gap?: number; minSpot?: number } = {}): { bubbles: Bubble[]; hidden: string[] } {
   const gap = options.gap ?? 0.6;
-  const minSpot = options.minSpot ?? 0.6;
+  const minSpot = options.minSpot ?? 0.2;
   const { columns, rows, cell, x0, y0, id, room } = seen;
   const xOf = (i: number) => x0 + ((i % columns) + 0.5) * cell;
   const yOf = (i: number) => y0 + (Math.floor(i / columns) + 0.5) * cell;
 
-  // The roomiest cells of every thing, a few per thing.
-  const cellsOf = new Map<string, number[]>();
+  // Cells of every wanted thing and its roomiest one.
+  const cellsOf = new Map<string, { cells: number[]; best: number }>();
   const wanted = new Set(wishes.flatMap((w) => w.ids));
-  const index = seen.ids.map((name) => (wanted.has(name) ? [] : null) as number[] | null);
+  const index = seen.ids.map((name) => (wanted.has(name) ? { cells: [] as number[], best: -1 } : null));
   for (let i = 0; i < id.length; i++) {
-    const list = id[i]! > 0 ? index[id[i]! - 1] : null;
-    if (list) list.push(i);
+    const own = id[i]! > 0 ? index[id[i]! - 1] : null;
+    if (!own) continue;
+    own.cells.push(i);
+    if (own.best < 0 || room[i]! > room[own.best]!) own.best = i;
   }
-  index.forEach((list, k) => {
-    if (list && list.length > 0) cellsOf.set(seen.ids[k]!, list.sort((a, b) => room[b]! - room[a]!));
+  index.forEach((own, k) => {
+    if (own && own.cells.length > 0) cellsOf.set(seen.ids[k]!, own);
   });
 
   const bubbles: Bubble[] = [];
@@ -64,50 +66,55 @@ export function placeBubbles(seen: Seen, wishes: BubbleWish[], options: { gap?: 
 
   const later: { wish: BubbleWish; spots: { id: string; i: number }[] }[] = [];
   for (const wish of wishes) {
-    const spots = wish.ids.flatMap((name) => (cellsOf.has(name) ? [{ id: name, i: cellsOf.get(name)![0]! }] : [])).filter(({ i }) => room[i]! >= minSpot);
+    const spots = wish.ids.flatMap((name) => (cellsOf.has(name) ? [{ id: name, i: cellsOf.get(name)!.best }] : [])).filter(({ i }) => room[i]! >= minSpot);
     if (spots.length === 0) {
       hidden.push(wish.key);
       continue;
     }
     const need = wish.radius + gap * 0.5;
-    const on = spots
-      .filter(({ i }) => room[i]! >= need)
-      .sort((a, b) => Math.min(room[b.i]!, need * 1.6) - Math.min(room[a.i]!, need * 1.6))
-      .flatMap(({ id: name }) => {
-        const cells = cellsOf.get(name)!.filter((c) => room[c]! >= need);
-        // Close to the middle of what is seen of it.
-        const [cx, cy] = [cells.reduce((s, c) => s + xOf(c), 0) / cells.length, cells.reduce((s, c) => s + yOf(c), 0) / cells.length];
-        const far = (c: number) => distance(xOf(c), yOf(c), cx, cy) - Math.min(room[c]!, need * 1.5);
-        const i = cells.sort((a, b) => far(a) - far(b)).find((c) => free(xOf(c), yOf(c), wish.radius));
-        return i === undefined ? [] : [{ name, i }];
-      })[0];
+    let on: { name: string; i: number } | undefined;
+    for (const { id: name, i } of [...spots].sort((a, b) => Math.min(room[b.i]!, need * 1.6) - Math.min(room[a.i]!, need * 1.6))) {
+      if (room[i]! < need) break;
+      const cells = cellsOf.get(name)!.cells.filter((c) => room[c]! >= need);
+      // Close to the middle of what is seen of it.
+      let [cx, cy] = [0, 0];
+      for (const c of cells) [cx, cy] = [cx + xOf(c) / cells.length, cy + yOf(c) / cells.length];
+      let least = Infinity;
+      for (const c of cells) {
+        const far = distance(xOf(c), yOf(c), cx, cy) - Math.min(room[c]!, need * 1.5);
+        if (far < least && free(xOf(c), yOf(c), wish.radius)) [least, on] = [far, { name, i: c }];
+      }
+      if (on) break;
+    }
     if (on) bubbles.push({ key: wish.key, id: on.name, x: xOf(on.i), y: yOf(on.i), radius: wish.radius });
     else later.push({ wish, spots: spots.sort((a, b) => room[b.i]! - room[a.i]!).slice(0, 6) });
   }
 
   // Least room first: the others have more to choose from.
   later.sort((a, b) => room[a.spots[0]!.i]! - room[b.spots[0]!.i]!);
-  const paper: number[] = [];
-  const stride = Math.max(1, Math.round(1.2 / cell));
+  const paper: { x: number; y: number; room: number }[] = [];
+  const stride = Math.max(1, Math.round(1.6 / cell));
   const smallest = Math.min(...wishes.map((w) => w.radius)) + gap * 0.5;
-  for (let r = 0; r < rows; r += stride) for (let c = 0; c < columns; c += stride) if (id[r * columns + c] === 0 && room[r * columns + c]! >= smallest) paper.push(r * columns + c);
+  for (let r = 0; r < rows; r += stride)
+    for (let c = 0; c < columns; c += stride) {
+      const i = r * columns + c;
+      if (id[i] === 0 && room[i]! >= smallest) paper.push({ x: xOf(i), y: yOf(i), room: room[i]! });
+    }
 
   for (const { wish, spots } of later) {
     let best: { bubble: Bubble; cost: number } | null = null;
+    const need = wish.radius + gap * 0.5;
     for (const spot of spots) {
       const target: Point = [xOf(spot.i), yOf(spot.i)];
-      for (const i of paper) {
-        if (room[i]! < wish.radius + gap * 0.5) continue;
-        const [x, y] = [xOf(i), yOf(i)];
-        const length = distance(x, y, ...target);
-        if (length < wish.radius + 1.5) continue;
-        const cost = length - Math.min(room[spot.i]!, 3) * 2;
-        if (best && cost >= best.cost) continue;
-        if (!free(x, y, wish.radius)) continue;
+      const bonus = Math.min(room[spot.i]!, 3) * 2;
+      for (const at of paper) {
+        const length = distance(at.x, at.y, target[0], target[1]);
+        if ((best && length - bonus >= best.cost) || at.room < need || length < wish.radius + 1.5 || !free(at.x, at.y, wish.radius)) continue;
+        const from: Point = [at.x, at.y];
         const clear = bubbles.every(
-          (b) => toSegment(b.x, b.y, [x, y], target) >= b.radius + gap && (!b.target || !crosses([x, y], target, [b.x, b.y], [b.target.x, b.target.y])),
+          (b) => toSegment(b.x, b.y, from, target) >= b.radius + gap && (!b.target || !crosses(from, target, [b.x, b.y], [b.target.x, b.target.y])),
         );
-        if (clear) best = { cost, bubble: { key: wish.key, id: spot.id, x, y, radius: wish.radius, target: { x: target[0], y: target[1] } } };
+        if (clear) best = { cost: length - bonus, bubble: { key: wish.key, id: spot.id, x: at.x, y: at.y, radius: wish.radius, target: { x: target[0], y: target[1] } } };
       }
     }
     if (best) bubbles.push(best.bubble);

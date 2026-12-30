@@ -33,6 +33,9 @@ const WINDOW = {
 } as const;
 type Phase = keyof typeof WINDOW;
 
+/** Every picture of the exploded furniture looks from the right and a little from above. Doors make room for this view. */
+export const VIEW = { yaw: (28 * Math.PI) / 180, pitch: (17 * Math.PI) / 180 } as const;
+
 const UPRIGHT = new Set<Part["name"]>(["side", "divider"]);
 /** Boards that cover several units at once. */
 const COVER = new Set<Part["name"]>(["worktop", "backsplash"]);
@@ -165,7 +168,22 @@ function unitMoves(parts: Part[], moves: Map<string, Move>) {
   for (const p of named("bottom")) set(p, below, 0, drop, 0);
   for (const p of named("plinth")) set(p, below, 0, drop - 130, depth * 0.45);
   row(named("back"), GAP.back, (p, x) => set(p, "back", x, 0, -(depth * 0.5 + 330)));
-  row(named("door"), GAP.door, (p, x) => set(p, "door", x, 0, doorZ));
+  const doors = named("door");
+  const columns = new Set(doors.map((p) => p.x)).size;
+  // Seen from the right, doors that come forward slide to the left. Drawers are all small different
+  // boards, so the doors go on until the leftmost drawer is in the open; further than that they turn left.
+  const drawers = parts.filter((p) => p.name === "drawer-front");
+  let [z, aside] = [doorZ, 0];
+  if (doors.length > 0 && drawers.length > 0) {
+    const [sin, cos] = [Math.sin(VIEW.yaw), Math.cos(VIEW.yaw)];
+    const drawerLeft = Math.min(...drawers.map((p) => (p.x + moves.get(p.id)!.offset[0]) * cos - (p.z + p.d + moves.get(p.id)!.offset[2]) * sin));
+    const doorsRight = Math.max(...doors.map((p) => (p.x + p.w + ((columns - 1) / 2) * GAP.door) * cos - (p.z + z) * sin));
+    const missing = Math.max(0, doorsRight - drawerLeft + 40);
+    const forward = Math.min(missing, width * 0.45);
+    z += forward / sin;
+    aside = (missing - forward) / cos;
+  }
+  row(doors, GAP.door, (p, x) => set(p, "door", x - aside, 0, z));
   for (const p of named("modesty")) set(p, "back", 0, 0, -(depth * 0.3 + 200));
   for (const p of named("filler")) {
     const left = middle(p.x, p.w) < middle(box.x0, width);

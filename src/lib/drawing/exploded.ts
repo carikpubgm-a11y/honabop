@@ -1,12 +1,11 @@
 import { MATERIALS, offsetAt, type Drawing, type Drawings, type HardwareItem, type HardwarePlace, type NumberedPart, type Vec3 } from "@/lib/contracts";
+import { VIEW } from "@/lib/explode/parts";
 import { boxesOf, isRound, letterOf } from "@/lib/explode/shapes";
 import { t } from "@/lib/i18n";
 import { placeBubbles, type BubbleWish } from "./bubbles";
-import { INK, LINE, MEASURE, PAPER, Sheet, n, path, scaleText } from "./svg";
+import { INK, LINE, PAPER, Sheet, n, path, scaleText } from "./svg";
 import { cornersOf, facesOf, hull, look, paintOrder, parallelView, solidOf, type Point, type Solid } from "./view";
 
-export const YAW = (28 * Math.PI) / 180;
-export const PITCH = (17 * Math.PI) / 180;
 /** Around the furniture, for bubbles that stand beside it. */
 const MARGIN = 9;
 const HEIGHT = 158;
@@ -37,7 +36,7 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
     }
 
   // Paper millimetres: measure at 1:1, then choose the scale that fills the sheet.
-  const flat = parallelView(YAW, PITCH, 1);
+  const flat = parallelView(VIEW.yaw, VIEW.pitch, 1);
   const extent = (points: Point[]) => {
     const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
     return points.length ? { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) } : { x: 0, y: 0, w: 1, h: 1 };
@@ -48,7 +47,7 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
   const width = PAPER.width;
   const height = Math.min(HEIGHT, real.h * scale + 2 * MARGIN);
   const [dx, dy] = [(width - real.w * scale) / 2 - real.x * scale, (height - real.h * scale) / 2 - real.y * scale];
-  const base = parallelView(YAW, PITCH, scale);
+  const base = parallelView(VIEW.yaw, VIEW.pitch, scale);
   const view = {
     ...base,
     project: (p: Vec3): Point => {
@@ -76,20 +75,29 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
     sheet.add(`<g data-place="${solid.id}" data-key="${item.key}">${isRound(item.type) ? fastener(item, place, offset(solid.id)) : fitting(solid)}</g>`);
   }
 
-  // Numbers. A place in front of a board hides it too, so the picture is looked at as a whole.
-  const seen = look(order, { x: 0, y: 0, w: width, h: height }, 0.5);
+  // Numbers. A place in front of a board hides it too, so the picture is looked at as a whole,
+  // and round things take the room they are drawn with, not that of their box.
+  const drawn = order.map((placed) => {
+    const { id } = placed.solid;
+    const spot = places.get(id);
+    if (spot && isRound(spot.item.type)) return { ...placed, outline: needle(spot.item, spot.place, offset(id)) };
+    return rowOf.get(id)?.role === "metal" ? { ...placed, outline: rodOutline(placed.solid) } : placed;
+  });
+  const seen = look(drawn, { x: 0, y: 0, w: width, h: height }, 0.5);
   const numbers: BubbleWish[] = parts.map((row) => ({ key: `n${row.no}`, ids: row.partIds, radius: BUBBLE }));
   const letters: BubbleWish[] = build.hardwareItems.map((item, i) => ({ key: `h${letterOf(i)}`, ids: item.places.map((p) => p.id), radius: BUBBLE * 0.9 }));
-  const { bubbles } = placeBubbles(seen, numbers);
+  const { bubbles } = placeBubbles(seen, [...numbers, ...letters]);
   for (const { key, id, x, y, radius, target } of bubbles) {
-    const no = Number(key.slice(1));
-    sheet.bubble(String(no), x, y, radius, { target, label: { no, partId: id }, data: ` data-no="${no}"` });
+    const name = key.slice(1);
+    const no = Number(name);
+    if (key[0] === "n") sheet.bubble(name, x, y, radius, { target, label: { no, partId: id }, data: ` data-no="${no}"` });
+    else sheet.bubble(name, x, y, radius, { target, label: { partId: id }, tone: "hardware", data: ` data-letter="${name}"` });
   }
-  void letters;
   sheet.text(scaleText(denominator), width, height - 2, { anchor: "end", color: "#565b61", weight: 560 });
   return sheet.done(width, height, scale, t.explode.drawing.exploded(boards.length));
 
-  function rod({ min, max }: Solid, color: string) {
+  /** Ends of a round bar as rings on paper: the far one, then the near one. */
+  function rings({ min, max }: Solid): [Point[], Point[]] {
     const c = [0, 1, 2].map((i) => (min[i]! + max[i]!) / 2);
     const long = [0, 1, 2].reduce((best, i) => (max[i]! - min[i]! > max[best]! - min[best]! ? i : best), 0);
     const [u, v] = [0, 1, 2].filter((i) => i !== long) as [number, number];
@@ -101,14 +109,32 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
         p[v] = c[v]! + ((max[v]! - min[v]!) / 2) * Math.sin((k * Math.PI) / 6);
         return view.project(p as unknown as Vec3);
       });
-    const near = ring(max[long]!);
-    return `<path d="${path(hull([...ring(min[long]!), ...near]))}" fill="${color}"/><path d="${path(near)}" fill="${shade(color, 0.75)}"/>`;
+    return [ring(min[long]!), ring(max[long]!)];
+  }
+  function rodOutline(solid: Solid) {
+    return hull(rings(solid).flat());
+  }
+  function rod(solid: Solid, color: string) {
+    return `<path d="${path(rodOutline(solid))}" fill="${color}"/><path d="${path(rings(solid)[1])}" fill="${shade(color, 0.75)}"/>`;
+  }
+
+  function along(place: HardwarePlace, o: Vec3, mm: number) {
+    return view.project(add(place.at, add(o, [place.axis[0] * mm, place.axis[1] * mm, place.axis[2] * mm])));
+  }
+  function thickness(item: HardwareItem) {
+    return Math.max(0.28, item.diameter * scale);
+  }
+  function needle(item: HardwareItem, place: HardwarePlace, o: Vec3): Point[] {
+    const [[x1, y1], [x2, y2]] = [along(place, o, 0), along(place, o, item.length)];
+    const length = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const [nx, ny] = [(-(y2 - y1) / length) * thickness(item), ((x2 - x1) / length) * thickness(item)];
+    return [[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]];
   }
 
   /** At 1:25 a screw is a line two millimetres long with a thicker head. */
   function fastener(item: HardwareItem, place: HardwarePlace, o: Vec3) {
-    const at = (mm: number) => view.project(add(place.at, add(o, [place.axis[0] * mm, place.axis[1] * mm, place.axis[2] * mm])));
-    const thick = Math.max(0.28, item.diameter * scale);
+    const at = (mm: number) => along(place, o, mm);
+    const thick = thickness(item);
     const head = item.type === "dowel" ? "" : `<path d="${path([at(0), at(Math.max(4, thick / scale / 2))], false)}" stroke-width="${n(thick * 2)}"/>`;
     return `<g stroke="${item.type === "dowel" ? "#a8763f" : "#4b5157"}"><path d="${path([at(0), at(item.length)], false)}" stroke-width="${n(thick)}"/>${head}</g>`;
   }
@@ -119,4 +145,3 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
       .join("");
   }
 };
-void MEASURE;

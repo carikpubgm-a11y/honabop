@@ -179,7 +179,8 @@ export function look(order: Placed[], area: { x: number; y: number; w: number; h
     fill(outline, index);
   }
   const room = new Float32Array(columns * rows).fill(Infinity);
-  const [near, slant] = [cell, cell * Math.SQRT2];
+  // Steps along the grid overstate a slanted way by up to 8%, so they are counted a little short.
+  const [near, slant] = [cell * 0.925, cell * 0.925 * Math.SQRT2];
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < columns; c++) {
       const i = r * columns + c;
