@@ -13,7 +13,7 @@ import { dataMode } from "@/lib/data/mode";
 import { specForSelection } from "@/lib/engine";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { DEMO_MAKER_SLUG, ORDER_PATH } from "@/lib/site";
+import { DEMO_MAKER_SLUG, HOME_MAKER_SLUG } from "@/lib/site";
 import { AssistantBar, AssistantPanel } from "./AssistantBox";
 import { ArrowIcon } from "./controls";
 import { baysOf } from "./logic/bays";
@@ -28,7 +28,6 @@ import { useDesign } from "./useDesign";
 import { useSettled, useWeakDevice, useWide } from "./useDevice";
 
 const text = t.konstruktor;
-const HOME_MAKER = ORDER_PATH.startsWith("/m/") ? ORDER_PATH.slice(3) : DEMO_MAKER_SLUG;
 type View = "ready" | "inside" | "sizes";
 const VIEWS: View[] = ["ready", "inside", "sizes"];
 
@@ -55,7 +54,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
   const lite = liteChoice ?? weak;
   const stage = useRef<StageHandle | null>(null);
   const assistant = useAssistant(design, claude);
-  const slug = design.maker ?? HOME_MAKER;
+  const slug = design.maker ?? HOME_MAKER_SLUG;
   const maker = useMaker(slug);
 
   useEffect(() => {

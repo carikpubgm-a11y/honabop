@@ -1,0 +1,25 @@
+/* Printing the measuring page gives the sheet alone, on one A4 without browser margins. */
+@page measure-sheet {
+  size: A4 portrait;
+  margin: 0;
+}
+
+.measure-sheet {
+  display: none;
+}
+
+@media print {
+  body:has(.measure-sheet) > *:not(:has(.measure-sheet), .measure-sheet),
+  .measure-page {
+    display: none !important;
+  }
+
+  .measure-sheet {
+    display: block;
+    page: measure-sheet;
+    width: 210mm;
+    /* A hair less than the paper: rounding must not start a second page. */
+    height: 296.8mm;
+    overflow: hidden;
+  }
+}
