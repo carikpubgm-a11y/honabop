@@ -77,7 +77,7 @@ export function AssistantBar({ assistant, onUndo, className }: AssistantProps) {
 
 /** On a phone: in place of the panel, so the furniture stays in sight. */
 export function AssistantPanel({ assistant, onUndo, onClose }: AssistantProps & { onClose: () => void }) {
-  const end = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLParagraphElement>(null);
   const { turns, busy } = assistant;
   // In braces: new browsers return a promise here, and React would take it for a cleanup.
   useEffect(() => {
@@ -103,7 +103,7 @@ export function AssistantPanel({ assistant, onUndo, onClose }: AssistantProps & 
             ))}
           </div>
         ) : null}
-        <div role="log" className="grid gap-3">
+        <div role="log" className={cx("grid gap-3", turns.length === 0 && "absolute")}>
           {turns.map((turn, i) => (
             <p key={i} className={turn.role === "customer" ? "justify-self-end rounded-md bg-paper-deep px-3 py-2" : undefined}>
               {turn.text}
@@ -112,8 +112,9 @@ export function AssistantPanel({ assistant, onUndo, onClose }: AssistantProps & 
           {busy ? <p className="text-graphite-soft">{text.thinking}…</p> : null}
         </div>
         {busy ? null : <Answers assistant={assistant} onUndo={onUndo} />}
-        <p className="text-sm text-graphite-soft">{text.rules}</p>
-        <div ref={end} />
+        <p ref={end} className="text-sm text-graphite-soft">
+          {text.rules}
+        </p>
       </div>
       <Ask assistant={assistant} className="m-2 shrink-0 outline outline-line" />
     </section>

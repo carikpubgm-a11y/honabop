@@ -19,48 +19,61 @@ export interface Label {
 interface Wanted {
   build: FurnitureBuild;
   parts: NumberedPart[];
+  /** Fasteners of the step that is shown, after its boards. */
+  extra: { key: string; placeIds: string[] }[];
   mode: "parts" | "hardware";
   /** The chosen number or key: gets its place first and a bigger bubble. */
   chosen: number | string | null;
-  /** On a phone only a few numbers fit between fingers. */
-  few: boolean;
+  /** How many numbers at most. */
+  few: number;
   /** Part of the canvas free of words, px. */
   area: { x: number; y: number; w: number; h: number };
 }
 
 const RADIUS = 14;
-const FEW = 6;
 
 /** Bubbles over the 3D picture. Same rule as on paper: a number touches only its own part. */
-export function labelsFor(world: World, { build, parts, mode, chosen, few, area }: Wanted): Label[] {
+export function labelsFor(world: World, { build, parts, extra, mode, chosen, few, area }: Wanted): Label[] {
   const solids: Solid[] = [];
   for (const part of build.parts) {
     const o = world.offset(part.id);
     if (o) solids.push(solidOf(part.id, part, o));
   }
-  if (mode === "hardware")
+  const inStep = new Map(extra.map(({ key, placeIds }) => [key, new Set(placeIds)]));
+  if (mode === "hardware" || extra.length > 0)
     for (const item of build.hardwareItems)
       // Some copies are enough to point at; all of them would only slow a phone down.
-      for (const place of thin(item.places, item.key === chosen ? 40 : 14)) {
+      for (const place of thin(mode === "hardware" ? item.places : item.places.filter((p) => inStep.get(item.key)?.has(p.id)), item.key === chosen ? 40 : 14)) {
         const o = world.offset(place.id);
         if (o) for (const box of boxesOf(item, place)) solids.push(solidOf(place.id, box, o));
       }
   const { order } = paintOrder(solids, { project: world.project, eye: { at: world.eye() } });
-  const seen = look(order, area, few ? 2.5 : 3);
+  const seen = look(order, area, area.w < 640 ? 2.5 : 2);
 
   const wishes: BubbleWish[] =
     mode === "parts"
-      ? parts.map((row) => ({ key: String(row.no), ids: row.partIds, radius: row.no === chosen ? RADIUS + 5 : RADIUS }))
+      ? [
+          ...parts.map((row) => ({ key: String(row.no), ids: row.partIds, radius: row.no === chosen ? RADIUS + 5 : RADIUS })),
+          ...extra.map(({ key, placeIds }) => ({ key, ids: placeIds, radius: RADIUS - 1 })),
+        ]
       : build.hardwareItems.map((item) => ({ key: item.key, ids: item.places.map((p) => p.id), radius: item.key === chosen ? RADIUS + 5 : RADIUS }));
   const first = wishes.filter((w) => w.key === String(chosen));
-  let rest = wishes.filter((w) => w.key !== String(chosen));
-  if (few) rest = biggest(rest, seen).slice(0, FEW - first.length);
-  const { bubbles } = placeBubbles(seen, [...first, ...rest], { gap: 3, minSpot: mode === "parts" ? 2 : 1, must: (key) => key === String(chosen) });
+  const rest = wishes.filter((w) => w.key !== String(chosen));
+  const waiting = extra.length > 0 ? rest : biggest(rest, seen);
+  const all = first.length + waiting.length <= few;
+  const place = (wishes: BubbleWish[]) => placeBubbles(seen, wishes, { gap: 3, minSpot: 1, ...(chosen !== null && { lead: String(chosen) }), ...(!all && { longest: area.w < 640 ? 64 : 130 }), must: (key) => key === String(chosen) });
+  // A number without a good place gives its turn to the next largest part.
+  let own = [...first, ...waiting.splice(0, few - first.length)];
+  let { bubbles, hidden } = place(own);
+  for (let round = 0; round < 4 && hidden.length > 0 && waiting.length > 0; round++) {
+    own = [...own.filter((w) => !hidden.includes(w.key)), ...waiting.splice(0, hidden.length)];
+    ({ bubbles, hidden } = place(own));
+  }
   const letters = new Map(build.hardwareItems.map((item, i) => [item.key, letterOf(i)]));
   return bubbles.map(({ key, x, y, radius, target }) => ({
     key,
-    text: mode === "parts" ? key : letters.get(key)!,
-    ...(mode === "parts" ? { no: Number(key) } : { hardware: key }),
+    text: letters.get(key) ?? key,
+    ...(letters.has(key) ? { hardware: key } : { no: Number(key) }),
     x,
     y,
     radius,

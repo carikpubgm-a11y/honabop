@@ -21,3 +21,14 @@ Odatdagi yechim nega oddiy chiqadi:
 - [x] JavaScript'siz ham hamma savol ko'rinadi.
 - [x] Apostrofsiz yozilgan so'z ham topiladi (test).
 - [x] "namuna narx" va "3D tasvir" belgilari bor.
+
+## Baholar
+O'rtacha 8 va undan yuqori, hech biri 7 dan past emas, avtomatik rad yo'q: shunda sahifa o'tadi. Bahoni alohida `design-critic` qo'ygan.
+
+| Aylana | O'rtacha | Eng past | Nima tuzatildi |
+|---|---|---|---|
+| 1 | 7,6 | qayd etilmagan | Maydon, kesilgan taxta renderi, bo'limlar har xil tuzilishda |
+| 2 | 7,9 | 7 (aniqlik) | "Boshqa mebel" javobi saytga zid edi, tik o'lcham yozuvi chiziqqa tekkan |
+| 3 | **8,0, o'tdi** | 8 | Javobda yettala konstruktorga havola |
+
+Ochiq: "Konstruktorni ochish" hali `/demo` ga olib boradi (`ORDER_PATH`, lead qarori).

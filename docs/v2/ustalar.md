@@ -37,3 +37,12 @@ Oldin bunday sahifa yo'q edi. Odatdagi yechim nega oddiy chiqadi:
 ## Baholar
 Rasmlar: `maket/ustalar-1440.webp`, `maket/ustalar-390.webp`.
 
+O'rtacha 8 va undan yuqori, hech biri 7 dan past emas, avtomatik rad yo'q: shunda sahifa o'tadi. Bahoni alohida `design-critic` qo'ygan.
+
+| Aylana | O'rtacha | Eng past | Nima tuzatildi |
+|---|---|---|---|
+| 1-5 | 7,6 · 7,86 · 7,6 · 7,86 · 7,86 | qayd etilmagan | Sarlavhadagi hisob, kabinet bo'lagi, render, ritm |
+| 6 | 8,0 | 7 | Avtomatik rad: "Pastga aylantiring" yozuvi jadval qatori ustiga tushgan |
+| 7 | **8,0, o'tdi** | 7 (tasvir sifati) | Yozuv o'z qatorida. Keyin: ko'rinish almashsa oyna boshidan ochiladi, oxirida "Jami N ta detal" |
+
+Zaxira yo'q. Eng past ball jonli shkafdan: `WardrobeViewer` da orqa devorda och dog' va eshik ustidagi "2 300 mm" chizig'i. Telefonda kesish sxemasi yonga suriladi. Ikkalasi boshqa modul fayli.

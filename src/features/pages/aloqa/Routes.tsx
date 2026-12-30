@@ -56,7 +56,7 @@ export function Routes() {
 function Route({ name, id, children }: { name: string; id?: string; children: ReactNode }) {
   return (
     <details name="route" id={id} className="group scroll-mt-6 border-b-2 border-graphite">
-      <summary className="display flex min-h-18 list-none items-center justify-between gap-4 py-4 text-[clamp(1.75rem,7.4vw,2.75rem)] group-open:pb-3 [&::-webkit-details-marker]:hidden">
+      <summary className="display flex min-h-18 list-none items-center justify-between gap-4 py-4 text-[clamp(1.75rem,4vw,2.75rem)] group-open:pb-3 [&::-webkit-details-marker]:hidden">
         {name}
         <svg aria-hidden viewBox="0 0 24 24" className="size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5">
           <path d="M3 12h18" />

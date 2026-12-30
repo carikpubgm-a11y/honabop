@@ -90,7 +90,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
   const hasDoors = build.parts.some((part) => part.name === "door") && covered.parts.some((part) => part.name === "door");
   const inset = useMemo(() => {
     if (wide) return { top: 92, right: 24, bottom: inside ? 40 : 84, left: 24 };
-    return { top: 58, right: 0, bottom: inside ? 26 : 34, left: 0 };
+    return { top: 58, right: 0, bottom: inside ? 38 : 34, left: 0 };
   }, [wide, inside]);
   const pad = useMemo(() => {
     if (!inside) return undefined;

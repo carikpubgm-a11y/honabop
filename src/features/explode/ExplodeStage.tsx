@@ -27,11 +27,19 @@ export interface ExplodeStageProps {
   onHardware?: (key: string | null) => void;
   /** 1-based step of the assembly: `t` then moves only the pieces of this step. */
   step?: number | null;
+  /** The 3D picture, or the drawing in its place, can be seen. */
+  onReady?: () => void;
   /** Room for words over the picture, px. */
   inset?: Partial<Inset>;
   className?: string;
 }
 
+/** Numbers that fit between fingers on a phone. Closer up there is room for more. */
+export const FEW = 8;
+/** More than this hides a kitchen behind its own numbers. The rest come closer up or when they are chosen. */
+export const MANY = 22;
+/** Thin edges of far boards break into dashes at one point per pixel, so a computer always draws two. */
+const ratio = () => (isLite() ? Math.min(window.devicePixelRatio || 1, 1.75) : 2);
 /** Phones and small computers get a lighter picture: no blur, simpler screws. */
 const isLite = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4 || window.matchMedia("(pointer: coarse) and (max-width: 1023px)").matches;
 
@@ -56,21 +64,27 @@ export function ExplodeStage(props: ExplodeStageProps) {
   // The newest props for code that runs outside of React.
   const now = useRef({ t, selected, hardware, step, labels, mode, inset: { top, right, bottom, left } });
   const frame = useRef(0);
+  const lastFrame = useRef(0);
+  const slow = useRef(0);
+  const coarse = useRef(false);
   const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const label = useCallback(async () => {
     const w = world.current;
     const element = root.current;
     if (!w || !element) return;
-    const { labels: on, mode: kind, selected: no, hardware: key, inset: free } = now.current;
+    const { labels: on, mode: kind, selected: no, hardware: key, step: at, inset: free } = now.current;
     if (!on) return setBubbles([]);
     const { labelsFor } = await import("./labels");
     if (world.current !== w) return;
     const { clientWidth: width, clientHeight: height } = element;
-    const few = width < 640;
-    const area = { x: 6, y: free.top * 0.7, w: width - 12, h: height - free.top * 0.7 - free.bottom * 0.8 };
-    setBubbles(labelsFor(w, { build, parts, mode: kind, chosen: kind === "hardware" ? key : no, few, area }));
-  }, [build, parts]);
+    const few = Math.round((width < 640 ? FEW : MANY) * (eye.current?.zoom ?? 1));
+    const fresh = new Set(at === null ? [] : plan.steps[at - 1]?.partIds);
+    const rows = at === null ? parts : parts.map((row) => ({ ...row, partIds: row.partIds.filter((id) => fresh.has(id)) })).filter((row) => row.partIds.length > 0);
+    const area = { x: 6, y: free.top * 0.85, w: width - 6 - Math.max(6, free.right - 4), h: height - free.top * 0.85 - free.bottom - 6 };
+    const extra = at === null ? [] : (plan.steps[at - 1]?.hardware ?? []).map(({ key: name, placeIds }) => ({ key: name, placeIds }));
+    setBubbles(labelsFor(w, { build, parts: rows, extra, mode: kind, chosen: kind === "hardware" ? key : no, few, area }));
+  }, [build, parts, plan]);
 
   /** One picture at the next frame, however often it is asked for. */
   const redraw = useCallback(() => {
@@ -81,10 +95,18 @@ export function ExplodeStage(props: ExplodeStageProps) {
     }, 140);
     if (frame.current) return;
     root.current?.setAttribute("data-moving", "");
-    frame.current = requestAnimationFrame(() => {
+    frame.current = requestAnimationFrame((time) => {
       frame.current = 0;
-      const { t: share, selected: no, hardware: key, step: at } = now.current;
-      if (world.current && eye.current) world.current.draw({ t: share, selected: no, hardware: key, step: at }, eye.current);
+      // Six slow frames in a row: this computer has no real graphics card, so it draws fewer points from now on.
+      const gap = time - lastFrame.current;
+      lastFrame.current = time;
+      slow.current = gap > 55 && gap < 1000 ? slow.current + 1 : 0;
+      if (slow.current === 6 && coarse.current === false && root.current) {
+        coarse.current = true;
+        world.current?.resize(root.current.clientWidth, root.current.clientHeight, 1, now.current.inset);
+      }
+      const { t: share, selected: no, hardware: key, step: at, mode: kind } = now.current;
+      if (world.current && eye.current) world.current.draw({ t: share, selected: no, hardware: key, step: at, fasteners: kind === "hardware" }, eye.current);
     });
   }, [label]);
 
@@ -102,7 +124,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
     const watch = new ResizeObserver(() => fit());
     const fit = () => {
       if (!made) return;
-      made.resize(element.clientWidth, element.clientHeight, Math.min(window.devicePixelRatio || 1, isLite() ? 1.75 : 2), now.current.inset);
+      made.resize(element.clientWidth, element.clientHeight, coarse.current ? 1 : ratio(), now.current.inset);
       redraw();
     };
     const lost = () => alive && setStatus("flat");
@@ -135,7 +157,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
   useEffect(() => {
     const element = root.current;
     if (!element || !world.current) return;
-    world.current.resize(element.clientWidth, element.clientHeight, Math.min(window.devicePixelRatio || 1, isLite() ? 1.75 : 2), { top, right, bottom, left });
+    world.current.resize(element.clientWidth, element.clientHeight, coarse.current ? 1 : ratio(), { top, right, bottom, left });
     redraw();
   }, [top, right, bottom, left, redraw]);
 
@@ -210,6 +232,12 @@ export function ExplodeStage(props: ExplodeStageProps) {
     return () => element.removeEventListener("wheel", wheel);
   }, [change]);
 
+  const ready = useRef(props.onReady);
+  useEffect(() => void (ready.current = props.onReady), [props.onReady]);
+  useEffect(() => {
+    if (status !== "loading") ready.current?.();
+  }, [status]);
+
   const chosen = mode === "hardware" ? hardware : selected === null ? null : String(selected);
 
   if (status === "flat") return <FlatStage {...props} parts={parts} plan={plan} />;
@@ -227,11 +255,13 @@ export function ExplodeStage(props: ExplodeStageProps) {
       <canvas ref={canvas} role="img" aria-label={text.stage(build.parts.length)} className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing" />
       <div className="pointer-events-none absolute inset-0 transition-opacity duration-150 group-data-moving/stage:opacity-0" aria-hidden>
         <svg className="absolute inset-0 h-full w-full" fill="none">
-          {bubbles.map(({ key, x, y, target }) =>
+          {bubbles.map(({ key, x, y, target, hardware: item }) =>
             target ? (
-              <g key={key} className="stroke-paper">
-                <path d={`M${x} ${y}L${target.x} ${target.y}`} strokeWidth="1.5" />
-                <circle cx={target.x} cy={target.y} r="3" className="fill-paper stroke-none" />
+              <g key={key} className={cx("transition-opacity", chosen !== null && key !== chosen && "opacity-45")}>
+                <path d={`M${x} ${y}L${end(x, y, target, item ? 7 : 0)}`} strokeWidth="4" className="stroke-paper" />
+                <circle cx={target.x} cy={target.y} r={item ? 7 : 4.5} strokeWidth="4" className={item ? "stroke-paper" : "fill-paper"} />
+                <path d={`M${x} ${y}L${end(x, y, target, item ? 7 : 0)}`} strokeWidth="1.5" className="stroke-measure" />
+                <circle cx={target.x} cy={target.y} r={item ? 7 : 3} strokeWidth="1.5" className={item ? "stroke-measure" : "fill-measure"} />
               </g>
             ) : null,
           )}
@@ -250,33 +280,41 @@ export function ExplodeStage(props: ExplodeStageProps) {
             style={{ left: x, top: y, width: radius * 2, height: radius * 2 }}
             className={cx(
               "display pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2",
-              "after:absolute after:-inset-2",
-              key === chosen ? "border-paper bg-measure text-[1.5rem] text-white" : item ? "border-measure bg-paper text-[1.125rem] text-measure" : "border-paper bg-measure text-[1.125rem] text-white",
+              "transition-opacity after:absolute after:-inset-2",
+                            // Quiet, not see-through: the line behind must not strike the number out.
+              chosen !== null && key !== chosen ? "border-paper/60 bg-[color-mix(in_oklab,var(--color-measure)_35%,#a88f86)] text-[1.125rem] text-white hover:bg-measure" : key === chosen ? "border-paper bg-measure text-[1.5rem] text-white" : item ? "border-measure bg-paper text-[1.125rem] text-measure" : "border-paper bg-measure text-[1.125rem] text-white",
             )}
           >
             {name}
           </button>
         ))}
       </div>
-      <div className="absolute right-3 top-1/2 flex -translate-y-1/2 flex-col gap-1.5" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="absolute right-2 top-1/2 flex lg:right-3 -translate-y-1/2 flex-col gap-1.5" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
         <ViewButton name={text.zoomIn} path="M4 9h10M9 4v10" onClick={() => change({ zoom: 1.35 })} />
         <ViewButton name={text.zoomOut} path="M4 9h10" onClick={() => change({ zoom: 1 / 1.35 })} />
-        <ViewButton name={text.turnLeft} path="M11 4 6 9l5 5" onClick={() => change({ yaw: -0.3 })} />
-        <ViewButton name={text.turnRight} path="M7 4l5 5-5 5" onClick={() => change({ yaw: 0.3 })} />
+        <ViewButton wide name={text.turnLeft} path="M11 4 6 9l5 5" onClick={() => change({ yaw: -0.3 })} />
+        <ViewButton wide name={text.turnRight} path="M7 4l5 5-5 5" onClick={() => change({ yaw: 0.3 })} />
         {turned ? <ViewButton name={text.resetView} path="M4 9a5 5 0 1 1 2 4M4 14V9h5" onClick={() => void reset()} /> : null}
       </div>
     </div>
   );
 }
 
-function ViewButton({ name, path, onClick }: { name: string; path: string; onClick: () => void }) {
+/** A screw stays visible inside its ring, so the line stops at the ring. */
+function end(x: number, y: number, target: { x: number; y: number }, ring: number) {
+  const k = 1 - ring / Math.max(1, Math.hypot(target.x - x, target.y - y));
+  return `${x + (target.x - x) * k} ${y + (target.y - y) * k}`;
+}
+
+/** `wide`: a finger does the same on a phone, where the picture needs the room. */
+function ViewButton({ name, path, wide, onClick }: { name: string; path: string; wide?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-label={name}
       title={name}
       onClick={onClick}
-      className="flex size-11 items-center justify-center rounded-md bg-ember-night/45 text-paper hover:bg-ember-night/75 focus-visible:outline-paper"
+      className={cx("flex size-11 items-center justify-center rounded-md bg-ember-night/45 text-paper hover:bg-ember-night/75 focus-visible:outline-paper", wide && "max-lg:hidden")}
     >
       <svg viewBox="0 0 18 18" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d={path} />

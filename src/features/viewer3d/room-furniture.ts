@@ -1,4 +1,4 @@
-import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, type BufferGeometry } from "three";
+import { CylinderGeometry, FrontSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, type BufferGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { MATERIALS, type Finish, type FurnitureBuild, type Part, type TierSelection } from "@/lib/contracts";
 import { boardGeometry, centreOf } from "./boards";
@@ -107,7 +107,10 @@ export function createFurniture(build: FurnitureBuild, selection: TierSelection,
       list.forEach((g) => g.dispose());
       if (!geometry) continue;
       geometries.push(geometry);
-      const mesh = new Mesh(geometry, surfaces.get(finish));
+      const material = surfaces.get(finish);
+      // Shadows from the near side of a board: from its far side, 16 mm on, light seeps into the corners.
+      material.shadowSide = FrontSide;
+      const mesh = new Mesh(geometry, material);
       const solid = !(finish in MATERIALS) || MATERIALS[finish as keyof typeof MATERIALS].look !== "glass";
       mesh.castShadow = solid;
       mesh.receiveShadow = solid;

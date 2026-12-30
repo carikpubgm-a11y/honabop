@@ -23,3 +23,13 @@ Odatdagi yechim nega oddiy chiqadi:
 - [x] Ikkala sahifada "Yurist tekshirsin" belgisi.
 - [x] Kunlar va zazor shartnomadagi sonlardan.
 - [ ] Yurist ko'rigi: `docs/SAVOLLAR.md`.
+
+## Baholar
+O'rtacha 8 va undan yuqori, hech biri 7 dan past emas, avtomatik rad yo'q: shunda sahifa o'tadi. Bahoni alohida `design-critic` qo'ygan.
+
+| Sahifa | Aylanalar | Natija |
+|---|---|---|
+| /maxfiylik | 7,6 · 8,1 (rad: harflar yopishgan) · 8,1 | **8,1, o'tdi** |
+| /shartlar | 7,0 · 7,6 · 8,0 | **8,0, o'tdi** |
+
+Bahodan keyin `/maxfiylik` jadvaliga bitta qator qo'shildi: konstruktordagi yordamchi Claude yoqilganda matnni Anthropic'ka yuboradi. Kalit bo'lsa, bu tepadagi matnda ham aytiladi.

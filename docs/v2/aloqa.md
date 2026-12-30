@@ -20,3 +20,12 @@ Odatdagi yechim nega oddiy chiqadi:
 ## Tayyorlik mezoni
 - [x] Telefon, manzil, kompaniya nomi o'ylab topilmagan (`docs/SAVOLLAR.md`).
 - [x] `#yozish` havolasi formani ochib beradi.
+
+## Baholar
+O'rtacha 8 va undan yuqori, hech biri 7 dan past emas, avtomatik rad yo'q: shunda sahifa o'tadi. Bahoni alohida `design-critic` qo'ygan.
+
+| Aylana | O'rtacha | Eng past | Nima tuzatildi |
+|---|---|---|---|
+| 1 | 7,4 | qayd etilmagan | Rasm va forma ajralib turgan |
+| 2 | 7,6 | 7 | Avtomatik rad: karta ostida qirqilgan "600 mm". Telefonda yog'och tugab qolgan |
+| 3 | **8,0, o'tdi** | 8 | Keyin: o'lcham ramkasi to'liq, 768 px da sarlavha qatorlardan yirik, varaq burchagi bor |

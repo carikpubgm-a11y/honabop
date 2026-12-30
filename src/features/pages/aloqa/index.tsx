@@ -43,8 +43,8 @@ export function ContactPage() {
             <RenderImage id="aloqa-stol" phoneId="aloqa-stol-telefon" alt="" sizes="(max-width: 767px) 100vw, max(100vw, 1440px)" className="[&_figcaption]:hidden" />
           </div>
         </div>
-        <p className="absolute left-3 top-[12.5rem] rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper md:bottom-3 md:left-auto md:right-3 md:top-auto">{t.common.render}</p>
-        <div className="relative px-3 pb-12 pt-72 md:px-6 md:pb-28 md:pt-16">
+        <p className="absolute left-3 top-[12.5rem] rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper md:bottom-3 md:top-auto">{t.common.render}</p>
+        <div className="relative px-3 pb-12 pt-72 md:px-6 md:pb-28 md:pt-36 xl:pt-16">
           <div className="relative mx-auto max-w-2xl">
             <Plan side="top" />
             <Plan side="right" />
@@ -71,17 +71,17 @@ function Plan({ side }: { side: "top" | "right" }) {
       aria-hidden
       className={cx(
         "absolute rotate-6 rounded-sm bg-white shadow-[0_1px_2px_rgb(35_38_42/0.3),0_12px_28px_-10px_rgb(35_38_42/0.4)]",
-        top ? "-top-[4.75rem] right-1 w-56 p-4 md:hidden" : "-right-52 top-20 w-96 p-7 pl-20 max-xl:hidden",
+        top ? "-top-[4.75rem] right-1 w-56 p-4 xl:hidden" : "-right-52 top-20 w-96 p-7 pl-20 max-xl:hidden",
       )}
     >
-      <svg viewBox={top ? `-40 -260 ${width + 80} ${height + 280}` : `-20 -20 ${width + 780} ${height + 60}`} className="block w-full">
+      <svg viewBox={top ? `-40 -260 ${width + 80} ${height + 280}` : `-20 -20 ${width + 900} ${height + 60}`} className="block w-full">
         <svg x={-8} y={-8} width={width + 16} height={height + 16} viewBox={`-8 -8 ${width + 16} ${height + 16}`}>
           <Elevation build={build} />
         </svg>
         {top ? (
           <Dim unit={8} strong={false} from={{ x: 0, y: -150 }} to={{ x: width, y: -150 }} label={formatMm(width)} />
         ) : (
-          <Dim unit={9} strong={false} from={{ x: width + 380, y: 0 }} to={{ x: width + 380, y: height }} label={formatMm(height)} />
+          <Dim unit={9} strong={false} from={{ x: width + 440, y: 0 }} to={{ x: width + 440, y: height }} label={formatMm(height)} />
         )}
       </svg>
     </div>

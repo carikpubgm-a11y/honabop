@@ -25,3 +25,15 @@ Muvaffaqiyat: namunani tanladi, shu ustaning narxini koʻrdi, "Oʻzimga moslash"
 ## 4. Tekshirildi
 - `src/features/shop/shop.test.ts`, `tests/e2e/shop.spec.ts` (kompyuter va telefon).
 - Skrinshotlardagi matn va rang namuna: haqiqiy usta emas, sahifada ham shunday yozilgan.
+
+## Baholar
+O'rtacha 8 va undan yuqori, hech biri 7 dan past emas, avtomatik rad yo'q: shunda sahifa o'tadi. Bahoni alohida `design-critic` qo'ygan.
+
+| Aylana | O'rtacha | Eng past | Nima tuzatildi |
+|---|---|---|---|
+| 1 | 7,3 | qayd etilmagan | Tartib va tekis ustunlar |
+| 2 | 7,7 | 6 (tasvir) | Devor pasaytirildi. 3D da oyoq va oshxona texnikasi yo'q edi: konstruktor (B4) bilan keldi |
+| 3 | 7,9 | 7 (aniqlik) | Texnika va televizor narxga kirmasligi yozilmagan edi |
+| 4 | **8,0, o'tdi** | 8 | |
+
+Ochiq: devordagi oshxonada oyoqlar sokol ustiga chizilgan (`viewer3d/room-flat.tsx`). 450 mm tumba 5 507 200 so'm, sakkiz tortmali komod 4 928 528 so'm: butun list hisobi, `docs/SAVOLLAR.md` 24-savol. Uzun nom va logotipli do'kon tanqidchiga ko'rsatilmagan.

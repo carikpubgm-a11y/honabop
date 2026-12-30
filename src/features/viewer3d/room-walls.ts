@@ -68,7 +68,7 @@ export function createRoom(shape: RoomShape, look: RoomLook, depth: number, lite
   };
   const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
     new BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  const { left, right, height, front, window: win, niche } = shape;
+  const { left, right, height, front, window: win, niche, foot } = shape;
   const backPaint = paint(look.back);
   const sidePaint = paint(look.side);
   const trim = paint(look.trim, 0.6);
@@ -111,6 +111,7 @@ export function createRoom(shape: RoomShape, look: RoomLook, depth: number, lite
     ...runs.map(([x0, x1]) => box(x0, x1, 0, 72, skirt, skirt + 13)),
     box(left, left + 13, 0, 72, skirt, front),
     box(right - 13, right, 0, 72, skirt, front),
+    ...(niche && foot ? [box(niche.left - 13, niche.left, 0, foot.height, skirt, foot.front), box(niche.right, niche.right + 13, 0, foot.height, skirt, foot.front)] : []),
   ];
   mesh(mergeGeometries(skirting)!, trim);
 
