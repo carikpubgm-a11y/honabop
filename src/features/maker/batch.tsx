@@ -328,8 +328,10 @@ function OrderRow({ order, index, blocked, checked, onChange }: { order: Order; 
         <span className="display text-[1.5rem]">{order.number}</span>
         <span className="mt-0.5 block break-words text-[15px] leading-tight text-graphite-soft">
           {order.customer.name}
-          <span className="block">{text.body(t.engine.materials[VARIANTS[order.selection.tier][order.selection.variant].body])}</span>
-          <span className="block">{hasDoors(order.spec) ? text.front(variantName(order.selection)) : variantName(order.selection)}</span>
+          <span className="block">
+            {t.engine.materials[VARIANTS[order.selection.tier][order.selection.variant].body]}
+            {hasDoors(order.spec) ? `, ${text.front(variantName(order.selection))}` : null}
+          </span>
         </span>
         {blocked ? <span className="mt-0.5 block text-[15px] font-medium leading-tight text-danger">{blocked}</span> : null}
       </span>

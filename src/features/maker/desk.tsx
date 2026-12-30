@@ -345,9 +345,10 @@ function Week({ orders, events, today }: Omit<DeskProps, "reload">) {
         })}
       </div>
       {open.length ? (
-        <dl className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-4">
-          <dt>{text.openTotal(open.length)}</dt>
-          <dd>
+        <dl className="mt-8">
+          <dt className="display text-[1.35rem]">{text.openTotal}</dt>
+          <dd className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-graphite-soft">{text.openCount(open.length)}</span>
             <Price amount={open.reduce((sum, { quote }) => sum + quote.total, 0)} sample={open.some(({ quote }) => quote.isSample)} className="font-semibold" />
           </dd>
         </dl>

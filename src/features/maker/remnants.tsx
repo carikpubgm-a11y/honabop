@@ -2,16 +2,21 @@
 
 import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { Button, ButtonLink, Message, Sheet, TextField } from "@/components/ui";
+import { samples } from "@/content/samples";
 import { DEFAULT_SHEET, MATERIALS, materialIdSchema, type MaterialId, type Remnant } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
+import { specForSelection } from "@/lib/engine";
 import { formatDate, formatNumber, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { batchOf, batchSheets, withShelf } from "./batch-work";
 import { formatDecimal } from "./describe";
 import { SelectField } from "./form";
 import { addDays } from "./logic/agenda";
 import { OFFCUT_MIN } from "./logic/remnants";
+import type { PlanSheet } from "./order-work";
 import { pairText } from "./parts";
 import { NOTE_PLACE, Page, PageHeading, UndoNote, type Undoable } from "./pieces";
+import { SheetMap } from "./sheet-map";
 import { Loading, useCabinet } from "./shell";
 import { useAction, useData, useNote } from "./use-data";
 
@@ -71,15 +76,17 @@ export function MakerRemnants() {
   if (!data.length)
     return (
       <Page>
-        <PageHeading title={text.emptyTitle} intro={text.emptyText(formatNumber(OFFCUT_MIN.long), formatNumber(OFFCUT_MIN.short))} />
-        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
-          <EmptyShelf />
-          <div className="flex flex-wrap gap-3">
-            {add}
-            <ButtonLink tone="secondary" className="min-h-13 w-full sm:w-auto" href="/usta/kesish">
-              {text.toCutting}
-            </ButtonLink>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-14">
+          <div className="grid content-start gap-6">
+            <PageHeading title={text.emptyTitle} intro={text.emptyText(formatNumber(OFFCUT_MIN.long), formatNumber(OFFCUT_MIN.short))} />
+            <div className="flex flex-wrap gap-3">
+              {add}
+              <ButtonLink tone="secondary" className="min-h-13 w-full sm:w-auto" href="/usta/kesish">
+                {text.toCutting}
+              </ButtonLink>
+            </div>
           </div>
+          <EmptyShelf />
         </div>
         {form}
         <UndoNote note={note} className={NOTE_PLACE} />
@@ -159,14 +166,37 @@ function RemnantCard({ remnant, onOpen }: { remnant: Remnant; onOpen: () => void
   );
 }
 
-/** A drawing of what will stand here: a sheet with a dashed offcut. */
+const EXAMPLE = "bolalar-shkafi";
+
+/** What will stand here, on a real sheet of a sample wardrobe: its biggest piece left over. */
 function EmptyShelf() {
+  const { sheet, piece } = useMemo(() => {
+    const { spec, selection } = samples.find(({ slug }) => slug === EXAMPLE) ?? samples[0]!;
+    const batch = batchOf([{ id: EXAMPLE, number: "", spec: specForSelection(spec, selection), selection }]);
+    const area = (sheet: PlanSheet) => Math.max(0, ...sheet.offcuts.map(({ w, h }) => w * h));
+    const sheets = batchSheets(withShelf(batch, []).plans).sort((p, q) => area(q) - area(p));
+    // Not a nearly empty sheet: the piece is what remains of real work.
+    const sheet = sheets.find(({ placements }) => placements.length > 8) ?? sheets[0]!;
+    const { w, h } = sheet.offcuts.reduce((big, next) => (next.w * next.h > big.w * big.h ? next : big));
+    return { sheet, piece: { a: Math.max(w, h), b: Math.min(w, h) } };
+  }, []);
   return (
-    <svg aria-hidden viewBox={`-10 -10 ${WHOLE.length + 20} ${WHOLE.width + 20}`} className="block w-full max-w-xl text-graphite">
-      <rect width={WHOLE.length} height={WHOLE.width} className="fill-paper-deep" />
-      <rect x="1150" y="0" width="1600" height="1080" fill="none" stroke="currentColor" strokeWidth="10" strokeDasharray="46 30" />
-      <path d="M1150 -10V1840M1150 1080H2760" stroke="currentColor" strokeWidth="4" opacity=".35" />
-    </svg>
+    <figure className="min-w-0 rounded-md bg-paper-deep p-4 sm:p-7">
+      <span className="rounded-sm bg-paper px-2 py-0.5 text-sm">{text.exampleTag}</span>
+      <figcaption className="mb-5 mt-3">
+        <b className="display block text-[1.6rem] leading-tight lg:text-[2rem]">{text.exampleTitle(pairText(piece.a, piece.b))}</b>
+        <span className="mt-2 block max-w-xl text-graphite-soft">{text.exampleText}</span>
+      </figcaption>
+      <SheetMap
+        sheet={sheet.sheet}
+        placements={sheet.placements}
+        offcuts={sheet.offcuts}
+        grain={MATERIALS[sheet.material].grain}
+        pieceOf={() => ({ no: "", order: 1 })}
+        highlight
+        title={`${text.exampleTag}. ${t.engine.materials[sheet.material]}`}
+      />
+    </figure>
   );
 }
 

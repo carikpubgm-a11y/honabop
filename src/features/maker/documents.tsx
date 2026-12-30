@@ -107,17 +107,17 @@ function Documents({ order, work, confirmed, shop }: { order: Order; work: Order
         </figure>
       )),
     }));
-  const pages: { key: string; title: string; body: ReactNode }[] = [
+  const pages: { key: string; title: string; body: ReactNode; group?: Group }[] = [
     { key: "cover", title: text.names.cover, body: <Cover order={order} work={work} shop={shop} /> },
-    ...(chosen.has("overview") ? pagesOf("overview") : []),
+    ...(chosen.has("overview") ? pagesOf("overview").map((page) => ({ ...page, group: "overview" as const })) : []),
     ...(chosen.has("lists")
       ? [
-          ...tables.map((blocks, i) => ({ key: `list-${i}`, title: tables.length > 1 ? `${text.names.parts}, ${i + 1}` : text.names.parts, body: <PartsPage blocks={blocks} /> })),
+          ...tables.map((blocks, i) => ({ group: "lists" as const, key: `list-${i}`, title: tables.length > 1 ? `${text.names.parts}, ${i + 1}` : text.names.parts, body: <PartsPage blocks={blocks} /> })),
           { key: "hardware", title: text.names.hardware, body: <HardwarePage work={work} order={order} confirmed={confirmed} /> },
         ]
       : []),
-    ...(chosen.has("parts") ? pagesOf("parts") : []),
-    ...(chosen.has("sheets") ? pagesOf("sheets") : []),
+    ...(chosen.has("parts") ? pagesOf("parts").map((page) => ({ ...page, group: "parts" as const })) : []),
+    ...(chosen.has("sheets") ? pagesOf("sheets").map((page) => ({ ...page, group: "sheets" as const })) : []),
   ];
 
   return (
@@ -132,7 +132,8 @@ function Documents({ order, work, confirmed, shop }: { order: Order; work: Order
           <legend className="font-semibold">{text.choose}</legend>
           <div className="mt-2 border-b border-line">
             {GROUPS.map((group) => (
-              <label key={group} className="flex min-h-12 cursor-pointer items-center gap-3 border-t border-line">
+              <div key={group} className="flex items-center justify-between gap-3 border-t border-line">
+              <label className="flex min-h-12 grow cursor-pointer items-center gap-3">
                 <input
                   type="checkbox"
                   className="size-6 shrink-0 accent-graphite"
@@ -145,6 +146,8 @@ function Documents({ order, work, confirmed, shop }: { order: Order; work: Order
                 />
                 {text.groups[group]}
               </label>
+              <PageLink pages={pages} group={group} />
+              </div>
             ))}
           </div>
         </fieldset>
@@ -154,6 +157,7 @@ function Documents({ order, work, confirmed, shop }: { order: Order; work: Order
         <Button className="mt-3 min-h-14 w-full text-lg" disabled={!ready} onClick={() => window.print()}>
           {text.print}
         </Button>
+        <p className="mt-2 text-[15px] text-graphite-soft">{text.printScale}</p>
       </aside>
       <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-6 bg-paper-deep px-3 py-6 sm:px-8 lg:min-h-dvh lg:py-10 print:block print:bg-white print:p-0">
         {pages.map(({ key, title, body }, i) => (
@@ -175,6 +179,16 @@ function Documents({ order, work, confirmed, shop }: { order: Order; work: Order
         ))}
       </div>
     </div>
+  );
+}
+
+/** Goes to the first page of a group. */
+function PageLink({ pages, group }: { pages: { key: string; group?: Group }[]; group: Group }) {
+  const at = pages.findIndex((page) => page.group === group);
+  return at < 0 ? null : (
+    <a href={`#${pages[at]!.key}`} aria-label={`${text.groups[group]}, ${text.fromPage(at + 1)}`} className="flex min-h-12 items-center px-1 text-[15px] tabular-nums underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
+      {text.fromPage(at + 1)}
+    </a>
   );
 }
 

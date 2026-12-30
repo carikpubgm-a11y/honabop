@@ -18,7 +18,7 @@ import { useAction, useData } from "./use-data";
 const text = t.maker.site;
 const ACCENTS: Record<keyof typeof text.accents, string> = { graphite: "#23262a", blue: "#22408c", clay: "#a4543a", oak: "#c79a63", green: "#46604f", wine: "#6d2438" };
 /** Chosen for a maker who has no page yet. Nothing is stored before they press "save". */
-const FIRST: MakerSite = { headline: "", about: "", accent: ACCENTS.graphite, logo: null, samples: allSamples.slice(0, 6).map(({ slug }) => slug), workHours: "", telegram: "" };
+export const FIRST_SITE: MakerSite = { headline: "", about: "", accent: ACCENTS.graphite, logo: null, samples: allSamples.slice(0, 6).map(({ slug }) => slug), workHours: "", telegram: "" };
 
 export function MakerSitePage() {
   const { workshop, maker } = useCabinet();
@@ -36,7 +36,7 @@ function SiteForm({ stored, onSaved }: { stored: MakerSite | null; onSaved: (sit
   const [badLogo, setBadLogo] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const { busy, error, run } = useAction();
-  const site = { ...(stored ?? FIRST), ...edits };
+  const site = { ...(stored ?? FIRST_SITE), ...edits };
   const unsaved = Object.keys(edits).length > 0;
   const set = (change: Partial<MakerSite>) => {
     setSaved(false);
@@ -53,7 +53,7 @@ function SiteForm({ stored, onSaved }: { stored: MakerSite | null; onSaved: (sit
     event.preventDefault();
     void run(async () => {
       const sent = edits;
-      onSaved(await workshop.saveSite({ ...((await workshop.getSite(maker.slug)) ?? FIRST), ...sent }));
+      onSaved(await workshop.saveSite({ ...((await workshop.getSite(maker.slug)) ?? FIRST_SITE), ...sent }));
       setEdits((now) => (now === sent ? {} : now));
       setSaved(true);
     });
@@ -89,7 +89,7 @@ function SiteForm({ stored, onSaved }: { stored: MakerSite | null; onSaved: (sit
                     <span className="block size-13 rounded-md outline-offset-3 peer-checked:outline-3 peer-checked:outline-graphite peer-focus-visible:outline-3 peer-focus-visible:outline-measure" style={{ background: ACCENTS[key] }} />
                   </label>
                 ))}
-                <label className="ml-2 flex min-h-13 cursor-pointer items-center gap-2 font-medium">
+                <label className="flex min-h-13 cursor-pointer items-center gap-2 font-medium">
                   <input type="color" value={site.accent} onChange={(event) => set({ accent: event.target.value })} className="size-13 cursor-pointer rounded-md border border-line bg-white p-1" />
                   {text.accentCustom}
                 </label>
@@ -143,7 +143,7 @@ function SiteForm({ stored, onSaved }: { stored: MakerSite | null; onSaved: (sit
           </ul>
         </section>
         <div className="sticky bottom-16 z-10 -mx-4 mt-12 flex flex-wrap items-center justify-end gap-x-5 gap-y-2 border-t border-graphite bg-paper px-4 py-3 sm:-mx-8 sm:px-8 lg:bottom-0 lg:-mx-10 lg:px-10">
-          <span role="status" className={cx("text-sm", error ? "font-medium text-danger" : "text-graphite-soft")}>{error ?? (busy ? text.saving : saved && !unsaved ? text.saved : null)}</span>
+          <span role="status" className={cx("text-sm empty:absolute", error ? "font-medium text-danger" : "text-graphite-soft")}>{error ?? (busy ? text.saving : saved && !unsaved ? text.saved : null)}</span>
           <Button type="submit" disabled={busy} className="min-h-13 min-w-40 grow sm:grow-0">{text.save}</Button>
         </div>
       </form>

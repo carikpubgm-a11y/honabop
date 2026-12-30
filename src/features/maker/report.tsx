@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Button, Message } from "@/components/ui";
 import { cx } from "@/lib/cx";
@@ -9,6 +10,7 @@ import { downloadCsv, toCsv } from "./csv";
 import { formatDecimal } from "./describe";
 import { monthlyReport, monthsForChart, sumOf, type MonthRow } from "./logic/report";
 import { Page, PageHeading, Price, Section } from "./pieces";
+import { isSampleOrder } from "./samples";
 import { Loading, useCabinet } from "./shell";
 import { useData } from "./use-data";
 
@@ -41,14 +43,28 @@ export function MakerReport() {
   const today = todayIso();
   const sum = sumOf(rows);
   const sample = orders.some(({ quote }) => quote.isSample);
+  const pretend = orders.filter(isSampleOrder).length;
+  // What the maker has said yes to. A new request is not work yet.
+  const agreed = sumOf(monthlyReport(orders.filter(({ status }) => status !== "new")));
   return (
     <>
       <div className="px-4 pt-6 sm:px-8 lg:px-10 lg:pt-10">
         <PageHeading title={text.title} intro={text.intro} />
+        {pretend || sample ? (
+          <Message tone="warning" className="mt-6 max-w-4xl">
+            {pretend === orders.length ? <b className="font-semibold">{text.allSamples}</b> : pretend ? text.someSamples(pretend) : text.samplePrices}{" "}
+            <Link href={pretend ? "/usta" : "/usta/narxlar"} className="whitespace-nowrap font-semibold underline underline-offset-4">
+              {pretend ? text.toSamples : text.toPrices}
+            </Link>
+          </Message>
+        ) : null}
       </div>
-      <dl className="mt-6 grid border-y border-graphite lg:mt-10 lg:grid-cols-[1.4fr_1.1fr_0.6fr_0.6fr]">
+      <dl className="mt-6 grid border-y border-graphite lg:mt-10 lg:grid-cols-[1.3fr_1.3fr_0.6fr_0.6fr]">
         <Figure name={text.total} strong>
           <Price amount={sum.total} sample={sample} className={BIG} />
+          <span className="mt-2 block text-paper/80">
+            {text.agreed(agreed.orders)}: {formatSom(agreed.total)}
+          </span>
         </Figure>
         <Figure name={text.labor}>
           <Price amount={sum.labor} sample={sample} className={BIG} />
@@ -114,9 +130,7 @@ export function MakerReport() {
               </li>
             ))}
           </ul>
-          <p className="mt-5 max-w-3xl text-graphite-soft">
-            {text.note} {sample ? <b className="font-medium text-graphite">{text.sample}</b> : null}
-          </p>
+          <p className="mt-5 max-w-3xl text-graphite-soft">{text.note}</p>
         </Section>
       </Page>
     </>

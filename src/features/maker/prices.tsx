@@ -129,6 +129,7 @@ export function MakerPrices() {
       </div>
 
       <SaveBar
+        open={!isEmptyDraft(draft) || Boolean(error)}
         total={quote(sampleBuild, list, { tier: "medium", variant: 1 }).total}
         sample={!list.confirmed}
         status={status}
@@ -240,10 +241,10 @@ function SampleCost({ priceList, queueDays }: { priceList: PriceList; queueDays:
   );
 }
 
-/** Always in reach on a phone, with the sample cost changing while typing. */
-function SaveBar({ total, sample, status, isError }: { total: number; sample: boolean; status: string; isError: boolean }) {
+/** On a phone the sample cost changes in sight while typing. On a wide screen the bar comes only when there is something to say. */
+function SaveBar({ open, total, sample, status, isError }: { open: boolean; total: number; sample: boolean; status: string; isError: boolean }) {
   return (
-    <div className="sticky bottom-16 z-10 -mx-4 mt-10 border-t border-graphite bg-paper px-4 py-3 sm:-mx-8 sm:px-8 lg:bottom-0 lg:-mx-10 lg:px-10">
+    <div className={cx("sticky bottom-16 z-10 -mx-4 mt-10 border-t border-graphite bg-paper px-4 py-3 sm:-mx-8 sm:px-8 lg:bottom-0 lg:-mx-10 lg:px-10", !open && !status && "lg:hidden")}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="min-w-0 lg:invisible">
           <span className="block text-sm text-graphite-soft">{text.sampleTitle}</span>
@@ -253,9 +254,8 @@ function SaveBar({ total, sample, status, isError }: { total: number; sample: bo
           <span role="status" className={cx("text-sm", isError ? "font-medium text-danger" : "text-graphite-soft")}>
             {status}
           </span>
-          <Button type="submit">
-            {text.save}
-          </Button>
+          {/* Leaving a field saves by itself. The button is there while something typed is still waiting. */}
+          {open ? <Button type="submit">{text.save}</Button> : null}
         </div>
       </div>
     </div>

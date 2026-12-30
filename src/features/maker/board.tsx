@@ -30,7 +30,7 @@ export function MakerBoard() {
   const { repo } = useCabinet();
   const { data, error, reload } = useShop();
   const action = useAction();
-  const [note, setNote] = useNote<Undoable>();
+  const [note, setNote] = useNote<Undoable & { to?: OrderStatus }>();
   const [stage, setStage] = useState<OrderStatus | null>(null);
 
   const move = useCallback(
@@ -38,7 +38,7 @@ export function MakerBoard() {
       void action.run(async () => {
         try {
           await moveOrder(repo, order.id, order.status, to);
-          setNote(back ? null : { text: t.maker.moved(order.number, t.maker.statuses[to]), undo: () => move({ ...order, status: to }, order.status, true) });
+          setNote(back ? null : { to, text: t.maker.moved(order.number, t.maker.statuses[to]), undo: () => move({ ...order, status: to }, order.status, true) });
         } finally {
           await reload();
         }
@@ -105,7 +105,13 @@ export function MakerBoard() {
           </div>
           {note ? (
             <p role="status" className="flex min-h-12 items-center justify-between gap-3 border-t border-line bg-oak-pale px-4">
-              {note.text}
+              {note.to && note.to !== open ? (
+                <button type="button" onClick={() => setStage(note.to!)} className="min-h-11 text-left underline decoration-graphite-soft underline-offset-4">
+                  {note.text}
+                </button>
+              ) : (
+                note.text
+              )}
               {note.undo ? (
                 <button type="button" onClick={note.undo} className="min-h-11 shrink-0 font-semibold underline underline-offset-4">
                   {t.maker.undo}
@@ -118,7 +124,7 @@ export function MakerBoard() {
       </div>
 
       {drag.active ? <Ghost drag={drag.active} today={today} /> : null}
-      <UndoNote note={note} className="fixed bottom-8 right-10 z-20 hidden lg:block" />
+      <UndoNote note={note} className="fixed bottom-8 left-[calc(50%+6.75rem)] z-20 hidden -translate-x-1/2 lg:block" />
     </>
   );
 }
@@ -363,7 +369,8 @@ function PhoneList({ status, list, events, today, busy, onMove, drag }: CardProp
                   onClick={() => onMove(order, back)}
                   className="min-h-13 rounded-md border border-line px-3 font-medium text-graphite-soft"
                 >
-                  {text.back}
+                  <span aria-hidden className="mr-1.5">←</span>
+                  {t.maker.statuses[back]}
                 </button>
               ) : null}
               {next && "href" in next ? (

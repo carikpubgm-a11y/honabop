@@ -6,9 +6,9 @@ import { Message } from "@/components/ui";
 import type { CustomerRecord, Order } from "@/lib/contracts";
 import { formatDate, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { formatPhone } from "./describe";
+import { formatPhone, sizeText } from "./describe";
 import { customersOf, findCustomers } from "./logic/report";
-import { orderPath } from "./next-step";
+import { nextStepOf, orderPath } from "./next-step";
 import { Furniture } from "./picture";
 import { Page, PageHeading, Price } from "./pieces";
 import { Loading, useCabinet } from "./shell";
@@ -43,7 +43,7 @@ export function MakerCustomers() {
       <input
         type="search"
         aria-label={text.search}
-        placeholder={text.search}
+        placeholder={text.searchShort}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         className="mt-7 min-h-14 w-full max-w-2xl rounded-md border border-graphite-soft bg-white px-4 text-lg placeholder:text-graphite-soft"
@@ -79,23 +79,31 @@ function Person({ person: { name, phone, address, orders, total }, byId }: { per
         <a href={`tel:${phone}`} className="mt-2 inline-flex min-h-12 items-center gap-2 text-lg font-semibold tabular-nums underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
           {formatPhone(phone)}
         </a>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-          <span className="text-graphite-soft">{text.orders(orders.length)},</span>
-          <Price amount={total} sample={sample} className="font-semibold" />
-        </p>
+        {orders.length > 1 ? (
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-graphite-soft">{text.orders(orders.length)},</span>
+            <Price amount={total} sample={sample} className="font-semibold" />
+          </p>
+        ) : null}
       </div>
-      <ul className="flex flex-wrap items-end gap-x-8 gap-y-5">
-        {orders.map(({ id, number, status, createdAt }) => {
+      <ul className="grid min-w-0 gap-y-4">
+        {orders.map(({ id, number, status, createdAt, total: price }) => {
           const order = byId.get(id);
+          const next = order ? nextStepOf(order) : null;
           return (
             <li key={id}>
-              <Link href={orderPath(id)} className="group grid gap-2">
-                {order ? <Furniture small spec={order.spec} selection={order.selection} scale="var(--k)" /> : null}
-                <span>
-                  <b className="display text-[1.35rem] underline-offset-4 group-hover:underline">{number}</b>
-                  <span className="block text-[15px] leading-tight text-graphite-soft">
+              <Link href={orderPath(id)} className="group grid grid-cols-[7.5rem_minmax(0,1fr)] items-end gap-x-5 lg:grid-cols-[9.5rem_minmax(0,1.1fr)_minmax(0,1.2fr)] lg:gap-x-8">
+                <span className="flex justify-center">{order ? <Furniture small spec={order.spec} selection={order.selection} scale={`calc(var(--k) * ${Math.min(1, 3600 / order.spec.width)})`} /> : null}</span>
+                <span className="min-w-0">
+                  <b className="display text-[1.5rem] underline-offset-4 group-hover:underline">{number}</b>
+                  <span className="mt-1 block leading-tight text-graphite-soft">
                     {t.maker.statuses[status]}, {formatDate(todayIso(new Date(createdAt)))}
                   </span>
+                  {order ? <span className="block leading-tight text-graphite-soft">{sizeText(order.spec)}</span> : null}
+                </span>
+                <span className="col-start-2 mt-1.5 min-w-0 lg:col-start-auto lg:mt-0">
+                  <Price amount={price} sample={order?.quote.isSample ?? false} className="font-semibold lg:text-lg" />
+                  {next ? <span className="mt-1 block leading-tight text-graphite-soft">{text.next(next.title)}</span> : null}
                 </span>
               </Link>
             </li>

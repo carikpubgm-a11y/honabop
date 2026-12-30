@@ -108,6 +108,7 @@ export function MakerRules() {
           </div>
         </div>
       </div>
+      <TotalBar rules={problem ? stored : rules} />
     </Page>
   );
 }
@@ -183,6 +184,17 @@ function NumberControl({ field, value, hideLabel, onChange }: NumberControlProps
 }
 
 const total = (rules: HardwareRules) => buildFurniture(SAMPLE_SPEC, rules).hardwareItems;
+
+/** On a phone the wardrobe is far above: one line says what the last press changed. */
+function TotalBar({ rules }: { rules: HardwareRules }) {
+  const [sum, before] = useMemo(() => [rules, startRules()].map((from) => total(from).reduce((all, { qty }) => all + qty, 0)) as [number, number], [rules]);
+  return (
+    <p role="status" className="sticky bottom-16 z-10 -mx-4 mt-8 flex min-h-12 items-center justify-between gap-3 border-t border-graphite bg-paper px-4 text-[15px] sm:-mx-8 sm:px-8 lg:hidden">
+      <span>{text.totalLine(formatNumber(sum))}</span>
+      {sum === before ? null : <span className="whitespace-nowrap text-graphite-soft">{text.changed(formatNumber(before))}</span>}
+    </p>
+  );
+}
 
 /** The same wardrobe as on the price page, with the fasteners these rules give it. */
 function Preview({ rules }: { rules: HardwareRules }) {

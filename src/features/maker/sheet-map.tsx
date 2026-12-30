@@ -31,13 +31,15 @@ interface SheetMapProps {
   grain: boolean;
   pieceOf: (piece: NestPlacement) => MapPiece;
   title: string;
+  /** The pieces for the shelf are what the drawing is about. */
+  highlight?: boolean;
   /** Turned upright, for a phone held in one hand. */
   upright?: boolean;
   className?: string;
 }
 
 /** One sheet as it is sawn: every rectangle is a placement of the engine. */
-export function SheetMap({ sheet: { length, width, trim }, placements, offcuts = [], grain, pieceOf, title, upright, className }: SheetMapProps) {
+export function SheetMap({ sheet: { length, width, trim }, placements, offcuts = [], grain, pieceOf, title, highlight, upright, className }: SheetMapProps) {
   const hatch = useId();
   const box = [-MARGIN.left, -MARGIN.top, length + MARGIN.left + 8, width + MARGIN.top + 8] as const;
   const drawing = (
@@ -62,7 +64,7 @@ export function SheetMap({ sheet: { length, width, trim }, placements, offcuts =
       ) : null}
       {offcuts.map(({ x, y, w, h }) => (
         <g key={`${x}-${y}`}>
-          <rect x={x} y={y} width={w} height={h} fill="#f6f6f3" stroke={INK} strokeWidth="6" strokeDasharray="34 22" />
+          <rect x={x} y={y} width={w} height={h} fill={highlight ? "#e9c79a" : "#f6f6f3"} stroke={INK} strokeWidth={highlight ? 14 : 6} strokeDasharray={highlight ? undefined : "34 22"} />
           <Label x={x} y={y} w={w} h={h} no={text.offcut} size={pairText(w, h)} soft />
         </g>
       ))}
