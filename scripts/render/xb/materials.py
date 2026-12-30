@@ -76,6 +76,12 @@ class Nodes:
         vector = self.add("Mapping", {"Vector": self.add("TexCoord").outputs["Object"], "Scale": stretch}).outputs[0]
         return self.add("TexNoise", {"Vector": vector, "Scale": scale_per_m, "Detail": detail, "Roughness": roughness}).outputs[0]
 
+    def shine(self):
+        """How much thin glass mirrors, the same from both sides. The Fresnel node
+        takes the back of a wall for the inside of a solid block and turns it black."""
+        slant = self.math("POWER", self.add("LayerWeight", {"Blend": 0.5}).outputs["Facing"], 5.0)
+        return self.math("MULTIPLY_ADD", slant, 0.95, 0.045)
+
     def range(self, value, a, b, c, d):
         return self.add("MapRange", {"Value": value, "From Min": a, "From Max": b, "To Min": c, "To Max": d}).outputs[0]
 
@@ -163,14 +169,43 @@ def glass(name="glass", color="#eef3f3", roughness=0.0, thin=True):
 
 
 @lru_cache(None)
+def vessel(color="#eef4f3"):
+    """Jars and drinking glasses: walls so thin that nothing bends, only the rims shine."""
+    n = Nodes("vessel")
+    tree = n.tree
+    clear = n.add("BsdfTransparent", {"Color": srgb(color)})
+    gloss = n.add("BsdfAnisotropic", {"Color": (1, 1, 1, 1), "Roughness": 0.02})
+    both = n.add("MixShader", {0: n.shine()})
+    tree.links.new(clear.outputs[0], both.inputs[1])
+    tree.links.new(gloss.outputs[0], both.inputs[2])
+    tree.links.new(both.outputs[0], tree.nodes["Material Output"].inputs["Surface"])
+    return n.material
+
+
+@lru_cache(None)
+def basin():
+    """Steel one looks down into: only blurred light reaches the bottom."""
+    n = Nodes("basin")
+    n.set(Base_Color=srgb("#c9cbcc"), Metallic=0.55, Roughness=0.42)
+    return n.material
+
+
+@lru_cache(None)
+def steel():
+    """Fronts of kitchen machines: even, softly blurred."""
+    n = Nodes("steel")
+    n.set(Base_Color=srgb("#b9bbbc"), Metallic=1.0, Roughness=0.34)
+    return n.material
+
+
+@lru_cache(None)
 def smoked():
     """Grey glass of an aluminium-framed door: thin, slightly mirrored."""
     n = Nodes("glass-alu")
     tree = n.tree
     clear = n.add("BsdfTransparent", {"Color": srgb("#e3e9e9")})
     gloss = n.add("BsdfAnisotropic", {"Color": (1, 1, 1, 1), "Roughness": 0.02})
-    factor = n.add("Fresnel", {"IOR": 1.5}).outputs[0]
-    both = n.add("MixShader", {0: factor})
+    both = n.add("MixShader", {0: n.shine()})
     tree.links.new(clear.outputs[0], both.inputs[1])
     tree.links.new(gloss.outputs[0], both.inputs[2])
     tree.links.new(both.outputs[0], tree.nodes["Material Output"].inputs["Surface"])

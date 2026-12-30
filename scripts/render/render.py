@@ -66,7 +66,7 @@ def settings(scene, args):
     c.denoising_input_passes = "RGB_ALBEDO_NORMAL"
     c.denoising_prefilter = "ACCURATE"
     c.max_bounces, c.diffuse_bounces, c.glossy_bounces = 10, 5, 4
-    c.transmission_bounces, c.transparent_max_bounces = 6, 12
+    c.transmission_bounces, c.transparent_max_bounces = 6, 24
     c.sample_clamp_indirect = 6
     c.caustics_reflective = c.caustics_refractive = False
     c.blur_glossy = 1.0
