@@ -14,7 +14,7 @@ import {
   type TierSelection,
   type Vec3,
 } from "@/lib/contracts";
-import { buildFurniture, drillHoles, materialCutList, numberParts, specForSelection } from "@/lib/engine";
+import { appliancesOf, buildFurniture, drillHoles, materialCutList, numberParts, specForSelection } from "@/lib/engine";
 import { cellsOf } from "./cells";
 import { corners, frame } from "./camera";
 import { dress } from "./dress";
@@ -86,6 +86,8 @@ function bandedFaces(build: FurnitureBuild, selection: TierSelection): Map<strin
       put(part.grain, item.edges.b1, item.edges.b2);
       faces.set(id, list);
     }
+  // Worktops are not sawn from a sheet: they are bought in lengths, their front edge comes finished.
+  for (const part of build.parts) if (part.name === "worktop" && !faces.get(part.id)?.length) faces.set(part.id, ["z+"]);
   return faces;
 }
 
@@ -148,13 +150,16 @@ function furniture(build: FurnitureBuild, selection: TierSelection, pose: Pose):
         at: place.at,
         axis: place.axis,
         box: place.box,
-        offset: pose.offset(place.id),
+        offset: item.type === "handle" && host?.kind === "part" ? before(pose.offset(place.id), pose.offset(host.id)) : pose.offset(place.id),
         ...(turn && { turn }),
       };
     }),
   );
   return { pieces, fittings };
 }
+
+/** A handle flies ahead of the front it belongs to, never behind it, where nobody could see it. */
+const before = ([x, y, z]: Vec3, front: Vec3): Vec3 => [x, y, front[2] > z ? Math.round((front[2] + front[2] * 0.05) * 100) / 100 : z];
 
 const outside = ({ spec }: FurnitureBuild): Box => ({ x: 0, y: 0, z: 0, w: spec.width, h: spec.height, d: spec.depth });
 
@@ -185,17 +190,21 @@ export function roomScene(options: RoomOptions): Scene {
   if (options.doors === "some") {
     // Whole sections, on the far side of the camera: an open leaf then hides nothing.
     const cells = cellsOf(build).filter((cell) => cell.doors.length > 0);
-    const starts = [...new Set(cells.map((cell) => cell.doors.join()))];
+    const starts = [...new Set(cells.sort((a, b) => a.x - b.x).map((cell) => cell.doors.join()))];
     if (yaw < 0) starts.reverse();
+    // Never two neighbours: their leaves would meet.
     const skip = starts.length > 2 ? 1 : 0;
-    for (const group of starts.slice(skip, skip + Math.max(1, Math.floor(starts.length / 2)))) for (const door of group.split(",")) open.add(door);
+    for (let i = skip; i < Math.max(skip + 1, starts.length - (starts.length > 3 ? 1 : 0)); i += 2) for (const door of (starts[i] ?? "").split(",")) open.add(door);
+    open.delete("");
   }
+  // Between walls the outer doors stop at the wall.
+  const wall = build.spec.mount === "wall-to-wall";
   const turns = new Map<string, Turn>();
   for (const door of doors) {
     if (!open.has(door.id)) continue;
     const left = (door.hinge ?? "left") === "left";
     const outer = left ? door.x < 20 : door.x + door.w > width - 20;
-    turns.set(door.id, { x: left ? door.x : door.x + door.w, z: door.z + door.d, angle: (left ? -1 : 1) * (outer ? 104 : 88) });
+    turns.set(door.id, { x: left ? door.x : door.x + door.w, z: door.z + door.d, angle: (left ? -1 : 1) * (outer ? (wall ? 90 : 112) : options.doors === "open" ? 88 : 108) });
   }
 
   const { pieces, fittings } = furniture(build, design.selection, { offset: () => STILL, turn: (partId) => turns.get(partId) });
@@ -205,17 +214,21 @@ export function roomScene(options: RoomOptions): Scene {
   const low = height < 1300;
   const box = outside(build);
   // Room for things standing on low furniture, or a screen on the wall over it.
-  const reach = things.filter((thing) => thing.kind === "screen").reduce((most, thing) => Math.max(most, thing.y + thing.h + 120), Math.max(height + 800, 1250));
+  const reach = things.filter((thing) => thing.kind === "screen").reduce((most, thing) => Math.max(most, thing.y + thing.h + 120), width <= 600 ? height + 520 : Math.max(height + 800, 1250));
   const framed = low ? { ...box, h: reach } : box;
+  const phone = shape.width < shape.height;
   const camera = frame(framed, {
     yaw,
     pitch: 0,
-    lens: shape.width < shape.height ? 30 : 34,
+    lens: phone ? 30 : 34,
     aspect: shape.width / shape.height,
-    fill: shape.width < shape.height ? { width: 0.86, height: 0.62 } : { width: kind === "kitchen" || kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
-    eye: low ? 1120 : 1320,
+    // A phone shows a wide piece cut off at the sides rather than tiny between ceiling and floor.
+    fill: phone ? { width: low ? 1.12 : 1.3, height: 0.66 } : { width: kind === "kitchen" ? 0.88 : kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
+    eye: phone ? (low ? 900 : 1080) : low ? 1120 : 1320,
   });
-  const floor = options.floor ?? defaultFloor(kind, dice.chance(0.5));
+  const floor = (options.floor ?? defaultFloor(kind, dice.chance(0.5)))
+    // Beside the narrow picture of a phone they would be cut in half.
+    .filter((item) => !phone || (item !== "lamp" && item !== "chair"));
   return {
     id,
     kind,
@@ -257,6 +270,8 @@ export interface EmberOptions extends Common {
   t: number;
   yaw?: number;
   pitch?: number;
+  /** Share of the way the boards fly. The order stays, wide furniture stays bigger in the picture. */
+  spread?: Vec3;
   /** Keep the camera of the fully exploded picture, so a sequence does not jump. */
   steady?: boolean;
 }
@@ -269,72 +284,75 @@ export function emberScene(options: EmberOptions): Scene {
   const { id, design, shape, plan, t } = options;
   const build = madeOf(design);
   const seed = options.seed ?? seedOf(id);
-  const offset = (key: string): Vec3 => {
+  const spread = options.spread ?? [1, 1, 1];
+  const at = (key: string, when: number): Vec3 => {
     const move = plan.moves[key];
-    return move ? offsetAt(move, t) : STILL;
+    const [x, y, z] = move ? offsetAt(move, when) : STILL;
+    return [x * spread[0], y * spread[1], z * spread[2]];
   };
+  const offset = (key: string) => at(key, t);
   const farthest = Math.max(...build.parts.map((part) => Math.max(...offset(part.id).map(Math.abs))));
   if (farthest > FAR) throw new Error(`${id}: a board moves ${farthest} mm, the explode plan is broken`);
   const { pieces, fittings } = furniture(build, design.selection, { offset, turn: () => undefined });
   const boards: Box[] = pieces.map((piece) => ({ ...piece, x: piece.x + piece.offset[0], y: piece.y + piece.offset[1], z: piece.z + piece.offset[2] }));
   const apart = (t100: number): Vec3[] =>
     build.parts.flatMap((part) => {
-      const move = plan.moves[part.id];
-      const [x, y, z] = move ? offsetAt(move, t100) : STILL;
+      const [x, y, z] = at(part.id, t100);
       return corners({ ...part, x: part.x + x, y: part.y + y, z: part.z + z });
     });
   const tall = shape.width < shape.height;
   const view = {
-    yaw: options.yaw ?? -44,
+    yaw: options.yaw ?? -52,
     pitch: options.pitch ?? 17,
     lens: 60,
     aspect: shape.width / shape.height,
-    fill: tall ? { width: 0.94, height: 0.8 } : { width: 0.86, height: 0.88 },
-    aperture: 8,
+    fill: tall ? { width: 0.92, height: 0.86 } : { width: 0.9, height: 0.92 },
+    // Everything of the furniture is sharp, only what flies near the lens is a little soft.
+    aperture: 20,
   };
   const camera = frame(around(boards), view, apart(options.steady ? 1 : t));
+  const [, up, forth] = build.parts.filter((part) => part.name === "worktop").map((part) => offset(part.id))[0] ?? STILL;
+  const cutouts = appliancesOf(build).filter((item) => item.cutout).map(({ x, y, z, w, h, d }): Box => ({ x: x + 9, y: y + up, z: z + forth + 9, w: w - 18, h: h + 60, d: d - 18 }));
   return {
     id,
     kind: kindOf(build.spec),
     size: { w: build.spec.width, h: build.spec.height, d: build.spec.depth },
     pieces,
-    fittings: t > 0.4 ? flyPast(fittings, camera, shape, random(seed), Math.min(1, (t - 0.4) / 0.4)) : fittings,
+    fittings: t > 0.4 ? flyPast(fittings, boards, camera, shape, random(seed), Math.min(1, (t - 0.4) / 0.4)) : fittings,
     holes: t > 0 ? drillHoles(build).map(({ partId, face, at, diameter }) => ({ piece: partId, face, at, diameter })) : [],
+    ...(cutouts.length > 0 && { cutouts }),
     things: [],
     stage: { type: "ember" },
     camera,
-    image: { ...shape, samples: 56 },
+    image: { ...shape, samples: 64 },
     seed,
   };
 }
 
 const NEAR_TYPES: HardwareType[] = ["confirmat", "handle-screw", "hinge-screw", "dowel", "shelf-pin", "leg-screw", "board-screw"];
-/** Spots in the picture, -1..1 from the middle, that hold no furniture: corners and edges. And the share of the way to the furniture. */
+/** Spots along the edges of the picture, -1..1 from the middle, and the share of the way to the furniture. The first free ones are used. */
 const NEAR_SPOTS = [
-  [-0.84, 0.66, 0.085],
-  [0.8, 0.8, 0.1],
-  [-0.78, -0.74, 0.075],
-  [0.3, -0.84, 0.13],
-  [0.88, -0.6, 0.09],
-  [-0.95, -0.1, 0.14],
-  [0.36, 0.86, 0.16],
+  [-0.8, 0.74, 0.085],
+  [0.8, 0.78, 0.09],
+  [-0.78, -0.72, 0.07],
+  [0.84, -0.66, 0.078],
+  [-0.9, -0.04, 0.13],
+  [0.3, 0.86, 0.15],
+  [0.3, -0.86, 0.12],
+  [0.9, 0.08, 0.13],
+  [-0.3, -0.88, 0.13],
+  [-0.32, 0.88, 0.14],
+  [0.62, -0.88, 0.12],
+  [-0.92, 0.36, 0.14],
 ] as const;
 
 /**
  * A few of the real fasteners fly close past the camera and are out of focus.
  * They are taken from the furniture, not added: the counts stay those of the list.
  */
-function flyPast(fittings: SceneFitting[], camera: Camera, shape: Shape, dice: Random, way: number): SceneFitting[] {
+function flyPast(fittings: SceneFitting[], boards: Box[], camera: Camera, shape: Shape, dice: Random, way: number): SceneFitting[] {
   const long = fittings.filter((item) => NEAR_TYPES.includes(item.type) && item.length >= 12);
   if (long.length < 40) return fittings;
-  const chosen = new Map<string, readonly [number, number, number]>();
-  const kinds = [...new Set(long.map((item) => item.type))];
-  NEAR_SPOTS.forEach((spot, i) => {
-    // Mostly the long screws, they are the ones one recognises.
-    const type = kinds.includes("confirmat") && i % 3 !== 2 ? "confirmat" : kinds[i % kinds.length]!;
-    const free = long.filter((item) => item.type === type && !chosen.has(item.id));
-    if (free.length > 0) chosen.set(dice.pick(free).id, spot);
-  });
   const back: Vec3 = [camera.at[0] - camera.to[0], camera.at[1] - camera.to[1], camera.at[2] - camera.to[2]];
   const distance = Math.hypot(...back);
   const n: Vec3 = [back[0] / distance, back[1] / distance, back[2] / distance];
@@ -342,35 +360,70 @@ function flyPast(fittings: SceneFitting[], camera: Camera, shape: Shape, dice: R
   const right: Vec3 = [n[2] / flat, 0, -n[0] / flat];
   const up: Vec3 = [n[1] * right[2] - n[2] * right[1], n[2] * right[0] - n[0] * right[2], n[0] * right[1] - n[1] * right[0]];
   const half = 18 / camera.lens;
+  const chosen = new Map<string, readonly [number, number, number]>();
+  const kinds = [...new Set(long.map((item) => item.type))];
+  const tall = (half * shape.height) / shape.width;
+  /** Where a corner of a board is in the picture. */
+  const seen = (point: Vec3): [number, number] => {
+    const v = [0, 1, 2].map((i) => point[i]! - camera.at[i]!);
+    const dot = (a: Vec3) => v[0]! * a[0] + v[1]! * a[1] + v[2]! * a[2];
+    const depth = -dot(n);
+    return [dot(right) / depth / half, dot(up) / depth / tall];
+  };
+  const shadows = boards.map((board) => corners(board).map(seen));
+  const free = NEAR_SPOTS.filter(([u, v]) => !shadows.some((points) => covers(points, u, v, 0.09))).slice(0, 7);
+  free.forEach((spot, i) => {
+    // Mostly the long screws, they are the ones one recognises.
+    const type = kinds.includes("confirmat") && i % 3 !== 2 ? "confirmat" : kinds[i % kinds.length]!;
+    const left = long.filter((item) => item.type === type && !chosen.has(item.id));
+    if (left.length > 0) chosen.set(dice.pick(left).id, spot);
+  });
   return fittings.map((item) => {
     const spot = chosen.get(item.id);
     if (!spot) return item;
     const [u, v, share] = spot;
-    const depth = distance * share;
-    const goal = [0, 1, 2].map((i) => camera.at[i]! - n[i]! * depth + right[i]! * u * half * depth + up[i]! * v * ((half * shape.height) / shape.width) * depth);
+    // Measured in millimetres, not in shares, so a screw is as big before a kitchen as before a chest.
+    const depth = Math.min(distance, 7000) * share;
+    const goal = [0, 1, 2].map((i) => camera.at[i]! - n[i]! * depth + right[i]! * u * half * depth + up[i]! * v * tall * depth);
     const middle = [0, 1, 2].map((i) => item.at[i]! + (item.axis[i]! * item.length) / 2);
     const offset = item.offset.map((from, i) => Math.round((from + (goal[i]! - middle[i]! - from) * way) * 10) / 10) as unknown as Vec3;
     return { ...item, offset, tumble: [dice.whole(-70, 70), dice.whole(-70, 70), dice.whole(-70, 70)] };
   });
 }
 
-/** Two boards of one material and one lying across, close enough to see pores, banding and core. */
+/** Whether a spot lies on the shape around these points, or nearer to it than `air`. */
+function covers(points: [number, number][], u: number, v: number, air: number): boolean {
+  for (let k = 0; k < 24; k++) {
+    const [c, s] = [Math.cos((k * Math.PI) / 12), Math.sin((k * Math.PI) / 12)];
+    // A line with all points on one side and the spot on the other keeps them apart.
+    if (points.every(([x, y]) => (x - u) * c + (y - v) * s > air)) return false;
+  }
+  return true;
+}
+
+/** The corner of a door with its handle and two offcuts in front, the same for every material: grain, banding and the sawn core from near. */
 export function swatchScene({ id, finish, shape }: { id: string; finish: MaterialId; shape: Shape }): Scene {
-  const thick = finish === "hdf" ? 3 : finish === "worktop-oak" || finish === "worktop-stone" ? 38 : finish === "mirror" ? 4 : 16;
+  const slab = finish === "worktop-oak" || finish === "worktop-stone";
+  const thick = finish === "hdf" ? 3 : slab ? 38 : finish === "mirror" ? 4 : 16;
+  const door = !slab && finish !== "hdf" && finish !== "mirror";
   const piece = (no: number, box: Box, grain: ScenePiece["grain"], banded: Face[], turn?: Turn): ScenePiece => ({
     id: `${finish}-${no}`, no, name: finish === "glass-alu" ? "door" : "shelf", finish, grain, banded, ...box, offset: STILL, ...(turn && { turn }),
   });
-  const standing = finish === "glass-alu" ? 16 : thick;
+  const offcut = (no: number, y: number, box: Omit<Box, "y" | "h">, angle: number) => piece(no, { ...box, y, h: thick }, "x", ["x+"], { x: box.x, z: box.z, angle });
+  const edge = 70;
   const pieces = [
-    piece(1, { x: -330, y: 0, z: -standing, w: 420, h: 560, d: standing }, "y", ["x-", "x+", "y-", "y+"]),
-    piece(2, { x: 60, y: 0, z: 20, w: 330, h: 400, d: standing }, "y", ["x-", "x+", "y-", "y+"], { x: 60, z: 20, angle: -16 }),
-    // Lying in front, its sawn end towards the viewer. Glass and mirrors are never sawn.
-    ...(finish === "glass-alu" ? [] : [piece(3, { x: -250, y: 0, z: 150, w: 460, h: thick, d: 210 }, "x", ["x-", "x+"], { x: -250, z: 150, angle: 9 })]),
+    piece(1, { x: edge - 396, y: 0, z: -thick, w: 396, h: 700, d: thick }, "y", ["x-", "x+", "y-", "y+"]),
+    // The sawn sides look at the viewer. Glass and mirrors are never sawn.
+    ...(finish === "glass-alu" || finish === "mirror" ? [] : [offcut(2, 0, { x: -70, z: 95, w: 240, d: 135 }, -7), ...(slab ? [] : [offcut(3, thick, { x: -20, z: 80, w: 170, d: 125 }, 13)])]),
   ];
-  const box: Box = { x: -300, y: 0, z: -20, w: 620, h: 470, d: 340 };
-  const camera = frame(box, { yaw: 24, pitch: 16, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.14, height: 1.12 }, aperture: 5.6 });
+  const x = edge - (finish === "glass-alu" ? 18 : 40);
+  const fittings: SceneFitting[] = door
+    ? [{ id: "handle", type: "handle", size: "128 mm", diameter: 10, length: 136, finish: finishOf("handle", finish), at: [x, 230, 0], axis: [0, 0, -1], box: { x: x - 5, y: 162, z: 0, w: 10, h: 136, d: 32 }, offset: STILL }]
+    : [];
+  const box: Box = { x: -130, y: -10, z: 0, w: 320, h: 320, d: 255 };
+  const camera = frame(box, { yaw: 30, pitch: 17, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.02, height: 1.02 }, aperture: 11 });
   return {
-    id, kind: null, size: { w: 620, h: 560, d: 400 }, pieces, fittings: [], holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 64 }, seed: seedOf(id),
+    id, kind: null, size: { w: 396, h: 700, d: 260 }, pieces, fittings, holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 64 }, seed: seedOf(id),
   };
 }
 

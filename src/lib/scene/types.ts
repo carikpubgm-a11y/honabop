@@ -15,6 +15,8 @@ export interface Scene {
   fittings: SceneFitting[];
   /** Drilled holes, only where the boards are apart and one can see them. */
   holes: SceneHole[];
+  /** Openings in a worktop that lies apart: for the sink and the hob. In a room the sink itself cuts them. */
+  cutouts?: Box[];
   things: Thing[];
   stage: RoomStage | EmberStage | SwatchStage;
   camera: Camera;
@@ -128,7 +130,7 @@ export interface RoomStage {
   /** Side the daylight comes from. */
   window: "left" | "right";
   /** Things standing on the floor next to the furniture. */
-  floor: ("rug" | "plant" | "pouf" | "chair" | "lamp" | "basket" | "bench" | "mirror")[];
+  floor: ("rug" | "plant" | "pouf" | "chair" | "lamp" | "basket" | "bench" | "mirror" | "bed")[];
 }
 
 export interface EmberStage {
