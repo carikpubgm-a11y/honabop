@@ -40,9 +40,15 @@ describe("scenes for Blender", () => {
     const cells = cellsOf(madeOf(sample));
     expect(things.length).toBeGreaterThan(0);
     things.forEach((thing, i) => {
-      for (const board of boards) expect(cut(thing, board), `${thing.kind} in ${board.id}`).toBe(false);
+      // A sink is let into the worktop, a hob lies on it.
+      for (const board of boards) if (thing.kind !== "sink" || board.name !== "worktop") expect(cut(thing, board), `${thing.kind} in ${board.id}`).toBe(false);
       for (const other of things.slice(i + 1)) expect(cut(thing, other), `${thing.kind} in ${other.kind}`).toBe(false);
-      expect(cells.some((cell) => thing.x >= cell.x && thing.x + thing.w <= cell.x + cell.w && thing.y >= cell.y && thing.z >= cell.z - 1 && thing.z + thing.d <= cell.z + cell.d + 1)).toBe(true);
+      // On the wall or in the front, not on a board.
+      if (["screen", "sink", "oven", "dishwasher", "hood"].includes(thing.kind)) return;
+      // Two worktops or cabinets side by side make one surface.
+      const floors = [...cells, ...pieces.filter((piece) => piece.name === "worktop").map((piece) => ({ ...piece, y: piece.y + piece.h }))];
+      const rests = (x: number) => floors.some((floor) => x >= floor.x && x <= floor.x + floor.w && thing.y >= floor.y && thing.z >= floor.z - 1 && thing.z + thing.d <= floor.z + floor.d + 1);
+      expect(rests(thing.x) && rests(thing.x + thing.w), `${thing.kind} rests on a board`).toBe(true);
     });
   });
 

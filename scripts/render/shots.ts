@@ -19,6 +19,15 @@ const STAGING: Record<string, Partial<RoomOptions>> = {
   "shpon-kechki-shkaf": { doors: "some", window: "right", floor: ["rug", "lamp", "pouf"] },
   "shisha-eshikli-garderob": { doors: "closed", window: "right" },
   "bolalar-shkafi": { doors: "open", window: "left", yaw: 8, floor: ["rug", "pouf", "basket"] },
+  // Built between walls: from too far aside the near wall hides its end.
+  "kiyim-xonasi-eman": { window: "left", yaw: 10 },
+  "yashil-oshxona": { window: "left", yaw: 9 },
+  // Too narrow to share its place with a chair.
+  "tor-kitob-javoni": { floor: ["rug", "lamp", "plant"] },
+  // The chair must not stand between the camera and the drawers.
+  "ish-stoli-tortmali": { window: "left", yaw: 22 },
+  "yotoq-tumbasi": { window: "right", floor: ["rug", "plant"], seed: 12 },
+  "past-javon": { floor: ["rug", "plant"] },
   "toq-kulrang-shkaf": { doors: "some", window: "left", floor: ["rug", "pouf"] },
 };
 
@@ -62,7 +71,7 @@ export function allShots(): Shot[] {
     if (!sample) continue;
     for (const [suffix, shape] of [["", SHAPES.screen], ["-telefon", SHAPES.phone]] as const)
       add(`tur-${KIND_SLUGS[kind]}${suffix}`, (id) =>
-        roomScene({ id, design: sample, shape, room: sample.room, ...STAGING[sample.slug], ...(kind === "wardrobe" && { doors: "some" as const }), window: "left", yaw: 16, seed: 40 }),
+        roomScene({ id, design: sample, shape, room: sample.room, ...STAGING[sample.slug], ...(kind === "wardrobe" && { doors: "some" as const }), window: "left", yaw: sample.spec.mount === "wall-to-wall" ? 9 : 16, seed: 40 }),
       );
   }
 
