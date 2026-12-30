@@ -157,7 +157,7 @@ export const explode = {
     handles: (size: string, count: number) => `Tutqich ${size}: ${count} ta`,
     morePatterns: (count: number) => `Teshigi boshqacha yana ${count} xili bor, ular alohida varaqlarda.`,
     variant: (name: string, count: number, where: string, mirrored: boolean) => `${name}: ${count} ta${where ? `, ${where}` : ""}${mirrored ? " (koʻzgudagidek teskari)" : ""}`,
-    bandShort: (thickness: string) => `kromka ${thickness}`,
+    bandShort: (thickness: string) => `kromka ${thickness}\u00a0mm`,
     band: (thickness: string) => `qalin chiziq: kromka ${thickness} mm`,
   },
   unit: (name: string) => `${name}-korpus`,
