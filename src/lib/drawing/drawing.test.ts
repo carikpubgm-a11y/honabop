@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MATERIALS, type Drawing, type DrawingLabel, type FurnitureBuild } from "@/lib/contracts";
+import { MATERIALS, type Drawing, type DrawingLabel, type FurnitureBuild, type NumberedPart } from "@/lib/contracts";
 import { buildFurniture, defaultSpec, materialCutList, numberParts, planCutting, readyKinds } from "@/lib/engine";
 import { ANY_ORDER, anySpec, seeded } from "@/lib/engine/testing";
 import { rowsOf } from "@/features/explode/rows";
 import { explode } from "@/lib/explode";
 import { letterOf } from "@/lib/explode/shapes";
-import { drawings, explodedSheet, stepDrawing } from ".";
+import { drawings, explodedSheet, stepDrawing, zonesNote } from ".";
 import { drillingPlans, partCard, partPatterns, partSheets, SIGNS, variantsOf } from "./part";
 import { MEASURE, mm, PAPER, spread } from "./svg";
 import { paintOrder, parallelView, solidOf, type Solid } from "./view";
@@ -98,14 +98,19 @@ describe("exploded drawing for print, numbers in rows", () => {
       holdsWidths(drawing);
       expect(numbersOf(drawing).map((l) => l.no).sort((a, b) => a! - b!), JSON.stringify(spec)).toEqual(input.parts.map((r) => r.no));
       const squares = [...drawing.svg.matchAll(/data-(?:zone|inner)="(\d+)"/g)].map((m) => m[1]);
-      expect(drawing.labels.filter((l) => l.no === undefined).map((l) => l.text)).toEqual(squares);
+      const note = zonesNote(input.build);
+      // Under the picture it says what the squares are, where there are any.
+      expect(drawing.labels.filter((l) => l.no === undefined).map((l) => l.text)).toEqual(note ? [...squares, note] : []);
+      expect(note !== "").toBe(squares.length > 0);
     }
   });
 
   it("keeps them in straight rows around the picture and points at the right part", () => {
     for (const { input, drawing, spec } of all) {
       const shapes = painted(drawing.svg);
-      const { width, height } = drawing;
+      const { width } = drawing;
+      // Below the picture is the line about the squares.
+      const height = drawing.height - (zonesNote(input.build) ? 6 : 0);
       const labels = numbersOf(drawing);
       const inset = Math.min(...labels.flatMap((l) => [l.x, width - l.x, l.y, height - l.y]));
       for (const l of labels) {
@@ -393,6 +398,54 @@ describe("a drilling plan cannot be misread", () => {
         expect(fill === "#fff").toBe(diameter !== "8");
         if (diameter === "8") expect(Math.max(Number(w), Number(h))).toBeGreaterThan(Math.min(Number(w), Number(h)) * 1.2);
       }
+  });
+
+  it("no sign hides another: the face lies over the edges, and small drawings keep them apart", () => {
+    let seen = 0;
+    for (const { pattern, row, plan } of boards) {
+      const tags = [...pattern.drawing.svg.split("data-detail")[0]!.matchAll(/<(path|rect) data-hole=""[^>]*>/g)].map(([tag, name]) => ({ tag, edge: name === "rect" }));
+      const last = tags.findLastIndex((own) => own.edge);
+      const first = tags.findIndex((own) => !own.edge);
+      if (first >= 0 && last >= 0) (seen++, expect(last, String(row.no)).toBeLessThan(first));
+      if (!pattern.half) continue;
+      const boxes = tags.filter((own) => own.edge).map(({ tag }) => ["x", "y", "width", "height"].map((name) => Number(tag.match(new RegExp(` ${name}="([^"]+)"`))![1])) as [number, number, number, number]);
+      boxes.forEach(([x, y, w, h], i) => {
+        for (const [p, q, a, b] of boxes.slice(i + 1)) expect(x < p + a && p < x + w && y < q + b && q < y + h, `edges of ${row.no}`).toBe(false);
+      });
+      // A cam meets the end of the hole for its bolt; nothing else may.
+      if (plan.marks.some((m) => m.diameter === 15)) continue;
+      const [ox, oy, , height] = boardOf(pattern.drawing.svg);
+      for (const m of plan.marks.filter((own) => own.from === "near" || own.from === "far")) {
+        const [cx, cy] = [ox + m.u * pattern.drawing.scale, oy + height - m.v * pattern.drawing.scale];
+        for (const [x, y, w, h] of boxes) expect(Math.hypot(Math.max(0, x - cx, cx - x - w), Math.max(0, y - cy, cy - y - h)), `Ø${m.diameter} of ${row.no}`).toBeGreaterThan(0.6);
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
+  it("boards of one number are drawn alike: one scale, in one line, with their words at one place", () => {
+    let seen = 0;
+    const groups = new Map<NumberedPart, typeof boards>();
+    for (const own of boards) groups.set(own.row, [...(groups.get(own.row) ?? []), own]);
+    for (const own of groups.values()) {
+      if (own.length < 2) continue;
+      seen++;
+      expect(new Set(own.map(({ pattern }) => pattern.drawing.scale)).size).toBe(1);
+      expect(new Set(own.map(({ pattern }) => boardOf(pattern.drawing.svg)[0])).size).toBe(1);
+      const words = own.map(({ pattern }) => pattern.drawing.labels.find((l) => l.text.startsWith("A "))!).map((l) => (l.x - l.w / 2).toFixed(1));
+      expect(new Set(words).size, String(own[0]!.row.no)).toBe(1);
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
+  it("the size of the whole board is written larger than the places of its holes", () => {
+    for (const { pattern, plan } of boards) {
+      const numbers = blue(pattern.drawing);
+      const size = (l: DrawingLabel) => Math.min(l.w, l.h);
+      const [whole] = numbers.filter((l) => l.text === mm(plan.U)).sort((a, b) => a.y - b.y);
+      const places = numbers.filter((l) => l !== whole && l.text !== mm(plan.V));
+      for (const own of places) expect(size(whole!)).toBeGreaterThan(size(own) * 1.2);
+    }
   });
 
   it("no blue line runs over a number", () => {

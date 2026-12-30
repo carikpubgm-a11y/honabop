@@ -52,11 +52,11 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
           (["upper", "lower"] as const).map((own) => (
             <section key={own} className="paper-row">
               <h3>{own === "upper" ? text.paper.upperRow : text.paper.lowerRow}</h3>
-              <Figure drawing={explodedSheet({ ...input, plan }, { only: (id) => rows.get(id) === own, height: 115 })} />
+              <Figure drawing={explodedSheet({ ...input, plan }, { only: (id) => rows.get(id) === own, height: 115, note: false })} />
             </section>
           ))
         ) : (
-          <Figure drawing={explodedSheet({ ...input, plan })} />
+          <Figure drawing={explodedSheet({ ...input, plan }, { note: false })} />
         )}
         <p className="paper-note">{[text.paper.legend, zonesNote(input.build), t.maker.parts.preliminary].filter(Boolean).join(" ")}</p>
         <PartsTable table={table} own={rows !== null} />
