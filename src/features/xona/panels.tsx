@@ -88,15 +88,15 @@ export function wordsOf({ code, bodies, has = 0, needs = 0, text: own }: Problem
       return { title: words.front(name), more: words.frontHas(formatMm(has), formatMm(needs)) };
     case "passage": {
       const names = bodies.map(nameOf).join(", ");
-      return has === 0 ? { title: words.passageNone(names), more: "" } : { title: words.passage(names), more: words.passageHas(formatMm(has), formatMm(needs)) };
+      return has === 0 ? { title: words.passageNone(names), more: "" } : { title: words.passage(names, formatMm(has)), more: words.passageHas(formatMm(needs)) };
     }
     case "openings":
       return { title: words.openings, more: "" };
   }
 }
 
-/** A warning is hatched, as its place in the plan is. */
-const HATCH = "bg-[repeating-linear-gradient(-45deg,var(--color-danger)_0_2px,transparent_2px_5px)]";
+/** A warning is hatched in the colour of its place in the plan. */
+const HATCH = "border-clay bg-[repeating-linear-gradient(-45deg,var(--color-clay)_0_2px,transparent_2px_5px)]";
 
 interface ProblemListProps {
   room: RoomState;
@@ -120,7 +120,7 @@ export function ProblemList({ room, problems, nameOf, onSelect }: ProblemListPro
         const id = problem.mover ?? problem.bodies[0];
         return (
           <li key={i} className="flex items-start gap-3 py-3">
-            <span aria-hidden className={cx("mt-1 size-4 shrink-0 border-2 border-danger", problem.level === "error" ? "bg-danger" : HATCH)} />
+            <span aria-hidden className={cx("mt-1 size-4 shrink-0 border-2", problem.level === "error" ? "border-danger bg-danger" : HATCH)} />
             <div className="min-w-0 grow">
               {onSelect && id ? (
                 <button type="button" onClick={() => onSelect(id)} className="block text-left font-semibold leading-snug hover:underline">
@@ -185,7 +185,7 @@ export function BodyList({ room, priceOf, onSelect }: ListProps) {
         <span className="min-w-0 grow">
           <span className="flex items-center gap-2 font-semibold leading-snug">
             <span className="truncate">{name}</span>
-            {wrong.has(id) ? <span aria-hidden className={cx("size-3.5 shrink-0 border-2 border-danger", wrong.get(id) === "error" ? "bg-danger" : HATCH)} /> : null}
+            {wrong.has(id) ? <span aria-hidden className={cx("size-3.5 shrink-0 border-2", wrong.get(id) === "error" ? "border-danger bg-danger" : HATCH)} /> : null}
           </span>
           <span className="block text-sm tabular-nums text-graphite-soft">{size}</span>
         </span>
@@ -277,7 +277,7 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
     </span>
   );
   return (
-    <section aria-label={body.name} className="grid gap-4 lg:gap-5">
+    <section aria-label={body.name} className="grid gap-2.5 lg:gap-5">
       <div className="flex items-center gap-3">
         <Badge n={n} />
         <input
@@ -369,6 +369,7 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
           {text.edit.remove}
         </TextButton>
       </div>
+      <p className="text-sm text-graphite-soft max-lg:hidden">{text.stage.keys}</p>
     </section>
   );
 }

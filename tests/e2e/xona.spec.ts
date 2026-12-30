@@ -93,7 +93,7 @@ test("says what is wrong, shows it and finds a place", async ({ page }) => {
   for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+ArrowLeft");
   await page.keyboard.press("Escape");
   await expect(heading(page, "1 ta ogohlantirish")).toBeVisible();
-  await expect(page.getByRole("main").getByText(/Eng tor joyi 450\smm, yurishga 600\smm kerak/)).toBeVisible();
+  await expect(page.getByRole("main").getByRole("button", { name: /oldi tor: 450\smm/ })).toBeVisible();
 });
 
 test("an empty room is furnished with one tap and printed on one A4 at a round scale", async ({ page }) => {

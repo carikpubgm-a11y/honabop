@@ -17,7 +17,7 @@ export const PROJECTS = saved([
   ["eman-yotoqxona-shkafi", "Yotoqxona shkafi"],
   ["mat-yashil-shkaf", "Yashil variant"],
   ["sakkiz-tortmali-komod", "Komod"],
-  ["ish-stoli-tortmali", "Ish stoli"],
+  ["ish-stoli-tortmali", "Yozuv stoli"],
   ["tokchali-tv-devor", "TV devor"],
 ]);
 

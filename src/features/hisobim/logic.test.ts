@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SavedProject } from "@/lib/contracts";
 import { MAX_PROJECTS } from "@/lib/projects";
-import { KINDS, copied, counted, putBack, rowsOf, sizeOf, startOf } from "./logic";
+import { KINDS, copied, counted, insideOf, putBack, rowsOf, sizeOf, startOf } from "./logic";
 
 const AT = "2026-12-30T00:00:00.000Z";
 const project = (id: string, i = 0): SavedProject => ({ id, name: `Mebel ${id}`, ...startOf(KINDS[i % KINDS.length]!), createdAt: AT, updatedAt: AT });
@@ -26,6 +26,12 @@ describe("account", () => {
   it("says a repeated thing once with its number", () => {
     expect(counted("Ilgich, Tokcha, Ilgich")).toBe("2 ta ilgich, tokcha");
     expect(counted("Ilgich")).toBe("Ilgich");
+  });
+
+  it("counts the inside on the engine's own boards", () => {
+    expect(insideOf(startOf("wardrobe").spec)).toBe("1 ta ilgich, 10 ta tokcha, 4 ta tortma");
+    expect(insideOf(startOf("chest").spec)).toBe("8 ta tortma");
+    expect(insideOf(startOf("desk").spec)).toBe("Oddiy oyoq, tortma");
   });
 
   it("compares by the engine's sizes and marks the fastest only when they differ", () => {

@@ -1,6 +1,7 @@
 "use client";
 
-import { SamplePriceTag } from "@/components/ui";
+import { ButtonLink, SamplePriceTag } from "@/components/ui";
+import { designPath } from "@/lib/share";
 import { TextButton } from "@/features/konstruktor/controls";
 import { MATERIALS, VARIANTS, isWardrobe, type Design, type PublicQuote } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
@@ -58,7 +59,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
               {pieces.map(({ id, design }) => (
                 <th key={id} scope="col" className="pr-3 text-left align-bottom font-normal lg:px-4">
                   <span className="block [--tall:11rem] lg:[--tall:21rem]">
-                    <span className="@container grid h-(--tall) items-end justify-items-start">
+                    <span className="@container grid items-end justify-items-start">
                       {twice && hasDoors(design) ? (
                         <span className="flex items-end" style={{ gap: `calc(${metre} * ${BETWEEN / 1000})` }}>
                           <Front design={design} scale={metre} />
@@ -94,7 +95,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                   </span>
                   <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                     <SamplePriceTag />
-                    {least !== null && quote ? <span className={cx(quote.total === least && "font-semibold")}>{quote.total === least ? text.cheapest : text.more(formatNumber(quote.total - least))}</span> : null}
+                    {least !== null && quote && new Set(known).size > 1 ? <span className={cx(quote.total === least && "font-semibold")}>{quote.total === least ? (three ? text.cheapest : text.cheaper) : text.more(formatNumber(quote.total - least))}</span> : null}
                   </span>
                 </td>
               ))}
@@ -118,6 +119,16 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                 </tr>
               );
             })}
+            <tr>
+              <td className="max-lg:hidden" />
+              {pieces.map(({ id, name, design }) => (
+                <td key={id} className="pr-3 pt-5 lg:px-4">
+                  <ButtonLink href={designPath(design)} tone="secondary" aria-label={`${name}: ${t.hisobim.piece.open}`}>
+                    {t.hisobim.piece.open}
+                  </ButtonLink>
+                </td>
+              ))}
+            </tr>
           </tbody>
         </table>
       </div>

@@ -48,11 +48,6 @@ function Title({ empty, count }: { empty: boolean; count: number | null }) {
             {text.deviceMore}
           </Link>
         </p>
-        {empty && count !== null ? (
-          <ButtonLink href={ORDER_PATH} className="mt-5">
-            {text.first}
-          </ButtonLink>
-        ) : null}
       </div>
       {count === null || empty ? null : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -196,7 +191,10 @@ function Chosen({ piece, total, full, onRename, onCopy, onSave, onRemove }: Chos
     <section aria-label={name} className="flex flex-wrap items-baseline-last justify-between gap-x-10 gap-y-4 pb-7 pt-3 lg:py-9">
       <div className="flex flex-wrap items-baseline-last gap-x-10 gap-y-2 max-lg:w-full">
         <div className="w-full lg:w-88">
-          <p className="text-sm text-graphite-soft">{project ? `${text.piece.name}, ${text.piece.changed(formatDate(todayIso(new Date(project.updatedAt))))}` : text.unfinished}</p>
+          <p className="flex justify-between gap-4 text-sm text-graphite-soft">
+            <span>{project ? text.piece.name : text.unfinished}</span>
+            {project ? <span>{text.piece.changed(formatDate(todayIso(new Date(project.updatedAt))))}</span> : null}
+          </p>
           {project ? (
             <input
               key={name}
@@ -209,7 +207,7 @@ function Chosen({ piece, total, full, onRename, onCopy, onSave, onRemove }: Chos
                 else if (next !== name) onRename(next);
               }}
               onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-              className="display w-full border-b-2 border-line bg-transparent py-1 text-head hover:border-graphite focus:bg-white"
+              className="display mt-1 w-full rounded-md border border-graphite-soft bg-white px-3 py-1.5 text-head hover:border-graphite"
             />
           ) : (
             <h2 className="py-1 text-head">{name}</h2>

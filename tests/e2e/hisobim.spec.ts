@@ -12,7 +12,7 @@ test("the comparison has the constructor's own sizes and prices, drawn at one sc
   await page.goto("/hisobim");
   for (const name of ["Yotoqxona shkafi", "Yashil variant", "Komod"]) await page.getByRole("checkbox", { name: new RegExp(`^${name}`) }).check();
   // A fourth one is refused with a reason.
-  await page.getByRole("checkbox", { name: /^Ish stoli/ }).click();
+  await page.getByRole("checkbox", { name: /^Yozuv stoli/ }).click();
   await expect(page.getByText("Bir vaqtda 3 tasi taqqoslanadi.")).toBeVisible();
   const table = page.getByRole("table");
   const prices: number[] = [];
@@ -44,9 +44,9 @@ test("a piece is renamed, copied, deleted and brought back", async ({ page }) =>
   await page.getByRole("button", { name: "Yashil variantni tanlash" }).click();
   await page.getByRole("textbox", { name: "Nomi" }).fill("Mehmonxona shkafi");
   await page.getByRole("textbox", { name: "Nomi" }).press("Enter");
-  await expect.poll(() => names(page)).toEqual(["Yotoqxona shkafi", "Mehmonxona shkafi", "Komod", "Ish stoli", "TV devor"]);
+  await expect.poll(() => names(page)).toEqual(["Yotoqxona shkafi", "Mehmonxona shkafi", "Komod", "Yozuv stoli", "TV devor"]);
   await button(page, "Nusxa olish").click();
-  await expect.poll(() => names(page)).toEqual(["Yotoqxona shkafi", "Mehmonxona shkafi", "Mehmonxona shkafi, nusxa", "Komod", "Ish stoli", "TV devor"]);
+  await expect.poll(() => names(page)).toEqual(["Yotoqxona shkafi", "Mehmonxona shkafi", "Mehmonxona shkafi, nusxa", "Komod", "Yozuv stoli", "TV devor"]);
   const piece = page.getByRole("region", { name: "Mehmonxona shkafi, nusxa" });
   await piece.getByRole("button", { name: "Oʻchirish" }).click();
   await expect(page.getByText("Mehmonxona shkafi, nusxa oʻchirildi.")).toBeVisible();

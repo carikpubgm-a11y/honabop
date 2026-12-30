@@ -114,6 +114,9 @@ export function Planner() {
     </fieldset>
   );
 
+  // Until something has been moved nobody knows that it can be.
+  const hint = empty || room.canUndo || chosen ? null : <p className="text-sm max-lg:mt-2 lg:rounded-sm lg:bg-white lg:px-1.5">{text.stage.hint}</p>;
+
   return (
     <>
       <div className={cx("flex h-dvh flex-col overflow-hidden print:hidden", LOW.page)}>
@@ -138,7 +141,10 @@ export function Planner() {
             <div className="absolute right-1.5 top-0.5 flex lg:hidden">
               <Steps room={room} />
             </div>
-            {view === "plan" ? <div className="absolute bottom-6 left-8 max-lg:hidden">{adders}</div> : null}
+            {view === "plan" ? <div className="absolute bottom-6 left-8 flex items-center gap-5 max-lg:hidden">
+                {adders}
+                {hint}
+              </div> : null}
           </div>
 
           <div className="flex min-h-0 grow flex-col lg:w-[27.5rem] lg:shrink-0 lg:grow-0 lg:border-l lg:border-line">
@@ -152,12 +158,18 @@ export function Planner() {
                 <>
                   <RoomSize room={room} />
                   {empty ? null : <Verdict room={room} nameOf={nameOf} onSelect={setSelected} />}
-                  <div className="lg:hidden">{adders}</div>
+                  {empty ? null : (
+                    <div className="lg:hidden">
+                      {adders}
+                      {hint}
+                    </div>
+                  )}
                   {empty ? (
                     <Empty onPick={put} onOwn={() => setSheet("own")} onSample={() => edit((old) => ({ ...samplePlan(text.sampleName), id: old.id }))} />
                   ) : (
                     <BodyList room={room} priceOf={priceOf} onSelect={setSelected} />
                   )}
+                  {empty ? <div className="lg:hidden">{adders}</div> : null}
                   {plan.openings.length > 0 ? <OpeningList room={room} onSelect={setSelected} /> : null}
                 </>
               )}

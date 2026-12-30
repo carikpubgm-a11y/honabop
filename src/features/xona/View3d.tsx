@@ -70,8 +70,12 @@ export function View3d({ plan, inset, lite, label, selected, onSelect, className
     };
   }, [lite]);
 
+  const [turned, setTurned] = useState(false);
   const numbers = new Map([...plan.items, ...plan.taken].map(({ id, name }, i) => [id, { n: i + 1, name }]));
-  const turn = (by: number) => model.current?.turn(by, 0);
+  const turn = (by: number) => {
+    setTurned(true);
+    model.current?.turn(by, 0);
+  };
   return (
     <div ref={host} role="group" aria-label={label} data-mode={mode} className={cx("relative overflow-hidden bg-[#e4e2da]", className)}>
       <canvas
@@ -82,6 +86,7 @@ export function View3d({ plan, inset, lite, label, selected, onSelect, className
           if (event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          setTurned(true);
         }}
         onPointerMove={(event) => {
           const from = drag.current;
@@ -112,6 +117,7 @@ export function View3d({ plan, inset, lite, label, selected, onSelect, className
             ))}
           </div>
           <span className="absolute bottom-3 left-3 rounded-sm bg-paper px-1.5 py-0.5 text-[13px] lg:bottom-6 lg:left-8">{text.render}</span>
+          {turned ? null : <span className="pointer-events-none absolute bottom-6 left-32 px-1.5 py-0.5 text-sm max-lg:hidden">{text.turnHint}</span>}
         </>
       ) : (
         <p role="status" className="absolute inset-0 grid place-items-center px-8 text-center font-medium">

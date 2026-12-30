@@ -11,6 +11,7 @@ import { FLOOR_TILE_MM, floorTexture } from "@/features/viewer3d/room-textures";
 import { createThings } from "@/features/viewer3d/room-things";
 import { createSurfaces, type Surfaces } from "@/features/viewer3d/surfaces";
 import { t } from "@/lib/i18n";
+import { kindOf } from "@/lib/contracts";
 import type { Opening, Plan } from "@/lib/projects";
 import { bodiesOf, builtOf, fromFront, itemRect, roomRect, swingOf, turnOf, wallLength, type Body } from "./logic/geometry";
 
@@ -335,10 +336,8 @@ export class RoomModel {
         foot.position.copy(leaf.position);
         foot.rotation.copy(leaf.rotation);
         add(foot, box(x0, 0, -20, door.width - 12, STUB_MM, 40), trim, false);
-        // The leaf itself is seen through, so that it hides nothing behind it.
-        const ghost = keep(new MeshStandardMaterial({ color: LOOK.trim, transparent: true, opacity: 0.38, depthWrite: false }));
-        add(foot, box(x0, STUB_MM, -20, door.width - 12, door.height - STUB_MM, 40), ghost, false).receiveShadow = false;
-        add(foot, box(way > 0 ? door.width - 130 : -door.width + 20, 1000, -52, 110, 18, 104), paint("#3a3d41", 0.4), false);
+        // The doorway is a gap in the cut wall, light as on the plan.
+        add(stub, box(door.offset, -2, -WALL_MM, door.width, 4, WALL_MM), trim, false).receiveShadow = false;
         stub.add(foot);
         if (swing !== "out") {
           // Dashed, as on the plan.
@@ -385,8 +384,11 @@ export class RoomModel {
     const lid = keep(new MeshStandardMaterial({ map: hatched, roughness: 0.9, envMapIntensity: 0.5 }));
     // Where a piece meets the floor hardly any light comes: without this it seems to float.
     const under = keep(new MeshBasicMaterial({ map: keep(shadeTexture()), transparent: true, depthWrite: false, toneMapped: false, color: "#1d150c" }));
-    for (const { rect } of this.pinned)
-      add(this.root, new PlaneGeometry(rect.w + 2 * SHADE_MM, rect.h + 2 * SHADE_MM).rotateX(-Math.PI / 2).translate(rect.x + rect.w / 2, 2, rect.y + rect.h / 2), under, false).receiveShadow = false;
+    // Light gets under a table top.
+    const faint = keep(under.clone());
+    faint.opacity = 0.35;
+    for (const { rect, item } of this.pinned)
+      add(this.root, new PlaneGeometry(rect.w + 2 * SHADE_MM, rect.h + 2 * SHADE_MM).rotateX(-Math.PI / 2).translate(rect.x + rect.w / 2, 2, rect.y + rect.h / 2), item && kindOf(item.spec) === "desk" ? faint : under, false).receiveShadow = false;
     for (const body of this.pinned)
       if (!body.item) {
         // A bed is known to have a mattress; of the rest only the size is known.

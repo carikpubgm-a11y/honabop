@@ -1,5 +1,5 @@
 import { insideText, lookName } from "@/features/konstruktor/logic/words";
-import { KIND_SLUGS, type Design, type FurnitureKind, type PublicQuote, type SavedProject } from "@/lib/contracts";
+import { KIND_SLUGS, kindOf, type Design, type FurnitureKind, type PublicQuote, type SavedProject } from "@/lib/contracts";
 import { defaultSpec, readyKinds } from "@/lib/engine";
 import { buildOf } from "@/features/konstruktor/logic/edit";
 import { t } from "@/lib/i18n";
@@ -51,6 +51,15 @@ export function counted(list: string): string {
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
+const COUNTED = [["rail", "rail"], ["shelf", "shelf"], ["drawer-front", "drawer"]] as const;
+/** What is inside, counted on the engine's own boards; of a desk, a kitchen or a bookcase the constructor's words say more. */
+export function insideOf(spec: Design["spec"]): string {
+  if (!["wardrobe", "walk-in", "chest", "tv"].includes(kindOf(spec))) return counted(insideText(spec));
+  const { parts } = buildOf(spec);
+  const said = COUNTED.map(([part, word]) => [parts.filter(({ name }) => name === part).length, text.compare.parts[word]] as const).filter(([n]) => n > 0);
+  return said.map(([n, word]) => text.compare.several(n, word)).join(", ");
+}
+
 export interface Row {
   name: string;
   values: string[];
@@ -67,8 +76,8 @@ export function rowsOf(designs: readonly Design[], quotes: readonly (PublicQuote
   const differ = new Set(days).size > 1 && !days.includes(null);
   return [
     { name: compare.size, values: designs.map(sizeOf) },
-    { name: compare.inside, values: designs.map(({ spec }) => counted(insideText(spec))) },
+    { name: compare.inside, values: designs.map(({ spec }) => insideOf(spec)) },
     { name: compare.material, values: designs.map(({ spec, selection }) => lookName(spec, selection)), fronts: true },
-    { name: compare.days, values: days.map((value) => (value === null ? "" : t.konstruktor.price.days(value))), notes: days.map((value) => (differ && value === fastest ? compare.fastest : null)) },
+    { name: compare.days, values: days.map((value) => (value === null ? "" : t.konstruktor.price.days(value))), notes: days.map((value) => (differ && value === fastest ? (designs.length > 2 ? compare.fastest : compare.faster) : null)) },
   ];
 }

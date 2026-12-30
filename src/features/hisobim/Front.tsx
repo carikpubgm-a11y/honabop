@@ -12,12 +12,20 @@ const coveredOf = ({ spec, selection }: Design) => buildOf(specForSelection(spec
 export const heightOf = (design: Design) => topOf(coveredOf(design));
 export const hasDoors = (design: Design) => coveredOf(design).parts.some(({ name }) => name === "door");
 
+/** Without what stands behind closed doors: in the thin gaps between them it would look like dirt. */
+function unseen(build: FurnitureBuild): FurnitureBuild {
+  const doors = build.parts.filter(({ name }) => name === "door");
+  if (doors.length === 0) return build;
+  const hidden = (x: number, y: number) => doors.some((door) => x > door.x - 5 && x < door.x + door.w + 5 && y > door.y - 5 && y < door.y + door.h + 5);
+  return { ...build, parts: build.parts.filter(({ name, x, y, w, h }) => !((name === "shelf" || name === "rail" || name === "divider") && [0.02, 0.5, 0.98].every((share) => hidden(x + w * share, y + h * share)))) };
+}
+
 /** How many of the doors are seen: all, none, or about a third of them from the left, so that both the front and the inside show. */
 type Doors = "closed" | "open" | "some";
 
 /** The front with one metre as long as `scale`, standing on its bottom edge. */
 export function Front({ design, scale, doors = "closed", className }: { design: Design; scale: string; doors?: Doors; className?: string }) {
-  const build = useMemo(() => coveredOf(design), [design]);
+  const build = useMemo(() => (doors === "closed" ? unseen(coveredOf(design)) : coveredOf(design)), [design, doors]);
   const left = useMemo((): FurnitureBuild | null => {
     const all = build.parts.filter(({ name }) => name === "door").sort((a, b) => a.x - b.x);
     if (doors !== "some" || all.length < 2) return null;
@@ -37,6 +45,13 @@ export function Front({ design, scale, doors = "closed", className }: { design: 
     >
       <FlatFront build={build} selection={design.selection} doors={open ? "off" : "closed"} />
       <Depth build={build} open={open} />
+      {appliancesOf(build).filter(({ type }) => type === "screen").map(({ x, y, w, h }) => (
+        // Glass, not a hole in the wall.
+        <g key={x} transform={`translate(${x} ${height - y - h})`}>
+          <path d={`M${w * 0.5} 0H${w * 0.78}L${w * 0.46} ${h}H${w * 0.18}zM${w * 0.84} 0H${w * 0.9}L${w * 0.58} ${h}H${w * 0.52}z`} fill="#fff" opacity="0.07" />
+          <rect x="7" y="7" width={w - 14} height={h - 14} fill="none" stroke="#5d646a" strokeWidth="14" />
+        </g>
+      ))}
       {left ? <FlatFront build={left} selection={design.selection} /> : null}
     </svg>
   );

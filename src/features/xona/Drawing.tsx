@@ -18,6 +18,8 @@ const INK = "var(--color-graphite)";
 const BLUE = "var(--color-measure)";
 const PAPER = "var(--color-paper)";
 const RED = "var(--color-danger)";
+/** A warning is not an error, so it is not red. */
+const CLAY = "var(--color-clay)";
 /** What is higher than this hangs over the rest, as a dashed line does in every plan. */
 const HANGS_MM = 1200;
 const HANGING = new Set(["kitchen", "tv", "desk"]);
@@ -214,11 +216,14 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
         </pattern>
         <Woods uid={uid} items={plan.items} plain={small} />
         <pattern id={`${uid}own`} width={9 * u} height={9 * u} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width={9 * u} height={9 * u} fill={print ? "#fff" : "#f3f1ea"} />
+          <rect width={9 * u} height={9 * u} fill={print ? "#fff" : "#f3f1ea"} fillOpacity={print ? 1 : 0.62} />
           <path d={`M0 0V${9 * u}`} stroke={INK} strokeOpacity={print ? 0.45 : 0.22} strokeWidth={1.4 * u} />
         </pattern>
         <pattern id={`${uid}wrong`} width={8 * u} height={8 * u} patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
           <path d={`M0 0V${8 * u}`} stroke={RED} strokeWidth={4 * u} />
+        </pattern>
+        <pattern id={`${uid}tight`} width={8 * u} height={8 * u} patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+          <path d={`M0 0V${8 * u}`} stroke={CLAY} strokeWidth={4 * u} />
         </pattern>
         <clipPath id={`${uid}room`}>
           <rect width={W} height={L} />
@@ -300,14 +305,14 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
       <Walls plan={plan} wall={wall} u={u} print={print} />
 
       <g pointerEvents="none">
-        {small ? null : problems.map((problem, i) => (problem.area ? <Wrong key={i} area={problem.area} fill={`url(#${uid}wrong)`} u={u} soft={problem.level === "warning"} tight={problem.code === "passage" ? problem.has : undefined} /> : null))}
+        {small ? null : problems.map((problem, i) => (problem.area ? <Wrong key={i} area={problem.area} fill={`url(#${uid}${problem.level === "warning" ? "tight" : "wrong"})`} u={u} soft={problem.level === "warning"} tight={problem.code === "passage" ? problem.has : undefined} /> : null))}
         {lines.map(({ axis, at }) => (
           <path key={`${axis}${at}`} d={axis === "x" ? `M${at} 0V${L}` : `M0 ${at}H${W}`} stroke={BLUE} strokeWidth={1.4 * u} strokeDasharray={`${5 * u} ${4 * u}`} />
         ))}
-        {small ? bodies.map((body) => <Name key={body.id} body={body} u={u} plate={body.item !== null && body.high > HANGS_MM && HANGING.has(kindOf(body.item.spec))} />) : (
+        {small ? bodies.map((body) => <Name key={body.id} body={body} u={u} />) : (
           <>
             {bodies.map((body) => (
-              <Label key={body.id} body={body} n={number.get(body.id)!} u={u} print={print} words={!print && body.id !== selected} wrong={wrong.has(body.id)} />
+              <Label key={body.id} body={body} n={number.get(body.id)!} u={u} print={print} words={!print} />
             ))}
             {chosen && !print ? <Gaps plan={plan} body={chosen} u={u} /> : null}
           </>
@@ -412,42 +417,42 @@ function Wrong({ area, fill, u, soft, tight = 0 }: { area: Rect; fill: string; u
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} fill={PAPER} fillOpacity="0.55" />
-      <rect x={x} y={y} width={w} height={h} fill={fill} fillOpacity={soft ? 0.55 : 1} stroke={RED} strokeWidth={1.6 * u} />
+      <rect x={x} y={y} width={w} height={h} fill={fill} fillOpacity={soft ? 0.7 : 1} stroke={soft ? CLAY : RED} strokeWidth={1.6 * u} />
       {tight > 0 ? across ? <Dimension chip axis="x" at={area.y + area.h * 0.7} from={area.x} to={right(area)} u={u} value={tight} /> : <Dimension chip axis="y" at={area.x + area.w * 0.7} from={area.y} to={bottom(area)} u={u} value={tight} /> : null}
     </g>
   );
 }
 
 /** The name along a piece or, on a narrow one, up its side. Nothing where it would not fit. `badge`: px kept for the number above it. */
-function Name({ body: { name, rect }, u, badge = 0, plate = false }: { body: Body; u: number; badge?: number; plate?: boolean }) {
-  const long = name.length * 7.7;
+function Name({ body: { name, rect }, u, badge = 0 }: { body: Body; u: number; badge?: number }) {
+  const long = name.length * 6.6;
   const [w, h] = [rect.w / u, rect.h / u];
-  const lies = w > long + 6 && h > 20 + badge;
+  const lies = w > long + 4 && h > 20 + badge;
   if (!lies && !(w > 20 && h > long + 6 + badge)) return null;
   const x = rect.x + rect.w / 2;
   const y = rect.y + rect.h / 2 + (badge / 2) * u;
   return (
     <g transform={`translate(${x} ${y})${lies ? "" : " rotate(-90)"}`}>
-      {plate ? <rect x={(-long / 2 - 5) * u} y={-11 * u} width={(long + 10) * u} height={22 * u} rx={3 * u} fill="#fff" /> : null}
-      <text dy="0.355em" textAnchor="middle" fontFamily="var(--font-sans)" fontSize={14 * u} fontWeight="600" fill={INK} stroke="#fff" strokeOpacity="0.9" strokeWidth={4 * u} paintOrder="stroke" strokeLinejoin="round">
+      <rect x={(-long / 2 - 4) * u} y={-10 * u} width={(long + 8) * u} height={20 * u} rx={3 * u} fill="#fff" fillOpacity="0.92" />
+      <text dy="0.355em" textAnchor="middle" fontFamily="var(--font-sans)" fontSize={14 * u} fontWeight="600" fill={INK}>
         {name}
       </text>
     </g>
   );
 }
 
-function Label({ body, n, u, print, words, wrong }: { body: Body; n: number; u: number; print: boolean; words: boolean; wrong: boolean }) {
+function Label({ body, n, u, print, words }: { body: Body; n: number; u: number; print: boolean; words: boolean }) {
   const { rect, name } = body;
   const r = (print ? 10 : 13) * u;
   const [w, h] = [rect.w / u, rect.h / u];
-  const long = name.length * 7.7;
+  const long = name.length * 6.6;
   const lies = w > long + 6 && h > 50;
   const stands = !lies && w > 20 && h > long + 36;
   const x = rect.x + rect.w / 2;
   const y = rect.y + rect.h / 2 - (words ? (lies ? 12 : stands ? long / 2 + 3 : 0) : 0) * u;
   return (
     <g textAnchor="middle" fontFamily="var(--font-sans)">
-      {words && (lies || stands) ? <Name body={body} u={u} badge={30} plate={wrong} /> : null}
+      {words && (lies || stands) ? <Name body={body} u={u} badge={30} /> : null}
       <circle cx={x} cy={y} r={r} fill={BLUE} stroke="#fff" strokeWidth={1.8 * u} />
       <text x={x} y={y} dy="0.355em" fontSize={(print ? 12 : 15) * u} fontWeight="700" fill="#fff">
         {n}
