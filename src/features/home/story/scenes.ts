@@ -1,0 +1,101 @@
+import { findSample } from "@/content/samples";
+import { offsetAt, type Design, type Vec3 } from "@/lib/contracts";
+import { explode } from "@/lib/explode";
+import { emberScene, madeOf, roomScene, type Camera, type Scene, type SceneFitting } from "@/lib/scene";
+import { cameraAt, FRAME, smooth, type Shape } from "./camera";
+
+/** The wardrobe of the story: one of the samples, so a visitor can open it in the constructor. */
+export const STORY_SLUG = "eman-yotoqxona-shkafi";
+export const storyDesign: Design = findSample(STORY_SLUG)!;
+export const storyBuild = madeOf(storyDesign);
+export const storyPlan = explode(storyBuild);
+
+/** Frames between "together" (0) and "in pieces" (last). Played backwards on the way home. */
+export const APART_FRAMES = 40;
+/** Frames in which the doors open in the finished room. */
+export const DOOR_FRAMES = 4;
+
+const SEED = 5;
+const image = (shape: Shape, samples: number, scale = 1) => {
+  const [width, height] = [FRAME[shape].width * scale, FRAME[shape].height * scale];
+  return { width, height, widths: [width], samples };
+};
+
+/** `s`, 0..1: share of the way from the room to all pieces in the air. */
+export function apartScene(id: string, shape: Shape, s: number): Scene {
+  const camera = { ...cameraAt(storyBuild, storyPlan, shape, s), aperture: 8 };
+  const last = cameraAt(storyBuild, storyPlan, shape, 1);
+  const base = emberScene({ id, design: storyDesign, plan: storyPlan, t: s, seed: SEED, shape: image(shape, 32) });
+  return { ...base, camera, fittings: flyPast(base.fittings, s, last, shape), image: image(shape, 32) };
+}
+
+/** `open`, 0..1: how far the doors of the middle section stand open. */
+export function homeScene(id: string, shape: Shape, open: number): Scene {
+  const camera = cameraAt(storyBuild, storyPlan, shape, 0);
+  const base = roomScene({
+    id,
+    design: storyDesign,
+    shape: image(shape, 32),
+    room: "light",
+    doors: open > 0 ? "some" : "closed",
+    window: "right",
+    yaw: -27,
+    seed: SEED,
+    floor: shape === "wide" ? ["rug", "bench", "lamp"] : ["rug"],
+  });
+  const swing = <T extends { turn?: { angle: number; x: number; z: number } }>(item: T): T =>
+    item.turn ? { ...item, turn: { ...item.turn, angle: Math.round(item.turn.angle * smooth(open) * 100) / 100 } } : item;
+  return { ...base, camera, pieces: base.pieces.map(swing), fittings: base.fittings.map(swing), image: image(shape, 44, shape === "wide" ? 1.2 : 1) };
+}
+
+/** Free corners of the last frame, -1..1 from its middle, and the share of the way to the furniture. */
+const SPOTS: Record<Shape, readonly (readonly [number, number, number])[]> = {
+  wide: [
+    [-0.72, -0.72, 0.09],
+    [0.9, 0.74, 0.1],
+    [-0.42, 0.86, 0.15],
+    [0.93, -0.68, 0.08],
+    [-0.93, -0.28, 0.16],
+  ],
+  tall: [
+    [-0.8, -0.86, 0.09],
+    [0.84, 0.32, 0.1],
+    [0.8, -0.9, 0.15],
+  ],
+};
+
+/**
+ * A few of the real screws travel on towards the viewer and are out of focus
+ * there. They are moved, not added: every frame holds the counts of the list.
+ */
+function flyPast(fittings: SceneFitting[], s: number, last: Camera, shape: Shape): SceneFitting[] {
+  const long = fittings.filter((item) => item.type === "confirmat");
+  const spots = SPOTS[shape];
+  const chosen = new Map(spots.map((spot, i) => [long[Math.floor(((i + 0.5) * long.length) / spots.length)]!.id, { spot, i }]));
+  const way = smooth(Math.min(1, Math.max(0, (s - 0.3) / 0.7)));
+  const back = [last.at[0] - last.to[0], last.at[2] - last.to[2]] as const;
+  const distance = Math.hypot(...back);
+  const [nx, nz] = [back[0] / distance, back[1] / distance];
+  const half = 18 / last.lens;
+  const shift = (last.to[1] - last.at[1]) / distance;
+  const { width, height } = FRAME[shape];
+  return fittings.map((item) => {
+    const { tumble: _, ...plain } = item;
+    const offset = offsetAt(storyPlan.moves[item.id]!, s);
+    const pick = chosen.get(item.id);
+    if (!pick) return { ...plain, offset };
+    const [u, v, share] = pick.spot;
+    const depth = distance * share;
+    const goal: Vec3 = [
+      last.at[0] - nx * depth + nz * u * half * depth,
+      last.at[1] + (shift + v * half * (height / width)) * depth,
+      last.at[2] - nz * depth - nx * u * half * depth,
+    ];
+    const moved = offset.map((from, a) => {
+      const middle = item.at[a]! + (item.axis[a]! * item.length) / 2;
+      return Math.round((from + (goal[a]! - middle - from) * way) * 100) / 100;
+    }) as unknown as Vec3;
+    const turn = (n: number) => Math.round(way * n * 10) / 10;
+    return { ...plain, offset: moved, tumble: [turn(130 + 37 * pick.i), turn(-80 + 61 * pick.i), turn(60 - 45 * pick.i)] };
+  });
+}
