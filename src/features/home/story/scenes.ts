@@ -55,16 +55,10 @@ export function homeScene(id: string, shape: Shape, open: number): Scene {
 /** Places in the last frame without words or sizes, -1..1 from its middle, and the share of the way to the furniture. */
 const SPOTS: Record<Shape, readonly (readonly [number, number, number])[]> = {
   wide: [
-    [0.34, -0.9, 0.12],
-    [0.9, 0.74, 0.1],
-    [-0.42, 0.86, 0.15],
-    [0.93, -0.68, 0.08],
-    [-0.93, 0.2, 0.16],
+    [0.94, 0.72, 0.1],
+    [0.93, -0.72, 0.08],
   ],
-  tall: [
-    [-0.92, -0.62, 0.12],
-    [0.88, 0.32, 0.1],
-  ],
+  tall: [[0.9, 0.5, 0.1]],
 };
 
 /**

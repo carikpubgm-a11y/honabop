@@ -23,16 +23,16 @@ interface Pose {
 const POSES: Record<Shape, { room: Pose; apart: Pose }> = {
   wide: {
     room: { yaw: -27, rise: 1.5, lens: 34, window: { x0: 0.47, x1: 0.94, y0: 0.1, y1: 0.86 } },
-    apart: { yaw: -52, rise: 17, lens: 58, window: { x0: 0.27, x1: 0.97, y0: 0.06, y1: 0.95 } },
+    apart: { yaw: -52, rise: 17, lens: 58, window: { x0: 0.29, x1: 0.96, y0: 0.07, y1: 0.95 } },
   },
   tall: {
     room: { yaw: -22, rise: 1.5, lens: 38, window: { x0: 0.12, x1: 0.88, y0: 0.47, y1: 0.915 } },
-    apart: { yaw: -58, rise: 22, lens: 60, window: { x0: 0.05, x1: 0.95, y0: 0.33, y1: 0.95 } },
+    apart: { yaw: -58, rise: 22, lens: 60, window: { x0: 0.05, x1: 0.95, y0: 0.31, y1: 0.95 } },
   },
 };
 
 /** Shares of the way the boards fly: a phone has height to give and no width. */
-export const SPREAD: Record<Shape, Vec3> = { wide: [1, 1, 1], tall: [0.85, 1.7, 0.72] };
+export const SPREAD: Record<Shape, Vec3> = { wide: [1, 1, 0.66], tall: [0.85, 2, 0.42] };
 
 const SENSOR = 36;
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
