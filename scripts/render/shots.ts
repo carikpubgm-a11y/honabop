@@ -47,7 +47,7 @@ const FACES: Record<FurnitureKind, string> = {
   kitchen: "yashil-oshxona",
 };
 
-/** The wardrobe of the story on the front page. */
+/** The wardrobe of the story on the front page. Its pictures (`bosh-*`) are made by the front page itself, with its own camera. */
 export const STORY = "eman-yotoqxona-shkafi";
 
 export function allShots(): Shot[] {
@@ -55,16 +55,6 @@ export function allShots(): Shot[] {
   const add = (id: string, scene: (id: string) => Scene) => shots.push({ id, scene: () => scene(id) });
   const ember = (design: Design, t: number, extra: Partial<Parameters<typeof emberScene>[0]> = {}) => (id: string) =>
     emberScene({ id, design, shape: SHAPES.wide, plan: explode(madeOf(design)), t, ...extra });
-
-  const story = samples.find((sample) => sample.slug === STORY)!;
-  for (const [suffix, shape] of [["", SHAPES.screen], ["-telefon", SHAPES.phone]] as const) {
-    // Same camera in all three, so one picture turns into the next.
-    const steady = { shape, steady: true, seed: 5, ...(suffix && { spread: [0.85, 1.7, 0.72] as [number, number, number], yaw: -61, pitch: 22 }) };
-    add(`bosh-1-yigilgan${suffix}`, ember(story, 0, steady));
-    add(`bosh-2-yarim${suffix}`, ember(story, 0.5, steady));
-    add(`bosh-3-ajratilgan${suffix}`, ember(story, 1, steady));
-    add(`bosh-4-xonada${suffix}`, (id) => roomScene({ id, design: story, shape, room: "light", doors: "some", window: "left", yaw: 18, seed: 5 }));
-  }
 
   for (const sample of samples) {
     add(`namuna-${sample.slug}`, (id) => roomScene({ id, design: sample, shape: SHAPES.wide, room: sample.room, ...STAGING[sample.slug] }));
