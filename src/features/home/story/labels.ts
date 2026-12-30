@@ -1,15 +1,16 @@
-import type { FurnitureBuild, PartName, Vec3 } from "@/lib/contracts";
+import type { FurnitureBuild, NumberedPart, PartName, Vec3 } from "@/lib/contracts";
 import { numberParts } from "@/lib/engine";
 import { FRAME, cameraAt, placeOf, project, type Shape } from "./camera";
 import { storyBuild, storyDesign, storyPlan } from "./scenes";
 
 /** A size beside one piece of the wardrobe. Everything but the place of the words comes from the engine. */
 export interface StoryLabel {
-  no: number;
+  /** Two numbers where doors differ by a millimetre: to the eye they are one thing. */
+  nos: number[];
   name: PartName;
   /** Finished size, mm. */
   a: number;
-  b: number;
+  b: [number] | [number, number];
   qty: number;
   /** Middle of the words, share of the picture. */
   x: number;
@@ -28,12 +29,12 @@ const PICKS: Record<Shape, { name: PartName; near: [number, number]; at: [number
     { name: "door", near: [0.84, 0.25], at: [0.8, 0.17] },
     { name: "side", near: [0.36, 0.58], at: [0.245, 0.57] },
     { name: "bottom", near: [0.43, 0.84], at: [0.43, 0.955] },
-    { name: "drawer-front", near: [0.72, 0.72], at: [0.68, 0.82] },
+    { name: "drawer-front", near: [0.72, 0.65], at: [0.68, 0.82] },
   ],
   tall: [
-    { name: "top", near: [0.5, 0.37], at: [0.74, 0.355] },
-    { name: "door", near: [0.85, 0.5], at: [0.76, 0.42] },
-    { name: "bottom", near: [0.4, 0.9], at: [0.32, 0.945] },
+    { name: "door", near: [0.85, 0.5], at: [0.75, 0.395] },
+    { name: "drawer-front", near: [0.64, 0.76], at: [0.765, 0.875] },
+    { name: "bottom", near: [0.4, 0.9], at: [0.3, 0.95] },
   ],
 };
 
@@ -42,11 +43,11 @@ export function labelsOf(shape: Shape): StoryLabel[] {
   const aspect = FRAME[shape].width / FRAME[shape].height;
   const solids = placed(storyBuild, shape);
   return PICKS[shape].map(({ name, near, at }) => {
-    // Of two nearly equal rows the longer one: five of the six doors.
-    const row = storyParts.filter((part) => part.name === name).toSorted((a, b) => b.qty - a.qty || a.no - b.no)[0]!;
+    const rows = rowsOf(name);
+    const ids = rows.flatMap((row) => row.partIds);
     let best = { x: 0, y: 0 };
     let gap = Infinity;
-    for (const solid of solids.filter((item) => row.partIds.includes(item.id)))
+    for (const solid of solids.filter((item) => ids.includes(item.id)))
       for (const point of faceOf(solid)) {
         const seen = project(camera, aspect, point);
         const distance = Math.hypot(seen.x - near[0], seen.y - near[1]);
@@ -55,8 +56,24 @@ export function labelsOf(shape: Shape): StoryLabel[] {
         best = { x: seen.x, y: seen.y };
       }
     if (gap === Infinity) throw new Error(`no visible spot on ${name} (${shape})`);
-    return { no: row.no, name, a: row.a, b: row.b, qty: row.qty, x: at[0], y: at[1], target: best };
+    const [least, most] = [Math.min(...rows.map((row) => row.b)), Math.max(...rows.map((row) => row.b))];
+    return {
+      nos: rows.map((row) => row.no),
+      name,
+      a: rows[0]!.a,
+      b: least === most ? [least] : [least, most],
+      qty: rows.reduce((sum, row) => sum + row.qty, 0),
+      x: at[0],
+      y: at[1],
+      target: best,
+    };
   });
+}
+
+/** The first row of this name and those that look the same. */
+export function rowsOf(name: PartName): NumberedPart[] {
+  const rows = storyParts.filter((part) => part.name === name);
+  return rows.filter((row) => row.a === rows[0]!.a && Math.abs(row.b - rows[0]!.b) <= 1);
 }
 
 interface Solid {

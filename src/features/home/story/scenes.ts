@@ -46,19 +46,18 @@ export function homeScene(id: string, shape: Shape, open: number): Scene {
   return { ...base, camera, pieces: base.pieces.map(swing), fittings: base.fittings.map(swing), image: image(shape, 44, shape === "wide" ? 1.2 : 1) };
 }
 
-/** Free corners of the last frame, -1..1 from its middle, and the share of the way to the furniture. */
+/** Places in the last frame without words or sizes, -1..1 from its middle, and the share of the way to the furniture. */
 const SPOTS: Record<Shape, readonly (readonly [number, number, number])[]> = {
   wide: [
-    [-0.72, -0.72, 0.09],
+    [0.34, -0.9, 0.12],
     [0.9, 0.74, 0.1],
     [-0.42, 0.86, 0.15],
     [0.93, -0.68, 0.08],
-    [-0.93, -0.28, 0.16],
+    [-0.93, 0.2, 0.16],
   ],
   tall: [
-    [-0.8, -0.86, 0.09],
-    [0.84, 0.32, 0.1],
-    [0.8, -0.9, 0.15],
+    [-0.92, -0.62, 0.12],
+    [0.88, 0.32, 0.1],
   ],
 };
 

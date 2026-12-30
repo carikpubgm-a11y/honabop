@@ -26,7 +26,7 @@ export function Makers() {
     <section aria-labelledby="usta" className="overflow-hidden bg-graphite text-paper">
       <div className="page-x grid gap-x-16 gap-y-12 py-20 md:py-28 lg:grid-cols-[1fr_1.7fr] lg:items-center">
         <div>
-          <h2 id="usta" className="text-poster">
+          <h2 id="usta" className="text-title lg:text-[clamp(3.5rem,5.6vw,5.5rem)] lg:leading-[0.9]">
             {text.title}
           </h2>
           <p className="mt-6 max-w-[36ch] text-lg md:text-xl">{text.text}</p>
@@ -35,9 +35,9 @@ export function Makers() {
           </ButtonLink>
           <p className="mt-4 max-w-[40ch]">{text.note[dataMode]}</p>
         </div>
-        <figure className="lg:-mr-[clamp(1.25rem,4vw,4rem)]">
+        <figure>
           <CutSheet sheet={sheet} placements={placements} parts={storyParts} color={MATERIALS[plan.material].color} label={text.sheetAlt(placements.length, size)} />
-          <figcaption className="mt-3 flex flex-wrap gap-x-8 gap-y-1 tabular-nums">
+          <figcaption className="mt-3 flex flex-wrap gap-x-8 gap-y-1">
             <span className="font-semibold">
               {t.engine.materials[plan.material]}, {size}
             </span>

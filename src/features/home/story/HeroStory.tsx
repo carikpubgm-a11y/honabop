@@ -12,6 +12,8 @@ import s from "./story.module.css";
 const text = t.hero;
 /** Milliseconds in which the picture catches up with two thirds of the way to the finger. */
 const EASE = 95;
+/** Share of the story per second: a jump is still seen as a movement. */
+const FASTEST = 0.7;
 
 interface HeroStoryProps {
   /** Words of the four scenes. */
@@ -69,9 +71,11 @@ export function HeroStory({ copies, labels }: HeroStoryProps) {
     };
     const step = (now: number) => {
       const goal = target();
-      const share = 1 - Math.exp(-Math.min(100, now - last) / EASE);
+      const passed = Math.min(100, now - last);
       last = now;
-      current += (goal - current) * share;
+      const way = (goal - current) * (1 - Math.exp(-passed / EASE));
+      const most = (FASTEST * passed) / 1000;
+      current += Math.min(most, Math.max(-most, way));
       if (Math.abs(goal - current) < 0.0003) current = goal;
       show(current);
       frame = current === goal ? 0 : requestAnimationFrame(step);
@@ -151,6 +155,7 @@ export function HeroStory({ copies, labels }: HeroStoryProps) {
 
   return (
     <section ref={root} aria-label={text.storyLabel} data-story data-mode={mode} className={cx(s.story, "bg-ember-deep")}>
+      {mode === "moving" ? <span id="ajralish" className={s.apart} /> : null}
       <div className={s.stage}>
         {STILLS.map((id, i) => (
           <div key={id} data-scene className={s.scene}>

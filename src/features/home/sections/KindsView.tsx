@@ -32,9 +32,9 @@ export function KindsView({ items, children }: { items: KindItem[]; children: Re
                   cover
                   className="!absolute inset-0"
                 />
-                <span className="absolute inset-x-0 top-0 bg-linear-to-b from-graphite-deep/75 to-transparent px-4 pb-16 pt-4">
+                <span className="absolute inset-x-0 top-0 bg-linear-to-b from-graphite-deep/90 via-graphite-deep/65 to-transparent px-4 pb-20 pt-4">
                   <span className="display block text-[2.6rem]">{item.name}</span>
-                  <span className="mt-1 block tabular-nums">{item.size}</span>
+                  <span className="mt-1 block">{item.size}</span>
                 </span>
               </Link>
             </li>
@@ -54,11 +54,16 @@ export function KindsView({ items, children }: { items: KindItem[]; children: Re
                   onFocus={() => show(i)}
                   className={cx(
                     "group flex min-h-16 items-baseline justify-between gap-6 py-3 transition-[padding,color] duration-300 ease-out-soft focus-visible:outline-paper",
-                    i === at ? "pl-5 text-paper" : "text-paper/65",
+                    i === at ? "pl-5 text-paper" : "text-paper/80",
                   )}
                 >
                   <span className="display text-[clamp(2.25rem,3.3vw,3.25rem)]">{item.name}</span>
-                  <span className={cx("shrink-0 tabular-nums transition-opacity", i === at ? "opacity-100" : "opacity-0")}>{item.size}</span>
+                  <span className="flex shrink-0 items-center gap-4">
+                    <span className={cx("transition-opacity", i === at ? "opacity-100" : "opacity-0")}>{item.size}</span>
+                    <svg aria-hidden viewBox="0 0 24 24" className="size-6 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth={2}>
+                      <path d="M4 12h16M13 5l7 7-7 7" />
+                    </svg>
+                  </span>
                 </Link>
               </li>
             ))}

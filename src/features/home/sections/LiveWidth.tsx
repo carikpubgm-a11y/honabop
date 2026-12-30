@@ -10,14 +10,14 @@ const Live = dynamic(() => import("./Live"), { ssr: false });
 export function LiveWidth() {
   const slot = useRef<HTMLElement>(null);
   const near = useNear(slot);
+  const heading = (
+    <h2 id="jonli" className="text-title">
+      {t.hero.sample.title}
+    </h2>
+  );
   return (
-    <section ref={slot} aria-labelledby="jonli" className="relative noscript:hidden">
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-1">
-        <h2 id="jonli" className="page-x max-w-none pt-10 text-title md:pt-14 lg:text-poster">
-          {t.hero.sample.title}
-        </h2>
-      </div>
-      <div className="h-[46rem] bg-paper-deep md:h-[max(44rem,min(100svh,62rem))]">{near ? <Live /> : null}</div>
+    <section ref={slot} aria-labelledby="jonli" className="noscript:hidden">
+      <div className="flex h-[48rem] flex-col justify-end bg-paper-deep md:h-[max(46rem,min(100svh,62rem))]">{near ? <Live heading={heading} /> : <div className="page-x pb-60">{heading}</div>}</div>
     </section>
   );
 }

@@ -11,60 +11,49 @@ import { PAGES } from "@/lib/site-map";
 
 const text = t.hero.samples;
 
-/** No two pictures of one size, no two in one line. */
-const PLACES = [
-  { slug: "eman-oshxona-tosh-usti", place: "md:col-span-8 aspect-[3/2]", sizes: "(max-width: 767px) 100vw, 62vw" },
-  { slug: "kichik-kiyim-burchagi", place: "md:col-span-4 md:mt-40 aspect-[4/5]", sizes: "(max-width: 767px) 100vw, 30vw" },
-  { slug: "ish-stoli-tortmali", place: "md:col-span-5 md:-mt-6 aspect-square", sizes: "(max-width: 767px) 100vw, 38vw" },
-  { slug: "tokchali-tv-devor", place: "md:col-span-7 md:mt-14 aspect-[16/10]", sizes: "(max-width: 767px) 100vw, 54vw" },
+interface Place {
+  slug: string;
+  /** Where it stands in its column; on a phone every second one leaves one edge free. */
+  place: string;
+  ratio: string;
+  sizes: string;
+}
+
+/** Two uneven columns: no two pictures of one size, no two in one line. */
+const COLUMNS: { className: string; places: Place[] }[] = [
+  {
+    className: "md:w-[58%]",
+    places: [
+      { slug: "eman-oshxona-tosh-usti", place: "max-md:-mx-5", ratio: "aspect-[3/2]", sizes: "(max-width: 767px) 100vw, 56vw" },
+      { slug: "ish-stoli-tortmali", place: "max-md:-ml-5 max-md:mr-12 md:ml-[24%]", ratio: "aspect-[5/4]", sizes: "(max-width: 767px) 85vw, 42vw" },
+    ],
+  },
+  {
+    className: "md:w-[42%] md:pt-44",
+    places: [
+      { slug: "kichik-kiyim-burchagi", place: "max-md:-mr-5 max-md:ml-12 md:mr-[14%]", ratio: "aspect-[4/5]", sizes: "(max-width: 767px) 85vw, 34vw" },
+      { slug: "tokchali-tv-devor", place: "max-md:-mx-5", ratio: "aspect-[16/11]", sizes: "(max-width: 767px) 100vw, 40vw" },
+    ],
+  },
 ];
 
 export function Samples() {
-  const prices = samplePriceList();
-  const items = PLACES.flatMap(({ slug, ...place }) => {
-    const sample = findSample(slug);
-    const render = sampleRender(slug).room;
-    if (!sample || !findRender(render)) return [];
-    const offer = quote(buildFurniture(specForSelection(sample.spec, sample.selection)), prices, sample.selection);
-    const { width, height, depth } = sample.spec;
-    return { ...place, sample, render, offer, size: `${formatNumber(width)} × ${formatNumber(height)} × ${formatNumber(depth)} mm` };
-  });
   return (
     <section aria-labelledby="namuna" className="bg-paper">
       <div className="page-x py-20 md:py-32">
-        <div className="grid gap-x-12 gap-y-4 md:grid-cols-[1.4fr_1fr] md:items-end">
-          <h2 id="namuna" className="max-w-[12ch] text-poster">
-            {text.title}
-          </h2>
-          <p className="max-w-[36ch] text-lg md:text-xl">{text.text}</p>
+        <h2 id="namuna" className="text-title">
+          {text.title}
+        </h2>
+        <p className="mt-4 max-w-[44ch] text-lg md:text-xl">{text.text}</p>
+        <div className="mt-10 flex flex-col gap-x-10 gap-y-14 md:mt-14 md:flex-row">
+          {COLUMNS.map(({ className, places }, i) => (
+            <ul key={i} className={cx("flex flex-col gap-y-14 md:gap-y-20", className)}>
+              {places.map((place) => (
+                <Sample key={place.slug} {...place} />
+              ))}
+            </ul>
+          ))}
         </div>
-        <ul className="mt-10 grid gap-x-8 gap-y-12 md:mt-14 md:grid-cols-12">
-          {items.map(({ sample, render, offer, size, place, sizes }) => {
-            const [span, ...ratio] = [place.split(" ").filter((word) => !word.startsWith("aspect")).join(" "), ...place.split(" ").filter((word) => word.startsWith("aspect"))];
-            return (
-              <li key={sample.slug} className={span}>
-                <Link href={designPath(sample)} prefetch={false} className="group block max-md:-mx-5">
-                  <span className={cx("relative block overflow-hidden", ...ratio)}>
-                    <RenderImage id={render} alt={text.alt(sample.title, size)} sizes={sizes} cover className="!absolute inset-0 transition-transform duration-700 ease-out-soft group-hover:scale-[1.03]" />
-                  </span>
-                  <span className="mt-4 flex flex-col justify-between gap-x-6 gap-y-2 max-md:px-5 xl:flex-row">
-                    <span>
-                      <span className="display block text-head">{sample.title}</span>
-                      <span className="mt-1.5 block tabular-nums">{size}</span>
-                    </span>
-                    <span className="xl:text-right">
-                      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
-                        {offer.isSample ? <SamplePriceTag /> : null}
-                        <span className="text-lg font-semibold">{formatSom(offer.total)}</span>
-                      </span>
-                      <span className="mt-1 block font-semibold underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-graphite">{text.open}</span>
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
         {PAGES.samples.ready ? (
           <Link href={PAGES.samples.href} className="mt-12 inline-flex min-h-11 items-center text-xl font-semibold underline underline-offset-4">
             {text.all}
@@ -72,5 +61,32 @@ export function Samples() {
         ) : null}
       </div>
     </section>
+  );
+}
+
+function Sample({ slug, place, ratio, sizes }: Place) {
+  const sample = findSample(slug);
+  const render = sampleRender(slug).room;
+  if (!sample || !findRender(render)) return null;
+  const offer = quote(buildFurniture(specForSelection(sample.spec, sample.selection)), samplePriceList(), sample.selection);
+  const { width, height, depth } = sample.spec;
+  const size = `${formatNumber(width)} × ${formatNumber(height)} × ${formatNumber(depth)} mm`;
+  return (
+    <li className={place}>
+      <Link href={designPath(sample)} prefetch={false} className="group block">
+        <span className={cx("relative block overflow-hidden", ratio)}>
+          <RenderImage id={render} alt={text.alt(sample.title, size)} sizes={sizes} cover className="!absolute inset-0 transition-transform duration-700 ease-out-soft group-hover:scale-[1.03]" />
+        </span>
+        <span className="mt-4 block max-md:pl-5">
+          <span className="display block text-head">{sample.title}</span>
+          <span className="mt-1.5 block">{size}</span>
+          <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="text-lg font-semibold">{formatSom(offer.total)}</span>
+            {offer.isSample ? <SamplePriceTag /> : null}
+          </span>
+          <span className="mt-1 inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-graphite">{text.open}</span>
+        </span>
+      </Link>
+    </li>
   );
 }

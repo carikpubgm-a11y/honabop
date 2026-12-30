@@ -21,7 +21,7 @@
 @media (max-width: 767px) {
   /* The numbers stay readable in a drawing this small. */
   .paper :global(.bubble) {
-    transform: scale(1.5);
+    transform: scale(1.3);
     transform-box: fill-box;
     transform-origin: center;
   }

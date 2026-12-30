@@ -1,8 +1,8 @@
 "use client";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { ButtonLink, SamplePriceTag } from "@/components/ui";
 import { RoomStage } from "@/features/viewer3d/room-stage";
-import type { Design, SectionKind, TierSelection, WardrobeSpec } from "@/lib/contracts";
+import { LIMITS, type Design, type SectionKind, type TierSelection, type WardrobeSpec } from "@/lib/contracts";
 import { buildWardrobe, quote, samplePriceList } from "@/lib/engine";
 import { formatMm, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -12,8 +12,8 @@ import s from "./live.module.css";
 
 const text = t.hero.sample;
 const MIN = 800;
-const MAX = 2700;
-const STEP = 50;
+const MAX = LIMITS.width.max;
+const STEP = 20;
 const START = 1800;
 const SELECTION: TierSelection = { tier: "medium", variant: 1 };
 /** From the left; a wider wardrobe gets the next one. */
@@ -29,7 +29,7 @@ const specOf = (width: number): WardrobeSpec => ({
 });
 
 /** One size to move, everything else follows from the engine. */
-export default function Live() {
+export default function Live({ heading }: { heading: ReactNode }) {
   const [width, setWidth] = useState(START);
   const wide = useWide();
   const prices = useMemo(() => samplePriceList(), []);
@@ -45,7 +45,6 @@ export default function Live() {
           selection={SELECTION}
           style="light"
           doors="open"
-          inset={wide ? INSET.wide : INSET.phone}
           pad={PAD}
           // A finger on the picture must go on scrolling the page.
           turnable={wide}
@@ -54,9 +53,9 @@ export default function Live() {
         />
       </div>
       <div className="bg-paper">
-        <div className="page-x grid gap-x-12 gap-y-4 pb-7 pt-4 lg:grid-cols-[1.5fr_auto] lg:items-end">
-          <Ruler value={width} onChange={setWidth} />
-          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 lg:justify-end">
+        <div className="page-x flex flex-col gap-y-4 pb-8 pt-6">
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+            {heading}
             <dl aria-live="polite" className="flex flex-wrap items-end gap-x-9 gap-y-3 tabular-nums">
               <Fact term={text.parts}>{text.partsCount(build.parts.length)}</Fact>
               <Fact term={text.lead}>{text.leadDays(offer.leadDays)}</Fact>
@@ -64,7 +63,10 @@ export default function Live() {
                 {formatSom(offer.total)}
               </Fact>
             </dl>
-            <ButtonLink href={designPath(design)} prefetch={false} className="min-h-13 px-7 text-lg max-sm:w-full">
+          </div>
+          <div className="grid items-end gap-x-12 gap-y-4 lg:grid-cols-[1fr_auto]">
+            <Ruler value={width} onChange={setWidth} />
+            <ButtonLink href={designPath(design)} prefetch={false} className="min-h-13 px-7 text-lg max-sm:w-full lg:mb-2">
               {text.toDemo}
             </ButtonLink>
           </div>
@@ -73,11 +75,9 @@ export default function Live() {
     </div>
   );
 }
-const PAD = { x: 200, top: 120, bottom: 160 };
-/** The heading lies on the wall above the wardrobe. */
-const INSET = { wide: { top: 150, right: 0, bottom: 0, left: 0 }, phone: { top: 88, right: 0, bottom: 0, left: 0 } };
+const PAD = { x: 200, top: 110, bottom: 130 };
 
-function Fact({ term, note, children }: { term: string; note?: React.ReactNode; children: React.ReactNode }) {
+function Fact({ term, note, children }: { term: string; note?: ReactNode; children: ReactNode }) {
   return (
     <div>
       <dt className="flex items-center gap-2 text-sm">
@@ -91,7 +91,7 @@ function Fact({ term, note, children }: { term: string; note?: React.ReactNode; 
 /** A carpenter's rule: marks every 100 mm, numbers every half metre. */
 function Ruler({ value, onChange }: { value: number; onChange: (value: number) => void }) {
   const share = (mm: number) => `${((mm - MIN) / (MAX - MIN)) * 100}%`;
-  const marks = Array.from({ length: (MAX - MIN) / 100 + 1 }, (_, i) => MIN + i * 100);
+  const marks = Array.from({ length: Math.floor((MAX - MIN) / 100) + 1 }, (_, i) => MIN + i * 100);
   return (
     <div className={s.ruler} style={{ "--at": share(value) } as CSSProperties}>
       <output aria-hidden className={s.value}>

@@ -92,10 +92,15 @@ describe("sizes beside the pieces", () => {
     const aspect = FRAME[shape].width / FRAME[shape].height;
     const solids = placed(storyBuild, shape);
     for (const label of labelsOf(shape)) {
-      const row = storyParts.find((part) => part.no === label.no)!;
-      expect(label).toMatchObject({ name: row.name, a: row.a, b: row.b, qty: row.qty });
+      const rows = storyParts.filter((part) => label.nos.includes(part.no));
+      expect(rows.reduce((sum, row) => sum + row.qty, 0)).toBe(label.qty);
+      for (const row of rows) {
+        expect(row).toMatchObject({ name: label.name, a: label.a });
+        expect(label.b).toContain(row.b);
+      }
+      const ids = rows.flatMap((row) => row.partIds);
       // Some spot of the board, looked at from the camera, is exactly under the end of the line.
-      const spots = solids.filter((solid) => row.partIds.includes(solid.id)).flatMap((solid) =>
+      const spots = solids.filter((solid) => ids.includes(solid.id)).flatMap((solid) =>
         [0.12, 0.3, 0.5, 0.7, 0.88].flatMap((u) =>
           [0.12, 0.3, 0.5, 0.7, 0.88].flatMap((v) =>
             [0, 1, 2].flatMap((axis) =>

@@ -53,6 +53,9 @@
 .canvas {
   display: none;
 }
+.story {
+  position: relative;
+}
 .words {
   position: absolute;
   inset: 0;
@@ -116,11 +119,11 @@
 }
 /* Says that there is more only where the scroll moves something. */
 .hint {
-  visibility: hidden;
+  display: none;
 }
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .story[data-mode="moving"] .hint {
-    visibility: visible;
+    display: inline-flex;
   }
 }
 /* Tablets have fewer words beside the picture, their place belongs to the text of the scene. */
@@ -133,4 +136,9 @@
   .wideOnly :is([data-label="side"], [data-label="back"]) {
     display: none;
   }
+}
+/* Where the arrow of the first screen leads: all pieces in the air. */
+.apart {
+  position: absolute;
+  top: 285svh;
 }

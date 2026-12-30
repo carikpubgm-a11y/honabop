@@ -3,7 +3,7 @@ import { storyParts } from "./labels";
 import { storyBuild, storyDesign, storyPlan } from "./scenes";
 
 /** Letters of fasteners with their leader lines: they need the hardware list, which this page does not show. */
-const HARDWARE = /(?:<path [^>]*\/><circle [^>]*r="\.7"[^>]*\/>)?<g class="bubble" data-letter="[^"]*">.*?<\/g>/g;
+const HARDWARE = /(?:<path [^>]*\/><path [^>]*\/><circle [^>]*r="\.7"[^>]*\/>)?<g class="bubble" data-letter="[^"]*">.*?<\/g>/g;
 /** True on A4 only. */
 const SCALE = /<text [^>]*>M\s*1:\d+<\/text>/g;
 

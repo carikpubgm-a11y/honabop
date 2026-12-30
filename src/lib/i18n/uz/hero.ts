@@ -12,9 +12,10 @@ export const hero = {
   story: {
     first: {
       title: "Oʻlchamingizga mos mebel",
-      text: "Xonangiz oʻlchamini kiriting. 3D koʻrinishi va narxi shu zahoti chiqadi, usta yasab beradi.",
+      text: (demo: boolean) =>
+        `Xonangiz oʻlchamini kiriting. 3D koʻrinishi va narxi shu zahoti chiqadi${demo ? ". Hozircha demo: buyurtma ustaga bormaydi." : ", usta yasab beradi."}`,
       cta: "Shkaf yigʻish",
-      hint: "Pastga suring, shkaf ajraladi",
+      hint: "Shkafni ajratib koʻrish",
     },
     second: {
       title: (count: number) => `Bitta shkaf, ${count}\u00A0ta\u00A0detal`,
@@ -22,7 +23,8 @@ export const hero = {
     },
     third: {
       title: "Har biri hisoblangan",
-      text: (count: number) => `Kesish oʻlchami, kromkasi va ${count}\u00A0ta mahkamlagich oʻrni`,
+      text: (count: number) => `Kesish oʻlchami va ${count}\u00A0ta mahkamlagich.`,
+      unconfirmed: "Soni hali usta tasdigʻidan oʻtmagan.",
     },
     fourth: {
       title: "Usta yigʻadi, xonangizga qoʻyadi",
@@ -52,6 +54,7 @@ export const hero = {
     text: (rows: number, parts: number) => `Yuqoridagi shkafning oʻzi: ${parts} ta detal, ${rows} ta raqam. Raqam chizmada, jadvalda va kesish listida bir xil.`,
     alt: (parts: number) => `Shkafning raqamlangan ajratilgan chizmasi, ${parts} ta detal`,
     pick: "Raqamni bosing, detal chizmada boʻyaladi.",
+    more: (count: number) => `Hamma ${count} qatorni koʻrsatish`,
     no: "Raqam",
     name: "Detal",
     size: "Oʻlchami, mm",
@@ -59,11 +62,12 @@ export const hero = {
   },
   materials: {
     title: "Yuzasini tanlang",
+    pick: "Shu yuzada koʻrish",
     text: {
       "ldsp-white": "Eng arzoni. Silliq, tozalash oson.",
-      "ldsp-oak": "Yogʻoch naqshi bosilgan taxta.",
+      "ldsp-oak": "Yogʻoch naqshli taxta, narxi past.",
       "mdf-film-matte": "Yaltiramaydi, barmoq izi kam bilinadi.",
-      "mdf-film-oak": "MDF ustida yogʻoch naqshli plyonka.",
+      "mdf-film-oak": "Naqshli plyonka MDF ustida: LDSPʼdan silliq va chidamli.",
       "mdf-painted": "Tekis boʻyoq, chokisiz yuza.",
       "veneer-oak": "Haqiqiy eman, har taxtasi boshqacha.",
     } satisfies Partial<Record<MaterialId, string>>,

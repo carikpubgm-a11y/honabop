@@ -29,7 +29,7 @@ function run(script: string, ...params: string[]) {
 mkdirSync(path.join(cache, "draft"), { recursive: true });
 run("textures.py");
 // The pictures that also stand alone come first.
-const first = /home-(0|4)$|apart-(0|16|47)$/;
+const first = /home-(0|4)$|apart-(0|16|24|47)$/;
 const frames = allFrames().sort((a, b) => Number(first.test(b.id)) - Number(first.test(a.id)));
 for (const { id, scene } of frames) {
   if (words.length > 0 && !words.includes(id) && !words.some((word) => word.endsWith("*") && id.startsWith(word.slice(0, -1)))) continue;

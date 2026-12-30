@@ -9,6 +9,9 @@ const text = t.hero.drawing;
 /** Made by scripts/home-drawing.ts from the engine; a test compares the two. */
 export const DRAWING_FILE = "/hero/chizma.svg";
 
+/** Rows a phone shows at first. */
+const SHORT = 7;
+
 interface Row {
   no: number;
   name: string;
@@ -22,6 +25,7 @@ export function DrawingView({ rows, alt }: { rows: Row[]; alt: string }) {
   const near = useNear(place);
   const [svg, setSvg] = useState("");
   const [picked, setPicked] = useState<number | null>(null);
+  const [all, setAll] = useState(false);
   useEffect(() => {
     if (!near) return;
     // Too many lines to send with the page itself.
@@ -52,12 +56,12 @@ export function DrawingView({ rows, alt }: { rows: Row[]; alt: string }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row, i) => (
               <tr
                 key={row.no}
                 onMouseEnter={() => setPicked(row.no)}
                 onMouseLeave={() => setPicked(null)}
-                className={cx("border-b border-line", picked === row.no && "bg-clay-pale")}
+                className={cx("border-b border-line", !all && i >= SHORT && "max-lg:[@media(scripting:enabled)]:hidden", picked === row.no && "bg-clay-pale")}
               >
                 <td className="pr-3">
                   <button
@@ -79,6 +83,11 @@ export function DrawingView({ rows, alt }: { rows: Row[]; alt: string }) {
             ))}
           </tbody>
         </table>
+        {all ? null : (
+          <button type="button" onClick={() => setAll(true)} className="mt-3 min-h-11 font-semibold underline underline-offset-4 lg:hidden noscript:hidden">
+            {text.more(rows.length)}
+          </button>
+        )}
       </div>
     </div>
   );
