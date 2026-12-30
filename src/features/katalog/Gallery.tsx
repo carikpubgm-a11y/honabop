@@ -107,13 +107,32 @@ function missText(miss: Miss, card: CardFacts): string {
 /** Takes what the last row leaves empty. */
 function OwnTile({ kind }: { kind?: FurnitureKind }) {
   return (
-    <li className="flex min-h-56 max-w-full grow-[40] basis-64 flex-col items-start justify-end gap-3 self-stretch rounded-sm bg-oak-pale p-6 md:min-h-(--row) md:p-8">
-      <p className="display max-w-[12ch] text-head">{text.own.title}</p>
-      <p className="max-w-[34ch]">{text.own.text}</p>
-      <ButtonLink tone="secondary" href={`/konstruktor/${KIND_SLUGS[kind ?? "wardrobe"]}`} className="mt-1">
-        {text.own.action}
-      </ButtonLink>
+    <li className="mm-paper @container min-h-56 max-w-full grow-[40] basis-64 self-stretch overflow-hidden rounded-sm bg-white md:min-h-(--row)">
+      <div className="flex h-full flex-col justify-between gap-6 p-6 @3xl:flex-row-reverse @3xl:items-center md:p-8">
+        <EmptyPlan />
+        <div className="flex flex-col items-start gap-3">
+          <p className="display max-w-[12ch] text-head">{text.own.title}</p>
+          <p className="max-w-[34ch]">{text.own.text}</p>
+          <ButtonLink tone="secondary" href={`/konstruktor/${KIND_SLUGS[kind ?? "wardrobe"]}`} className="mt-1">
+            {text.own.action}
+          </ButtonLink>
+        </div>
+      </div>
     </li>
+  );
+}
+
+/** A plan still without numbers: the visitor's own piece. */
+function EmptyPlan() {
+  return (
+    <svg viewBox="0 0 320 210" aria-hidden className="block max-h-80 min-h-24 w-full max-w-lg flex-1 text-measure @3xl:max-w-[50%]" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M52 40H308V204H52Z" strokeDasharray="7 6" />
+      <path d="M52 14H156M204 14H308M52 7V21M308 7V21M20 40V96M20 148V204M13 40H27M13 204H27" />
+      <g fill="currentColor" stroke="none" textAnchor="middle" fontSize="17" className="display">
+        <text x="180" y="20">{text.own.width}</text>
+        <text x="20" y="128" transform="rotate(-90 20 122)">{text.own.height}</text>
+      </g>
+    </svg>
   );
 }
 

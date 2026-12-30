@@ -188,7 +188,7 @@ function Sizes({ facts }: { facts: SampleFacts }) {
         <h2 id="sizes" className="text-poster">
           {text.sizes}
         </h2>
-        <p className="mt-3 max-w-[52ch] text-lg">{text.sizesText}</p>
+        <p className="mt-3 max-w-[52ch] text-balance text-lg">{text.sizesText}</p>
       </div>
       {/* One scale on paper: letters stay readable, a narrow phone scrolls sideways. */}
       <div className="overflow-x-auto overscroll-x-contain pb-14 pt-8 md:pb-20" tabIndex={0} role="group" aria-labelledby="sizes">

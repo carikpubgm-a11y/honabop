@@ -9,4 +9,3 @@ export function wardrobePrice(id: MaterialId): number | null {
   const selection = doorVariantOf(id);
   return selection ? priceOf(made(YARDSTICK, selection), selection).total : null;
 }
-export const swatchOf = (id: MaterialId) => ({ color: MATERIALS[id].color, wood: MATERIALS[id].look === "wood" });

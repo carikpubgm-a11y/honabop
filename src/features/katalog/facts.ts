@@ -135,7 +135,6 @@ export function cheapestOf(kind: FurnitureKind): SampleFacts | null {
   return all.length === 0 ? null : all.reduce((best, item) => (item.quote.total < best.quote.total ? item : best));
 }
 
-export const catalogKinds = FURNITURE_KINDS.map((kind) => ({ kind, ready: readyKinds.includes(kind) }));
 
 /**
  * The same piece in all three budgets, in the look closest to the sample:

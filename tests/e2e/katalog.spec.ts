@@ -52,13 +52,15 @@ test("filter: the address keeps it, back undoes it, the count is said", async ({
   await page.goto("/katalog/shkaf");
   await expect(cards(page)).toHaveCount(9);
   await page.getByLabel("rangi").selectOption("yogoch");
-  await expect(page.getByRole("status")).toHaveText(/^\d ta namuna topildi$/);
+  await expect(page).toHaveURL(/\?rang=yogoch$/);
+  await expect(page.getByRole("status")).toHaveText(/^[1-8] ta namuna topildi$/);
   const wood = await cards(page).count();
   expect(wood).toBeLessThan(9);
   await page.getByLabel("Joyim eni").selectOption("2000");
   await expect(page).toHaveURL(/\?joy=2000&rang=yogoch$/);
+  await expect.poll(() => cards(page).count()).toBeLessThan(wood);
   const narrow = await cards(page).count();
-  expect(narrow).toBeLessThan(wood);
+  await expect(page.getByRole("status")).toHaveText(`${narrow} ta namuna topildi`);
   await page.reload();
   await expect(cards(page)).toHaveCount(narrow);
   await expect(page.getByLabel("rangi")).toHaveValue("yogoch");
@@ -81,7 +83,7 @@ test("filter by keyboard; nothing fits: the closest is offered with the reason",
   await page.getByLabel("uslubi").focus();
   await page.keyboard.press("l");
   await expect(page).toHaveURL(/uslub=loft/);
-  expect(await cards(page).count()).toBeLessThan(samples.length);
+  await expect.poll(() => cards(page).count()).toBeLessThan(samples.length);
 });
 
 test("from the catalogue to the constructor with the same furniture", async ({ page }) => {
@@ -118,11 +120,17 @@ test("two materials are compared and the pair is in the address", async ({ page 
   await expect(page.getByLabel("Chapdagi material")).toHaveValue("ldsp-oak");
 });
 
-test("unknown sample and kind explain themselves with a 404", async ({ page }) => {
+test("unknown sample and kind explain themselves with a 404", async ({ browser, baseURL }) => {
+  // A page of its own: the browser itself writes every 404 to the console.
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
   expect((await page.goto("/namunalar/yoq-namuna"))!.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Bunday namuna yoʻq" })).toBeVisible();
+  await page.locator("main a[href='/namunalar']").first().click();
+  await expect(page).toHaveURL(/\/namunalar$/);
   expect((await page.goto("/katalog/divan"))!.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Bunday mebel turi yoʻq" })).toBeVisible();
+  await context.close();
 });
 
 test("sitemap and share pictures", async ({ request, page }) => {

@@ -15,14 +15,14 @@ const link = "inline-flex min-h-11 items-center font-semibold underline decorati
 
 /** Big and small by turns, so that eight boards do not become eight equal cards. */
 const PLACES = [
-  "md:col-span-7 aspect-[4/3]",
-  "md:col-span-5 aspect-[4/3] md:aspect-auto md:h-full",
-  "md:col-span-4 aspect-[4/3] md:aspect-[3/4]",
-  "md:col-span-4 aspect-[4/3] md:aspect-[3/4]",
-  "md:col-span-4 aspect-[4/3] md:aspect-[3/4]",
-  "md:col-span-5 aspect-[4/3] md:aspect-auto md:h-full",
-  "md:col-span-7 aspect-[4/3]",
-  "md:col-span-12 aspect-[4/3] md:aspect-[21/9]",
+  "col-span-2 md:col-span-7 aspect-[4/3]",
+  "md:col-span-5 aspect-[4/5] md:aspect-auto md:h-full",
+  "md:col-span-4 aspect-[4/5] md:aspect-[3/4]",
+  "md:col-span-4 aspect-[4/5] md:aspect-[3/4]",
+  "md:col-span-4 aspect-[4/5] md:aspect-[3/4]",
+  "col-span-2 md:col-span-3 aspect-[4/3] md:aspect-auto md:h-[28rem]",
+  "md:col-span-5 aspect-[4/5] md:aspect-auto md:h-[28rem]",
+  "md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[28rem]",
 ];
 
 export function MaterialsPage() {
@@ -43,15 +43,16 @@ export function MaterialsPage() {
           <h2 id="fronts" className="text-poster">
             {text.fronts}
           </h2>
-          <ul className="mt-8 grid gap-x-6 gap-y-10 md:mt-12 md:grid-cols-12 md:gap-y-14">
+          <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-12 md:gap-x-6 md:grid-cols-12 md:gap-y-14">
             {FRONT_MATERIALS.map((item, i) => {
-              const [span, ...shape] = PLACES[i]!.split(" ");
+              const words = PLACES[i]!.split(" ");
+              const spans = (word: string) => word.includes("col-span");
               return (
-                <li key={item.id} className={cx("flex flex-col", span)}>
-                  <div className={cx("overflow-hidden rounded-sm", shape.join(" "))}>
+                <li key={item.id} className={cx("flex flex-col", words.filter(spans).join(" "))}>
+                  <div className={cx("overflow-hidden rounded-sm", words.filter((word) => !spans(word)).join(" "))}>
                     <Swatch id={item.id} sizes="(min-width: 768px) 55vw, 92vw" />
                   </div>
-                  <h3 className="mt-4 text-2xl">{names[item.id]}</h3>
+                  <h3 className="mt-4 text-xl leading-tight md:text-2xl">{names[item.id]}</h3>
                   <p className="mt-1 text-graphite-soft">{tiersOf(item.id).map((tier) => t.configurator.budget.tiers[tier].title).join(", ")}</p>
                   <p className="mt-2 max-w-[52ch]">{item.good}</p>
                   <p className="mt-1 flex flex-wrap gap-x-6">

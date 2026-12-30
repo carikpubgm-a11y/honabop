@@ -76,6 +76,8 @@ export const katalog = {
     title: "Oʻzingiznikini yigʻing",
     text: "Oʻlchamni yozasiz, ichini tanlaysiz, narx shu zahoti chiqadi.",
     action: "Konstruktorni ochish",
+    width: "eni ?",
+    height: "boʻyi ?",
   },
 
   gallery: {
