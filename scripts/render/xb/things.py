@@ -107,10 +107,13 @@ def garment(name, x, top, z, length, material, rng, sleeves, thick=20, half=205)
 
     out = [normals(grid(name, rows, cols, at, material, (2 * half * 2.1, length)))]
     if sleeves:
-        long = min(length * 0.92, rng.uniform(540, 600)) if rng.random() < 0.8 else 230
+        long = min(length * 0.92, rng.uniform(540, 600)) if rng.random() < 0.8 else 0
         for side in (1, -1):
             sway, turn = rng.uniform(-10, 10), rng.uniform(0, 6)
             pace, crush, pinch = rng.uniform(6, 13), rng.uniform(1.5, 3.4), rng.uniform(1.8, 3.6)
+            if not long:
+                # A waistcoat or a dress: no sleeve, the next garment still gets the same dice.
+                continue
 
             def arm(i, j, side=side, sway=sway, turn=turn, pace=pace, crush=crush, pinch=pinch):
                 t = i / 19
