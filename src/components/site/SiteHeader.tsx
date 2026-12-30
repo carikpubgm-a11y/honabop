@@ -32,7 +32,7 @@ export function SiteHeader({ over = "light", floating = false }: SiteHeaderProps
         </Link>
         <nav aria-label={text.label} className="hidden items-center gap-8 font-medium lg:flex">
           {links.map(({ href, label }) => (
-            <Link key={href} href={href} prefetch={false} aria-current={path.startsWith(href) ? "page" : undefined} className={link}>
+            <Link key={href} href={href} prefetch={false} aria-current={path === href || path.startsWith(`${href}/`) ? "page" : undefined} className={link}>
               {label}
             </Link>
           ))}

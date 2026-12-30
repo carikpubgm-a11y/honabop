@@ -5,8 +5,10 @@ import { explode } from "./uz/explode";
 import { hero } from "./uz/hero";
 import { konstruktor } from "./uz/konstruktor";
 import { maker } from "./uz/maker";
+import { pages } from "./uz/pages";
+import { shop } from "./uz/shop";
 import { ustalar } from "./uz/ustalar";
 
 /** The one dictionary. Russian will be a second object of the same shape. */
-export const uz = { common, hero, configurator, konstruktor, maker, engine, explode, ustalar } as const;
+export const uz = { common, hero, configurator, konstruktor, maker, engine, explode, ustalar, pages, shop } as const;
 export const t = uz;
