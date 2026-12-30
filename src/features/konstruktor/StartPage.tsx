@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
-import { RenderImage } from "@/components/ui";
+import { RenderImage, SamplePriceTag } from "@/components/ui";
+import { cheapestOf } from "@/features/katalog/facts";
 import { KIND_LIMITS, KIND_SLUGS, LIMITS, type FurnitureKind } from "@/lib/contracts";
 import { readyKinds } from "@/lib/engine";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatSom } from "@/lib/format";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 
@@ -34,16 +35,23 @@ export function StartPage() {
           {TILES.filter(({ kind }) => readyKinds.includes(kind)).map(({ kind, tall, place, picture, sizes }, i) => {
             const slug = KIND_SLUGS[kind];
             const { min, max } = kind === "wardrobe" ? LIMITS.width : KIND_LIMITS[kind].width;
+            const cheapest = cheapestOf(kind);
             return (
               <li key={kind} className={place}>
                 <Link href={`/konstruktor/${slug}`} className="group block">
-                  <span className={cx("block overflow-hidden rounded-md", picture || "aspect-[4/5] lg:aspect-auto", "lg:h-[max(13rem,min(33svh,20rem))]")}>
+                  <span className={cx("block overflow-hidden rounded-md", picture || "aspect-[4/5] lg:aspect-auto", "lg:h-[max(12.5rem,min(30svh,20rem))]")}>
                     <RenderImage id={`tur-${slug}${tall ? "-telefon" : ""}`} alt="" sizes={sizes} priority={i < 3} cover className="h-full w-full transition-transform duration-500 motion-safe:group-hover:scale-[1.02]" />
                   </span>
                   <span className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4">
                     <span className="display text-[1.75rem] leading-tight decoration-2 underline-offset-4 group-hover:underline">{text.kinds[kind]}</span>
                     <span className="text-sm text-graphite-soft">{text.start.range(formatNumber(min), formatNumber(max))}</span>
                   </span>
+                  {cheapest ? (
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      <span className="font-semibold tabular-nums">{t.katalog.from(formatSom(cheapest.quote.total))}</span>
+                      <SamplePriceTag />
+                    </span>
+                  ) : null}
                 </Link>
               </li>
             );

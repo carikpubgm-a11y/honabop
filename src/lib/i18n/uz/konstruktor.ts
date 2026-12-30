@@ -16,7 +16,7 @@ export const konstruktor = {
   start: {
     metaTitle: "Mebel yigʻish: turini tanlang",
     metaDescription: "Shkaf, kiyim xonasi, oshxona, komod, TV zona, kitob javoni yoki yozuv stolini oʻz oʻlchamingizda yigʻing. Narxi shu zahoti hisoblanadi.",
-    title: "Nimadan boshlaymiz?",
+    title: "Nima yigʻamiz?",
     text: "Turini tanlang. Oʻlchamini oʻzingiz yozasiz, mebel va narxi shu zahoti oʻzgaradi.",
     range: (min: string, max: string) => `eni ${min}–${max} mm`,
     ready: "Noldan boshlagingiz kelmasa:",
