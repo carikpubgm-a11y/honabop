@@ -81,14 +81,14 @@ Oʻlcham va son farqlari `audit.md` da. Chizmaning oʻzidagi farqlar:
 |---|---|---|
 | Faqat taxtalar | Har mahkamlagich oʻz teshigi oldida, turi harf bilan | 4A-boʻlim talabi |
 | 15 raqam | 17 raqam | Rels taxtasi qoʻshilgan; chap chetki eshik 1 mm keng, alohida qator |
-| Orqa devor uzoqda | Yaqinroq | Varaqda masshtab yiriklashadi: M 1:28 |
+| Orqa devor uzoqda | Yaqinroq | Varaqda masshtab yiriklashadi: M 1:33 |
 | Masshtab yoʻq | Har chizmada M 1:N, 1 birlik = 1 mm qogʻoz | Chizgʻich bilan oʻlchasa boʻladi |
 | Bitta old koʻrinish | Eshiksiz, eshikli va yon kesim, har detal teshiklari bilan, kesish listlari | 4-boʻlim |
 
 ### Sinovlar
 
 - `src/lib/explode`: 200 shkaf va boshqa har turdan 60 tadan. Hammasi bitta qadamda, 0 da yigʻilgan, teskarisi aynan, detallar toʻqnashmaydi, tutqich oʻz eshigi oldida.
-- `src/lib/drawing`: raqam va yozuvlar ustma-ust tushmaydi (200 dan ortiq buyurtma).
+- `src/lib/drawing`: raqam va yozuvlar ustma-ust tushmaydi (200 dan ortiq buyurtma); old koʻrinishda har tutqich bir marta, oʻz oʻlchamida.
 - `src/features/explode/labels.test.ts`: 217 buyurtma, telefon va kompyuter oʻlchamida chiziq boshqa raqam, nuqta yoki begona detal ustidan oʻtmaydi; 7 turning har qadamida roʻyxatdagi har belgi rasmda bor.
 - `src/features/explode/table.test.ts`: 27 namunada har mahkamlagich va detal soni 3D, roʻyxat, chizma, qadamlar va CSV da bir xil.
 - `tests/e2e/explode.spec.ts`: tanlash ikki tomonga, klaviatura, qadamlar, fayllar, WebGL'siz koʻrinish, 360/390/768/1440 px.

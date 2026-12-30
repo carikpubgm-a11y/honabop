@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import type { Drawing, DrawingLabel } from "@/lib/contracts";
 
 /**
@@ -23,8 +24,8 @@ export const textWidth = (text: string, size = FONT) => [...text].reduce((sum, c
 export const n = (value: number) => String(Math.round(value * 100) / 100);
 export const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const path = (points: readonly (readonly [number, number])[], close = true) => `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}${close ? "Z" : ""}`;
-/** "2300", as makers write it and as it is typed in the constructor. Only money has spaces. */
-export const mm = (value: number) => String(Math.round(value));
+/** "2 300", as on every other page: lists, cards and drawings write a size the same way. */
+export const mm = formatNumber;
 
 /** Collects shapes and every word on the paper. */
 export class Sheet {
