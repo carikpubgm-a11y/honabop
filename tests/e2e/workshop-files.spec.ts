@@ -22,7 +22,10 @@ test("the saw gets a DXF and every board gets one sticker", async ({ page }) => 
   expect(await labels.filter({ hasText: /\d-list/ }).count()).toBe(sawn);
   // Nothing runs over the edge of its sticker, not even the longest banding there is (labels-list.test.ts).
   await labels.first().evaluate((label) => {
-    label.querySelector("div:last-child > p:last-child")!.textContent = "Kromka 0,4 mm: 1 ta 2 300, 2 ta 600 tomon";
+    const line = label.querySelector<HTMLElement>("div:last-child > p:last-child")!;
+    line.textContent = "Kromka 0,4 mm: 1 ta 2 300, 2 ta 600 tomon";
+    // Long ones are written smaller, see Label.
+    line.className = "whitespace-nowrap text-[1.25cqw]";
   });
   const outside = await labels.evaluateAll((all) =>
     all.flatMap((label) => {
