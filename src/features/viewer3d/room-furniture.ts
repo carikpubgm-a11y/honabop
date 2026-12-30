@@ -1,0 +1,150 @@
+import { CylinderGeometry, Group, Mesh, type BufferGeometry } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { MATERIALS, type Finish, type FurnitureBuild, type Part, type TierSelection } from "@/lib/contracts";
+import { boardGeometry, centreOf } from "./boards";
+import { handleFinish, piecesOf } from "./pieces";
+import { handleBars, type Box } from "./room-furniture-handles";
+import type { Surfaces } from "./surfaces";
+
+const GLASS_FRAME_MM = 38;
+
+/** The bar and the two posts it stands on. */
+function handleBoxes({ x, y, z, w, h, d }: Box): Box[] {
+  const bar = 9;
+  const upright = h > w;
+  const post = (at: number): Box =>
+    upright ? { x: x + 1, y: y + at, z, w: w - 2, h: 10, d: d - bar + 1 } : { x: x + at, y: y + 1, z, w: 10, h: h - 2, d: d - bar + 1 };
+  const length = upright ? h : w;
+  return [{ x, y, z: z + d - bar, w, h, d: bar }, post(14), post(length - 24)];
+}
+
+type Parts = Map<Finish, BufferGeometry[]>;
+
+export interface Leaf {
+  group: Group;
+  hinge: "left" | "right";
+  maxAngle: number;
+}
+export interface Box3D {
+  group: Group;
+  pull: number;
+}
+
+export interface RoomFurniture {
+  /** Stands with its middle at x = 0 and its back at z = 0. */
+  root: Group;
+  doors: Leaf[];
+  drawers: Box3D[];
+  dispose(): void;
+}
+
+/** Engine boards as few meshes as possible: one per material and moving piece. */
+export function createFurniture(build: FurnitureBuild, selection: TierSelection, surfaces: Surfaces): RoomFurniture {
+  const { width: W } = build.spec;
+  const root = new Group();
+  root.position.x = -W / 2;
+  const geometries: BufferGeometry[] = [];
+
+  const put = (parts: Parts, finish: Finish, geometry: BufferGeometry, at: readonly [number, number, number]) => {
+    geometry.translate(...at);
+    const list = parts.get(finish);
+    if (list) list.push(geometry);
+    else parts.set(finish, [geometry]);
+  };
+  const putBox = (parts: Parts, finish: Finish, id: string, box: Box, grain: Part["grain"] = "x", bevel?: number) =>
+    put(parts, finish, boardGeometry({ id, w: box.w, h: box.h, d: box.d, grain }, bevel), [box.x + box.w / 2, box.y + box.h / 2, box.z + box.d / 2]);
+  const meshes = (parts: Parts, into: Group) => {
+    for (const [finish, list] of parts) {
+      const geometry = mergeGeometries(list);
+      list.forEach((g) => g.dispose());
+      if (!geometry) continue;
+      geometries.push(geometry);
+      const mesh = new Mesh(geometry, surfaces.get(finish));
+      const solid = !(finish in MATERIALS) || MATERIALS[finish as keyof typeof MATERIALS].look !== "glass";
+      mesh.castShadow = solid;
+      mesh.receiveShadow = solid;
+      into.add(mesh);
+    }
+  };
+
+  const pieces = piecesOf(build, selection);
+  const metal = handleFinish(build, selection);
+  const handles = new Map(handleBars(build).map(({ partId, box }) => [partId, box]));
+
+  // Only the top drawer of a stack comes out: the ones below would hide it.
+  const stackOf = (part: Part) => `${part.unit ?? ""}/${part.section ?? ""}`;
+  const top = new Map<string, number>();
+  for (const { part } of pieces) if (part.drawer !== undefined) top.set(stackOf(part), Math.max(part.drawer, top.get(stackOf(part)) ?? 0));
+
+  const fixed: Parts = new Map();
+  const pulled = new Map<string, { parts: Parts; pull: number }>();
+  const doors: Leaf[] = [];
+
+  for (const { part, finish } of pieces) {
+    if (part.name === "door") continue;
+    let target = fixed;
+    if (part.drawer !== undefined && part.drawer === top.get(stackOf(part))) {
+      const entry = pulled.get(stackOf(part)) ?? { parts: new Map(), pull: 0 };
+      pulled.set(stackOf(part), entry);
+      target = entry.parts;
+      if (part.name === "drawer-side") entry.pull = Math.round(part.d * 0.42);
+    }
+    if (part.name === "rail") {
+      const bar = new CylinderGeometry(part.h / 2, part.h / 2, part.w, 20, 1, true).rotateZ(Math.PI / 2);
+      put(target, "metal-light", bar, centreOf(part));
+      continue;
+    }
+    put(target, finish, boardGeometry(part), centreOf(part));
+    const handle = handles.get(part.id);
+    if (handle) handleBoxes(handle).forEach((box, i) => putBox(target, metal, `${part.id}h${i}`, box, "x", 3));
+  }
+
+  for (const { part, finish } of pieces) {
+    if (part.name !== "door") continue;
+    const hinge = part.hinge ?? "left";
+    const pivot = [hinge === "left" ? part.x : part.x + part.w, 0, part.z + part.d] as const;
+    const parts: Parts = new Map();
+    const local = (box: Box): Box => ({ ...box, x: box.x - pivot[0], z: box.z - pivot[2] });
+    if (finish in MATERIALS && MATERIALS[finish as keyof typeof MATERIALS].look === "glass") {
+      const f = GLASS_FRAME_MM;
+      putBox(parts, finish, part.id, local({ x: part.x + f, y: part.y + f, z: part.z + 6, w: part.w - 2 * f, h: part.h - 2 * f, d: 4 }), "y");
+      const frame: Box[] = [
+        { ...part, w: f },
+        { ...part, x: part.x + part.w - f, w: f },
+        { ...part, x: part.x + f, w: part.w - 2 * f, h: f },
+        { ...part, x: part.x + f, w: part.w - 2 * f, y: part.y + part.h - f, h: f },
+      ].map(({ x, y, z, w, h, d }) => ({ x, y, z, w, h, d }));
+      frame.forEach((box, i) => putBox(parts, "glass-frame", `${part.id}f${i}`, local(box)));
+    } else {
+      const [x, y, z] = centreOf(part);
+      put(parts, finish, boardGeometry(part), [x - pivot[0], y, z - pivot[2]]);
+    }
+    const handle = handles.get(part.id);
+    if (handle) handleBoxes(handle).forEach((box, i) => putBox(parts, metal, `${part.id}h${i}`, local(box), "x", 3));
+    const group = new Group();
+    group.position.set(...pivot);
+    meshes(parts, group);
+    root.add(group);
+    // Doors hung on the same upright would hit each other past 90 degrees.
+    const outer = hinge === "left" ? part.x < 20 : part.x + part.w > W - 20;
+    doors.push({ group, hinge, maxAngle: ((outer ? 112 : 86) * Math.PI) / 180 });
+  }
+
+  meshes(fixed, root);
+  const drawers = [...pulled.values()].map(({ parts, pull }) => {
+    const group = new Group();
+    meshes(parts, group);
+    root.add(group);
+    return { group, pull };
+  });
+
+  return {
+    root,
+    doors,
+    drawers,
+    dispose() {
+      geometries.forEach((g) => g.dispose());
+      root.removeFromParent();
+    },
+  };
+}
