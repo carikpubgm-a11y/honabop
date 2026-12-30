@@ -89,7 +89,11 @@ export const explode = {
     thickLine: "Chizmadagi qalin chiziq: shu chetga kromka yopishtiriladi, qalinligi mm da yozilgan.",
     mirrored: "koʻzgudagidek teskari",
     apartSaw: "alohida",
-    notNested: "HDF, stol usti va shtanga bu sxemada yoʻq, ular oʻlchamiga alohida kesiladi. List oʻlchami oʻzgarsa, sxema ham oʻzgaradi.",
+    /** Only what this order has: "HDF va shtanga". */
+    notNested: (names: string[]) => {
+      const words = names.length > 1 ? `${names.slice(0, -1).join(", ")} va ${names.at(-1)!}` : names[0];
+      return `${words ? `${words[0]!.toUpperCase()}${words.slice(1)} bu sxemada yoʻq, oʻlchamiga alohida kesiladi. ` : ""}List oʻlchami oʻzgarsa, sxema ham oʻzgaradi.`;
+    },
     twin: (unit: string, step: number) => `${unit} (${step}-qadam)`,
     legend: "Raqam jadvaldagi detal. Mahkamlagichlar harfi yigʻish tartibida. Hamma oʻlcham mm da, naqsh doim A boʻylab. Alohida: kesish sxemasida yoʻq.",
   },
@@ -99,9 +103,9 @@ export const explode = {
     dividers: "Oraliq devorlarni joyiga qoʻying va mahkamlang.",
     top: "Tepasini yoping va burchaklarni tekshiring: ikki diagonal teng boʻlsin.",
     back: "Orqa devorni qoqing, u korpusni toʻgʻri burchakda ushlaydi.",
-    stand: "Oyoq va devor burchaklarini mahkamlang, keyin korpusni turgʻizing.",
+    stand: "Oyoqlarni va tepasining ostiga, orqa chetiga devor burchaklarini mahkamlang, keyin korpusni turgʻizing.",
     legs: "Oyoqlarni mahkamlang va korpusni turgʻizing.",
-    brackets: "Tepasiga devor burchaklarini mahkamlang.",
+    brackets: "Tepasining ostiga, orqa chetiga devor burchaklarini mahkamlang.",
     shelves: "Tokchalarni tutgichga qoʻying.",
     fixedShelves: "Tokchalarni joyiga qoʻyib, vint bilan mahkamlang.",
     someFixed: "Tokchalarni tutgichga qoʻying, vint teshigi borini mahkamlang.",
@@ -169,6 +173,7 @@ export const explode = {
     check: "Kesishdan oldin joyida oʻlchab tekshiriladi.",
     place: (name: string) => `${name} oʻrni`,
     screen: "Televizor oʻrni",
+    cutout: (names: string) => `${names} oʻrni andozasi boʻyicha kesiladi.`,
     wall: (count: number, height: string) => `Devorga mahkamlanadi: ${count} ta vint, poldan ${height} mm balandda.`,
   },
   /** Burchak jadvali, ISO 7200 boʻyicha. */

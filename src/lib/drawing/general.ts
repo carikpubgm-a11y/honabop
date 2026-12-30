@@ -404,7 +404,10 @@ function notesOf({ build, parts }: DrawingInput, { room }: DocumentInfo, doors: 
     if (!list.includes(role)) materials.set(own, [...list, role]);
   }
   notes.push(`${[...materials].map(([material, roles]) => `${roles.join(", ")}: ${material}`).join(". ")}.`.replace(/(^|\. )(\p{Ll})/gu, (_, a: string, b: string) => a + b.toUpperCase()));
-  notes.push(room && (room.width || room.height) ? text.room([room.width && text.roomWidth(mm(room.width)), room.height && text.roomHeight(mm(room.height))].filter(Boolean).join(", ")) : text.check);
+  const check = room && (room.width || room.height) ? text.room([room.width && text.roomWidth(mm(room.width)), room.height && text.roomHeight(mm(room.height))].filter(Boolean).join(", ")) : text.check;
+  // The size of a cut-out is on the paper that comes with the sink, not here.
+  const cut = [...new Set(appliancesOf(build).flatMap((own) => (own.cutout ? [t.engine.kitchen.modules[own.type as "sink"]] : [])))];
+  notes.push(cut.length > 0 ? `${check} ${text.cutout(cut.join(", "))}` : check);
   // The same height as in the assembly step: where the wall is drilled.
   const screws = build.hardwareItems.filter((item) => item.type === "wall-bracket-screw").flatMap((item) => item.places.filter((place) => place.joins.some((a) => a.kind === "wall")));
   const at = [...new Set(screws.map((place) => place.at[1]))].sort((a, b) => a - b);

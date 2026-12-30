@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Drawing, DrawingInput, ExplodePlan, MaterialCutPlan } from "@/lib/contracts";
+import type { Drawing, DrawingInput, ExplodePlan, MaterialCutPlan, NumberedPart } from "@/lib/contracts";
 import { drawings, drillingPlans, explodedSheet, generalSheet, partPatterns, stepDrawing, titleLine, variantsOf, type DocumentInfo } from "@/lib/drawing";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -66,24 +66,26 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
         <HardwareTable table={table} />
         {plain.length > 0 ? <PlainTable rows={plain} /> : null}
       </Page>
-      <Page {...head} name={text.paper.steps}>
-        <ol className="paper-steps">
-          {plan.steps.filter((step) => !skipped.has(step.no)).map((step) => (
-            <li key={step.no}>
-              <p className="paper-step">
-                <b className="display">{step.no}</b>
-                <span>
-                  {step.unit ? <b>{`${step.unit}. `}</b> : null}
-                  {step.title}
-                </span>
-              </p>
-              <Figure drawing={stepDrawing({ ...input, plan }, step.no, { width: 90, height: step.unit ? 53 : 80 })} />
-              <Needed step={step} table={table} input={input} />
-              {twinsOf.has(step.no) ? <p className="paper-note">{text.paper.twins(twinsOf.get(step.no)!.map(({ unit, no }) => text.paper.twin(unit!, no)).join(", "))}</p> : null}
-            </li>
-          ))}
-        </ol>
-      </Page>
+      {stepPages({ ...input, plan }, plan.steps.filter((step) => !skipped.has(step.no)), table, twinsOf).map((own) => (
+        <Page key={own[0]!.step.no} {...head} name={text.paper.steps}>
+          <ol className="paper-steps">
+            {own.map(({ step, drawing }) => (
+              <li key={step.no}>
+                <p className="paper-step">
+                  <b className="display">{step.no}</b>
+                  <span>
+                    {step.unit ? <b>{`${step.unit}. `}</b> : null}
+                    {step.title}
+                  </span>
+                </p>
+                <Figure drawing={drawing} />
+                <Needed step={step} table={table} input={input} />
+                {twinsOf.has(step.no) ? <p className="paper-note">{text.paper.twins(twinsOf.get(step.no)!.map(({ unit, no }) => text.paper.twin(unit!, no)).join(", "))}</p> : null}
+              </li>
+            ))}
+          </ol>
+        </Page>
+      ))}
       <Page {...head} name={text.paper.details}>
         <p className="paper-note">{[drilled.some((row) => variantsOf(input, row.item).length > 1) ? text.paper.variants : "", text.paper.thickLine, plain.length > 0 ? text.paper.undrilled(plain.map((row) => row.no).join(", ")) : ""].filter(Boolean).join(" ")}</p>
         <div className="paper-patterns">
@@ -94,7 +96,7 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
                 {row.name}
                 <small>
                   {variants
-                    .map((own) => [text.pieces(own.partIds.length), own.where || row.place, own.mirrored ? text.paper.mirrored : ""].filter(Boolean).join(", "))
+                    .map((own) => [text.pieces(own.partIds.length), own.where || row.place, own.mirrored ? text.paper.mirrored : ""].filter(Boolean).join(", ").replaceAll("-", "-\u2060"))
                     .concat(row.material)
                     .join(" · ")}
                 </small>
@@ -106,7 +108,7 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
       </Page>
       {cutting.some((own) => own.nest.sheets.length > 0) ? (
         <Page {...head} name={text.paper.sheets}>
-          <p className="paper-note">{text.paper.notNested}</p>
+          <p className="paper-note">{text.paper.notNested(apartSaw(input))}</p>
           {cutting.flatMap((own) =>
             own.nest.sheets.map((_, i) => (
               <section key={`${own.material}/${i}`} className="paper-part">
@@ -119,6 +121,55 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
       ) : null}
     </div>
   );
+}
+
+type Step = ExplodePlan["steps"][number];
+/** Height of a page below its head, what a step has over its picture, one line of its list and the air between rows, mm. */
+const PAGE = { height: 258, over: 12, line: 7.3, gap: 3.5, note: 6 } as const;
+
+/** Steps two by two on pages. What a page has left over goes to its pictures. */
+function stepPages(input: DrawingInput & { plan: ExplodePlan }, steps: Step[], table: Table, twinsOf: ReadonlyMap<number, Step[]>): { step: Step; drawing: Drawing }[][] {
+  const all = steps.map((step) => {
+    const height = step.unit ? 53 : 70;
+    return { step, height, drawing: stepDrawing(input, step.no, { width: 90, height }), below: lines(step, table) * PAGE.line + (twinsOf.has(step.no) ? PAGE.note : 0) };
+  });
+  const rows = all.flatMap((own, i) => (i % 2 === 0 ? [all.slice(i, i + 2)] : [])).map((own) => ({ own, tall: Math.max(...own.map(({ drawing, below }) => drawing.height + below)) }));
+  const pages: (typeof rows)[] = [];
+  let used = Infinity;
+  for (const row of rows) {
+    const need = PAGE.over + row.tall + PAGE.gap;
+    if (used + need > PAGE.height) {
+      pages.push([]);
+      used = 0;
+    }
+    pages.at(-1)!.push(row);
+    used += need;
+  }
+  return pages.map((page) => {
+    const spare = Math.min(55, (PAGE.height - page.reduce((sum, row) => sum + PAGE.over + row.tall + PAGE.gap, 0)) / page.length);
+    return page.flatMap(({ own, tall }) =>
+      own.map(({ step, height, drawing, below }) => {
+        // Beside a long list the picture may be taller too.
+        const more = Math.min(60, spare + tall - drawing.height - below);
+        return { step, drawing: more > 3 ? stepDrawing(input, step.no, { width: 90, height: height + more }) : drawing };
+      }),
+    );
+  });
+}
+
+/** Lines that the list under a picture takes, near enough. */
+function lines(step: Step, table: Table): number {
+  const ids = new Set(step.partIds);
+  const words = [
+    ...table.rows.filter((row) => row.item.partIds.some((id) => ids.has(id))).map((row) => 9 + 1.5 * (row.name.length + (row.item.qty > 1 ? 24 : 8))),
+    ...step.hardware.map(({ key }) => table.lines.find((own) => own.item.key === key)).map((line) => (line ? 16 + 1.5 * (line.name.length + line.size.length + 8) : 0)),
+  ];
+  let [count, x] = [1, 0];
+  for (const width of words) {
+    if (x > 0 && x + width > 90) [count, x] = [count + 1, 0];
+    x += width + 2.5;
+  }
+  return count;
 }
 
 /** Two halves share a line, so a half that would stay alone goes to the next one of its kind. */
@@ -156,6 +207,12 @@ function twins(plan: ExplodePlan, input: DrawingInput) {
     });
   }
   return { twinsOf, skipped };
+}
+
+/** What is not on the cutting plan, by its everyday name. */
+function apartSaw({ parts }: DrawingInput): string[] {
+  const has = (test: (row: NumberedPart) => boolean) => parts.some(test);
+  return [has((row) => row.material === "hdf") && "HDF", has((row) => row.name === "worktop") && t.engine.parts.worktop, has((row) => row.role === "metal") && t.engine.parts.rail].flatMap((name) => (name ? [name.toLowerCase().replace("hdf", "HDF")] : []));
 }
 
 /** Boards that are only sawn and banded say everything in one line, a drawing of each would only cost paper. */

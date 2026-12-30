@@ -145,8 +145,9 @@ export function partPatterns(input: DrawingInput, no: number): { variants: Varia
   const row = input.parts.find((p) => p.no === no);
   if (!row || row.role === "metal") return [];
   const { plans, variants } = named(input, row);
+  // Left and right of a pair are compared: both on half a page, or both on all of it.
+  const half = plans.every((plan) => scaleFor([plan.U, plan.V], [HALF.width - sidesOf(plan), HALF.height]) <= SMALLEST);
   return plans.map((plan, i) => {
-    const half = scaleFor([plan.U, plan.V], [HALF.width - sidesOf(plan), HALF.height]) <= SMALLEST;
     return { variants: variants[i]!, half, drawing: drawPart(input, no, [i, i + 1], { width: half ? HALF.width : PAPER.width, height: half ? HALF.height : crowd(plan) ? 50 : 39.8, alone: true }) };
   });
 }
@@ -244,7 +245,7 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   const [w, h] = [U * s, V * s];
   const ox = LEFT;
   // The ends of a wide board are named on the line of its size, those of a narrow one over it.
-  const level = alone === true && w > 2 * Math.max(textWidth(`${ends.left} ←`), textWidth(`→ ${ends.right}`)) + textWidth(mm(U)) + 6;
+  const level = alone === true && w > 2 * Math.max(textWidth(`${ends.left} ←`), textWidth(`→ ${ends.right}`)) + textWidth(mm(U)) + 9;
   let y0 = top + (level ? 9.2 : alone ? 11.1 : 12);
   if (several) {
     const words = variants.map((own) => text.variant(own.name, own.partIds.length, own.where, own.mirrored)).join("  ·  ");
@@ -309,8 +310,8 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   // Overall sizes above and on the left, places of holes below and on the right, all from one corner.
   sheet.dimension(ox, ox + w, y0 - 5, U);
   sheet.dimension(y0, oy, ox - 6, V, { upright: true });
-  sheet.text(`${ends.left} ←`, ox - 1, y0 - (level ? 7.6 : 9.6), { anchor: "start", color: soft, weight: 520 });
-  sheet.text(`→ ${ends.right}`, ox + w + 1, y0 - (level ? 7.6 : 9.6), { anchor: "end", color: soft, weight: 520 });
+  sheet.text(`← ${ends.left}`, level ? ox + 1.4 : ox - 1, y0 - (level ? 7.6 : 9.6), { anchor: "start", color: soft, weight: 520 });
+  sheet.text(`${ends.right} →`, level ? ox + w - 1.4 : ox + w + 1, y0 - (level ? 7.6 : 9.6), { anchor: "end", color: soft, weight: 520 });
   // Several boards on one page: heights in two columns, so they take half the room.
   const columns = several || alone ? 2 : 1;
   const apart = STEP / columns;

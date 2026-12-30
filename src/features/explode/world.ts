@@ -39,7 +39,7 @@ import {
 } from "three";
 import { offsetAt, type ExplodePlan, type FurnitureBuild, type TierSelection, type Vec3 } from "@/lib/contracts";
 import { VIEW } from "@/lib/explode/parts";
-import { assembly } from "@/lib/explode/assembly";
+import { onsite, openWays, waysOf } from "@/lib/explode/onsite";
 import { boardGeometry, centreOf } from "@/features/viewer3d/boards";
 import { hardwareGroups, type HardwareGroup } from "@/features/viewer3d/hardware";
 import { piecesOf, type Piece } from "@/features/viewer3d/pieces";
@@ -191,7 +191,12 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   // Close by, so every board is brighter at the end that is nearer to it: flat white would look like paper.
   const near = new PointLight("#fff7ec", 1.15, 0, 0);
   near.position.set(min[0] - reach * 0.1, max[1] + reach * 0.12, max[2] + reach * 0.1);
-  scene.add(near, lamp, lamp.target, rim, rim.target, new AmbientLight("#f6f8fb", 0.42));
+  const around = new AmbientLight("#f6f8fb", 0.42);
+  // From the floor up, for the steps that look under the top.
+  const upward = new DirectionalLight("#fff4ea", 0);
+  upward.position.copy(middle).add(new Vector3(0.15, -1, 0.7).multiplyScalar(reach));
+  upward.target.position.copy(middle);
+  scene.add(near, lamp, lamp.target, rim, rim.target, around, upward, upward.target);
 
   /* Boards: one batch per finish, so fifty boards are a handful of draw calls. */
   const surfaces = createSurfaces({ lite, onChange });
@@ -330,13 +335,13 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const feet = build.hardwareItems.filter((item) => item.type === "leg").flatMap((item) => item.places.map(({ id, box }) => ({ id, ...box })));
   const blocks: Block[] = [...build.parts, ...feet];
 
-  const together = assembly(build, plan);
+  const together = onsite(build, plan);
 
   /* The step that screws the furniture to the wall shows the wall, and how high the screws are. */
   const hang = hangOf(build, plan);
   const wall = new Mesh(new PlaneGeometry(1, 1), new MeshStandardMaterial({ color: "#efe3d6", roughness: 0.95 }));
   // Carcasses that are not joined yet stand apart: the wall is behind all of them.
-  const stood = hang ? build.parts.flatMap((p) => (together.stepOf.get(p.id)! < hang.no ? [{ p, o: together.at(p.id, hang.no, 0) ?? ([0, 0, 0] as Vec3) }] : [])) : [];
+  const stood = hang ? build.parts.flatMap((p) => (together.stepOf.get(p.id)! < hang.no ? [{ p, o: together.at(p.id, hang.no, 0) }].filter((own): own is { p: typeof p; o: Vec3 } => own.o !== null) : [])) : [];
   const edge = { x0: Math.min(0, ...stood.map(({ p, o }) => p.x + o[0])) - BESIDE / 2, x1: Math.max(1, ...stood.map(({ p, o }) => p.x + p.w + o[0])) + BESIDE, y1: Math.max(1, ...stood.map(({ p, o }) => p.y + p.h + o[1])) + ABOVE };
   const screwed = hang ? hang.mm + (together.at(hang.id, hang.no, 0)?.[1] ?? 0) : 0;
   wall.scale.set(edge.x1 - edge.x0, edge.y1, 1);
@@ -407,6 +412,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     const by = state.fasteners ? LARGER : 1 + (LARGER - 1) * Math.min(1, state.t * 3);
     larger.makeScale(by, by, by);
     wall.visible = hang !== null && state.step === hang.no;
+    upward.intensity = state.step !== null && together.view(state.step) ? 1.7 : 0;
     // Far apart, the top throws a slanted patch on the back that looks like dirt.
     for (const batch of backs) batch.receiveShadow = state.step !== null || state.t < 0.5;
     fade.value = state.fasteners ? 0.5 : 0;
@@ -485,42 +491,8 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
 
   /** In a step: ways from the pieces that wait to where they go, as pixels. */
   function ways(): [number, number, number, number][] {
-    const fresh = state.step === null ? undefined : plan.steps[state.step - 1];
-    if (!fresh) return [];
-    const out: [number, number, number, number][] = [];
-    const add = (at: Vec3, id: string) => {
-      const [now, home] = [together.at(id, fresh.no, state.t), together.at(id, fresh.no, 0)];
-      if (!now || !home || Math.hypot(now[0] - home[0], now[1] - home[1], now[2] - home[2]) < 40) return;
-      const [a, b] = [now, home].map((o): Vec3 => [at[0] + o[0], at[1] + o[1], at[2] + o[2]]) as [Vec3, Vec3];
-      // Only the stretches nothing stands in front of: a line across a board reads as a crack in it.
-      const parts = 24;
-      const point = (k: number): Vec3 => [a[0] + ((b[0] - a[0]) * k) / parts, a[1] + ((b[1] - a[1]) * k) / parts, a[2] + ((b[2] - a[2]) * k) / parts];
-      let from: number | null = null;
-      for (let k = 0; k <= parts; k++) {
-        const open = k < parts && !covered(point(k + 0.5));
-        if (open) from ??= k;
-        else if (from !== null) {
-          out.push([...project(point(from)), ...project(point(k))]);
-          from = null;
-        }
-      }
-    };
-    for (const { piece } of slots) {
-      const { id, name, x, y, z, w, h, d } = piece.part;
-      // The sides of a drawer box first go to its floor, and that has its own lines.
-      if (together.stepOf.get(id) !== fresh.no || (piece.part.drawer !== undefined && name !== "drawer-bottom" && name !== "drawer-front")) continue;
-      const [now, home] = [together.at(id, fresh.no, 1), together.at(id, fresh.no, 0)];
-      if (!now || !home) continue;
-      const move = [0, 1, 2].map((i) => Math.abs(now[i]! - home[i]!));
-      const along = move.indexOf(Math.max(...move));
-      // Sides stand on what they are screwed to; above there is nothing yet.
-      for (const end of name === "side" && along === 0 ? [0] : [0, 1]) {
-        const corner = [0, 1, 2].map((i) => (i === along ? 0.5 : end));
-        add([x + w * corner[0]!, y + h * corner[1]!, z + d * corner[2]!], id);
-      }
-    }
-    if (fresh.partIds.length === 0) for (const id of fresh.hardware.flatMap((own) => own.placeIds)) add(spots.get(id)!, id);
-    return out;
+    if (state.step === null) return [];
+    return waysOf(build, plan, together, state.step, state.t).flatMap((way) => openWays(way, covered).map(([a, b]): [number, number, number, number] => [...project(a), ...project(b)]));
   }
 
   const project = ([x, y, z]: Vec3): [number, number] => {
@@ -557,7 +529,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       if (at && o) points.push([at[0] + o[0], at[1] + o[1], at[2] + o[2]]);
     }
   }
-  const auto = { zoom: 1, x: 0, y: 0 };
+  const auto = { zoom: 1, x: 0, y: 0, yaw: 0, pitch: 0 };
 
   /** Goes a share of the way to the subject. The camera was just set to show everything. */
   function approach({ most, since, words }: Close): boolean {
@@ -723,10 +695,18 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       const now = JSON.stringify(state);
       if (now !== shown || nearby.some((one) => one.mesh.visible)) place();
       shown = now;
-      frame(look);
-      const more = approach(close);
-      aim(look, true);
-      const come = placeNear(look);
+      // Some steps are seen from lower down. Turned by hand it turns from there.
+      const goal = (state.step !== null && together.view(state.step)) || VIEW;
+      const [yaw, pitch] = [goal.yaw - VIEW.yaw - auto.yaw, goal.pitch - VIEW.pitch - auto.pitch];
+      const turning = Math.max(Math.abs(yaw), Math.abs(pitch)) > 0.004 && Number.isFinite(close.since);
+      const share = turning ? 1 - Math.exp(-close.since / 120) : 1;
+      auto.yaw += yaw * share;
+      auto.pitch += pitch * share;
+      const own = { ...look, yaw: look.yaw + auto.yaw, pitch: look.pitch + auto.pitch };
+      frame(own);
+      const more = approach(close) || turning;
+      aim(own, true);
+      const come = placeNear(own);
       renderer.info.reset();
       renderer.render(scene, camera);
       if (blur && come > 0) blur.draw(foreground, camera, come);

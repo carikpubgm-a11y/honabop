@@ -1,13 +1,14 @@
 import { MATERIALS, offsetAt, type Drawing, type Drawings, type HardwareItem, type HardwarePlace, type NumberedPart, type Part, type Vec3 } from "@/lib/contracts";
 import { VIEW } from "@/lib/explode/parts";
-import { assembly } from "@/lib/explode/assembly";
+import { onsite, openWays, waysOf } from "@/lib/explode/onsite";
 import { boxesOf, isRound, letterOf } from "@/lib/explode/shapes";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { placeAround, slotsAround } from "./around";
 import { placeBubbles, type BubbleWish } from "./bubbles";
 import { variantsOf } from "./part";
 import { INK, LINE, MEASURE, PAPER, Sheet, n, path, scaleText, textWidth } from "./svg";
-import { cornersOf, facesOf, hull, look, paintOrder, parallelView, solidOf, stamp, type Point, type Solid } from "./view";
+import { cornersOf, covered, facesOf, hull, look, paintOrder, parallelView, solidOf, stamp, type Point, type Solid } from "./view";
 
 const text = t.explode.drawing;
 
@@ -17,7 +18,7 @@ const HEIGHT = 158;
 export const BUBBLE = 3.1;
 
 /** Light on the faces that are seen, from the front or from behind. */
-const SHADE = { "y+": 1, "z+": 0.95, "z-": 0.95, "x+": 0.84 } as const;
+const SHADE = { "y+": 1, "z+": 0.95, "z-": 0.95, "x+": 0.84, "y-": 0.78 } as const;
 export const shade = (hex: string, k: number) =>
   `#${[1, 3, 5].map((i) => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, "0")).join("")}`;
 
@@ -51,7 +52,7 @@ export function explodedSheet(input: Input, { only, height }: { only?: (id: stri
 /** Air around small fittings when the picture shows nothing else that is new, mm. */
 const NEAR = 170;
 /** How far the wall is drawn past the furniture, mm. */
-const WALL = 160;
+const WALL = 220;
 
 /**
  * One step of the assembly for a page with several of them: what stands
@@ -143,11 +144,12 @@ export const plainView = (input: Input, page: { width: number; height: number })
 
 function drawStep(input: Input, no: number, page: { width: number; height: number }, { only, ...how }: How & { only?: ReadonlySet<string> } = {}): Drawing {
   const { build, plan, parts } = input;
-  const { at, stepOf } = assembly(build, plan);
+  const together = onsite(build, plan);
+  const { at, stepOf } = together;
   // While one carcass is built the others would only make it small.
   const own = plan.steps[no - 1]?.unit === undefined ? undefined : new Set(unitsIn(input, no));
   const unitOf = new Map([...build.parts, ...build.hardwareItems.flatMap((item) => item.places)].map((piece) => [piece.id, piece.unit]));
-  const here = (id: string) => (!only || only.has(id)) && (stepOf.get(id) ?? 1) <= no && (!own || own.has(unitOf.get(id)));
+  const here = (id: string) => (!only || only.has(id)) && at(id, no, 1) !== null && (!own || own.has(unitOf.get(id)));
   const now = new Set([...stepOf].filter(([, step]) => step === no).map(([id]) => id));
   return draw(
     {
@@ -161,7 +163,7 @@ function drawStep(input: Input, no: number, page: { width: number; height: numbe
       parts: parts.map((row) => ({ ...row, partIds: row.partIds.filter(here) })).filter((row) => row.partIds.length > 0),
       plan: { ...plan, moves: Object.fromEntries(Object.entries(plan.moves).map(([id, move]) => [id, { ...move, offset: at(id, no, 1) ?? move.offset, from: 0, to: 1 }])) },
     },
-    { now, ...how },
+    { now, eye: together.view(no), ways: only || how.bare || plan.steps[no - 1]?.hardware.some((line) => line.type === "unit-bolt") ? [] : waysOf(build, plan, together, no, 1), ...how },
     page,
   );
 }
@@ -172,6 +174,10 @@ const unitsIn = ({ build, plan }: Input, no: number) => {
 };
 
 interface How {
+  /** From where it is seen, if not as always. */
+  eye?: { yaw: number; pitch: number };
+  /** From where the pieces wait to where they go. */
+  ways?: [Vec3, Vec3][];
   /** Without numbers. */
   bare?: boolean;
   /** Seen from behind. */
@@ -183,8 +189,9 @@ interface How {
 }
 
 function draw({ build, parts, plan }: Input, options: How & { t?: number; highlight?: number; now?: Set<string>; aligned?: boolean }, page: { width: number; height: number } = { width: PAPER.width, height: HEIGHT }): Drawing {
-  const { t: share = 1, highlight, now, aligned = false, bare = false, turned = false, mute, names } = options;
-  const yaw = turned ? Math.PI - VIEW.yaw : VIEW.yaw;
+  const { t: share = 1, highlight, now, aligned = false, bare = false, turned = false, mute, names, eye = VIEW, ways = [] } = options;
+  const { pitch } = eye;
+  const yaw = turned ? Math.PI - eye.yaw : eye.yaw;
   const margin = bare ? 1 : aligned ? 4 * BUBBLE : MARGIN;
   const rowOf = new Map(parts.flatMap((row) => row.partIds.map((id) => [id, row] as const)));
   const offset = (id: string) => (plan.moves[id] ? offsetAt(plan.moves[id], share) : ([0, 0, 0] as const));
@@ -200,7 +207,7 @@ function draw({ build, parts, plan }: Input, options: How & { t?: number; highli
     }
 
   // Paper millimetres: measure at 1:1, then choose the scale that fills the sheet.
-  const flat = parallelView(yaw, VIEW.pitch, 1);
+  const flat = parallelView(yaw, pitch, 1);
   const extent = (points: Point[]) => {
     const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
     return points.length ? { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) } : { x: 0, y: 0, w: 1, h: 1 };
@@ -218,7 +225,7 @@ function draw({ build, parts, plan }: Input, options: How & { t?: number; highli
   const width = page.width;
   const height = Math.min(page.height, real.h * scale + 2 * margin);
   const [dx, dy] = [(width - real.w * scale) / 2 - real.x * scale, (height - real.h * scale) / 2 - real.y * scale];
-  const base = parallelView(yaw, VIEW.pitch, scale);
+  const base = parallelView(yaw, pitch, scale);
   const view = {
     ...base,
     project: (p: Vec3): Point => {
@@ -229,6 +236,17 @@ function draw({ build, parts, plan }: Input, options: How & { t?: number; highli
 
   const sheet = new Sheet();
   if (wall.length > 0) sheet.add(`<path data-wall="" d="${path(wall.map((c) => view.project(c)))}" fill="#eceae4" stroke="#a9aba9" stroke-width=".25"/>`);
+  if (onWall) {
+    // How high the screws are, on the wall itself, so the line meets them and not only the number does.
+    const { place } = small.map((s) => places.get(s.id)!).reduce((a, b) => (b.place.at[1] > a.place.at[1] ? b : a));
+    const [x, y] = [right! + WALL * 0.8, place.at[1] + offset(place.id)[1]];
+    const line = (points: Vec3[], more = "") => sheet.add(`<path d="${path(points.map((c) => view.project(c)), false)}" fill="none" stroke="${MEASURE}" stroke-width=".25"${more}/>`);
+    line([[left, y, 0], [x + 40, y, 0]], ' stroke-dasharray="1.2 .9"');
+    line([[x, 0, 0], [x, y, 0]]);
+    for (const end of [0, y]) line([[x - 30, end - 30, 0], [x + 30, end + 30, 0]]);
+    const [tx, ty] = view.project([x, y / 2, 0]);
+    sheet.text(formatNumber(place.at[1]), tx - 2.3, ty, { color: MEASURE, weight: 700, turn: true });
+  }
   const { order } = paintOrder(solids, view);
   for (const { solid } of order) {
     const row = rowOf.get(solid.id);
@@ -247,8 +265,15 @@ function draw({ build, parts, plan }: Input, options: How & { t?: number; highli
     const { item, place } = places.get(solid.id)!;
     // Driven in already: what can still be seen of it only crowds a small picture.
     const done = now && !now.has(solid.id);
-    if ((done && !item.type.startsWith("leg")) || (bare && !now && isRound(item.type))) continue;
-    sheet.add(`<g data-place="${solid.id}" data-key="${item.key}">${isRound(item.type) ? fastener(item, place, offset(solid.id)) : fitting(solid, done ? "#d9dbd8" : undefined, done ? "#a9aba9" : INK)}</g>`);
+    if ((done && !item.type.startsWith("leg") && !(onWall && item.type === "wall-bracket")) || (bare && !now && isRound(item.type))) continue;
+    sheet.add(`<g data-place="${solid.id}" data-key="${item.key}">${isRound(item.type) ? fastener(item, place, offset(solid.id)) : item.type.startsWith("leg") ? `<g stroke="${done ? "#a9aba9" : INK}" stroke-width=".16">${rod(solid, done ? "#d9dbd8" : "#8d9296")}</g>` : fitting(solid, done ? "#d9dbd8" : undefined, done ? "#a9aba9" : INK)}</g>`);
+  }
+
+  // Where the pieces go. Drawn over what stands already, and only where nothing is in front.
+  if (ways.length > 0) {
+    const far = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)] as const;
+    const open = ways.flatMap((way) => openWays(way, (p) => covered(p, far, solids))).filter(([a, b]) => Math.hypot(...[0, 1, 2].map((i) => a[i]! - b[i]!)) * scale > 1.5);
+    if (open.length > 0) sheet.add(`<path data-ways="" d="${open.map((way) => path(way.map((c) => view.project(c)), false)).join("")}" fill="none" stroke="${MEASURE}" stroke-width=".22" stroke-dasharray="1 .8"/>`);
   }
 
   if (bare) return sheet.done(width, height, scale, t.explode.drawing.exploded(boards.length));
@@ -299,6 +324,21 @@ function draw({ build, parts, plan }: Input, options: How & { t?: number; highli
     const no = Number(name);
     if (key[0] === "n") sheet.bubble(name, x, y, radius, { target, label: { no, partId: id }, data: ` data-no="${no}"` });
     else sheet.bubble(name, x, y, radius, { target, label: { partId: id }, tone: "hardware", behind: behind.has(key), data: ` data-letter="${name}"` });
+  }
+  // What a board hides shines through: a ring around nothing would only puzzle.
+  for (const { key, id } of bubbles) {
+    const spot = behind.has(key) ? places.get(id) : undefined;
+    if (!spot) continue;
+    if (!isRound(spot.item.type)) {
+      for (const solid of solids) if (solid.id === id) sheet.add(fitting(solid, "#6f90f2", MEASURE));
+      continue;
+    }
+    const [[x1, y1], [x2, y2]] = [0, spot.item.length].map((mm) => along(spot.place, offset(id), mm)) as [Point, Point];
+    const long = Math.max(0.1, Math.hypot(x2 - x1, y2 - y1));
+    const k = Math.max(1, 1.9 / long) / 2;
+    const [cx, cy, ex, ey] = [(x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1) * k, (y2 - y1) * k];
+    const bar = path([[cx - ex, cy - ey], [cx + ex, cy + ey]], false);
+    sheet.add(`<path d="${bar}" stroke="#fff" stroke-width="1.3"/><path d="${bar}" stroke="${MEASURE}" stroke-width=".7"/>`);
   }
   if (!aligned) sheet.text(scaleText(denominator), width, height - 2, { anchor: "end", color: "#565b61", weight: 560 });
   return sheet.done(width, height, scale, t.explode.drawing.exploded(boards.length));
