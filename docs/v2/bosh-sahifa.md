@@ -55,3 +55,14 @@ Eski testlar divan sahnasini tekshirardi. Ma'nosi saqlandi, faqat nishon almashd
 | `/demo` WebGL'siz old ko'rinish | bor | o'zgarmadi | |
 | Yangi | | JavaScript'siz 4 ta rasm; birinchi harakatgacha kadr so'ralmaydi | Topshiriq |
 | `hero.test.ts` divan modeli va GLB | o'lcham, yuzalar yo'nalishi | O'chirildi: model yo'q. O'rnida `home.test.ts`: har kadrda detal va mahkamlagich soni ro'yxatga teng, belgi ko'rinib turgan detalga tegadi, chizma dvigatelniki bilan bir xil | Divan olib tashlandi |
+
+Belgi testi qattiqlashdi: endi kameradan chizilgan nur belgining uchidan (va atrofidagi piksellardan) o'tib, aynan o'sha detalga tegishi kerak. Avvalgi test chekka nuqtani ham o'tkazib yuborardi, telefonda "Tortma oldi" belgisi 8 px yonga tushib qolgan edi.
+
+## 8. Dizayn bahosi (`design-critic`, muallifdan mustaqil)
+| Aylanish | Taassurot | Tasvir | Ierarxiya | Ritm | Aniqlik | O'ziga xoslik | Telefon | O'rtacha | Natija |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 8 | 7 | 7 | 7 | 6 | 8 | 7 | 7,1 | O'tmadi: xira vint matn ortida |
+| 2 | 8 | 7 | 8 | 7 | 7 | 9 | 7 | 7,6 | O'tmadi: sarlavha qatorlari tegib qolgan, jonli 3D'da "3D tasvir" yo'q |
+
+**1-aylanishdan keyin:** vintlar matndan uzoqlashdi, ikki xil eshik bitta belgida, jonli bo'lak sarlavhasi pardadan pastga tushdi, chizmadagi ortiqcha chiziqlar o'chdi, telefonda jadval yig'iladi, materiallar rasm bilan, namunalar ikki notekis ustunda.
+**2-aylanishdan keyin:** ochiq shkafda chap juft eshik ochiladi (o'rtadagi eshik deraza yorug'ini to'sib, yopiq eshiklarni qoraytirardi), belgilar detal o'rtasiga tegadi, qator oralig'i kattalashdi, jonli bo'lakka belgi qo'yildi, telefonda yetti turning nomi birdan ko'rinadi, materiallarda byudjet darajasi yozildi, namunalar chetlari to'rga tushdi.
