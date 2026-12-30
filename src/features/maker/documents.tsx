@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Button, ButtonLink, Message } from "@/components/ui";
 import { kindOf, type Maker, type Order } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { formatPhone, insideText, selectionName, sizeText } from "./describe";
-import { GROUPS, documentInfo, documentPieces, generalDrawing, inPairs, packPages, pageLine, pagesOf, rulesConfirmed, spreadOf, type DocumentGroup, type PartBlock, type Piece } from "./documents-list";
+import { GROUPS, chosenPieces, documentInfo, documentPieces, generalDrawing, packPages, pageLine, pagesOf, rowsOf, rulesConfirmed, spreadOf, tallerOf, type DocumentGroup, type PartBlock, type Piece } from "./documents-list";
 import { orderPath } from "./next-step";
 import { OrderMissing } from "./order";
 import { isCut, workOf, type OrderWork } from "./order-work";
@@ -76,7 +76,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
   }, [ready]);
 
   // Where a drawing fits is known only when all of them are there: until then nothing jumps around.
-  const packed = useMemo(() => (ready ? packPages(inPairs(pieces.filter(({ group }) => chosen.has(group)))) : []), [ready, pieces, chosen]);
+  const packed = useMemo(() => (ready ? packPages(chosenPieces(pieces, chosen)) : []), [ready, pieces, chosen]);
   const general = ready && chosen.has("overview");
   const before = general ? 2 : 1;
   const total = before + packed.length;
@@ -90,6 +90,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
     return own.find(({ drawn }) => drawn) ?? own[0] ?? null;
   };
   const confirmed = rulesConfirmed(order, maker);
+  const line = pageLine(info, order.spec);
   // Cut before orders kept their rules: whoever drills by any of these pages must know it.
   const unknown = isCut(order) && !order.cutRules;
 
@@ -135,7 +136,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
         {isCut(order) ? <p className="mt-3 text-[15px] text-graphite-soft">{order.cutRules ? text.rulesKept : text.rulesUnknownNote}</p> : null}
       </aside>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 bg-paper-deep px-3 py-6 sm:px-8 lg:min-h-dvh lg:py-10 print:block print:bg-white print:p-0">
-        <Paper id={COVER} no={1} line={pageLine({ ...info, sheet: { no: 1, ...(ready && { of: total }) } }, order.spec)}>
+        <Paper id={COVER} no={1} of={ready ? total : undefined} line={line}>
           <Cover order={order} work={work} />
         </Paper>
         {drawing ? (
@@ -147,13 +148,13 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
           </Paper>
         ) : null}
         {packed.map((page, i) => (
-          <Paper key={page[0]!.key} id={`page-${page[0]!.key}`} no={before + i + 1} warning={unknown ? text.rulesUnknownShort : undefined} line={pageLine({ ...info, sheet: { no: before + i + 1, of: total } }, order.spec)}>
-            <div className="grid grid-cols-[minmax(0,1fr)]" style={{ rowGap: `calc(var(--mm) * ${spreadOf(page)})` }}>
+          <Paper key={page[0]!.key} id={`page-${page[0]!.key}`} no={before + i + 1} warning={unknown ? text.rulesUnknownShort : undefined} of={total} line={line}>
+            <div className="grid grid-cols-[minmax(0,1fr)]" style={{ rowGap: `calc(var(--mm) * ${spreadOf(page)})`, "--taller": tallerOf(page) } as CSSProperties}>
               {page.map((piece) =>
                 piece.patterns ? (
                   <Patterns key={piece.key} piece={piece} />
                 ) : (
-                  <section key={piece.key} id={piece.key} data-piece={piece.group} className="a4-piece" style={{ height: `calc(var(--mm) * ${piece.height})` }}>
+                  <section key={piece.key} id={piece.key} data-piece={piece.group} className="a4-piece" style={{ height: `calc(var(--mm) * (${piece.height} + ${rowsOf(piece)} * var(--taller)))` }}>
                     <h3>
                       {piece.title}
                       {piece.note ? <small>{piece.note}</small> : null}
@@ -177,7 +178,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
   );
 }
 
-function Paper({ id, no, line, warning, lying = false, children }: { id: string; no: number; line?: string; warning?: string | undefined; lying?: boolean; children: ReactNode }) {
+function Paper({ id, no, of, line, warning, lying = false, children }: { id: string; no: number; of?: number | undefined; line?: string; warning?: string | undefined; lying?: boolean; children: ReactNode }) {
   const [large, setLarge] = useState(false);
   return (
     <div className="a4-place">
@@ -194,6 +195,11 @@ function Paper({ id, no, line, warning, lying = false, children }: { id: string;
             <header className="a4-line">
               <span>{line}</span>
               {warning ? <b>{warning}</b> : null}
+              {/* The parts list sends to a page by its number: it is found by leafing through. */}
+              <span className="a4-no">
+                <b className="display">{of === undefined ? no : `${no} / ${of}`}</b>
+                {text.pageSuffix}
+              </span>
             </header>
           ) : null}
           {children}
