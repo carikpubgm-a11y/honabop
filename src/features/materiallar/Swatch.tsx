@@ -15,10 +15,10 @@ export const SEEN_IN: Partial<Record<MaterialId, string>> = { mirror: "kozguli-y
 const CLEAR = new Set<MaterialId>(["mirror", "glass-alu"]);
 
 /** Fills its parent: the close-up render, or the flat surface at its real pattern until there is one. */
-export function Swatch({ id, sizes, priority, close, className }: { id: MaterialId; sizes: string; priority?: boolean; /** Nearer: grain and the cut edge. */ close?: boolean; className?: string }) {
+export function Swatch({ id, sizes, priority, close, className }: { id: MaterialId; sizes: string; priority?: boolean; /** Nearer: the sawn offcuts in front of the door. */ close?: boolean; className?: string }) {
   const name = t.engine.materials[id];
   const render = `material-${id}`;
-  if (findRender(render)) return <RenderImage id={render} alt={t.katalog.materials.pictureAlt(name)} sizes={sizes} priority={priority} cover className={cx("h-full w-full overflow-hidden", close && !CLEAR.has(id) && "[&_img]:origin-[22%_100%] [&_img]:scale-[1.7]", className)} />;
+  if (findRender(render)) return <RenderImage id={render} alt={t.katalog.materials.pictureAlt(name)} sizes={sizes} priority={priority} cover className={cx("h-full w-full overflow-hidden", "[&_img]:object-[45%_100%]", close && !CLEAR.has(id) && "[&_img]:origin-[42%_86%] [&_img]:scale-[1.7]", className)} />;
   const { color, accent, look } = MATERIALS[id];
   return (
     <div
@@ -48,4 +48,9 @@ export function Surface({ id, sizes, priority }: { id: MaterialId; sizes: string
       <figcaption className="absolute bottom-2 right-2 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.common.render}</figcaption>
     </figure>
   );
+}
+
+/** For comparing: every material as the same door corner from the same place. Until that picture exists, the surface itself. */
+export function DoorCorner({ id, sizes, priority }: { id: MaterialId; sizes: string; priority?: boolean }) {
+  return findRender(`material-${id}`) ? <Swatch id={id} sizes={sizes} priority={priority} /> : <Surface id={id} sizes={sizes} priority={priority} />;
 }

@@ -8,7 +8,7 @@ import { findSample } from "@/content/samples";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import { Compare, type MaterialRow } from "./Compare";
-import { SEEN_IN, Surface, Swatch } from "./Swatch";
+import { DoorCorner, SEEN_IN, Surface, Swatch } from "./Swatch";
 import { YARDSTICK, wardrobePrice } from "./facts";
 import { whereUsed } from "./words";
 
@@ -30,7 +30,7 @@ const PLACES = [
 
 export function MaterialsPage() {
   const rows: MaterialRow[] = FRONT_MATERIALS.map((item) => ({ ...item, used: whereUsed(item.id), price: wardrobePrice(item.id) }));
-  const pictures = Object.fromEntries(rows.map(({ id }) => [id, <Surface key={id} id={id} sizes="(min-width: 768px) 80vw, 80vw" priority />]));
+  const pictures = Object.fromEntries(rows.map(({ id }) => [id, <DoorCorner key={id} id={id} sizes="(min-width: 768px) 60vw, 70vw" priority />]));
   const { width, height, depth } = YARDSTICK;
   return (
     <>
