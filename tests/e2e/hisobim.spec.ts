@@ -66,7 +66,7 @@ test("two orders placed one after another are both here, and one from another de
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shkaf buyurtmangiz yuborildi");
   await expect(page.getByText(`Buyurtma ${second.number}`, { exact: true })).toBeVisible();
   for (const { number, price, link } of [first, second]) {
-    const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: `${number}: Batafsil` }) });
+    const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: `${number}: ` }) });
     await expect(row).toContainText("Yuborildi");
     expect(amountIn(await row.innerText())).toBe(price);
     await expect(row.getByRole("link")).toHaveAttribute("href", link);
@@ -83,8 +83,8 @@ test("two orders placed one after another are both here, and one from another de
   await link.fill(`https://xonabop.uz${first.link}`);
   await button(page, "Qoʻshish").click();
   await expect(page.getByText(`${first.number} qoʻshildi.`)).toBeVisible();
-  await expect(page.getByRole("link", { name: /Batafsil$/ })).toHaveCount(2);
-  await page.getByRole("link", { name: `${first.number}: Batafsil` }).click();
+  await expect(page.getByRole("link", { name: /^X-\d+: / })).toHaveCount(2);
+  await page.getByRole("link", { name: `${first.number}: ` }).click();
   await expect(heading(page, `Buyurtma ${first.number}`)).toBeVisible();
 });
 

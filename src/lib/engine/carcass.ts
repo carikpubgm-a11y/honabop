@@ -55,6 +55,8 @@ export function carcass(
   o: {
     x: number;
     width: number;
+    /** Standing boards have upright grain like the fronts beside them. Only V1 wardrobes follow the longer edge, because agreed cut lists depend on it. */
+    grain?: "length";
     /** Inner width of every section. */
     widths: number[];
     /** Underside of the sides and upper face of the top. */
@@ -88,8 +90,9 @@ export function carcass(
   const floorY = bottomY + BOARD;
   const own = { unit };
 
-  const left = plan.add("side", "body", [x, y, zBack], [BOARD, sideHeight, depth], own);
-  const right = plan.add("side", "body", [x + width - BOARD, y, zBack], [BOARD, sideHeight, depth], own);
+  const upright: Partial<Part> = o.grain === "length" ? own : { ...own, grain: "y" };
+  const left = plan.add("side", "body", [x, y, zBack], [BOARD, sideHeight, depth], upright);
+  const right = plan.add("side", "body", [x + width - BOARD, y, zBack], [BOARD, sideHeight, depth], upright);
   const lid =
     top === "flat" || top === "edge"
       ? null
@@ -137,7 +140,7 @@ export function carcass(
 
   const dividers = starts
     .slice(1)
-    .map((s) => plan.add("divider", "body", [s - BOARD, floorY, zBack], [BOARD, ceilingY - floorY, depth], own));
+    .map((s) => plan.add("divider", "body", [s - BOARD, floorY, zBack], [BOARD, ceilingY - floorY, depth], upright));
   for (const divider of dividers) {
     plan.fix({ kind: "joint", face: bottom, edge: divider });
     if (lid) plan.fix({ kind: "joint", face: lid, edge: divider, hidden: top === "over" });

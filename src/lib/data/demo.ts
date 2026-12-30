@@ -9,6 +9,7 @@ import {
   assertSameOrder,
   fingerprint,
   moveStatus,
+  rulesAfterMove,
   parseDraft,
   priceDraft,
   quoteVariants,
@@ -150,6 +151,7 @@ export function createDemoRepository(getStorage: () => Storage): Repository {
         customer: draft.customer,
         images: draft.images,
         siteMeasured: draft.room.mount === "freestanding",
+        revision: 0,
         idempotencyKey: draft.idempotencyKey,
         fingerprint: fingerprint(draft),
       };
@@ -184,7 +186,10 @@ export function createDemoRepository(getStorage: () => Storage): Repository {
     },
 
     async setOrderStatus(id, status) {
-      return updateOrder(id, (order) => moveStatus(order, status, new Date().toISOString()));
+      return updateOrder(id, (order) => ({
+        ...moveStatus(order, status, new Date().toISOString()),
+        ...rulesAfterMove(order.status, status, loadMaker().hardwareRules),
+      }));
     },
 
     async saveSiteMeasurement(id, room, spec) {

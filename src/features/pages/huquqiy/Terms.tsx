@@ -39,7 +39,7 @@ function Clause({ id, size = "text-title", stacked, className, children }: Claus
   return (
     <li value={ORDER.indexOf(id) + 1} className={cx("grid content-start gap-y-5", className)}>
       <h3 className={cx("display flex", size, size === "text-poster" && "leading-[0.95]")}>
-        <span className="w-[1.35em] shrink-0 opacity-45">{ORDER.indexOf(id) + 1}</span>
+        <span className="w-[1.35em] shrink-0 opacity-55">{ORDER.indexOf(id) + 1}</span>
         <span className="text-balance">{text.clauses[id].short}</span>
       </h3>
       <p className={cx("max-w-[56ch] text-lg", indent)}>{fullText(id)}</p>
@@ -79,7 +79,7 @@ export function TermsPage() {
                 </div>
                 <div className="grid gap-x-16 gap-y-4 p-5 md:grid-cols-[1.4fr_1fr] md:px-0 md:py-10">
                   <h3 className="display flex text-title md:pl-10">
-                    <span className="w-[1.35em] shrink-0 opacity-45">2</span>
+                    <span className="w-[1.35em] shrink-0 opacity-55">2</span>
                     <span className="text-balance">{text.clauses.measure.short}</span>
                   </h3>
                   <p className="text-lg md:pr-10">{fullText("measure")}</p>

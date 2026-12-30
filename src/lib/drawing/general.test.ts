@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { KIND_LIMITS, LIMITS, type FurnitureBuild } from "@/lib/contracts";
-import { buildFurniture, defaultSpec, numberParts, readyKinds } from "@/lib/engine";
+import { appliancesOf, buildFurniture, defaultSpec, numberParts, readyKinds } from "@/lib/engine";
 import { ANY_ORDER, seeded } from "@/lib/engine/testing";
-import { generalSheet, titleBlock, titleLine, type DocumentInfo } from ".";
+import { rowsOf } from "@/features/explode/rows";
+import { explode } from "@/lib/explode";
+import { explodedSheet, generalSheet, titleBlock, titleLine, variantsOf, zonesOf, type DocumentInfo } from ".";
 import { LYING } from "./general";
 import { mm } from "./svg";
 
@@ -68,6 +70,50 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
     for (const kind of readyKinds) expect(cases.filter(({ name }) => new RegExp(`^${kind} (min|max) `).test(name)).length, kind).toBeGreaterThanOrEqual(4);
   });
 
+  it("says how far upper cabinets come out of the wall, doors and all, and names what is bought elsewhere", () => {
+    let seen = 0;
+    for (const { name, build, drawing } of sheets) {
+      if (build.spec.kind !== "kitchen" || build.spec.upper.length === 0) continue;
+      const upper = build.parts.filter((p) => p.y > (build.spec as { counterHeight: number }).counterHeight + 100);
+      const [from, to] = [Math.min(...upper.map((p) => p.z)), Math.max(...upper.map((p) => p.z + p.d))];
+      expect(drawing.svg, name).toContain(`data-dim="z" data-from="${from}" data-to="${to}"`);
+      seen++;
+      for (const { type } of appliancesOf(build)) expect(drawing.svg, name).toContain(`data-appliance="${type}"`);
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+
+  it("shows every cabinet and section the lists speak of, on the sheet and on the exploded picture", () => {
+    for (const { name, build, drawing } of sheets) {
+      const zones = zonesOf(build).filter((own) => !own.inner).map(({ no }) => no);
+      const inner = zonesOf(build).filter((own) => own.inner).map(({ no }) => no).sort((a, b) => a - b);
+      const drawn = (svg: string) => [...svg.matchAll(/data-zone="(\d+)"/g)].map((m) => Number(m[1])).sort((a, b) => a - b);
+      expect(drawn(drawing.svg), name).toEqual(zones);
+      expect([...drawing.svg.matchAll(/data-inner="(\d+)"/g)].map((m) => Number(m[1])).sort((a, b) => a - b), name).toEqual(inner);
+      const input = { build, selection, parts: numberParts(build, selection), plan: explode(build) };
+      const words = input.parts.filter((row) => row.role !== "metal").flatMap((row) => variantsOf(input, row).map((own) => own.where)).join("; ");
+      for (const [, list, what] of words.matchAll(/(\d[\d, ]*)-(korpus|boʻlim)/g))
+        for (const no of list!.split(",").map(Number)) expect(what === "boʻlim" && inner.length > 0 ? inner : zones, `${name}: ${words}`).toContain(no);
+      const rows = rowsOf(build);
+      const pictures = rows ? (["upper", "lower"] as const).map((own) => explodedSheet(input, { only: (id) => rows.get(id) === own, height: 115 })) : [explodedSheet(input)];
+      // One that is hidden behind the others on the picture still stands on the sheet.
+      const seen = pictures.flatMap((own) => drawn(own.svg));
+      expect(new Set(seen).size, name).toBe(seen.length);
+      if (name.length < 12) expect(seen.sort((a, b) => a - b), name).toEqual(zones);
+    }
+  });
+
+  it("does not call a door with a mirror a mirror of 16 mm", () => {
+    const build = buildFurniture(defaultSpec("wardrobe"));
+    const looks = [{ tier: "medium", variant: 3 }, { tier: "premium", variant: 3 }] as const;
+    for (const selection of looks) {
+      const parts = numberParts(build, selection);
+      const words = generalSheet({ build, selection, parts }, info).labels.map((l) => l.text).join(" ");
+      expect(words).toContain("tayyor panel, umumiy qalinligi 16\u00a0mm");
+      expect(words).not.toMatch(/(Koʻzgu|alyumin) 16 mm/);
+    }
+  });
+
   it("measures the furniture of the engine and nothing else", () => {
     for (const { name, build, drawing } of sheets) {
       const edges = { x: new Set<number>(), y: new Set<number>([0]), z: new Set<number>() };
@@ -78,7 +124,10 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
       const reach = new Set(build.parts.flatMap((p) => (p.name === "door" ? [p.w] : p.name === "drawer-side" ? [p.d] : [])));
       const dims = [...drawing.svg.matchAll(/data-dim="(.)" data-from="([^"]+)" data-to="([^"]+)" data-paper="([^"]+)"/g)];
       expect(dims.length, name).toBeGreaterThan(4);
-      const written = drawing.labels.map((l) => l.text).filter((words) => /^[\d\s\u00a0,]+$/.test(words) && words !== String(info.revision));
+      // The number in a dark square names a cabinet or a section, it measures nothing.
+      const squares = [...drawing.svg.matchAll(/<rect data-(?:zone|inner)="(\d+)" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map((m) => ({ no: m[1], x: Number(m[2]) + Number(m[4]) / 2, y: Number(m[3]) + Number(m[5]) / 2 }));
+      const inSquare = (l: (typeof drawing.labels)[number]) => squares.some((c) => c.no === l.text && Math.hypot(c.x - l.x, c.y - l.y) < 0.02);
+      const written = drawing.labels.filter((l) => !inSquare(l)).map((l) => l.text).filter((words) => /^[\d\s\u00a0,]+$/.test(words) && words !== String(info.revision));
       for (const [, axis, a, b, paper] of dims) {
         const [from, to] = [Number(a), Number(b)];
         const known = edges[axis as "x"];
@@ -124,9 +173,63 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
       expect([...drawing.svg.matchAll(/data-hinge="([^"]+)"/g)].map((m) => m[1]!).sort(), name).toEqual(doors.sort());
       expect(drawing.svg.match(/data-mark/g), name).toHaveLength(2);
       expect(drawing.svg.match(/data-cut/g)?.length, name).toBeGreaterThan(1);
-      const views = [...drawing.svg.matchAll(/data-view="([^"]+)"/g)].map((m) => m[1]);
+      const all = [...drawing.svg.matchAll(/data-view="([^"]+)"/g)].map((m) => m[1]);
+      // The view in space comes only where the paper is free.
+      const views = all.filter((view) => view !== "space");
       expect(views).toEqual(build.parts.some((p) => p.name === "door") ? ["front", "inside", "cut", "above"] : ["inside", "cut", "above"]);
     }
+  });
+
+  it("shows how it stands, on free paper only", () => {
+    let shown = 0;
+    for (const { name, drawing } of sheets) {
+      const [, x, y, w, h] = drawing.svg.match(/data-view="space"><svg x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)"/) ?? [];
+      if (!x) continue;
+      shown++;
+      const box = { l: Number(x), t: Number(y), r: Number(x) + Number(w), b: Number(y) + Number(h) };
+      expect(box.l > 0 && box.t > 0 && box.r < LYING.width && box.b < LYING.height, name).toBe(true);
+      const under = drawing.labels.filter((l) => l.x + l.w / 2 > box.l && l.x - l.w / 2 < box.r && l.y + l.h / 2 > box.t && l.y - l.h / 2 < box.b);
+      expect(under.map((l) => l.text), name).toEqual([]);
+    }
+    expect(shown).toBeGreaterThan(20);
+  });
+
+  it("lets the inside be seen through glass doors", () => {
+    const build = buildFurniture(defaultSpec("wardrobe"));
+    const glass = { tier: "premium", variant: 3 } as const;
+    const { svg } = generalSheet({ build, selection: glass, parts: numberParts(build, glass) });
+    const door = build.parts.find((p) => p.name === "door")!.id;
+    expect(svg).toMatch(new RegExp(`data-part="${door}"[^>]*fill-opacity`));
+  });
+});
+
+describe("general sheet of a kitchen", () => {
+  it("names the place of every appliance, and only of those in the order", () => {
+    for (const { name, build, drawing } of sheets) {
+      const own = appliancesOf(build).map((a) => a.type as string).sort();
+      const drawn = new Set([...drawing.svg.matchAll(/data-appliance="([^"]+)"/g)].map((m) => m[1]!));
+      for (const kind of drawn) expect(own, name).toContain(kind);
+      if (build.spec.kind === "kitchen") expect([...drawn].sort(), name).toEqual([...new Set(own)]);
+    }
+  });
+});
+
+describe("general sheet without the face of the site", () => {
+  it("keeps every line as long as its place", () => {
+    for (const { name, drawing } of sheets) {
+      const texts = [...drawing.svg.matchAll(/<text [^>]*textLength="([\d.]+)" lengthAdjust="spacingAndGlyphs"/g)].map((m) => Number(m[1]));
+      expect(texts, name).toHaveLength(drawing.labels.length);
+      drawing.labels.forEach((l, i) => expect(texts[i], `${l.text} on ${name}`).toBeLessThanOrEqual(Math.max(l.w, l.h) + 0.01));
+    }
+  });
+});
+
+describe("the note about unconfirmed fastener rules", () => {
+  const { build } = cases[0]!;
+  const says = (confirmed?: boolean) =>
+    generalSheet({ build, selection, parts: numberParts(build, selection) }, { ...info, confirmed }).labels.some(({ text }) => text.includes("tasdiqlamagan"));
+  it("goes only when the maker confirmed them", () => {
+    expect([says(), says(false), says(true)]).toEqual([true, true, false]);
   });
 });
 

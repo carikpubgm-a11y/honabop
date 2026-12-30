@@ -59,6 +59,19 @@ export function facesOf({ min, max }: Pick<Solid, "min" | "max">, { eye }: View)
   return faces;
 }
 
+/** Does one of these stand between the eye, infinitely far away, and this point? */
+export function covered(p: Vec3, far: Vec3, solids: readonly Pick<Solid, "min" | "max">[]): boolean {
+  return solids.some(({ min, max }) => {
+    let [near, end] = [0.5, Infinity];
+    for (const i of [0, 1, 2] as const) {
+      const [a, b] = [(min[i] - p[i]) / far[i], (max[i] - p[i]) / far[i]];
+      near = Math.max(near, Math.min(a, b));
+      end = Math.min(end, Math.max(a, b));
+    }
+    return near < end;
+  });
+}
+
 export function hull(points: Point[]): Point[] {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cross = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);

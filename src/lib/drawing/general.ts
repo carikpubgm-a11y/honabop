@@ -1,8 +1,10 @@
 import type { Drawing, DrawingInput, HardwareItem, HardwarePlace, NumberedPart, Part } from "@/lib/contracts";
+import { appliancesOf } from "@/lib/engine";
 import { t } from "@/lib/i18n";
-import { colorOf } from "./exploded";
-import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, scaleText, textWidth } from "./svg";
+import { colorOf, GLASS, isGlass, isPanel, nested, plainView } from "./exploded";
+import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, scaleText, tagSize, textWidth } from "./svg";
 import { BLOCK, drawBlock, type DocumentInfo } from "./title-block";
+import { zonesNote, zonesOf } from "./where";
 
 const text = t.explode.general;
 
@@ -160,20 +162,22 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
     const p = (along: number, across: number) => (upright ? `${n(across)} ${n(along)}` : `${n(along)} ${n(across)}`);
     const words = mm(span[1] - span[0]);
     const long = textWidth(words);
-    const inside = b - a >= long + 0.8;
+    const inside = b - a >= long + (upright ? 0.8 : 1.6);
     // Too short for its number: the line goes on, and the number stands there.
     const lying = !inside && upright && !after && b - a >= 3;
-    if (!inside && !lying && !after) return;
-    const end = inside || lying ? b : b + long + 1.6;
+    // A short width has its number upright, past the line.
+    const turned = !inside && !upright && !after && !plain && edge !== undefined && b - a >= 3;
+    if (!inside && !lying && !turned && !after) return;
+    const end = inside || lying || turned ? b : b + long + 1.6;
     const tick = (v: number) => (upright ? `M${n(at - 0.8)} ${n(v + 0.8)}L${n(at + 0.8)} ${n(v - 0.8)}` : `M${n(v - 0.8)} ${n(at + 0.8)}L${n(v + 0.8)} ${n(at - 0.8)}`);
     const away = edge === undefined ? "" : [a, b].map((v) => `M${p(v, edge + Math.sign(at - edge) * 0.8)}L${p(v, at + Math.sign(at - edge) * 0.8)}`).join("");
     sheet.add(
       `<g data-dim="${axis}" data-from="${span[0]}" data-to="${span[1]}" data-paper="${n(b - a)}" stroke="${MEASURE}"><path d="M${p(a, at)}L${p(end, at)}${away}" stroke-width="${HAIR}"/><path d="${tick(a)}${tick(b)}" stroke-width=".35"/></g>`,
     );
-    const middle = inside || lying ? (a + b) / 2 : b + 1 + long / 2;
-    const [x, y] = upright ? [at - (lying ? long / 2 + 1 : OVER), middle] : [middle, at - OVER];
+    const middle = inside || lying || turned ? (a + b) / 2 : b + 1 + long / 2;
+    const [x, y] = upright ? [at - (lying ? long / 2 + 1 : OVER), middle] : [middle, turned ? at + Math.sign(at - edge!) * (long / 2 + 1.3) : at - OVER];
     if (plain) sheet.add(`<rect x="${n(x - (lying ? long : 2.6) / 2 - 0.3)}" y="${n(y - (lying ? 2.6 : long) / 2 - 0.3)}" width="${n((lying ? long : 2.6) + 0.6)}" height="${n((lying ? 2.6 : long) + 0.6)}" fill="#fff"/>`);
-    sheet.text(words, x, y, { color: MEASURE, turn: upright && !lying });
+    sheet.text(words, x, y, { color: MEASURE, turn: (upright && !lying) || turned });
   };
 
   const handles = new Map<string, { item: HardwareItem; place: HardwarePlace }[]>();
@@ -193,7 +197,7 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
     const y = (v: number) => floor - v * s;
     sheet.add(`<g data-view="${view}">`);
     for (const p of all.filter((p) => closed || p.name !== "door").sort((a, b) => a.z + a.d - (b.z + b.d))) {
-      sheet.add(box(x(p.x), y(p.y + p.h), p.w * s, p.h * s, `data-part="${p.id}" fill="${fill(p)}" stroke="${INK}" stroke-width="${LINE * 0.75}"`));
+      sheet.add(box(x(p.x), y(p.y + p.h), p.w * s, p.h * s, `data-part="${p.id}" fill="${fill(p)}"${isGlass(rowOf.get(p.id)) ? GLASS : ""} stroke="${INK}" stroke-width="${LINE * 0.75}"`));
       for (const { item, place } of handles.get(p.id) ?? []) {
         const b = place.box;
         sheet.add(box(x(b.x), y(b.y + b.h), b.w * s, b.h * s, `data-place="${place.id}" data-key="${item.key}" fill="${INK}"`));
@@ -263,8 +267,16 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
   sheet.add(`</g><path d="M${n(sx - 3)} ${n(floor)}H${n(wall + HATCH)}" stroke="${INK}" stroke-width=".5"/>`);
   dim({ axis: "z", span: Z }, sx, wall, top - STEP - 3, { edge: top, after: true });
   const deep = (name: Part["name"][]) => all.filter((p) => touches(p) && name.includes(p.name)).sort((a, b) => b.y - a.y || b.d - a.d)[0];
-  const depth = deep(["shelf"]) ?? deep(["top", "bottom"]);
+  // The carcass itself, without its doors: a kitchen has two of them.
+  const [depth, base] = [deep(["top", "bottom", "shelf"]), upper && all.filter((p) => touches(p) && p.name === "bottom").sort((a, b) => a.y - b.y)[0]];
   if (depth && depth.d !== D) dim({ axis: "z", span: zOf(depth) }, z(depth.z + depth.d), z(depth.z), top - 3.2, { edge: top, after: true });
+  if (base && base !== depth) dim({ axis: "z", span: zOf(base) }, z(base.z + base.d), z(base.z), floor + 5.2, { edge: floor, after: true });
+  // Doors and all: this is how far the upper cabinets come out of the wall. In the free space under them.
+  if (upper) {
+    const own = all.filter((p) => p.y >= upper.height[0] - 5);
+    const [span, low] = [around(own.map(zOf)), floor - Math.min(...own.map((p) => p.y)) * s];
+    if (!depth || span[1] !== depth.z + depth.d || span[0] !== depth.z) dim({ axis: "z", span }, z(span[1]), z(span[0]), low + 5.2, { edge: low, after: true });
+  }
   caption(text.cut, sx + (D * s) / 2, floor + layout.under - 4.5);
   // Where it was cut, and which way one looks.
   const mark = inside.x(cut);
@@ -272,6 +284,25 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
     const bar = tall ? y + 3.4 : y + 0.2;
     sheet.add(`<path data-mark="" d="M${n(mark)} ${n(y)}V${n(y + 3.6)}" stroke="${INK}" stroke-width=".6"/><path d="M${n(mark)} ${n(bar)}h-3.4m1.2 -.8l-1.2 .8l1.2 .8" stroke="${INK}" stroke-width=".25"/>`);
     sheet.text("A", mark + 2.4, y + 1.8, { weight: 760 });
+  }
+
+  // The lists speak of "7-korpus" and "2-boʻlim": here is which one that is.
+  for (const { by, no, parts, inner } of zonesOf(build)) {
+    const ids = new Set(parts.map((p) => p.id));
+    const mine = all.filter((p) => ids.has(p.id));
+    // A section with a door and nothing behind it is as wide as its door.
+    const own = by === "unit" ? mine.filter((p) => UPRIGHT.has(p.name) || LEVEL.has(p.name)) : mine.some((p) => p.name !== "door") ? mine.filter((p) => p.name !== "door") : mine;
+    if (own.length === 0) continue;
+    const [[x1, x2], [y1, y2]] = [around(own.map(xOf)), by === "section" ? [plinth?.[1] ?? 0, H] : around(own.map(yOf))];
+    const [cx, over, under] = [inside.x((x1 + x2) / 2), inside.y(y2), inside.y(y1)];
+    const [w, h] = tagSize(no);
+    const free = ([x, y]: readonly [number, number]) => !sheet.labels.some((l) => Math.abs(l.x - x) < (l.w + w) / 2 + 0.3 && Math.abs(l.y - y) < (l.h + h) / 2 + 0.3);
+    // In the lower left corner, or as near to it as no number stands.
+    const wide = Math.max(0, (inside.x(x2) - inside.x(x1) - w) / 2 - 1);
+    const spots = Array.from({ length: Math.max(1, Math.ceil(under - over - h - 1.4)) }, (_, k) => under - h / 2 - 1.2 - k).flatMap((y) => [-1, -0.5, 0, 0.5, 1].map((k) => [cx + k * wide, y] as const));
+    // One too narrow for both has it under itself.
+    const [x, y] = spots.find(free) ?? [0, 1, 2, 3, 4, 5, 6].map((k) => [cx, under + h / 2 + 1 + k * 3] as const).find(free) ?? spots[0]!;
+    sheet.tag(no, x, y, inner);
   }
 
   /* 4. From above, under the front: the wall is at the top. */
@@ -311,6 +342,45 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
   }
   caption(text.above, left + (W * s) / 2, layout.plan + layout.view - 3);
 
+  // What is bought elsewhere: its place would look like a forgotten hole.
+  const taken = (x: number, y: number, w: number, h: number) => sheet.labels.some((l) => Math.abs(l.x - x) < (l.w + w) / 2 + 0.5 && Math.abs(l.y - y) < (l.h + h) / 2 + 0.5);
+  const inscribe = (words: string, x: number, y: number, w: number, h: number, back?: string) => {
+    for (const lines of [[words], words.split(" ")]) {
+      const [wide, tall] = [Math.max(...lines.map((own) => textWidth(own))), lines.length * 4.4 - 1.8];
+      // In it, or under it where it is too low for words.
+      const spots = tall > h - 1 ? [y + h + tall / 2 + 1.2] : [y + h / 2, y + h / 4, y + (h * 3) / 4];
+      const cx = x + w / 2;
+      for (const cy of spots) {
+        if (wide > w + (tall > h - 1 ? 6 : -1) || taken(cx, cy, wide, tall)) continue;
+        if (back) sheet.add(box(cx - wide / 2, cy - tall / 2 - 0.5, wide, tall + 1, `fill="${back}"`));
+        lines.forEach((own, i) => sheet.text(own, cx, cy + (i - (lines.length - 1) / 2) * 4.4, { color: "#565b61", weight: 560 }));
+        return;
+      }
+    }
+  };
+  for (const { type, cutout, ...a } of appliancesOf(build)) {
+    // A screen over low furniture would need a taller drawing than the furniture itself.
+    if (a.y + a.h > H) continue;
+    const words = type === "screen" ? text.screen : text.place(t.engine.kitchen.modules[type]);
+    const own = cutout ? { x: first.x(a.x), y: d(a.z), w: a.w * s, h: a.d * s } : { x: first.x(a.x), y: first.y(a.y + a.h), w: a.w * s, h: a.h * s };
+    sheet.add(box(own.x, own.y, own.w, own.h, `data-appliance="${type}" stroke="#565b61" stroke-width=".16" stroke-dasharray="1.6 1"`));
+    inscribe(words, own.x, own.y, own.w, own.h, cutout && cover[0] ? fill(cover[0]) : undefined);
+  }
+
+  /* How it stands, where the paper is free: nobody has to put three views together in their head. */
+  const places = [
+    { x: wall + HATCH + 9, y: PAD + 6, width: LYING.width - PAD - (wall + HATCH + 9), height: layout.floor - PAD - 6, under: layout.under - 4.5, least: 46 },
+    // Under the view from above, beside the block.
+    { x: PAD, y: layout.plan + layout.view + 1, width: LYING.width - layout.width - 2 * PAD - 2, height: LYING.height - PAD - 6 - (layout.plan + layout.view + 1), under: 5, least: layout.beside ? 60 : Infinity },
+  ];
+  const free = places.find((own) => own.width >= own.least && own.height >= 22);
+  if (free) {
+    const view = plainView({ ...input, plan: { moves: {}, bounds: { min: [X[0], 0, Z[0]], max: [X[1], H, Z[1]] }, steps: [] } }, free);
+    const ground = free === places[0] ? floor : free.y + free.height;
+    sheet.add(`<g data-view="space">${nested(view, free.x + (free.width - view.width) / 2, ground - view.height, true)}</g>`);
+    caption(text.space, free.x + free.width / 2, ground + free.under);
+  }
+
   /* 5. Notes and the block in the lower right corner. */
   const bx = LYING.width - layout.width - 0.25;
   const by = LYING.height - BLOCK.height - 0.25;
@@ -346,7 +416,7 @@ function levelsOf(parts: readonly Part[], lower: Tier | undefined, upper: Tier |
 }
 
 /** Only what is known about this very furniture. */
-function notesOf({ build, parts }: DrawingInput, { room }: DocumentInfo, doors: Part[]): string[] {
+function notesOf({ build, parts }: DrawingInput, { room, confirmed }: DocumentInfo, doors: Part[]): string[] {
   const notes: string[] = [text.units];
   if (doors.some((d) => d.hinge)) notes.push(text.hinge);
   const gaps = doors.flatMap((a) => doors.filter((b) => b !== a && b.x >= a.x + a.w && overlap(yOf(a), yOf(b)) > 0).map((b) => b.x - a.x - a.w)).filter((gap) => gap < 10);
@@ -360,22 +430,28 @@ function notesOf({ build, parts }: DrawingInput, { room }: DocumentInfo, doors: 
     if (!list.includes(role)) materials.set(own, [...list, role]);
   }
   notes.push(`${[...materials].map(([material, roles]) => `${roles.join(", ")}: ${material}`).join(". ")}.`.replace(/(^|\. )(\p{Ll})/gu, (_, a: string, b: string) => a + b.toUpperCase()));
-  notes.push(room && (room.width || room.height) ? text.room([room.width && text.roomWidth(mm(room.width)), room.height && text.roomHeight(mm(room.height))].filter(Boolean).join(", ")) : text.check);
-  const brackets = build.hardwareItems.filter((item) => item.type === "wall-bracket");
-  const at = [...new Set(brackets.flatMap((item) => item.places.map((place) => place.at[1])))].sort((a, b) => a - b);
-  if (at.length > 0) notes.push(text.wall(brackets.reduce((sum, item) => sum + item.qty, 0), at.map(mm).join(", ")));
-  notes.push(t.explode.hardwareList.unconfirmed);
+  const check = room && (room.width || room.height) ? text.room([room.width && text.roomWidth(mm(room.width)), room.height && text.roomHeight(mm(room.height))].filter(Boolean).join(", ")) : text.check;
+  // The size of a cut-out is on the paper that comes with the sink, not here.
+  const cut = [...new Set(appliancesOf(build).flatMap((own) => (own.cutout ? [t.engine.kitchen.modules[own.type as "sink"]] : [])))];
+  notes.push(cut.length > 0 ? `${check} ${text.cutout(cut.join(", "))}` : check);
+  // The same height as in the assembly step: where the wall is drilled.
+  const screws = build.hardwareItems.filter((item) => item.type === "wall-bracket-screw").flatMap((item) => item.places.filter((place) => place.joins.some((a) => a.kind === "wall")));
+  const at = [...new Set(screws.map((place) => place.at[1]))].sort((a, b) => a - b);
+  if (at.length > 0) notes.push(text.wall(screws.length, at.map(mm).join(", ")));
+  if (zonesNote(build)) notes[0] += ` ${zonesNote(build)}`;
+  if (confirmed !== true) notes.push(t.explode.hardwareList.unconfirmed);
   return notes.map((words, i) => `${i + 1}. ${words}`);
 }
 
-const materialOf = (row: NumberedPart) => (row.material ? `${t.engine.materials[row.material]} ${mm(row.thickness)} mm` : null);
+const materialOf = (row: NumberedPart) => (row.material ? (isPanel(row) ? text.panel : (name: string, thick: string) => `${name} ${thick} mm`)(t.engine.materials[row.material], mm(row.thickness)) : null);
 
 function wrap(notes: readonly string[], width: number): string[] {
   const out: string[] = [];
   for (const note of notes) {
     let line = "";
     // The next lines stand under the words, not under the number: a space at the start says so.
-    for (const word of note.split(" ")) {
+    // A number stays with its unit.
+    for (const word of note.replace(/ (?=(mm|ta)(?!\p{L}))/gu, "\u00a0").split(" ")) {
       const next = line ? `${line} ${word}` : word;
       if (line && textWidth(next) > width - HANG) {
         out.push(line);

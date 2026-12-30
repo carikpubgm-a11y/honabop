@@ -114,7 +114,13 @@ export const FrontPicture = memo(function FrontPicture({ build, selection, open 
           <rect x={box.x} y={H - box.y - box.h} width={small ? Math.max(box.w, 22) : box.w} height={box.h} rx="4" fill="#26282b" />
         </g>
       ))}
-      <rect width={build.spec.width} height={H} fill={`url(#${uid}light)`} />
+      {/* Light falls on the furniture, not on the wall between its cabinets. */}
+      <clipPath id={`${uid}body`}>
+        {pieces.map(({ part }) => (
+          <rect key={part.id} x={part.x} y={H - part.y - part.h} width={Math.max(1, part.w)} height={Math.max(1, part.h)} />
+        ))}
+      </clipPath>
+      <rect width={build.spec.width} height={H} fill={`url(#${uid}light)`} clipPath={`url(#${uid}body)`} />
     </g>
   );
 });
@@ -151,7 +157,7 @@ export function Furniture({ spec, selection, open, scale, label, shadow, small, 
       {shadow ? (
         <>
           <rect x="60" y="70" width={width} height={height - 70} fill="#000" opacity={shadow === "dark" ? 0.4 : 0.1} style={{ filter: "blur(50px)" }} />
-          <ellipse cx={width / 2} cy={height} rx={width * 0.54} ry="26" fill="#000" opacity={shadow === "dark" ? 0.55 : 0.2} style={{ filter: "blur(14px)" }} />
+          <ellipse cx={width / 2} cy={height} rx={width * 0.53} ry={shadow === "dark" ? 44 : 26} fill="#000" opacity={shadow === "dark" ? 0.8 : 0.2} style={{ filter: "blur(14px)" }} />
         </>
       ) : null}
       {build.ok ? (

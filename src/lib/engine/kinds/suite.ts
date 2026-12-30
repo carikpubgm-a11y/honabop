@@ -92,6 +92,14 @@ export function kindSuite(kind: Exclude<FurnitureKind, "wardrobe">, { accepted: 
       }
     });
 
+    it("standing boards and fronts have upright grain", () => {
+      const random = seeded(11);
+      for (let i = 0; i < 60; i++) {
+        const { parts } = buildFurniture(ANY_ORDER[kind](random));
+        expect(parts.filter((p) => ["side", "divider", "door", "drawer-front"].includes(p.name) && p.grain !== "y" && p.d >= p.h)).toEqual([]);
+      }
+    });
+
     it("counts one order, holes included, in less than 20 ms", () => {
       const spec = defaultSpec(kind);
       for (let i = 0; i < 5; i++) drillHoles(buildFurniture(spec));

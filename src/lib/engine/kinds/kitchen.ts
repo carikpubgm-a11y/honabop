@@ -109,7 +109,7 @@ export function buildKitchen(spec: KitchenSpec, rules: HardwareRules = DEFAULT_H
     if (type === "dishwasher") {
       bodies.push(null);
       if (i > 0 && i < lower.length - 1) return;
-      const panel = plan.add("side", "body", [i === 0 ? 0 : width - BOARD, 0, PIPE_SPACE], [BOARD, under, depth - OVERHANG - PIPE_SPACE], { section: i });
+      const panel = plan.add("side", "body", [i === 0 ? 0 : width - BOARD, 0, PIPE_SPACE], [BOARD, under, depth - OVERHANG - PIPE_SPACE], { section: i, grain: "y" });
       plan.fix({ kind: "joint", face: top, edge: panel, hidden: true, cam: i === 0 ? 1 : -1 });
       ends.push(panel);
       return;

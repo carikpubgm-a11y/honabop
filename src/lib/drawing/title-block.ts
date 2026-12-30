@@ -28,6 +28,8 @@ export interface DocumentInfo {
   sheet?: { no: number; of?: number | undefined } | undefined;
   scale?: string | undefined;
   status?: string | undefined;
+  /** Only `true` takes the note about unconfirmed fastener rules off the drawing. */
+  confirmed?: boolean | undefined;
   /** Smallest width and height measured in the customer's room, mm. */
   room?: { width?: number | undefined; height?: number | undefined } | undefined;
 }
