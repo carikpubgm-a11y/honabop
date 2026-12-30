@@ -19,6 +19,7 @@ export const konstruktor = {
     title: "Nima yigʻamiz?",
     text: "Turini tanlang. Oʻlchamini oʻzingiz yozasiz, mebel va narxi shu zahoti oʻzgaradi.",
     range: (min: string, max: string) => `eni ${min}–${max} mm`,
+    pictured: (price: string) => `3D tasvirdagisi: ${price}`,
     ready: "Noldan boshlagingiz kelmasa:",
     samples: "tayyor namunadan boshlash",
   },

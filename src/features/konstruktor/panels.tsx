@@ -169,14 +169,16 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
       </p>
       <div className="flex items-center gap-4 border-t border-line pt-3">
         <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:hidden" />
-        <dl className="relative grid grow gap-1 text-sm">
-          <Row name={text.look.inside}>{insideText(spec).toLowerCase()}</Row>
-          <Row name={text.look.parts}>{text.look.pieces(buildOf(specForSelection(spec, selection)).parts.length)}</Row>
-          {leadDays === null ? null : <Row name={text.look.ready}>{text.look.by(formatDate(addWorkingDays(todayIso(), leadDays)))}</Row>}
+        <div className="relative grow text-sm">
+          <dl className="grid gap-1">
+            <Row name={text.look.inside}>{insideText(spec).toLowerCase()}</Row>
+            <Row name={text.look.parts}>{text.look.pieces(buildOf(specForSelection(spec, selection)).parts.length)}</Row>
+            {leadDays === null ? null : <Row name={text.look.ready}>{text.look.by(formatDate(addWorkingDays(todayIso(), leadDays)))}</Row>}
+          </dl>
           <div className="lg:absolute lg:-bottom-3 lg:right-0">
             <TextButton onClick={onInside}>{text.look.change}</TextButton>
           </div>
-        </dl>
+        </div>
       </div>
     </div>
   );
@@ -346,6 +348,7 @@ function useReach(spec: FurnitureSpec) {
 export function SizesPanel({ design, build, why }: { design: DesignState; build: FurnitureBuild; why: string | null }) {
   const { spec, edit, move, settle } = design;
   const limits = useReach(spec);
+  const stopped = AXES.find((axis) => axis === design.reason?.field) ?? "width";
   return (
     <div className="grid lg:gap-7">
       {AXES.map((axis) => (
@@ -373,14 +376,14 @@ export function SizesPanel({ design, build, why }: { design: DesignState; build:
               onChange={(value) => move({ type: "size", axis }, value, `size:${axis}`)}
             />
           </div>
+          {/* Under its own slider: only what is below the hand moves. */}
+          {why && axis === stopped ? (
+            <p role="status" className="mt-2 rounded-md bg-clay-pale px-4 py-3 text-sm font-medium">
+              {why}
+            </p>
+          ) : null}
         </div>
       ))}
-      {/* Below the sliders, so that nothing moves under the hand. */}
-      {why ? (
-        <p role="status" className="rounded-md bg-clay-pale px-4 py-3 text-sm font-medium">
-          {why}
-        </p>
-      ) : null}
       <HelpLink href={PAGES.measure.href} className="justify-self-start">
         {text.size.how}
       </HelpLink>

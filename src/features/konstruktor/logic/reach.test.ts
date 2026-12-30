@@ -3,7 +3,7 @@ import { FURNITURE_KINDS, type FurnitureSpec, type KitchenSpec } from "@/lib/con
 import { defaultSpec } from "@/lib/engine";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { crowded } from "../Overlay";
+import { clearOf, crowded } from "../Overlay";
 import { limitsOf } from "./bays";
 import { LEAST, buildOf, place, reachOf, type Axis } from "./edit";
 import { removeModule, splitModule } from "./kinds";
@@ -28,6 +28,7 @@ test.each(FURNITURE_KINDS)("%s: both ends of what is written under a size can be
       for (const past of [limits.min, limits.max]) {
         const { spec: stopped, reason } = place<FurnitureSpec>(spec, { type: "size", axis }, past);
         if (stopped[axis] === past) continue;
+        expect(reason?.field).toBe(axis);
         expect(reason?.message).toBeTruthy();
         expect(VAGUE).not.toContain(reason!.message);
       }
@@ -71,6 +72,7 @@ test("a size past the end goes to that end, and only that end is named", () => {
   expect(height).toEqual({ min: 250, max: 700 });
   // 240 is read as 240 cm only where so high can be made.
   expect(["100", "200", "240"].map((typed) => readSize(typed, height))).toEqual([100, 200, 240]);
+  expect([readSize("200 mm", height), readSize("70 mm", height)]).toEqual([200, 70]);
   const low = place<FurnitureSpec>(stand, { type: "size", axis: "height" }, 240);
   expect([low.spec.height, low.reason?.message, low.reason?.fix]).toEqual([250, "Boʻyi 250 mm dan kichik boʻlmaydi", ""]);
   const wide = place<FurnitureSpec>(defaultSpec("kitchen"), { type: "size", axis: "width" }, 4050);
@@ -80,4 +82,11 @@ test("a size past the end goes to that end, and only that end is named", () => {
 test("numbers under the bays that would touch are left out", () => {
   const bays = (px: number) => [0, 1, 2].map((i) => ({ at: (i + 0.5) * px, px, digits: 3 }));
   expect([crowded(bays(30), false), crowded(bays(45), false), crowded(bays(38), true), crowded(bays(60), true)]).toEqual([true, false, true, false]);
+});
+
+test("a number of a height stands clear of the handle of the divider", () => {
+  expect(clearOf(null, 300, 100)).toBe(300);
+  expect(clearOf(300, 200, 100)).toBe(200);
+  expect(clearOf(300, 310, 100)).toBe(254);
+  expect(clearOf(300, 310, 250)).toBeNull();
 });

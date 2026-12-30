@@ -224,7 +224,7 @@ export function place<S extends FurnitureSpec>(spec: S, target: Target, wanted: 
   }
   const last = good === now ? spec : moved(spec, target, good);
   const why = problem(moved(spec, target, bad)) ?? reason;
-  return { spec: last, reason: { ...why, ...sizeWords(spec, target, value, good) } };
+  return { spec: last, reason: { ...why, ...sizeWords(spec, target, value, good), ...(target.type === "size" && { field: target.axis }) } };
 }
 
 /** A change that either works as a whole or changes nothing. */

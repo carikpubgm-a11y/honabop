@@ -11,19 +11,19 @@ import { PICTURE, inPicture, picturedPrice, picturedSample, startPrice } from ".
 
 const text = t.konstruktor;
 
-const NARROW = "lg:col-span-2";
+const NARROW = "lg:col-span-5";
 /**
  * Two rows on a computer, every picture as wide as its furniture asks for. `at`: which part of the picture stays when
  * it is cut to its place, 0 is the left (upper) edge and 1 the right (lower) one.
  */
 const TILES: { kind: FurnitureKind; place: string; shape: string; at: readonly [number, number]; sizes: string }[] = [
-  { kind: "wardrobe", place: "col-span-2 lg:col-span-5", shape: "aspect-[16/10]", at: [0.42, 0.7], sizes: "(min-width: 1024px) 44vw, 100vw" },
-  { kind: "walk-in", place: "lg:col-span-3", shape: "aspect-square", at: [0.5, 0.7], sizes: "(min-width: 1024px) 40vw, 80vw" },
-  { kind: "bookcase", place: "lg:col-span-4", shape: "aspect-square", at: [0.5, 0.7], sizes: "(min-width: 1024px) 40vw, 80vw" },
-  { kind: "kitchen", place: "col-span-2 lg:col-span-4", shape: "aspect-[16/10]", at: [0.5, 0.7], sizes: "(min-width: 1024px) 34vw, 100vw" },
-  { kind: "chest", place: NARROW, shape: "aspect-square", at: [0.46, 0.8], sizes: "(min-width: 1024px) 30vw, 80vw" },
-  { kind: "desk", place: NARROW, shape: "aspect-square", at: [0.5, 0.8], sizes: "(min-width: 1024px) 30vw, 80vw" },
-  { kind: "tv", place: "col-span-2 lg:col-span-4", shape: "aspect-[16/10]", at: [0.5, 0.8], sizes: "(min-width: 1024px) 34vw, 100vw" },
+  { kind: "wardrobe", place: "col-span-2 lg:col-span-9", shape: "aspect-[16/10]", at: [0.42, 0.7], sizes: "(min-width: 1024px) 44vw, 100vw" },
+  { kind: "walk-in", place: "lg:col-span-7", shape: "aspect-[5/4]", at: [0.33, 0.7], sizes: "(min-width: 1024px) 40vw, 80vw" },
+  { kind: "bookcase", place: "lg:col-span-8", shape: "aspect-[5/4]", at: [0.4, 0.7], sizes: "(min-width: 1024px) 40vw, 80vw" },
+  { kind: "kitchen", place: "col-span-2 lg:col-span-7", shape: "aspect-[16/10]", at: [0.5, 0.7], sizes: "(min-width: 1024px) 34vw, 100vw" },
+  { kind: "chest", place: NARROW, shape: "aspect-[5/4]", at: [0.62, 0.8], sizes: "(min-width: 1024px) 30vw, 80vw" },
+  { kind: "desk", place: NARROW, shape: "aspect-[5/4]", at: [0.52, 0.8], sizes: "(min-width: 1024px) 30vw, 80vw" },
+  { kind: "tv", place: "col-span-2 lg:col-span-7", shape: "aspect-[16/10]", at: [0.5, 0.8], sizes: "(min-width: 1024px) 34vw, 100vw" },
 ];
 
 /** The real width of the furniture in the picture, measured on the floor before it; of the first one the height, too. */
@@ -87,11 +87,11 @@ export function StartPage() {
     <>
       <SiteHeader />
       <main id="main" className="page-x pb-20 pt-3 lg:pb-28">
-        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-2 pb-3">
+        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-2 pb-4.5">
           <h1 className="text-title">{text.start.title}</h1>
           <p className="max-w-[46ch] text-lg text-graphite-soft">{text.start.text}</p>
         </div>
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-12 lg:gap-x-5 lg:gap-y-5">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-[repeat(24,minmax(0,1fr))] lg:gap-x-5 lg:gap-y-5.5">
           {TILES.filter(({ kind }) => readyKinds.includes(kind)).map(({ kind, place, shape, at, sizes }, i) => {
             const slug = KIND_SLUGS[kind];
             const { min, max } = kind === "wardrobe" ? LIMITS.width : KIND_LIMITS[kind].width;
@@ -104,28 +104,29 @@ export function StartPage() {
                     className={cx(
                       "relative block overflow-hidden rounded-md [container-type:size] lg:aspect-auto",
                       shape,
-                      i < 3 ? "lg:h-[clamp(16rem,29.8svh,24rem)]" : "lg:h-[clamp(12.5rem,23.2svh,19rem)]",
+                      i < 3 ? "lg:h-[clamp(16rem,32svh,24rem)]" : "lg:h-[clamp(12.5rem,25svh,19rem)]",
                     )}
                     style={{ "--at": `${at[0] * 100}% ${at[1] * 100}%` } as CSSProperties}
                   >
+                    {/* On so small a picture the plate would cover the furniture: the same words stand under it, beside the price. */}
                     <RenderImage
                       id={`tur-${slug}`}
                       alt=""
                       sizes={sizes}
                       priority={i < 3}
                       cover
-                      className="h-full w-full [&_figcaption]:bottom-auto [&_figcaption]:right-1.5 [&_figcaption]:top-1.5 [&_figcaption]:text-[13px] [&_img]:object-(--at)"
+                      className="h-full w-full [&_figcaption]:sr-only [&_img]:object-(--at)"
                     />
                     <Measures kind={kind} at={at} tall={i === 0} />
                   </span>
-                  <span className={cx("mt-2 flex flex-wrap items-baseline justify-between gap-x-4", place === NARROW && "lg:block")}>
+                  <span className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="display block text-[1.75rem] leading-tight decoration-2 underline-offset-4 group-hover:underline">{text.kinds[kind]}</span>
                     <span className="text-sm text-graphite-soft">{text.start.range(formatNumber(min), formatNumber(max))}</span>
                   </span>
-                  <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-semibold tabular-nums">{t.katalog.from(formatSom(startPrice(kind)))}</span>
                     <SamplePriceTag />
-                    {pictured === null ? null : <span className="basis-full text-sm tabular-nums text-graphite-soft">{t.katalog.index.pictured(formatSom(pictured))}</span>}
+                    {pictured === null ? null : <span className="basis-full text-sm tabular-nums text-graphite-soft">{text.start.pictured(formatSom(pictured))}</span>}
                   </span>
                 </Link>
               </li>

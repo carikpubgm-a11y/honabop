@@ -36,6 +36,16 @@ interface OverlayProps {
   onPick: (section: number, shelf: number | null) => void;
 }
 
+/** How high the handles of the dividers are on a computer, as a part of the bay. */
+const GRIP = 0.42;
+
+/** Where a number stands so that a handle does not cover it: over the handle, or nowhere when its line ends before. */
+export function clearOf(grip: number | null, y: number, top: number): number | null {
+  const reach = 28 + 18;
+  if (grip === null || Math.abs(y - grip) >= reach) return y;
+  return grip - reach > top + 14 ? grip - reach : null;
+}
+
 /** Whether the numbers under the bays would touch each other. */
 export function crowded(bays: { at: number; px: number; digits: number }[], wide: boolean): boolean {
   const plate = ({ px, digits }: (typeof bays)[number]) => (wide ? 12 + digits * 9.6 : px < 28 ? 6 + digits * 6.7 : 12 + digits * 7.8);
@@ -144,11 +154,11 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
   const near = mm(wide ? 26 : 14);
   // Where the numbers would touch, on a narrow phone or a narrow piece, the outer sizes stay, and inside the width of the chosen bay with them.
   const few = view.width < 380 || crowded(sections.map((s) => ({ at: at(s.x + s.w / 2, -near).x, px: s.w * scale, digits: formatNumber(s.w).length })), wide);
-  const far = mm(wide ? 66 : few ? (editable ? 42 : 22) : 50);
+  const far = mm(wide ? 72 : few ? (editable ? 47 : 22) : 50);
   // In the plane of what is up there: hanging cabinets stand back from the worktop.
   const top = topDepthOf(build);
   // That plane is farther away and so nearer to the middle: keep clear of the line of the worktop.
-  const left = -mm(top < D - 60 ? (wide ? 92 : 44) : wide ? 44 : 22);
+  const left = -mm(top < D - 60 ? (wide ? 92 : 44) : wide ? 44 : 27);
   const outer = { width: [at(0, -far), at(W, -far)], height: [at(left, 0, top), at(left, H, top)] } as const;
   // Along the lower edge of the side that can be seen.
   const side = W + mm(wide ? 18 : 10);
@@ -164,6 +174,9 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
     (few && !canEdit) || !(wardrobe || spec.kind === "walk-in") || (editable && !wide)
       ? []
       : measured.filter((k) => !wide || sections[k]!.w * scale > 52).flatMap((k) => freeGaps(spec, k).map((gap, i) => ({ key: `${k}-${i}`, x: sections[k]!.x + mm(wide ? 20 : 13), from: floor + gap.from, to: floor + gap.to })));
+
+  // In a narrow bay the numbers of the heights and the handles of the dividers want the same place.
+  const grip = editable && wide && sections[active]!.w * scale < 84 ? at(0, floor + (ceiling - floor) * GRIP).y : null;
 
   // Beside the line of the height and the number on it, on the floor, as tall as the furniture's own scale makes them.
   const stand = left - mm(wide ? 74 : 36) - PERSON_MM.width / 2;
@@ -191,11 +204,11 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
         {/* Beside its line, which is too short to carry a number. */}
         {levels.map((y) => label(at(inner, 0), at(inner, y), y, `l${y}`, cx(small, "bg-paper text-measure")))}
         {canEdit ? null : label(beside(deep[0]), beside(deep[1]), D, "D", big)}
-        {heights.map((h) => (
+        {heights.map((h) => ({ ...h, y: clearOf(grip, (at(h.x, h.from).y + at(h.x, h.to).y) / 2, at(h.x, h.to).y) })).map((h) => h.y === null ? null : (
           <span
             key={h.key}
             className={cx("display absolute -translate-y-1/2 rounded-sm bg-paper px-1.5 py-0.5 tabular-nums text-measure", wide ? "text-lg" : "text-sm")}
-            style={{ left: at(h.x, h.from).x + 5, top: (at(h.x, h.from).y + at(h.x, h.to).y) / 2 }}
+            style={{ left: at(h.x, h.from).x + 5, top: h.y }}
           >
             {formatNumber(h.to - h.from)}
           </span>
@@ -260,12 +273,13 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
                 {...keys(target)}
                 className={cx(
                   "absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-white transition-[width,height]",
-                  on ? "h-5 w-14 border-2" : "h-2 w-9 border",
+                  on ? "h-5 border-2" : "h-2 border",
                   dragged === tagOf(target) && blocked ? "bg-danger" : "bg-measure",
                 )}
-                style={{ left: spot.x, top: spot.y }}
+                // Never over the side of a narrow bay, where the number of the height stands.
+                style={{ left: spot.x, top: spot.y, width: Math.min(on ? 56 : 36, board.w * scale - 6) }}
               >
-                {on ? <span className="h-0.5 w-5 rounded-full bg-white" /> : null}
+                {on ? <span className="h-0.5 w-2/5 rounded-full bg-white" /> : null}
               </span>
             );
           })
@@ -274,7 +288,7 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
         ? sections.slice(0, -1).map((s, i) => {
             const target = uprightAfter(spec, i);
             if (!target) return null;
-            const spot = at(s.x + s.w + (kitchen ? 0 : BOARD / 2), floor + (ceiling - floor) * (wide ? 0.42 : 0.12) + (kitchen ? 160 : 0));
+            const spot = at(s.x + s.w + (kitchen ? 0 : BOARD / 2), floor + (ceiling - floor) * (wide ? GRIP : 0.12) + (kitchen ? 160 : 0));
             const value = valueOf(spec, target) ?? 0;
             return (
               <span
