@@ -124,7 +124,8 @@ function HeroWorld({ story, onDrawable, onLabels, onReady, onLost, phone, blocko
 
   useFrame(({ camera, size, gl }) => {
     if (!world.current || !open.current || gl.getContext().isContextLost()) return;
-    onLabels(world.current.update(story.current, gl, camera as PerspectiveCamera, size.width, size.height));
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    onLabels(world.current.update(story.current, gl, camera as PerspectiveCamera, size.width, size.height, rem));
     if (!announced.current) {
       announced.current = true;
       onReady();

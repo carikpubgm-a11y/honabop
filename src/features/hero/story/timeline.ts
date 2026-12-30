@@ -9,6 +9,12 @@ const copyWindows = [
   [0.766, 0.782, 1, 1],
 ] as const;
 
+/** The scene whose text belongs to this progress. */
+export const sceneAt = (progress: number) => {
+  const scene = copyWindows.findIndex(([, , , gone]) => progress < gone);
+  return scene < 0 ? copyWindows.length - 1 : scene;
+};
+
 /**
  * The whole story on one timeline of length 1. Rests: 0.145-0.206, 0.366-0.472,
  * 0.585-0.61 plus 0.695-0.75, 0.92-1.

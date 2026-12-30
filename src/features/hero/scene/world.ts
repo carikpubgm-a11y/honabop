@@ -161,8 +161,8 @@ export function createWorld(data: SceneData, { blockout, phone }: WorldOptions) 
   const sunColors = [new Color("#ffffff"), new Color("#ffe9cf")] as const;
   const groundColors = [new Color("#d8d2c8"), new Color("#d8b8a4")] as const;
 
-  function update(state: StoryState, gl: WebGLRenderer, camera: PerspectiveCamera, width: number, height: number): DimensionLabel[] {
-    const view = framingAt(state.shot, width, height);
+  function update(state: StoryState, gl: WebGLRenderer, camera: PerspectiveCamera, width: number, height: number, rem: number): DimensionLabel[] {
+    const view = framingAt(state.shot, width, height, rem);
     const distance = height / view.scale / 2 / Math.tan((view.fov * Math.PI) / 360);
     const azimuth = (view.azimuth * Math.PI) / 180;
     const elevation = (view.elevation * Math.PI) / 180;
