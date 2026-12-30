@@ -4,19 +4,18 @@ import { cardOf, factsOf } from "@/features/katalog/facts";
 import { FrontDrawing } from "@/features/katalog/FrontDrawing";
 import { KindTabs } from "@/features/katalog/KindTabs";
 import { Gallery } from "@/features/katalog/Gallery";
-import { SamplePicture, hasRender, pictureLabel, picturesFirst } from "@/features/katalog/SamplePicture";
+import { SamplePicture, hasRender, pictureLabel } from "@/features/katalog/SamplePicture";
 import { t } from "@/lib/i18n";
-import { mixKinds } from "./order";
+import { mixKinds, withWide } from "./order";
 
 const text = t.katalog.gallery;
-/** Wide pieces that may carry a row of their own, best first. Only those with a picture do, and three are enough. */
-const WIDE = ["past-tv-tumba", "kichik-oq-oshxona", "katta-kabinet-stoli", "eman-oshxona-tosh-usti", "tokchali-tv-devor", "ish-stoli-tortmali"];
+/** Wide pieces that may carry a row of their own, best first. Only those with a picture do, and four are enough. */
+const WIDE = ["past-tv-tumba", "eman-oshxona-tosh-usti", "katta-kabinet-stoli", "yashil-oshxona", "kichik-oq-oshxona", "tokchali-tv-devor", "ish-stoli-tortmali"];
 
 export function GalleryPage() {
-  const wide = WIDE.map((slug) => findSample(slug)!).filter(hasRender).slice(0, 3);
-  const mixed = picturesFirst(mixKinds(samples));
-  const lead = wide[0];
-  const list = lead ? [lead, ...mixed.filter((sample) => sample !== lead)] : mixed;
+  const wide = WIDE.map((slug) => findSample(slug)!).filter(hasRender).slice(0, 4);
+  const mixed = mixKinds(samples).filter((sample) => !wide.includes(sample));
+  const list = [...withWide(wide, mixed.filter(hasRender)), ...mixed.filter((sample) => !hasRender(sample))];
   const isWide = new Set(wide.map(({ slug }) => slug));
   const pictures = Object.fromEntries(
     list.map((sample, i) => [sample.slug, <SamplePicture key={sample.slug} sample={sample} ratio={factsOf(sample).ratio} priority={i < 3} sizes={isWide.has(sample.slug) ? "(min-width: 768px) 65vw, 92vw" : "(min-width: 768px) 38vw, 60vw"} />]),

@@ -1,9 +1,9 @@
 import { RenderImage } from "@/components/ui";
 import { findRender } from "@/content/renders";
-import { sampleRender } from "@/content/samples";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import { factsOf } from "./facts";
+import { roomRender } from "./faces";
 import { FrontDrawing } from "./FrontDrawing";
 import type { Sample } from "@/lib/contracts";
 
@@ -21,7 +21,7 @@ interface SamplePictureProps {
 /** What the picture of a sample is, for places where the label stands beside it. */
 export const pictureLabel = (sample: Sample) => (hasRender(sample) ? t.common.render : t.katalog.drawing);
 
-export const hasRender = (sample: Sample) => findRender(sampleRender(sample.slug).room) !== null;
+export const hasRender = (sample: Sample) => roomRender(sample) !== null;
 
 /** A drawing never stands before a picture: people look at pictures first. The order is kept otherwise. */
 export const picturesFirst = (samples: readonly Sample[]) => [...samples].sort((a, b) => Number(hasRender(b)) - Number(hasRender(a)));
@@ -32,7 +32,7 @@ export const picturesFirst = (samples: readonly Sample[]) => [...samples].sort((
  */
 export function SamplePicture({ sample, sizes, id, phoneId, ratio, priority, className }: SamplePictureProps) {
   const alt = t.katalog.pictureAlt(sample.title, sample.spec.width, sample.spec.height, sample.spec.depth);
-  const render = [id, sampleRender(sample.slug).room].find((name) => name !== undefined && findRender(name));
+  const render = id !== undefined && findRender(id) ? id : roomRender(sample);
   if (render) return <RenderImage id={render} phoneId={render === id ? phoneId : undefined} alt={alt} sizes={sizes} priority={priority} cover className={cx("h-full w-full overflow-hidden", className)} />;
   const { build } = factsOf(sample);
   return (

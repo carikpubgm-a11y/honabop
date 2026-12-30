@@ -78,7 +78,8 @@ test("filter: the address keeps it, back undoes it, the count is said", async ({
 test("one row of tabs leads through the whole catalogue, pictures before drawings", async ({ page }) => {
   await page.goto("/katalog");
   const tabs = page.getByRole("navigation", { name: "Katalog turlari" });
-  await expect(tabs.getByRole("link")).toHaveCount(kinds.length + 1);
+  await expect(tabs.getByRole("link")).toHaveCount(kinds.length + 2);
+  await expect(tabs.getByRole("link", { name: "Turlar" })).toHaveAttribute("aria-current", "page");
   await tabs.getByRole("link", { name: "Hammasi" }).click();
   await expect(page).toHaveURL(/\/namunalar$/);
   await expect(tabs.getByRole("link", { name: "Hammasi" })).toHaveAttribute("aria-current", "page");
@@ -106,7 +107,7 @@ test("filter by keyboard; nothing fits: the closest is offered with the reason",
 
 test("from the catalogue to the constructor with the same furniture", async ({ page }) => {
   await page.goto("/katalog");
-  await page.getByRole("link", { name: "Kitob javoni", exact: true }).click();
+  await page.getByRole("article").getByRole("link", { name: "Kitob javoni", exact: true }).click();
   await expect(page).toHaveURL(/\/katalog\/kitob-javoni$/);
   await cards(page).getByRole("link", { name: "Tor kitob javoni" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Tor kitob javoni" })).toBeVisible();

@@ -7,8 +7,10 @@ import { FURNITURE_KINDS, TIERS, VARIANTS, isWardrobe, materialIdSchema } from "
 import { buildFurniture, quote, readyKinds, samplePriceList, specForSelection } from "@/lib/engine";
 import { katalog } from "@/lib/i18n/uz/katalog";
 import { wardrobePrice } from "@/features/materiallar/facts";
-import { mixKinds } from "@/features/namunalar/order";
+import { mixKinds, withWide } from "@/features/namunalar/order";
 import { budgetsOf, cardOf, cheapestOf, factsOf, samplesOf } from "./facts";
+import { faceOf, kindRender } from "./faces";
+import { hasRender, picturesFirst } from "./SamplePicture";
 import { BUDGETS, COLOR_GROUPS, NO_FILTER, STYLES, WIDTHS, choices, countWith, matches, misses, nearest, readFilter, writeFilter, type Filter } from "./filter";
 
 const cards = samples.map(cardOf);
@@ -155,5 +157,23 @@ describe("words and pictures", () => {
         const entry = findRender(id);
         for (const width of entry?.widths ?? []) expect(existsSync(`public/render/${id}/${width}.avif`), id).toBe(true);
       }
+  });
+});
+
+describe("order of the gallery", () => {
+  it("spreads the big pictures evenly and loses nothing", () => {
+    expect(withWide(["A", "B"], [1, 2, 3, 4, 5].map(String))).toEqual(["A", "1", "2", "3", "B", "4", "5"]);
+    expect(withWide([], ["1", "2"])).toEqual(["1", "2"]);
+    expect(withWide(["A", "B", "C"], ["1"])).toEqual(["A", "1", "B", "C"]);
+  });
+  it("puts pictures before drawings and keeps the order otherwise", () => {
+    const sorted = picturesFirst(samples);
+    expect(new Set(sorted)).toEqual(new Set(samples));
+    const drawn = sorted.map(hasRender);
+    expect(drawn).toEqual([...drawn].sort((a, b) => Number(b) - Number(a)));
+    expect(sorted.filter(hasRender)).toEqual(samples.filter(hasRender));
+  });
+  it("shows the picture of a kind only with the sample that stands in it", () => {
+    for (const kind of FURNITURE_KINDS) for (const sample of samplesOf(kind)) if (kindRender(sample)) expect(faceOf(kind)).toBe(sample);
   });
 });

@@ -52,7 +52,7 @@ export function ApartPicture({ id, drawing, spec, selection, alt, children }: Ap
         </>
       ) : drawing ? (
         <figure className="page-x relative pb-10 pt-6">
-          <div role="img" aria-label={alt} className="mx-auto max-w-[60rem] [&_svg]:h-auto [&_svg]:max-h-[80svh] [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: drawing }} />
+          <div role="img" aria-label={alt} className="mx-auto max-w-[60rem] max-md:-mx-3 max-md:[&_.bubble]:origin-center max-md:[&_.bubble]:scale-175 max-md:[&_.bubble]:[transform-box:fill-box] max-md:[&_.letter]:hidden max-md:[&_[data-letter]]:hidden [&_svg]:h-auto [&_svg]:max-h-[80svh] [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: drawing }} />
           <figcaption className="absolute bottom-3 right-5 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.katalog.drawing}</figcaption>
         </figure>
       ) : (

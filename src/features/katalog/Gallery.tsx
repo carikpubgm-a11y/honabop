@@ -67,9 +67,9 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
         </div>
         {found.length === 0 ? <p className="mt-1 max-w-[56ch] text-graphite-soft">{text.filter.noneText(close.length)}</p> : null}
         <h2 className="sr-only">{text.filter.list}</h2>
-        <ul className={cx("mt-3 flex flex-wrap gap-x-4 gap-y-9 md:mt-4 md:gap-x-6 md:gap-y-12", large ? "[--row:15rem] md:[--row:27rem]" : "[--row:8.4rem] md:[--row:20rem]")}>
+        <ul className={cx("mt-3 flex flex-wrap gap-x-4 gap-y-9 md:mt-4 md:gap-x-6 md:gap-y-12", large ? "[--row:15rem] md:[--row:21rem]" : "max-md:grid max-md:grid-cols-2 max-md:[grid-auto-flow:dense] md:[--row:20rem]")}>
           {list.map(({ card, misses }, i) => (
-            <Card key={card.slug} last={i === list.length - 1} card={card} misses={misses} picture={pictures[card.slug]} label={labels[card.slug]!} {...stand(card.slug)} />
+            <Card key={card.slug} last={i === list.length - 1} card={card} misses={misses} picture={pictures[card.slug]} label={labels[card.slug]!} {...stand(card.slug)} large={large} />
           ))}
           <OwnTile kind={kind} />
         </ul>
@@ -83,18 +83,23 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
 /** Rows fill themselves: the width of a picture follows the shape of the furniture, so all pictures of a row are equally high. */
 const share = (ratio: number): CSSProperties => ({ flexGrow: ratio * 100, flexBasis: `calc(var(--row) * ${ratio})` });
 
+/** Shape of the pictures that stand two in a row on a phone. */
+const PAIR = 1.2;
+
 /** LDSP and MDF stay capital. */
 const lower = (name: string) => (/^.[A-Z]/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1));
 
-function Card({ card, misses, picture, label, featured, flip, drawing, last }: { last: boolean; card: CardFacts; misses: Miss[]; picture: ReactNode; label: string; featured: boolean; /** Picture on the right. */ flip: boolean; drawing: ReactNode }) {
+function Card({ card, misses, picture, label, featured, flip, drawing, last, large }: { last: boolean; large: boolean; card: CardFacts; misses: Miss[]; picture: ReactNode; label: string; featured: boolean; /** Picture on the right. */ flip: boolean; drawing: ReactNode }) {
+  // Two equal columns on a phone; what would be cut in one of them takes both.
+  const wide = !large && card.ratio > PAIR;
   return (
     <li
       // The last one leaves the rest of its row to the tile beside it instead of growing over it.
-      style={{ ...share(card.ratio), ...(last && { maxWidth: `min(100%, calc(var(--row) * ${card.ratio * 1.2}))` }) }}
-      className={cx("group relative flex min-w-37 max-w-full flex-col", featured && "md:mb-4 md:grid md:basis-full! md:items-stretch md:gap-x-10", featured && (flip ? "md:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]" : "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]"))}
+      style={{ ...share(card.ratio), "--ratio": card.ratio, "--cap": `calc(var(--row) * ${card.ratio * 1.2})` } as CSSProperties}
+      className={cx("group relative flex min-w-37 max-w-full flex-col", last && "md:max-w-(--cap)", wide && "max-md:col-span-2", featured && "md:mb-4 md:grid md:basis-full! md:items-stretch md:gap-x-10", featured && (flip ? "md:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]" : "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]"))}
       data-testid="sample-card"
     >
-      <div style={{ aspectRatio: card.ratio }} className={cx("overflow-hidden rounded-sm bg-paper-deep max-md:[&_figcaption]:hidden", featured && "md:aspect-[16/9]! md:w-full md:self-start", flip && "md:order-2")}>
+      <div className={cx("aspect-(--ratio) overflow-hidden rounded-sm bg-paper-deep max-md:[&_figcaption]:hidden", !large && (wide ? "max-md:aspect-[3/2]" : "max-md:aspect-[6/5]"), featured && "md:aspect-[16/9]! md:w-full md:self-start", flip && "md:order-2")}>
         {picture}
       </div>
       <div className="flex grow flex-col">
@@ -116,9 +121,7 @@ function Card({ card, misses, picture, label, featured, flip, drawing, last }: {
         </Link>
       </h3>
       <p className="mt-1 text-graphite-soft max-md:text-[0.82rem]">
-        {text.size(card.width, card.height, card.depth)}
-        {"\u00a0"}
-        {t.common.mm}
+        <span className="whitespace-nowrap">{text.size(card.width, card.height, card.depth)}</span> {t.common.mm}
         {card.top === null ? null : `, ${text.card.withTop(formatNumber(card.top))}`}
         <span className="block">
           {text.card.tier(t.configurator.budget.tiers[card.tier].title)}, {card.front === null ? text.card.open : lower(t.engine.materials[card.front])}
@@ -148,8 +151,8 @@ function missText(miss: Miss, card: CardFacts): string {
 /** Takes what the last row leaves empty. */
 function OwnTile({ kind }: { kind?: FurnitureKind }) {
   return (
-    <li className="mm-paper @container min-h-56 max-w-full grow-[40] basis-64 self-stretch overflow-hidden rounded-sm bg-white md:max-h-[36rem] md:min-h-(--row)">
-      <div className="flex h-full flex-col justify-between gap-6 p-6 @3xl:flex-row-reverse @3xl:items-center md:p-8">
+    <li className="mm-paper @container max-w-full max-md:col-span-2 md:min-h-56 grow-[40] basis-64 self-stretch overflow-hidden rounded-sm bg-white md:max-h-[36rem] md:min-h-(--row)">
+      <div className="flex h-full flex-col justify-between gap-6 p-6 @xl:flex-row-reverse @xl:items-center md:p-8">
         <EmptyPlan />
         <div className="flex flex-col items-start gap-3">
           <p className="display max-w-[12ch] text-head">{text.own.title}</p>
@@ -167,7 +170,7 @@ function OwnTile({ kind }: { kind?: FurnitureKind }) {
 function EmptyPlan() {
   const line = "bg-measure";
   return (
-    <div aria-hidden className="display grid min-h-40 w-full flex-1 grid-cols-[1.6rem_1fr] grid-rows-[1.6rem_1fr] gap-3 text-xl text-measure @3xl:h-full @3xl:max-w-[50%]">
+    <div aria-hidden className="display grid min-h-32 w-full md:min-h-40 flex-1 grid-cols-[1.6rem_1fr] grid-rows-[1.6rem_1fr] gap-3 text-xl text-measure @xl:h-full @xl:max-w-[50%]">
       <span className="col-start-2 flex items-center gap-2 border-x-2 border-measure">
         <i className={cx("h-0.5 flex-1", line)} />
         {text.own.width}
@@ -199,7 +202,7 @@ function Wall({ cards, fits, pictures, height }: { cards: CardFacts[]; fits: Set
       <div className="relative overflow-x-auto overscroll-x-contain" tabIndex={0} role="group" aria-labelledby="wall">
         <ul
           style={{ "--mm": `min(${(19 / height).toFixed(5)}rem, max(var(--floor), calc((min(100vw, 96rem) - ${9.5 + 1.75 * (sorted.length - 1)}rem) / ${total})))` } as CSSProperties}
-          className="mx-auto flex w-max min-w-full [--floor:0.0032rem] lg:[--floor:0.002rem] max-w-none items-start justify-around gap-5 px-5 pb-5 pt-4 md:gap-7 md:pb-5 md:pt-6 md:px-[clamp(1.25rem,4vw,4rem)]"
+          className="mx-auto flex w-max min-w-full [--floor:0.0037rem] lg:[--floor:0.002rem] max-w-none items-start justify-around gap-5 px-5 pb-5 pt-4 md:gap-7 md:pb-5 md:pt-6 md:px-[clamp(1.25rem,4vw,4rem)]"
         >
           {sorted.map((card) => (
             <li key={card.slug} style={{ width: `calc(var(--mm) * ${card.width})` }} className={cx("min-w-8 shrink-0 [&_svg]:transition-opacity [&_svg]:duration-300", !fits.has(card.slug) && "[&_svg]:opacity-15")}>
@@ -212,8 +215,9 @@ function Wall({ cards, fits, pictures, height }: { cards: CardFacts[]; fits: Set
                     <span className="relative bg-paper-deep px-1.5 group-hover:underline">{formatNumber(card.width)}</span>
                   </span>
                 </span>
-                <span className="sr-only lg:not-sr-only lg:mt-1.5! lg:block lg:text-center lg:text-sm lg:leading-tight lg:text-graphite-soft">
+                <span className="mt-1.5 block text-center text-sm leading-tight text-graphite-soft">
                   {card.title}
+                  <span className="-mx-4 block whitespace-nowrap pt-0.5">{text.kindPage.tall(formatNumber(card.top ?? card.height))}</span>
                 </span>
               </Link>
             </li>

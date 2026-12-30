@@ -14,7 +14,8 @@ import { designPath } from "@/lib/share";
 import { hasEquipment, insideText } from "@/features/konstruktor/logic/words";
 import { budgetsOf, factsOf, samplesOf, type SampleFacts } from "@/features/katalog/facts";
 import { FrontDrawing } from "@/features/katalog/FrontDrawing";
-import { SamplePicture, picturesFirst } from "@/features/katalog/SamplePicture";
+import { kindRender } from "@/features/katalog/faces";
+import { SamplePicture, hasRender, picturesFirst } from "@/features/katalog/SamplePicture";
 import { ApartPicture } from "./ApartPicture";
 import { SampleStage, type StageView } from "./SampleStage";
 
@@ -99,7 +100,7 @@ function Top({ facts }: { facts: SampleFacts }) {
 }
 
 /** The room, what is behind the doors, and the parts: as far as there is something to show. */
-function viewsOf({ sample, build, parts }: SampleFacts): StageView[] {
+function viewsOf({ sample, kind, build, parts }: SampleFacts): StageView[] {
   const views: StageView[] = [
     {
       key: "photo",
@@ -108,7 +109,12 @@ function viewsOf({ sample, build, parts }: SampleFacts): StageView[] {
       thumb: <SamplePicture sample={sample} ratio={1.5} sizes="6rem" />,
     },
   ];
-  if (hasDoors(build)) {
+  // The picture of the wardrobe kind is this very piece with its doors open.
+  const open = kind === "wardrobe" && hasRender(sample) ? kindRender(sample) : null;
+  if (hasDoors(build) && open) {
+    const picture = (sizes: string) => <RenderImage id={open} alt={text.openAlt(sample.title)} sizes={sizes} cover className="h-full overflow-hidden" />;
+    views.push({ key: "inside", label: text.insideView, picture: picture("(min-width: 1024px) 70vw, 100vw"), thumb: picture("6rem") });
+  } else if (hasDoors(build)) {
     const svg = onScreen(drawings.front({ build, selection: sample.selection, parts }, { doors: false }).svg);
     const drawing = (className: string) => <div className={cx("mx-auto h-full [&_svg]:h-full [&_svg]:w-full", className)} dangerouslySetInnerHTML={{ __html: svg }} />;
     views.push({
@@ -157,9 +163,10 @@ function Apart({ facts }: { facts: SampleFacts }) {
   const { sample, build, parts, partCount, hardware, hardwareCount } = facts;
   const id = sampleRender(sample.slug).apart;
   const drawn = findRender(id) ? null : drawings.exploded({ build, selection: sample.selection, parts, plan: explode(build) }, { t: 1 }).svg;
+  const picture = drawn && onScreen(drawn).replace(LETTER_LINE, '<g class="letter">$1</g>$2');
   return (
     <section aria-labelledby="apart" className="bg-ember-night text-paper">
-      <ApartPicture id={id} drawing={drawn} spec={sample.spec} selection={sample.selection} alt={text.apartAlt(sample.title)}>
+      <ApartPicture id={id} drawing={picture} spec={sample.spec} selection={sample.selection} alt={text.apartAlt(sample.title)}>
         <h2 id="apart" className="text-poster">
           {text.apart}
         </h2>
@@ -171,6 +178,7 @@ function Apart({ facts }: { facts: SampleFacts }) {
       <div className="page-x grid gap-x-16 gap-y-10 py-12 md:py-16 lg:grid-cols-[1fr_1.35fr]">
         <div>
           <p className="max-w-[46ch] text-lg">{text.apartText}</p>
+          {drawn ? <p className="mt-3 max-w-[46ch] text-paper/75 max-md:hidden">{text.letters}</p> : null}
           <details className="group mt-6 border-y border-paper/25">
             <summary className="flex min-h-14 items-center justify-between gap-4 text-lg font-semibold focus-visible:outline-paper [&::-webkit-details-marker]:hidden">
               {text.allHardware(formatNumber(hardwareCount))}
@@ -254,6 +262,8 @@ const Count = ({ value, word }: { value: number; word: string }) => (
 );
 
 /** The scale is true on paper only. */
+/** The line from a letter to its fastener, as src/lib/drawing/svg.ts writes it: hidden on a phone together with the letter. */
+const LETTER_LINE = /(<path [^>]*stroke-opacity="\.75"\/><path [^>]*\/><circle [^>]*\/>)(<g class="bubble" data-letter)/g;
 const onScreen = (svg: string) => svg.replace(/<text[^>]*>M 1:[^<]*<\/text>/g, "");
 
 function Sizes({ facts }: { facts: SampleFacts }) {

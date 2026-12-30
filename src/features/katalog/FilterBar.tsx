@@ -21,7 +21,10 @@ interface FilterBarProps {
   onChange: (next: Filter) => void;
 }
 
-/** One row of buttons. Each opens the native list of its choices, a chosen one turns dark and carries its own way out. */
+/**
+ * On a phone the row is scrolled sideways, so what is chosen comes first there.
+ * One row of buttons. Each opens the native list of its choices, a chosen one turns dark and carries its own way out.
+ */
 export function FilterBar({ cards, filter, onChange }: FilterBarProps) {
   const offered = choices(cards);
   const pick = <K extends "width" | "budget" | "style">(key: K, name: string, options: readonly NonNullable<Filter[K]>[], label: (value: NonNullable<Filter[K]>) => string) => {
@@ -46,7 +49,10 @@ export function FilterBar({ cards, filter, onChange }: FilterBarProps) {
       {pick("budget", words.budget, offered.budget, words.budgets)}
       {pick("style", words.style, offered.style, (style) => words.styles[style])}
       {offered.color.length > 1 ? (
-        <div role="group" aria-label={words.color} className="flex items-center md:ml-2">
+        <div role="group" aria-label={words.color} className="flex items-center md:ml-4">
+          <span aria-hidden className="pr-1 font-medium">
+            {words.color}
+          </span>
           {offered.color.map((color) => {
             const on = filter.color === color;
             return (
@@ -79,7 +85,7 @@ const Cross = ({ name, onClear }: { name: string; onClear: () => void }) => (
 );
 
 const Chosen = ({ name, shown, onClear }: { name: string; shown: string; onClear: () => void }) => (
-  <span className="flex min-h-11 items-center whitespace-nowrap rounded-md bg-graphite pl-4 font-medium text-paper">
+  <span className="flex min-h-11 items-center whitespace-nowrap rounded-md bg-graphite pl-4 font-medium text-paper max-md:-order-1">
     {first(shown)}
     <Cross name={words.remove(name, shown)} onClear={onClear} />
   </span>
@@ -101,7 +107,7 @@ interface PickProps {
 /** A native select under a button, so keys, screen readers and phones know it. */
 function Pick({ name, shown, value, any, options, onChange, onClear }: PickProps): ReactNode {
   return (
-    <span className={cx("flex min-h-11 items-stretch rounded-md whitespace-nowrap", shown ? "bg-graphite text-paper" : "bg-paper-deep hover:bg-line")}>
+    <span className={cx("flex min-h-11 items-stretch rounded-md whitespace-nowrap", shown ? "bg-graphite text-paper max-md:-order-1" : "bg-paper-deep hover:bg-line")}>
       <span className="relative flex items-center rounded-md px-4 font-medium has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-measure">
         <span aria-hidden className="flex items-center gap-2">
           {shown ? first(shown) : name}

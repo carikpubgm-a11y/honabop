@@ -4,10 +4,11 @@ import { readyKinds } from "@/lib/engine";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 
-/** The same row on every page of the catalogue: everything, then each kind. */
-export function KindTabs({ current }: { current: FurnitureKind | "all" | null }) {
+/** The same row on every page of the catalogue: the kinds at a glance, all samples, then each kind. */
+export function KindTabs({ current }: { current: FurnitureKind | "all" | "kinds" }) {
   const text = t.katalog;
   const tabs = [
+    { key: "kinds", href: "/katalog", name: text.kindPage.overview },
     { key: "all", href: "/namunalar", name: text.kindPage.all },
     ...FURNITURE_KINDS.filter((kind) => readyKinds.includes(kind)).map((kind) => ({ key: kind, href: `/katalog/${KIND_SLUGS[kind]}`, name: text.kinds[kind].short })),
   ];

@@ -65,34 +65,38 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
     <section aria-label={text.compare} id="solishtirish" className="scroll-mt-4">
       <div className="grid grid-cols-2">
         {(["a", "b"] as const).map((key) => (
-          <div key={key} className="relative">
-            <div className="aspect-[3/4] overflow-hidden md:aspect-[5/4] md:max-h-[74svh] md:w-full">{pictures[pair[key].id]}</div>
-            <label className="absolute inset-x-0 top-0 block p-3 md:p-6">
-              <span className="sr-only">{key === "a" ? text.left : text.right}</span>
-              <span className="relative flex w-full max-w-md items-center rounded-md bg-paper focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-measure">
-                <span aria-hidden className="min-h-12 w-full content-center rounded-md py-1.5 pl-3 pr-8 font-semibold leading-tight md:min-h-14 md:pl-5 md:text-xl">
-                  {names[pair[key].id]}
-                </span>
-                <select
-                  value={pair[key].id}
-                  onChange={(event) => choose(key, event.target.value)}
-                  className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
-                >
-                  {rows.map((row) => (
-                    <option key={row.id} value={row.id}>
-                      {names[row.id]}
-                    </option>
-                  ))}
-                </select>
-                <svg viewBox="0 0 12 8" className="pointer-events-none absolute right-3 w-3 md:right-5 md:w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                  <path d="m1 1 5 5 5-5" />
-                </svg>
-              </span>
-            </label>
+          <div key={key}>
+            <div className="aspect-square overflow-hidden md:aspect-auto md:h-[clamp(18rem,48svh,30rem)]">{pictures[pair[key].id]}</div>
           </div>
         ))}
       </div>
-      <div className="page-x pb-16 pt-8 md:pb-24 md:pt-12">
+      <div className="page-x pb-16 pt-3 md:pb-24 md:pt-5">
+        <div className="mb-1 grid grid-cols-2 md:mb-3">
+          {(["a", "b"] as const).map((key) => (
+          <label key={key} className={key === "a" ? "pr-1.5 md:pr-12" : "pl-1.5 md:pl-12"}>
+            <span className="sr-only">{key === "a" ? text.left : text.right}</span>
+            <span className="relative flex w-full max-w-md items-center rounded-md bg-paper-deep focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-measure">
+              <span aria-hidden className="min-h-12 w-full content-center rounded-md py-1.5 pl-3 pr-8 font-semibold leading-tight md:min-h-14 md:pl-5 md:text-xl">
+                {names[pair[key].id]}
+              </span>
+              <select
+                value={pair[key].id}
+                onChange={(event) => choose(key, event.target.value)}
+                className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+              >
+                {rows.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {names[row.id]}
+                  </option>
+                ))}
+              </select>
+              <svg viewBox="0 0 12 8" className="pointer-events-none absolute right-3 w-3 md:right-5 md:w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="m1 1 5 5 5-5" />
+              </svg>
+            </span>
+          </label>
+          ))}
+        </div>
         <p role="status" className={pair.a.id === pair.b.id ? "mb-6 text-lg" : "sr-only"}>
           {pair.a.id === pair.b.id ? text.same : `${names[pair.a.id]}, ${names[pair.b.id]}`}
         </p>

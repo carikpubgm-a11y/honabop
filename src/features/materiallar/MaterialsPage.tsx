@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { ButtonLink, SamplePriceTag } from "@/components/ui";
-import { BACK_MATERIAL, FRONT_MATERIALS, WORKTOP_MATERIALS, type MaterialText } from "@/content/materials";
+import { BACK_MATERIAL, FRONT_MATERIALS, WORKTOP_MATERIALS, frontTiersOf, type MaterialText } from "@/content/materials";
 import { NO_FILTER, writeFilter } from "@/features/katalog/filter";
 import { COLORS } from "@/features/katalog/facts";
+import { TIERS } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
 import { formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { Compare, type MaterialRow } from "./Compare";
 import { Swatch } from "./Swatch";
 import { YARDSTICK, wardrobePrice } from "./facts";
-import { whereUsed } from "./words";
+import { usedAsBody, whereUsed } from "./words";
 
 const text = t.katalog.materials;
 const names = t.engine.materials;
@@ -36,34 +38,42 @@ export function MaterialsPage() {
           </h2>
           <p className="mt-3 max-w-[60ch] text-lg">{text.frontsText(t.katalog.size(width, height, depth))}</p>
           {/* One frame for all on purpose: the eye compares surfaces, not pictures. */}
-          <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-10 md:gap-x-6 md:gap-y-14 lg:grid-cols-4">
-            {rows.map((item) => (
-              <li key={item.id} className="flex flex-col">
-                <div className="aspect-square overflow-hidden rounded-sm">
-                  <Swatch id={item.id} sizes="(min-width: 1024px) 24vw, 46vw" />
-                </div>
-                <h3 className="mt-3 text-lg leading-tight md:text-xl">{names[item.id]}</h3>
-                {item.price === null ? null : (
-                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <span className="display text-[1.5rem]">{item.price === least ? text.cheapest : text.dearer(formatSom(item.price - least))}</span>
-                    <SamplePriceTag />
-                  </p>
-                )}
-                <p className="mt-2 max-w-[40ch]">{item.good}</p>
-                <p className="mt-1 text-graphite-soft">{item.used}</p>
-                <p className="mt-auto flex flex-wrap gap-x-6 pt-1">
-                  <Link href={`/materiallar?a=${item.id}&b=${item.id === "ldsp-white" ? "mdf-painted" : "ldsp-white"}#solishtirish`} prefetch={false} className={link}>
-                    {text.choose}
-                    <span className="sr-only">: {names[item.id]}</span>
-                  </Link>
-                  <Link href={`/namunalar${writeFilter({ ...NO_FILTER, color: COLORS[item.id] })}`} prefetch={false} className={link}>
-                    {text.samples}
-                    <span className="sr-only">: {names[item.id]}</span>
-                  </Link>
-                </p>
-              </li>
-            ))}
-          </ul>
+          {TIERS.map((tier) => {
+            const group = rows.filter(({ id }) => frontTiersOf(id)[0] === tier);
+            return (
+              <div key={tier} className="mt-10 grid gap-x-8 gap-y-5 border-t border-line pt-6 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,4.4fr)]">
+                <h3 className="display text-head">{text.tier(t.configurator.budget.tiers[tier].title)}</h3>
+                <ul className={cx("grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6", group.length > 2 && "md:grid-cols-3")}>
+                  {group.map((item) => (
+                    <li key={item.id} className={cx("group flex flex-col", group.length % 2 === 1 && "max-md:last:col-span-2")}>
+                      <div className={cx("aspect-square overflow-hidden rounded-sm", group.length % 2 === 1 && "max-md:group-last:aspect-[3/2]")}>
+                        <Swatch id={item.id} sizes="(min-width: 768px) 36vw, 46vw" />
+                      </div>
+                      <h4 className="mt-3 font-semibold text-lg leading-tight md:text-xl">{names[item.id]}</h4>
+                      {item.price === null ? null : (
+                        <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <span className="display text-[1.5rem]">{item.price === least ? text.cheapest(formatSom(least)) : text.dearer(formatSom(item.price - least))}</span>
+                          <SamplePriceTag />
+                        </p>
+                      )}
+                      <p className="mt-2 max-w-[40ch]">{item.good}</p>
+                      {usedAsBody(item.id) ? <p className="mt-1 text-graphite-soft">{usedAsBody(item.id)}</p> : null}
+                      <p className="mt-auto flex flex-wrap gap-x-6 pt-1">
+                        <Link href={`/materiallar?a=${item.id}&b=${item.id === "ldsp-white" ? "mdf-painted" : "ldsp-white"}#solishtirish`} prefetch={false} className={link}>
+                          {text.choose}
+                          <span className="sr-only">: {names[item.id]}</span>
+                        </Link>
+                        <Link href={`/namunalar${writeFilter({ ...NO_FILTER, color: COLORS[item.id] })}`} prefetch={false} className={link}>
+                          {text.samples}
+                          <span className="sr-only">: {names[item.id]}</span>
+                        </Link>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </section>
 
         <section aria-labelledby="worktops" className="bg-graphite-deep text-paper">
