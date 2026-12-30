@@ -29,11 +29,11 @@ export function Makers() {
   return (
     <section aria-labelledby="usta" className="bg-graphite-deep text-paper">
       <div className="page-x py-16 md:py-24 lg:py-16">
-        <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+        <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
           <h2 id="usta" className="max-w-[18ch] text-title">
             {text.title}
           </h2>
-          <p className="max-w-[56ch] text-lg leading-snug">{text.text(wardrobe, rows.length, parts)}</p>
+          <p className="max-w-[56ch] text-lg leading-snug lg:pt-1.5">{text.text(wardrobe, rows.length, parts)}</p>
         </div>
         <DrawingView rows={rows} alt={text.alt(parts)}>
           <figure>

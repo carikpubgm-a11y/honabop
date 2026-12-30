@@ -43,7 +43,7 @@ function Place({ shape, className }: { shape: Shape; className: string }) {
   return (
     <div aria-hidden className={cx("absolute inset-0", className)}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full fill-none stroke-measure" strokeWidth={1.75}>
-        <path d={`${path([0, 0], [0, height], [width, height], [width, 0])}Z`} strokeDasharray="6 5" className="fill-measure/5" vectorEffect="non-scaling-stroke" />
+        <path d={`${path([0, 0], [0, height], [width, height], [width, 0])}Z`} strokeDasharray="6 5" className="fill-white/25" vectorEffect="non-scaling-stroke" />
         <path d={path([0, height + gap], [width, height + gap]) + path([width + gap, 0], [width + gap, height])} vectorEffect="non-scaling-stroke" />
         {ends.map(([x, y]) => (
           <path key={`${x} ${y}`} d={path([x - tick, y - tick], [x + tick, y + tick])} vectorEffect="non-scaling-stroke" />

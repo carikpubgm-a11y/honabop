@@ -44,7 +44,7 @@ export function Kinds() {
                   <span className={cx("relative block overflow-hidden rounded-sm [content-visibility:auto]", picture)}>
                     <RenderImage id={render} alt="" sizes={sizes} cover className={cx("!absolute inset-0 transition-transform duration-700 ease-out-soft motion-safe:group-hover:scale-[1.03]", small && "max-lg:[&_figcaption]:hidden")} />
                   </span>
-                  <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <span className="mt-3 flex flex-col items-start gap-y-1">
                     <span className="display text-[1.75rem] decoration-2 underline-offset-4 group-hover:underline lg:text-[2rem]">
                       {name}
                       <svg aria-hidden viewBox="0 0 24 24" className="ml-2 inline-block size-[0.62em] align-[0.02em] transition-transform motion-safe:group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth={3}>

@@ -19,7 +19,7 @@ export const hero = {
     },
     second: {
       title: "Siz tanlaysiz, dastur hisoblaydi",
-      text: (count: number) => `Shu shkafning ${count}\u00A0ta detali: har birining oʻlchami va joyi.`,
+      text: (count: number) => `Shu shkafda ${count}\u00A0ta detal bor. Har birining oʻlchami va joyi aniq.`,
     },
     third: {
       title: "Har biri hisoblangan",

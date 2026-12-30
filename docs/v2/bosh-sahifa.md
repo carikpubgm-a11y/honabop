@@ -92,6 +92,7 @@ Belgi testi qattiqlashdi: endi kameradan chizilgan nur belgining uchidan (va atr
 | 8 | 8 | 8 | 8 | 7 | 7 | 8 | 7 | 7,57 | O'tmadi |
 | 9 | 8 | 7,5 | 8 | 8 | 7 | 8,5 | 8 | 7,86 | O'tmadi: matn qaysi shkaf haqida ekani noaniq, eshik belgisiz, jonli 3D past |
 | 10 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | 7,86 | O'tmadi: faqat jonli 3D sifati |
+| **11** | 8,5 | 8 | 8 | 7,5 | 8 | 8,5 | 8 | **8,07** | **O'tdi**, zaxirasi kichik |
 
 Har aylanishni sahifani birinchi marta ko'rgan alohida tanqidchi baholadi, shuning uchun bir xil joyga ham har xil baho tushgan.
 
@@ -101,3 +102,6 @@ Har aylanishni sahifani birinchi marta ko'rgan alohida tanqidchi baholadi, shuni
 **3 dan 8-aylanishgacha:** oq detallarda dog'siz yumshoq yorug'lik; xonalar bitta katta rasmda, nomlari yonida; chizg'ich, yuza va narx bitta ekranda; telefonda chizmaning 17 raqami; qadamlar bitta shkaf haqida; turlar narxi rasmdagi mebelniki, eni yonida; qadamlar tayyor loyihalardan oldinga o'tdi.
 **9-aylanishdan keyin:** 1-qadam va 4-qadam bitta xonaning oldingi va keyingi holati; eshiklarga raqam, soni va o'lchami; ustalar matnida shkaf o'lchami bilan aytiladi; "Tokchadagi shkaf" nomi "Devordan devorga" bo'ldi (tokcha bu sahifada polka degani).
 **10-aylanishdan keyin:** jonli 3D o'rniga 120 ta chizilgan kadr; to'rt qadam teng enli, 3-qadamda "Kesish listi" yozuvi; narx hamma joyda bir xil yoziladi; turlar nomida o'q; ikkinchi sarlavha keng ustunda.
+**11-aylanishdan keyin (qayta baholanmagan mayda tuzatishlar):** turlarda narx hamma qatorda nom ostida; telefonda o'lcham yorlig'i menyudan uzoqlashdi; ustalar matni sarlavha bilan bir balandlikda; ikkinchi sahna matni to'liq gap.
+
+**Ochiq qolgan mulohazalar:** ustalar chizmasida 12-15 raqamlar tig'iz va 9-raqam nuqtasi shtanga chetida (`src/lib/drawing`, B2); terrakota sahnada oq panellar tekisroq; ajralgan holatning tepasi menyuga yaqin.
