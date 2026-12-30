@@ -29,6 +29,10 @@ export const explode = {
     side: (section: number) => `Yon kesim, ${section}-boʻlim oʻrtasidan`,
     part: (no: number, name: string) => `${no}-detal: ${name}`,
     sheet: (material: string, sheet: number) => `${material}, ${sheet}-list`,
+    ends: { left: "chap", right: "oʻng", down: "past", up: "tepa", back: "orqa", front: "old" },
+    pieces: (count: number) => `${count} dona shunday`,
+    mirrored: (count: number) => `${count} dona koʻzgudagidek teskari`,
+    band: (thickness: string) => `qalin chiziq: kromka ${thickness} mm`,
   },
   unit: (name: string) => `${name}-korpus`,
 } as const;

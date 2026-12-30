@@ -4,7 +4,7 @@ type Box = HardwarePlace["box"];
 
 /** Turned and driven in along its axis. Everything else is a fitting drawn as its box. */
 const ROUND = new Set<HardwareType>([
-  "confirmat", "dowel", "cam", "shelf-pin", "hinge-screw", "slide-screw", "handle-screw", "rail-holder-screw", "back-nail", "leg-screw", "wall-bracket-screw", "unit-bolt", "worktop-screw",
+  "confirmat", "dowel", "cam", "shelf-pin", "hinge-screw", "slide-screw", "handle-screw", "rail-holder-screw", "back-nail", "leg-screw", "wall-bracket-screw", "unit-bolt", "worktop-screw", "board-screw",
 ]);
 export const isRound = (type: HardwareType) => ROUND.has(type);
 

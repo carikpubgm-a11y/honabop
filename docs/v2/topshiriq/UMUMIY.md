@@ -24,6 +24,13 @@ Sen Xonabop V2 ning bitta modulini alohida oynada qilasan. Boshqa oynalar parall
 | B2 explode | `src/lib/explode`, `src/lib/drawing`, `src/features/explode`, `src/features/viewer3d/hardware*`, `src/lib/i18n/uz/explode.ts` |
 | B3 render | `scripts/render`, `src/lib/scene`, `src/features/viewer3d/surfaces*`, `public/render`, `public/textures`, `src/content/renders.json`, `src/content/samples*`, `docs/LITSENZIYALAR.md` |
 | B4 konstruktor | `src/features/konstruktor`, `src/app/konstruktor`, `src/features/viewer3d/room*`, `src/lib/ai`, `src/app/api/ai*`, `src/lib/i18n/uz/konstruktor.ts` |
+| C9 ustalar va matnlar | `src/features/{ustalar,pages,shop}`, `src/app/{ustalar,olchash,savollar,aloqa,maxfiylik,shartlar,m}`, `src/lib/data/workshop*`, `src/lib/data/server/workshop*`, yangi migratsiya, `i18n/uz/{ustalar,pages,shop}.ts` |
+| C5 bosh sahifa | `src/features/hero`, `src/features/home`, `src/app/page.tsx`, `i18n/uz/hero.ts`, `tests/e2e/hero.spec.ts` |
+| C6 katalog | `src/features/{katalog,namunalar,materiallar}`, `src/app/{katalog,namunalar,materiallar}`, `src/app/sitemap.ts`, `src/content/materials*`, `i18n/uz/katalog.ts` |
+| C7 usta kabineti | `src/features/{maker,admin}`, `src/app/{usta,admin}`, `i18n/uz/{maker,admin}.ts` |
+| C8 xona, hisobim | `src/features/{xona,hisobim}`, `src/app/{xona,hisobim}`, `src/lib/projects*`, `i18n/uz/xona.ts` |
+
+Sahifang tugagach `site-map.ts` da faqat o'z sahifangning `ready` qiymatini `true` qil.
 
 Har modul yana `docs/v2/<modul>.md` va `docs/v2/maket/<modul>-*` ga yozadi. Yangi `i18n/uz/*.ts` faylni `src/lib/i18n/uz/index.ts` ga bitta qator bilan ulash mumkin. Boshqa birovning fayliga, shartnomaga yoki yangi kutubxonaga ehtiyoj bo'lsa: lead oynasiga yoz, javobni kutmasdan vaqtincha o'z papkangda yech.
 
