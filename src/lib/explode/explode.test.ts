@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { offsetAt, type FurnitureBuild } from "@/lib/contracts";
 import { buildFurniture, defaultSpec, readyKinds } from "@/lib/engine";
 import { ANY_ORDER, anySpec, seeded } from "@/lib/engine/testing";
+import { assembly } from "./assembly";
 import { explode } from ".";
 import { overlap } from "./timing";
 
@@ -48,6 +49,15 @@ describe("explode, 200 wardrobes and 60 of every other kind", () => {
       for (const place of placesOf(build))
         for (const anchor of place.joins) if (anchor.kind === "part" || anchor.kind === "place") expect(stepOf.get(place.id)!).toBeGreaterThanOrEqual(stepOf.get(anchor.id)!);
     }
+  });
+
+  it("keeps every handle in front of the door or drawer it is on", () => {
+    for (const { build, plan } of cases)
+      for (const place of build.hardwareItems.filter((item) => item.type === "handle").flatMap((item) => item.places)) {
+        const face = place.joins.find((a) => a.kind === "part")!;
+        const front = plan.moves[face.id!]!;
+        for (const t of [0.5, 0.8, 1]) expect(offsetAt(plan.moves[place.id]!, t)[2]).toBeGreaterThanOrEqual(offsetAt(front, t)[2]);
+      }
   });
 
   it("is assembled at 0 and comes apart smoothly, the same both ways", () => {
@@ -100,6 +110,25 @@ describe("explode, 200 wardrobes and 60 of every other kind", () => {
             expect(y(place.id)).toBeLessThan(y(screw.id));
           }
         }
+  });
+
+  it("puts every step in without running into what stands, and ends assembled", () => {
+    for (const { build, plan } of cases.filter((_, i) => i % 4 === 0)) {
+      const { at } = assembly(build, plan);
+      for (const step of plan.steps) {
+        const fresh = new Set(step.partIds);
+        for (const t of [1, 0.75, 0.5, 0.2]) {
+          const here = build.parts.flatMap((part) => {
+            const o = at(part.id, step.no, t);
+            return o ? [{ part, o }] : [];
+          });
+          for (const a of here.filter(({ part }) => fresh.has(part.id)))
+            for (const b of here) if (a !== b) expect(overlap(a.part, a.o, b.part, b.o), `${a.part.id} and ${b.part.id} in step ${step.no}, ${JSON.stringify(build.spec)}`).toBe(false);
+        }
+      }
+      const last = plan.steps.length;
+      for (const id of Object.keys(plan.moves)) expect(Math.max(...at(id, last, 0)!.map(Math.abs)), id).toBe(0);
+    }
   });
 
   it("knows the room it takes", () => {

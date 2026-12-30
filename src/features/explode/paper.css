@@ -1,0 +1,141 @@
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+.paper {
+  display: none;
+}
+
+@media print {
+  body:has(.paper) {
+    background: #fff;
+    overflow: visible;
+  }
+  .paper {
+    display: block;
+    width: 186mm;
+    color: #17191c;
+    font-size: 9pt;
+    line-height: 1.35;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .paper-page + .paper-page {
+    break-before: page;
+  }
+  .paper-page > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6mm;
+    margin-bottom: 4mm;
+    border-bottom: 0.4mm solid #17191c;
+    padding-bottom: 1.5mm;
+    break-after: avoid;
+  }
+  .paper-page h2 {
+    font-size: 20pt;
+  }
+  .paper-figure {
+    break-inside: avoid;
+    margin-inline: auto;
+  }
+  .paper-figure + .paper-figure {
+    margin-top: 5mm;
+  }
+  .paper-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 5mm 2mm;
+  }
+  .paper-views > .paper-figure {
+    margin: 0;
+  }
+  .paper-figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .paper-note {
+    margin: 1mm 0 2mm;
+    color: #3d4247;
+  }
+  .paper table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .paper th {
+    border-bottom: 0.3mm solid #17191c;
+    padding: 0.8mm 1.2mm;
+    text-align: left;
+    font-weight: 600;
+    vertical-align: bottom;
+  }
+  .paper td {
+    border-bottom: 0.15mm solid #a9aba9;
+    padding: 0.35mm 1.2mm;
+  }
+  .paper .edge {
+    white-space: nowrap;
+  }
+  .paper tr {
+    break-inside: avoid;
+  }
+  .paper :is(th, td):first-child {
+    padding-left: 0;
+  }
+  .paper .r {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .paper .no {
+    color: #2b59e0;
+  }
+  .paper :is(.no, .big) {
+    font-family: var(--font-display);
+    font-size: 12pt;
+    font-weight: 720;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .paper-hardware td {
+    vertical-align: middle;
+  }
+  .paper-steps {
+    display: grid;
+    grid-template-columns: 90mm 90mm;
+    gap: 5mm 6mm;
+  }
+  .paper-steps > li {
+    break-inside: avoid;
+    border-top: 0.3mm solid #17191c;
+    padding-top: 2mm;
+  }
+  .paper-step {
+    display: flex;
+    gap: 2.5mm;
+    min-height: 9mm;
+  }
+  .paper-step > b {
+    color: #2b59e0;
+    font-size: 24pt;
+  }
+  .paper-part {
+    break-inside: avoid;
+    margin-bottom: 6mm;
+  }
+  .paper-part h3 {
+    display: flex;
+    align-items: center;
+    gap: 2mm;
+    margin-bottom: 1.5mm;
+    font-size: 11pt;
+    letter-spacing: 0;
+  }
+  .paper-part small {
+    font-size: 9pt;
+    font-weight: 400;
+  }
+}
