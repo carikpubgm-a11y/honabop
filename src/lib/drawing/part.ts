@@ -105,7 +105,9 @@ export function partSheets(input: DrawingInput, no: number): Drawing[] {
   return Array.from({ length: count }, (_, i) => drawPart(input, no, [i * 2, i * 2 + 2]));
 }
 
-export const part: Drawings["part"] = (input, no) => drawPart(input, no, [0, Infinity]);
+/** At most this many patterns fit under each other. `partSheets` has all of them. */
+const TOGETHER = 4;
+export const part: Drawings["part"] = (input, no) => drawPart(input, no, [0, TOGETHER], { width: PAPER.width, rest: true });
 
 /** For a narrow card on screen: the first pattern only, on paper 110 mm wide. */
 export const partCard = (input: DrawingInput, no: number): Drawing => drawPart(input, no, [0, 1], { width: 112, height: 40, small: true });
@@ -114,6 +116,8 @@ interface Format {
   width: number;
   /** Most room for one board. */
   height?: number;
+  /** Says how many patterns are left out. */
+  rest?: boolean;
   /** Without the lines of words below. */
   small?: boolean;
   /** Too many patterns on one page for a list of holes under each. */
@@ -148,6 +152,10 @@ function drawPart(input: DrawingInput, no: number, [from, to]: readonly [number,
     const sheet = new Sheet();
     let y = 0;
     for (const plan of plans) y = board(sheet, plan, row, s, y, several, { ...format, crowded: plans.length > 3 });
+    if (format.rest && all.length > to) {
+      sheet.text(text.morePatterns(all.length - to), 0, y + 3, { anchor: "start", weight: 720 });
+      y += 5;
+    }
     if (several) sheet.text(scaleText(1 / s), page, 3, { anchor: "end", color: "#565b61", weight: 560 });
     if (y <= PAPER.height || room < 8) return sheet.done(page, y, s, title);
     room = plans[0]!.V * s * 0.95;

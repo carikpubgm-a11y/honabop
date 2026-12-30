@@ -38,6 +38,7 @@ export const explode = {
     ends: { left: "chap", right: "oʻng", down: "past", up: "tepa", back: "orqa", front: "old" },
     hole: (diameter: string, depth: string | null, count: number, side: "near" | "far" | "edge") =>
       `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
+    morePatterns: (count: number) => `Teshigi boshqacha yana ${count} xili bor, ular alohida varaqlarda.`,
     pieces: (count: number) => `${count} dona shunday`,
     mirrored: (count: number) => `${count} dona koʻzgudagidek teskari`,
     band: (thickness: string) => `qalin chiziq: kromka ${thickness} mm`,

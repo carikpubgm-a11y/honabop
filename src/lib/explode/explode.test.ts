@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { offsetAt, type FurnitureBuild } from "@/lib/contracts";
 import { buildFurniture, defaultSpec, readyKinds } from "@/lib/engine";
-import { anySpec, seeded } from "@/lib/engine/testing";
+import { ANY_ORDER, anySpec, seeded } from "@/lib/engine/testing";
 import { explode } from ".";
-import { withHardware } from "./testing";
 import { overlap } from "./timing";
 
 const random = seeded(20261230);
@@ -12,10 +11,18 @@ while (builds.length < 200) {
   const build = buildFurniture(anySpec(random));
   if (build.ok) builds.push(build);
 }
-const cases = builds.map((build) => withHardware(build)).map((build) => ({ build, plan: explode(build) }));
+// Every other kind as well: they come apart by the same rules.
+for (const kind of readyKinds) {
+  if (kind === "wardrobe") continue;
+  for (let made = 0; made < 60; ) {
+    const build = buildFurniture(ANY_ORDER[kind](random));
+    if (build.ok) made = builds.push(build) && made + 1;
+  }
+}
+const cases = builds.map((build) => ({ build, plan: explode(build) }));
 const placesOf = (build: FurnitureBuild) => build.hardwareItems.flatMap((item) => item.places);
 
-describe("explode, 200 orders", () => {
+describe("explode, 200 wardrobes and 60 of every other kind", () => {
   it("moves every part and every fastener, and nothing else", () => {
     for (const { build, plan } of cases) {
       const ids = [...build.parts.map((p) => p.id), ...placesOf(build).map((p) => p.id)];
@@ -71,6 +78,28 @@ describe("explode, 200 orders", () => {
         for (const part of build.parts)
           if (overlap(box, plan.moves[id]!.offset, part, plan.moves[part.id]!.offset)) expect.fail(`${id} in ${part.id}: ${JSON.stringify(build.spec)}`);
     }
+  });
+
+  it("stays near: nothing flies further than the furniture is large", () => {
+    for (const { build, plan } of cases) {
+      const { width, height, depth } = build.spec;
+      for (const { id, offset } of Object.values(plan.moves)) expect(Math.hypot(...offset), `${id} ${JSON.stringify(build.spec)}`).toBeLessThan(1.6 * (width + height + depth));
+    }
+  });
+
+  it("puts a leg under its board, with the screws between them", () => {
+    for (const { build, plan } of cases)
+      for (const item of build.hardwareItems.filter((i) => i.type === "leg"))
+        for (const place of item.places) {
+          const board = place.joins.find((a) => a.kind === "part")!;
+          const screws = build.hardwareItems.filter((i) => i.type === "leg-screw").flatMap((i) => i.places.filter((p) => p.joins.some((a) => a.kind === "place" && a.id === place.id)));
+          expect(screws.length).toBeGreaterThan(0);
+          const y = (id: string) => plan.moves[id]!.offset[1];
+          for (const screw of screws) {
+            expect(y(screw.id)).toBeLessThan(y((board as { id: string }).id));
+            expect(y(place.id)).toBeLessThan(y(screw.id));
+          }
+        }
   });
 
   it("knows the room it takes", () => {
