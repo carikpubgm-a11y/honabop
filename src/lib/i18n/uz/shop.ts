@@ -1,3 +1,11 @@
+import type { FurnitureKind } from "@/lib/contracts";
+
+/** What stands in the picture but is not made by the maker. */
+const without: Partial<Record<FurnitureKind, string>> = {
+  kitchen: "Moyka, plita va boshqa texnika narxga kirmaydi.",
+  tv: "Televizor narxga kirmaydi.",
+};
+
 /** Ustaning oʻz doʻkoni: /m/[slug]. */
 export const shop = {
   loading: "Usta sahifasi ochilmoqda",
@@ -20,6 +28,7 @@ export const shop = {
     days: "Muddati",
     daysValue: (days: number) => `${days} ish kuni`,
     daysNote: "ustaning navbati bilan",
+    without,
     pricing: "Narx hisoblanmoqda",
     fit: "Oʻzimga moslash",
     fitNote: "Oʻlchami, ichi va rangini oʻzgartirasiz, narx darrov qayta hisoblanadi.",

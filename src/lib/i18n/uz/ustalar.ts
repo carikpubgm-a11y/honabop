@@ -76,7 +76,7 @@ export const ustalar = {
       { q: "Material narxi kimniki?", a: "Sizniki. Har material, furnitura va ish haqini oʻzingiz yozasiz. Siz tasdiqlamaguncha mijoz “namuna narx” yozuvini koʻradi." },
       { q: "Mijoz mening xarajatimni koʻradimi?", a: "Yoʻq. Mijoz faqat jami summa va muddatni koʻradi. Tannarx va ish haqi foizi faqat sizda qoladi." },
       { q: "Kesishni boshqa joyda qildiraman. Boʻladimi?", a: "Ha. Detallar roʻyxatini CSV fayl qilib olasiz yoki kesish sxemasini chop etasiz." },
-      { q: "Qanday mebel yasaladi?", a: (kinds: string, _: boolean) => `Hozir: ${kinds}. Boshqa turlar sinovdan oʻtgach qoʻshiladi.` },
+      { q: "Qanday mebel yasaladi?", a: (kinds: string, _: boolean) => `Hozir: ${kinds}. Mijoz har birini oʻzi yigʻadi, siz detallar roʻyxatini olasiz.` },
       { q: "Hozir haqiqiy buyurtma qabul qilsa boʻladimi?", a: (_: string, demo: boolean) => demo ? "Hali yoʻq. Sayt demo rejimda: buyurtma faqat u ochilgan qurilmada saqlanadi. Namuna kabinetda hammasini sinab koʻrsangiz boʻladi." : "Ha. Mijoz havolangizdan yuborgan buyurtma kabinetingizga tushadi." },
       { q: "Hisob toʻgʻriligiga kim javob beradi?", a: "Kesishdan oldin siz tekshirasiz. Birinchi buyurtmani oʻz hisobingiz bilan solishtirib koʻring." },
     ],

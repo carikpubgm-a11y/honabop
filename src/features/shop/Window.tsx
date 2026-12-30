@@ -7,7 +7,7 @@ import { SamplePriceTag } from "@/components/ui";
 import { formatMm, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Price } from "./prices";
-import { legsOf, type Piece } from "./shop";
+import type { Piece } from "./shop";
 
 const text = t.shop.window;
 
@@ -73,9 +73,6 @@ export function Window({ pieces, prices, chosen, onChoose }: WindowProps) {
                   style={{ width: `calc(${width} * var(--mm))`, height: `calc(${height} * var(--mm))` }}
                   className="overflow-visible drop-shadow-[0_6px_5px_rgb(0_0_0/0.28)] transition-transform duration-300 ease-out-soft group-hover:-translate-y-1 motion-reduce:transform-none"
                 >
-                  {legsOf(build).map(({ x, w, h }) => (
-                    <rect key={x} x={x} y={height - h} width={w} height={h} fill="#34373a" />
-                  ))}
                   <FlatFront build={build} selection={sample.selection} />
                 </svg>
                 <span className={cx("mt-4 block h-30 w-full border-t-4 pt-2", i === chosen ? "border-graphite" : "border-transparent")}>

@@ -15,6 +15,7 @@ const text = t.shop.piece;
 export function Chosen({ piece: { sample, build }, maker, price, onRetry }: { piece: Piece; maker: PublicMaker; price: Price | undefined; onRetry: () => void }) {
   const quote = typeof price === "object" ? price : null;
   const error = typeof price === "string" ? price : null;
+  const kind = kindOf(sample.spec);
   const { width, height, depth } = build.spec;
   const look = VARIANTS[sample.selection.tier][sample.selection.variant];
   const picture = sampleRender(sample.slug).room;
@@ -40,10 +41,13 @@ export function Chosen({ piece: { sample, build }, maker, price, onRetry }: { pi
               <Button onClick={onRetry}>{t.common.retry}</Button>
             </Message>
           ) : quote ? (
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="display text-title">{formatSom(quote.total)}</span>
-              {quote.isSample ? <SamplePriceTag /> : null}
-            </p>
+            <div>
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="display text-title">{formatSom(quote.total)}</span>
+                {quote.isSample ? <SamplePriceTag /> : null}
+              </p>
+              {text.without[kind] ? <p className="mt-2 font-semibold">{text.without[kind]}</p> : null}
+            </div>
           ) : (
             <p role="status" className="display text-title text-graphite-soft">
               {text.pricing}
@@ -65,7 +69,7 @@ export function Chosen({ piece: { sample, build }, maker, price, onRetry }: { pi
             ))}
           </dl>
           <div className="grid w-full gap-3">
-            <ButtonLink href={`/konstruktor/${KIND_SLUGS[kindOf(sample.spec)]}?namuna=${sample.slug}&usta=${encodeURIComponent(maker.slug)}`} prefetch={false} className="min-h-13 px-7 text-lg">
+            <ButtonLink href={`/konstruktor/${KIND_SLUGS[kind]}?namuna=${sample.slug}&usta=${encodeURIComponent(maker.slug)}`} prefetch={false} className="min-h-13 px-7 text-lg">
               {text.fit}
             </ButtonLink>
             <p className="max-w-[40ch] text-graphite-soft">{text.fitNote}</p>

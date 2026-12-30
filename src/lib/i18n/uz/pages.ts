@@ -177,6 +177,7 @@ export const pages = {
     title: "Siz haqingizda nima bilamiz",
     now: {
       demo: { big: "Hech narsa.", text: "Sayt hozir demo rejimda: yozganlaringiz faqat shu brauzerda turadi, bizga ham, ustaga ham kelmaydi." },
+      assistant: "Bittasi bundan mustasno: konstruktordagi yordamchiga yozganingiz javob tayyorlash uchun Anthropic kompaniyasining Claude dasturiga yuboriladi. U yerga ism va telefon yozmang.",
       live: { big: "Faqat yozganingizni.", text: "Buyurtma bersangiz, uni siz tanlagan usta koʻradi. Reklama va kuzatuv kodi yoʻq." },
     },
     eyes: {
@@ -228,7 +229,8 @@ export const pages = {
         ["Joy oʻlchamlari, mebel loyihasi, narx", "Detallar va kesish sxemasini chiqarish uchun", "Siz tanlagan usta va buyurtma havolasi bor odam. Sayt egasi texnik jihatdan", "Buyurtma bilan birga"],
         ["Xona rasmi, 3 tagacha", "Usta joyni koʻrishi uchun. Yuborishdan oldin kichraytiriladi, rasm olingan joy haqidagi yozuv saqlanmaydi", "Siz tanlagan usta. Sayt egasi texnik jihatdan. Havola orqali koʻrinmaydi", "Buyurtma bilan birga"],
         ["Demo soʻrovi yoki savol: ism, telefon, shahar, matn", "Sizga qoʻngʻiroq qilish uchun", "Sayt egasi", "Oʻzi oʻchmaydi. Oʻchirishni soʻrash mumkin"],
-        ["Internet manzilingizning izi (IP oʻzi emas, undan hisoblangan belgi)", "Bir joydan ketma-ket soʻrov yuborilishini toʻxtatish uchun", "Hech kim, dastur oʻzi solishtiradi", "Vaqtinchalik hisob"],
+        ["Konstruktordagi yordamchiga yozilgan matn va mebel oʻlchami", "Gapingizni tushunib, mebelni oʻzgartirish uchun", "Claude yoqilgan boʻlsa, uning egasi Anthropic kompaniyasi. Yoqilmagan boʻlsa, matn brauzerdan chiqmaydi", "Bizda saqlanmaydi. Anthropic oʻz qoidasi boʻyicha saqlashi mumkin"],
+        ["Internet manzilingiz (IP): soʻrov va buyurtmada undan hisoblangan belgi, yordamchida oʻzi", "Bir joydan ketma-ket soʻrov yuborilishini toʻxtatish uchun", "Hech kim, dastur oʻzi solishtiradi", "Vaqtinchalik hisob"],
       ],
     },
     rest: {

@@ -12,6 +12,8 @@ import { LawyerMark } from "./Lawyer";
 
 const text = t.pages.maxfiylik;
 const now = dataMode === "demo" ? text.now.demo : text.now.live;
+/** The same switch as the constructor: without a key its helper never leaves the browser. */
+const claude = Boolean(process.env.ANTHROPIC_API_KEY);
 const SPEC: FurnitureSpec = { width: 1800, height: 2300, depth: 600, sections: ["rail", "shelves", "drawers"], doors: true, mount: "freestanding" };
 
 export function PrivacyPage() {
@@ -26,7 +28,7 @@ export function PrivacyPage() {
             <span className="mt-4 block text-[clamp(4rem,25vw,6rem)] md:text-[clamp(6rem,16vw,15rem)] leading-[0.82]">{now.big}</span>
           </h1>
           <div className="mt-10 grid gap-x-16 gap-y-10 md:mt-14 md:grid-cols-2">
-            <p className="max-w-[38ch] text-xl md:text-2xl md:leading-snug">{now.text}</p>
+            <p className="max-w-[38ch] text-xl md:text-2xl md:leading-snug">{claude ? `${now.text} ${text.now.assistant}` : now.text}</p>
             <LawyerMark className="md:justify-self-end" />
           </div>
         </div>

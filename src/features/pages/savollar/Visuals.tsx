@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SheetMap } from "@/features/ustalar/SheetMap";
 import { LEAD_DAYS, MATERIALS, TIERS, type FurnitureSpec, type TierSelection } from "@/lib/contracts";
 import { RenderImage, SamplePriceTag } from "@/components/ui";
@@ -5,6 +6,7 @@ import { buildFurniture, materialCutList, planCutting, quote, samplePriceList } 
 import { cx } from "@/lib/cx";
 import { formatMm, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { orderKinds } from "../kinds";
 import type { VisualId } from "./data";
 
 const text = t.pages.savollar.visuals;
@@ -17,7 +19,23 @@ export function Visual({ id }: { id: VisualId }) {
   if (id === "price") return <PriceBar />;
   if (id === "days") return <Days />;
   if (id === "edge") return <Edge />;
+  if (id === "kinds") return <Kinds />;
   return <OneSheet />;
+}
+
+/** Each kind opens in its own constructor. */
+function Kinds() {
+  return (
+    <ul className="flex flex-wrap gap-x-7 gap-y-1">
+      {orderKinds.map(({ kind, name, href }) => (
+        <li key={kind}>
+          <Link href={href} className="inline-flex min-h-11 items-center text-lg font-semibold underline decoration-2 underline-offset-4">
+            {name}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** The strip of banding from the same picture, close. */

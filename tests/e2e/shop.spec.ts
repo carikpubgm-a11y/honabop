@@ -67,3 +67,12 @@ test("a half-filled order is offered again, and an empty shop is still a page", 
   await page.getByRole("link", { name: "Boshlagan shkafingizni davom ettirish" }).click();
   await expect(heading(page, "Ichini tanlang")).toBeVisible();
 });
+
+test("a sample from the shop opens in the constructor with its own sizes, for the same maker", async ({ page }) => {
+  await openShop(page);
+  await page.getByRole("region", { name: "2 ta namuna" }).getByRole("listitem").getByRole("button").nth(1).click();
+  await page.getByRole("link", { name: "Oʻzimga moslash" }).click();
+  await expect(page).toHaveURL(/\/konstruktor\/komod/);
+  await expect(page.getByRole("textbox", { name: "Eni, mm", exact: true })).toHaveValue(/^1\s?400$/);
+  await expect(page).toHaveURL(/usta=namuna-usta/);
+});

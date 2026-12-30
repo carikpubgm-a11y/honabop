@@ -1,10 +1,9 @@
 import { LEAD_DAYS, LIMITS, SIDE_CLEARANCE_MM, WALL_FIT_GAP_MM, TIERS } from "@/lib/contracts";
 import { formatMm } from "@/lib/format";
 import { dataMode } from "@/lib/data/mode";
-import { orderKinds } from "../kinds";
 
 export type GroupId = "price" | "size" | "material" | "order";
-export type VisualId = "price" | "days" | "sheet" | "edge";
+export type VisualId = "price" | "days" | "sheet" | "edge" | "kinds";
 export interface Question {
   id: string;
   group: GroupId;
@@ -114,7 +113,8 @@ export const QUESTIONS: Question[] = [
     id: "mebel",
     group: "order",
     q: "Shkafdan boshqa mebel ham boʻladimi?",
-    a: `Hozir buyurtma qilsa boʻladigani: ${orderKinds}. Boshqa mebellar konstruktori tayyorlanmoqda. Har biri hisobi sinovdan oʻtgach ochiladi: xato kesilgan taxta qimmatga tushadi.`,
+    a: "Ha. Keraklisini tanlang: oʻlchamini va ichini oʻzingiz oʻzgartirasiz, narxi darrov koʻrinadi.",
+    visual: "kinds",
   },
   {
     id: "malumot",
