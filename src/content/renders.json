@@ -1,4 +1,16 @@
 [
-  {"id":"namuna-eman-yotoqxona-shkafi","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b8a58f"},
-  {"id":"namuna-eman-yotoqxona-shkafi-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b1683b"}
+  {"id":"bosh-3-ajratilgan-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#9c542d"},
+  {"id":"namuna-eman-oshxona-tosh-usti","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#908165"},
+  {"id":"namuna-eman-oshxona-tosh-usti-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#9a4f22"},
+  {"id":"namuna-eman-yotoqxona-shkafi","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b8a692"},
+  {"id":"namuna-eman-yotoqxona-shkafi-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#aa6135"},
+  {"id":"namuna-ish-stoli-tortmali","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b5a493"},
+  {"id":"namuna-ish-stoli-tortmali-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#9c5934"},
+  {"id":"namuna-kichik-kiyim-burchagi","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#938780"},
+  {"id":"namuna-kichik-kiyim-burchagi-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#96481b"},
+  {"id":"namuna-shisha-eshikli-garderob","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#7a7168"},
+  {"id":"namuna-shisha-eshikli-garderob-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#944618"},
+  {"id":"namuna-tokchali-tv-devor","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b8a595"},
+  {"id":"namuna-tokchali-tv-devor-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#ab5a2e"},
+  {"id":"tur-oshxona-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#bb8a71"}
 ]

@@ -51,8 +51,6 @@ def laptop(thing, palette, extra):
     before = set(bpy.data.objects)
     box("lid", x, y + 10, zb - 6, w, tall, 7, alu, 3, 3)
     box("glass", x + 5, y + 16, zb + 0.4, w - 10, tall - 12, 1.2, black_glass(), 0.3)
-    lit = mat.light("#dfe6ea", 0.55)
-    box("page", x + 14, y + 26, zb + 1.2, w - 28, tall - 34, 0.6, lit, 0)
     pivot = p(0, y + 10, zb)
     for obj in set(bpy.data.objects) - before:
         # Leans back, away from the keys.
@@ -87,19 +85,24 @@ def pencils(thing, palette, extra):
         tube("pencil", [(cx - math.cos(a) * k, y + 8, cz - math.sin(a) * k), top], 3.4, color, resolution=1)
 
 
+def cutout(x, y, z, w, h, d):
+    """Opening through every worktop that meets this box."""
+    cut = box("cutout", x, y, z, w, h, d, None, 0)
+    for obj in list(bpy.data.objects):
+        if obj.get("part") == "worktop":
+            m = obj.modifiers.new("cutout", "BOOLEAN")
+            m.operation, m.object, m.solver = "DIFFERENCE", cut, "EXACT"
+            # After the corners are joined, before the edges are rounded.
+            obj.modifiers.move(len(obj.modifiers) - 1, max(0, obj.modifiers.find("bevel")))
+    cut.hide_render = cut.hide_viewport = True
+
+
 def sink(thing, palette, extra):
     """Steel bowl let into the worktop, with a tall tap behind it."""
     x, y, z, w, h, d = corner(thing)
     deep = 185
     top = y + deep
-    cut = box("sink cut", x + 9, y, z + 9, w - 18, deep + 60, d - 18, None, 0)
-    for obj in list(bpy.data.objects):
-        if obj.get("part") == "worktop":
-            m = obj.modifiers.new("sink", "BOOLEAN")
-            m.operation, m.object, m.solver = "DIFFERENCE", cut, "EXACT"
-            # After the corners are joined, before the edges are rounded.
-            obj.modifiers.move(obj.modifiers.find("sink"), max(0, obj.modifiers.find("bevel")))
-    cut.hide_render = cut.hide_viewport = True
+    cutout(x + 9, y, z + 9, w - 18, deep + 60, d - 18)
     s = steel()
     t = 1.6
     for args in ((x, top, z, w, 1.6, 12), (x, top, z + d - 12, w, 1.6, 12), (x, top, z, 12, 1.6, d), (x + w - 12, top, z, 12, 1.6, d)):

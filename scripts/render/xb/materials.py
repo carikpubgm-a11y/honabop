@@ -100,6 +100,8 @@ class Nodes:
 
 #: How much of their colour woods keep, see `wood`. The ember stage shows colours as they are.
 TONE = 0.88
+#: Seen from many metres away the pearl of laminate is finer than a pixel and only makes noise.
+FAR = False
 
 
 @lru_cache(None)
@@ -125,7 +127,7 @@ def plain(name, color, roughness, grain_mm=0.0, coat=0.0, sheen=0.0, metallic=0.
     base = srgb(color)
     fine = n.noise(900, 2)
     n.set(Base_Color=base, Roughness=n.range(n.noise(14, 3), 0.3, 0.7, roughness - 0.035, roughness + 0.035), Coat_Weight=coat, Coat_Roughness=0.12, Sheen_Weight=sheen, Metallic=metallic, Specular_IOR_Level=specular)
-    if grain_mm:
+    if grain_mm and not FAR:
         n.bump(fine, grain_mm, 0.6)
     return n.material
 
@@ -199,7 +201,15 @@ def basin():
 def steel():
     """Fronts of kitchen machines: even, softly blurred."""
     n = Nodes("steel")
-    n.set(Base_Color=srgb("#b9bbbc"), Metallic=1.0, Roughness=0.34)
+    n.set(Base_Color=srgb("#b4babf"), Metallic=0.6, Roughness=0.36)
+    return n.material
+
+
+@lru_cache(None)
+def nickel():
+    """Pressed and plated steel of hinges: bright from every side."""
+    n = Nodes("nickel")
+    n.set(Base_Color=srgb("#c6c8c9"), Metallic=0.6, Roughness=0.32)
     return n.material
 
 
@@ -256,8 +266,8 @@ def limewash(color, other):
 @lru_cache(None)
 def concrete(color="#b3b0aa"):
     n = Nodes("concrete")
-    grey = n.image("concrete", n.place(2400), color=False, box=True)
-    n.set(Base_Color=n.blend(n.range(grey, 0.25, 0.85, 0, 1), srgb(mix(color, "#3a3936", 0.14)), srgb(mix(color, "#ffffff", 0.2))), Roughness=0.78, Specular_IOR_Level=0.3)
+    grey = n.math("ADD", n.math("MULTIPLY", n.image("concrete", n.place(1500), color=False, box=True), 0.72), n.math("MULTIPLY", n.noise(34, 6), 0.28))
+    n.set(Base_Color=n.blend(n.range(grey, 0.25, 0.85, 0, 1), srgb(mix(color, "#3a3936", 0.09)), srgb(mix(color, "#ffffff", 0.13))), Roughness=0.78, Specular_IOR_Level=0.3)
     return n.bump(grey, 1.0).material
 
 
@@ -317,7 +327,7 @@ def finish(name):
         case "metal-dark":
             return metal(name, "#34363a", 0.36)
         case "metal-light":
-            return metal(name, "#cfd1d2", 0.24)
+            return metal(name, "#a6a9ab", 0.26)
         case "zinc":
             return metal(name, "#c3c7cb", 0.22)
         case "glass-frame":

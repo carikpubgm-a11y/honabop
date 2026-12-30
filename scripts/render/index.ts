@@ -18,7 +18,7 @@ import type { RenderEntry } from "@/content/renders";
 import { allShots } from "./shots";
 
 /** Raise when the look of the Python side changes on purpose: everything is made again. */
-const LOOK = 2;
+const LOOK = 5;
 
 const root = path.resolve(import.meta.dirname, "../..");
 const cache = path.join(import.meta.dirname, ".cache");
@@ -42,8 +42,12 @@ for (const dir of ["scenes", "out", "draft"]) mkdirSync(path.join(cache, dir), {
 if (!flags.has("--list")) run("textures.py");
 
 let made = 0;
-for (const shot of allShots()) {
-  if (words.length > 0 && !words.some((word) => shot.id.includes(word))) continue;
+const shots = allShots();
+const ids = new Set(shots.map((shot) => shot.id));
+/** A whole id means that one picture, anything else every id it is a part of. */
+const wanted = (id: string) => words.length === 0 || words.some((word) => (ids.has(word) ? word === id : id.includes(word)));
+for (const shot of shots) {
+  if (!wanted(shot.id)) continue;
   let json: string;
   try {
     json = JSON.stringify(shot.scene());

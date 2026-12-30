@@ -103,6 +103,7 @@ def main():
     stage = scene["stage"]
     if stage["type"] == "ember":
         mat.TONE = 1.0
+        mat.FAR = True
     furniture(scene)
     if stage["type"] == "room":
         place = room.Room(scene)
@@ -114,7 +115,10 @@ def main():
 
         swatch.build(scene)
     else:
-        from xb import ember
+        from xb import appliances, ember
+
+        for hole in scene.get("cutouts", []):
+            appliances.cutout(*(hole[k] for k in "xyzwhd"))
 
         ember.build(scene)
     camera(scene, scene["image"])
