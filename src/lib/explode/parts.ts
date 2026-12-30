@@ -30,6 +30,7 @@ const WINDOW = {
   back: [0.16, 0.7],
   inside: [0.26, 0.92],
   below: [0.34, 1],
+  together: [0.04, 0.96],
 } as const;
 type Phase = keyof typeof WINDOW;
 
@@ -70,7 +71,7 @@ export function boxOf(parts: Pick<Part, "x" | "y" | "z" | "w" | "h" | "d">[], of
  * stands between them keeps its place in the row; everything else leaves along
  * the way it was put in: up, down, back or towards the viewer.
  */
-function unitMoves(parts: Part[], moves: Map<string, Move>) {
+function unitMoves(parts: Part[], moves: Map<string, Move>, near: number) {
   const box = boxOf(parts);
   const height = box.y1 - box.y0;
   const depth = box.z1 - box.z0;
@@ -155,7 +156,8 @@ function unitMoves(parts: Part[], moves: Map<string, Move>) {
   }
 
   const lift = height * 0.1 + 90;
-  const drop = lowest - height * 0.06 - 150;
+  // Low carcasses: the doors in front would hide a floor that stays close.
+  const drop = lowest - height * 0.06 - ((parts[0]!.unit !== undefined || doorsOver(parts)) && height < 1100 ? near : 150);
   const doorZ = Math.max(width * 0.95 + depth, drawerZ + DRAWER.front + depth * 0.5 + 350);
   const row = (list: Part[], gap: number, place: (p: Part, x: number) => void) => {
     const columns = [...new Set(list.map((p) => p.x))].sort((a, b) => a - b);
@@ -173,7 +175,8 @@ function unitMoves(parts: Part[], moves: Map<string, Move>) {
   // Seen from the right, doors that come forward slide to the left. Drawers are all small different
   // boards, so the doors go on until the leftmost drawer is in the open; further than that they turn left.
   const drawers = parts.filter((p) => p.name === "drawer-front");
-  let [z, aside] = [doorZ, 0];
+  // Side by side with others the doors stay close, or they hide the floor of the next carcass.
+  let [z, aside] = [parts[0]!.unit !== undefined && drawers.length === 0 ? Math.min(doorZ, depth + 480) : doorZ, 0];
   if (doors.length > 0 && drawers.length > 0) {
     const [sin, cos] = [Math.sin(VIEW.yaw), Math.cos(VIEW.yaw)];
     const drawerLeft = Math.min(...drawers.map((p) => (p.x + moves.get(p.id)!.offset[0]) * cos - (p.z + p.d + moves.get(p.id)!.offset[2]) * sin));
@@ -184,8 +187,13 @@ function unitMoves(parts: Part[], moves: Map<string, Move>) {
     aside = (missing - forward) / cos;
   }
   row(doors, GAP.door, (p, x) => set(p, "door", x - aside, 0, z));
-  for (const p of named("modesty")) set(p, "back", 0, 0, -(depth * 0.3 + 200));
+  for (const p of named("modesty")) set(p, "back", xOfOpening(p), 0, -(depth * 0.3 + 200));
   for (const p of named("filler")) {
+    // A blind front inside the width of the carcass leaves like a door.
+    if (p.d < p.w && p.d < p.h && p.x >= box.x0 && p.x + p.w <= box.x1 && p.unit !== undefined) {
+      set(p, "door", 0, 0, depth + 420);
+      continue;
+    }
     const left = middle(p.x, p.w) < middle(box.x0, width);
     const upright = p.h > p.w;
     const end = shift + 140;
@@ -204,12 +212,16 @@ function spanOf(planes: number[], opening: number, box: Box): [number, number] {
 export function partMoves(build: FurnitureBuild): Map<string, Move> {
   const moves = new Map<string, Move>();
   const covers = build.parts.filter((p) => COVER.has(p.name));
+  // One plinth may run under several carcasses: it belongs to none of them.
+  const shared = build.parts.some((p) => p.unit !== undefined) ? build.parts.filter((p) => p.name === "plinth" && p.unit === undefined) : [];
   const units = new Map<string, Part[]>();
   for (const p of build.parts) {
-    if (COVER.has(p.name)) continue;
+    if (COVER.has(p.name) || shared.includes(p)) continue;
     units.set(p.unit ?? "", [...(units.get(p.unit ?? "") ?? []), p]);
   }
-  for (const list of units.values()) unitMoves(list, moves);
+  // How far floors go down where something hangs in front of them, also in front of the next carcass.
+  const near = units.size > 2 && build.parts.some((p) => p.name === "drawer-front") ? 800 : 380;
+  for (const list of units.values()) unitMoves(list, moves, near);
   const all = boxOf(build.parts);
   const height = all.y1 - all.y0;
   const depth = all.z1 - all.z0;
@@ -228,6 +240,11 @@ export function partMoves(build: FurnitureBuild): Map<string, Move> {
     if (found) found.push(item);
     else rows.push([item]);
   }
+  // Whole carcasses move here as well. One window keeps every piece of them in line on the way.
+  if (units.size > 1) for (const move of moves.values()) [move.from, move.to] = WINDOW.together;
+  const topWindow = units.size > 1 ? WINDOW.together : WINDOW.top;
+  const lowest = Math.min(...boxes.map(({ open }) => open.y0));
+  for (const p of shared) moves.set(p.id, { offset: [0, Math.round(Math.min(0, lowest - p.y - p.h) - 110), Math.round(depth * 0.5)], from: topWindow[0], to: topWindow[1] });
   let base = 0;
   let ceiling = -Infinity;
   rows.forEach((r) => {
@@ -251,7 +268,7 @@ export function partMoves(build: FurnitureBuild): Map<string, Move> {
     ceiling = top;
     for (const p of above.filter((c) => c.name === "worktop")) {
       const y = Math.max(height * 0.1 + 180, top + 110 - p.y);
-      moves.set(p.id, { offset: [0, Math.round(y), 0], from: WINDOW.top[0], to: WINDOW.top[1] });
+      moves.set(p.id, { offset: [0, Math.round(y), 0], from: topWindow[0], to: topWindow[1] });
       ceiling = Math.max(ceiling, p.y + p.h + y);
     }
   });
@@ -259,3 +276,5 @@ export function partMoves(build: FurnitureBuild): Map<string, Move> {
     if (!moves.has(p.id)) moves.set(p.id, { offset: [0, 0, -Math.round(depth * 0.8 + 420)], from: WINDOW.back[0], to: WINDOW.back[1] });
   return moves;
 }
+
+const doorsOver = (parts: Part[]) => parts.some((p) => p.name === "door");
