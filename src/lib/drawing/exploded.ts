@@ -86,7 +86,7 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
   const seen = look(drawn, { x: 0, y: 0, w: width, h: height }, 0.5);
   const numbers: BubbleWish[] = parts.map((row) => ({ key: `n${row.no}`, ids: row.partIds, radius: BUBBLE }));
   const letters: BubbleWish[] = build.hardwareItems.map((item, i) => ({ key: `h${letterOf(i)}`, ids: item.places.map((p) => p.id), radius: BUBBLE * 0.9 }));
-  const { bubbles } = placeBubbles(seen, [...numbers, ...letters]);
+  const { bubbles } = placeBubbles(seen, [...numbers, ...letters], { must: (key) => key[0] === "n" });
   for (const { key, id, x, y, radius, target } of bubbles) {
     const name = key.slice(1);
     const no = Number(name);

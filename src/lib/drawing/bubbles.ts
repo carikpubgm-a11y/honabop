@@ -30,13 +30,32 @@ const crosses = (a: Point, b: Point, c: Point, d: Point) => {
   return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 };
 
+interface Options {
+  gap?: number;
+  minSpot?: number;
+  /** These should all find a place; the others only if there is room. */
+  must?: (key: string) => boolean;
+}
+
 /**
  * Places numbers. A bubble lies on its own part where that has room for it,
  * otherwise on empty paper with a line to a spot of the part that can be seen.
  * It never covers another part and never another bubble. A thing that cannot
  * be seen at all gets no bubble and is returned in `hidden`.
  */
-export function placeBubbles(seen: Seen, wishes: BubbleWish[], options: { gap?: number; minSpot?: number } = {}): { bubbles: Bubble[]; hidden: string[] } {
+export function placeBubbles(seen: Seen, wishes: BubbleWish[], options: Options = {}): { bubbles: Bubble[]; hidden: string[] } {
+  // A number that found no way out gets the first choice in the next round.
+  const first: string[] = [];
+  let best = place(seen, wishes, options, first);
+  for (let round = 0; round < 4 && best.stuck.length > 0; round++) {
+    first.unshift(...best.stuck.filter((key) => !first.includes(key)));
+    const next = place(seen, wishes, options, first);
+    if (next.stuck.length < best.stuck.length) best = next;
+  }
+  return { bubbles: best.bubbles, hidden: best.hidden };
+}
+
+function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string[]) {
   const gap = options.gap ?? 0.6;
   const minSpot = options.minSpot ?? 0.2;
   const { columns, rows, cell, x0, y0, id, room } = seen;
@@ -64,6 +83,7 @@ export function placeBubbles(seen: Seen, wishes: BubbleWish[], options: { gap?: 
       (b) => distance(x, y, b.x, b.y) >= r + b.radius + gap && (!b.target || toSegment(x, y, [b.x, b.y], [b.target.x, b.target.y]) >= r + gap),
     );
 
+  const stuck: string[] = [];
   const later: { wish: BubbleWish; spots: { id: string; i: number }[] }[] = [];
   for (const wish of wishes) {
     const spots = wish.ids.flatMap((name) => (cellsOf.has(name) ? [{ id: name, i: cellsOf.get(name)!.best }] : [])).filter(({ i }) => room[i]! >= minSpot);
@@ -91,7 +111,8 @@ export function placeBubbles(seen: Seen, wishes: BubbleWish[], options: { gap?: 
   }
 
   // Least room first: the others have more to choose from.
-  later.sort((a, b) => room[a.spots[0]!.i]! - room[b.spots[0]!.i]!);
+  const turn = (key: string) => (first.includes(key) ? first.indexOf(key) : first.length);
+  later.sort((a, b) => turn(a.wish.key) - turn(b.wish.key) || room[a.spots[0]!.i]! - room[b.spots[0]!.i]!);
   const paper: { x: number; y: number; room: number }[] = [];
   const stride = Math.max(1, Math.round(1.6 / cell));
   const smallest = Math.min(...wishes.map((w) => w.radius)) + gap * 0.5;
@@ -118,7 +139,10 @@ export function placeBubbles(seen: Seen, wishes: BubbleWish[], options: { gap?: 
       }
     }
     if (best) bubbles.push(best.bubble);
-    else hidden.push(wish.key);
+    else {
+      hidden.push(wish.key);
+      if (options.must?.(wish.key)) stuck.push(wish.key);
+    }
   }
-  return { bubbles, hidden };
+  return { bubbles, hidden, stuck };
 }

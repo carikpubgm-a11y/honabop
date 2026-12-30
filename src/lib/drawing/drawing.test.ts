@@ -5,6 +5,7 @@ import { anySpec, seeded } from "@/lib/engine/testing";
 import { explode } from "@/lib/explode";
 import { withHardware } from "@/lib/explode/testing";
 import { drawings } from ".";
+import { partSheets } from "./part";
 import { PAPER, spread } from "./svg";
 import { paintOrder, parallelView, solidOf, type Solid } from "./view";
 
@@ -141,6 +142,13 @@ describe("drawing of one board", () => {
         const drawing = drawings.part(input, row.no);
         readable(drawing);
         noOverlaps(drawing, { ...input.build.spec, no: row.no });
+        const pages = partSheets(input, row.no);
+        for (const page of pages) {
+          readable(page);
+          noOverlaps(page, { ...input.build.spec, no: row.no });
+        }
+        const holes = (svg: string) => svg.split("data-hole").length;
+        expect(pages.reduce((sum, page) => sum + holes(page.svg) - 1, 1)).toBe(holes(drawing.svg));
       }
   });
 });

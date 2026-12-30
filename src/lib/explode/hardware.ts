@@ -77,6 +77,9 @@ export function hardwareMoves(build: FurnitureBuild, parts: ReadonlyMap<string, 
           const centre = drawer!.name === "drawer-side" ? centreOffset(build, drawer!, parts) : own.offset[0];
           return { offset: [centre, own.offset[1] - drawerDrop(drawer!), Math.round(depth * 0.32)], from: (from?.move ?? own).from, to: (from?.move ?? own).to };
         }
+        // Off the end of the rail, with room for its screws in between.
+        case "rail-holder":
+          return make(onPart(named("rail")) ?? either, along(-2 * CLEAR));
         case "handle":
         case "leg":
         case "wall-bracket":
