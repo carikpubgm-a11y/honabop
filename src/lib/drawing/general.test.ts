@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { KIND_LIMITS, LIMITS, type FurnitureBuild } from "@/lib/contracts";
 import { appliancesOf, buildFurniture, defaultSpec, numberParts, readyKinds } from "@/lib/engine";
 import { ANY_ORDER, seeded } from "@/lib/engine/testing";
-import { generalSheet, titleBlock, titleLine, type DocumentInfo } from ".";
+import { rowsOf } from "@/features/explode/rows";
+import { explode } from "@/lib/explode";
+import { explodedSheet, generalSheet, titleBlock, titleLine, variantsOf, zonesOf, type DocumentInfo } from ".";
 import { LYING } from "./general";
 import { mm } from "./svg";
 
@@ -81,11 +83,23 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
     expect(seen).toBeGreaterThan(5);
   });
 
-  it("numbers the cabinets the parts list speaks of, each once and in its own place", () => {
+  it("shows every cabinet and section the lists speak of, on the sheet and on the exploded picture", () => {
     for (const { name, build, drawing } of sheets) {
-      const units = [...new Set(build.parts.flatMap((p) => p.unit ?? []))];
-      const drawn = [...drawing.svg.matchAll(/data-unit="(\d+)"/g)].map((m) => Number(m[1])).sort((a, b) => a - b);
-      expect(drawn, name).toEqual(units.length > 1 ? units.map((_, i) => i + 1) : []);
+      const zones = zonesOf(build).filter((own) => !own.inner).map(({ no }) => no);
+      const inner = zonesOf(build).filter((own) => own.inner).map(({ no }) => no).sort((a, b) => a - b);
+      const drawn = (svg: string) => [...svg.matchAll(/data-zone="(\d+)"/g)].map((m) => Number(m[1])).sort((a, b) => a - b);
+      expect(drawn(drawing.svg), name).toEqual(zones);
+      expect([...drawing.svg.matchAll(/data-inner="(\d+)"/g)].map((m) => Number(m[1])).sort((a, b) => a - b), name).toEqual(inner);
+      const input = { build, selection, parts: numberParts(build, selection), plan: explode(build) };
+      const words = input.parts.filter((row) => row.role !== "metal").flatMap((row) => variantsOf(input, row).map((own) => own.where)).join("; ");
+      for (const [, list, what] of words.matchAll(/(\d[\d, ]*)-(korpus|boʻlim)/g))
+        for (const no of list!.split(",").map(Number)) expect(what === "boʻlim" && inner.length > 0 ? inner : zones, `${name}: ${words}`).toContain(no);
+      const rows = rowsOf(build);
+      const pictures = rows ? (["upper", "lower"] as const).map((own) => explodedSheet(input, { only: (id) => rows.get(id) === own, height: 115 })) : [explodedSheet(input)];
+      // One that is hidden behind the others on the picture still stands on the sheet.
+      const seen = pictures.flatMap((own) => drawn(own.svg));
+      expect(new Set(seen).size, name).toBe(seen.length);
+      if (name.length < 12) expect(seen.sort((a, b) => a - b), name).toEqual(zones);
     }
   });
 
@@ -95,7 +109,7 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
     for (const selection of looks) {
       const parts = numberParts(build, selection);
       const words = generalSheet({ build, selection, parts }, info).labels.map((l) => l.text).join(" ");
-      expect(words).toContain("tayyor panel, umumiy qalinligi 16 mm");
+      expect(words).toContain("tayyor panel, umumiy qalinligi 16\u00a0mm");
       expect(words).not.toMatch(/(Koʻzgu|alyumin) 16 mm/);
     }
   });
@@ -110,10 +124,10 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
       const reach = new Set(build.parts.flatMap((p) => (p.name === "door" ? [p.w] : p.name === "drawer-side" ? [p.d] : [])));
       const dims = [...drawing.svg.matchAll(/data-dim="(.)" data-from="([^"]+)" data-to="([^"]+)" data-paper="([^"]+)"/g)];
       expect(dims.length, name).toBeGreaterThan(4);
-      // The number in a cabinet's circle names it, it measures nothing.
-      const circles = [...drawing.svg.matchAll(/data-unit="(\d+)" cx="([^"]+)" cy="([^"]+)"/g)].map((m) => ({ no: m[1], x: Number(m[2]), y: Number(m[3]) }));
-      const inCircle = (l: (typeof drawing.labels)[number]) => circles.some((c) => c.no === l.text && Math.hypot(c.x - l.x, c.y - l.y) < 0.02);
-      const written = drawing.labels.filter((l) => !inCircle(l)).map((l) => l.text).filter((words) => /^[\d\s\u00a0,]+$/.test(words) && words !== String(info.revision));
+      // The number in a dark square names a cabinet or a section, it measures nothing.
+      const squares = [...drawing.svg.matchAll(/<rect data-(?:zone|inner)="(\d+)" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map((m) => ({ no: m[1], x: Number(m[2]) + Number(m[4]) / 2, y: Number(m[3]) + Number(m[5]) / 2 }));
+      const inSquare = (l: (typeof drawing.labels)[number]) => squares.some((c) => c.no === l.text && Math.hypot(c.x - l.x, c.y - l.y) < 0.02);
+      const written = drawing.labels.filter((l) => !inSquare(l)).map((l) => l.text).filter((words) => /^[\d\s\u00a0,]+$/.test(words) && words !== String(info.revision));
       for (const [, axis, a, b, paper] of dims) {
         const [from, to] = [Number(a), Number(b)];
         const known = edges[axis as "x"];

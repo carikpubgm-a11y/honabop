@@ -60,7 +60,9 @@ Sinov sahifasi: `/demo/detallar?namuna=<namuna slug>` (`noindex`). Boshqa oynala
 
 15-davradan keyin tuzatilgani (**qayta baholanmagan**):
 
-- umumiy varaqda har korpus doira ichida raqamlangan, detallar jadvalidagi "7-korpus" shu raqam;
+- umumiy varaqda va bosmadagi ajratilgan chizmada har korpus (yoki boʻlim) qora kvadratda raqamlangan, "7-korpus, chap" shu raqam. Bir korpusda bir necha boʻlim boʻlsa, boʻlim raqami oq kvadratda;
+- detal chizmasida hech bir koʻk chiziq son ustidan oʻtmaydi (testda); chetdagi Ø8 teshik (shkant) yogʻoch rangida;
+- uzun manzil oʻrniga "8b dan boshqa hammasi"; son va mm bir qatorda qoladi;
 - tagidan kiradigan konfirmatlar bor qadamlar pastdan koʻrsatiladi (shkaf 2 va 6-qadam);
 - kesish listida arra izi va list chetidan kesiladigan qism yozilgan;
 - telefonda "Orqaga" sarlavhaning chapida, tepadagi tugmalar aniq koʻrinadi; Mahkamlagich tabida qolgan harflar yaqinlashtirsa chiqishi yozilgan;
@@ -119,6 +121,7 @@ Boshqa oynalar uchun (`@/lib/drawing`):
 | `partPatterns`, `partSheets` (`part.ts`) | detalning teshik rejasi: har xil teshilgan nusxalari 2a, 2b alohida, tor joylari "I, M 1:4" kattalashtirilgan |
 | `variantsOf` | detalning necha xil teshilishi va har biri qayerda turishi |
 | `SIGNS` (`part.ts` dan) | har diametrning belgisi: teshik rejasi va izohi shundan oladi |
+| `zonesOf(build)`, `zonesNote(build)` | korpus va boʻlimlar raqami, izoh matni |
 | `PAPER` | varaq oʻlchami, mm |
 
 `@/lib/explode/onsite` muzlatilgan joylashuv (`parts.ts`, `assembly.ts`) ustidagi yupqa qatlam: qadamda kamera qayerdan qarashi, qaysi quti chetga surilishi va yoʻnaltiruvchi chiziqlar shu yerda. Joylashuvning oʻzi oʻzgarmagan. `jointLens` birikma kesimini chizadi.

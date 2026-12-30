@@ -2,8 +2,9 @@ import type { Drawing, DrawingInput, HardwareItem, HardwarePlace, NumberedPart, 
 import { appliancesOf } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { colorOf, GLASS, isGlass, isPanel, nested, plainView } from "./exploded";
-import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, scaleText, textWidth } from "./svg";
+import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, scaleText, tagSize, textWidth } from "./svg";
 import { BLOCK, drawBlock, type DocumentInfo } from "./title-block";
+import { zonesNote, zonesOf } from "./where";
 
 const text = t.explode.general;
 
@@ -253,25 +254,6 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
   for (const span of levels) dim({ axis: "y", span }, inside.y(span[0]), inside.y(span[1]), edge + right - 1, { upright: true, edge });
   caption(both ? text.inside : text.front, ox + (W * s) / 2, floor + layout.under - 4.5);
 
-  // The parts list and the steps speak of "7-korpus": here is which one that is.
-  const units = [...new Set(build.parts.flatMap((p) => (p.unit === undefined ? [] : [p.unit])))];
-  if (units.length > 1)
-    units.forEach((unit, i) => {
-      const own = all.filter((p) => p.unit === unit && (UPRIGHT.has(p.name) || LEVEL.has(p.name)));
-      if (own.length === 0) return;
-      const [[x1, x2], [y1, y2]] = [around(own.map(xOf)), around(own.map(yOf))];
-      const [cx, over, under] = [inside.x((x1 + x2) / 2), inside.y(y2), inside.y(y1)];
-      const [r, words] = [2.35, String(i + 1)];
-      const free = (x: number, y: number) => !sheet.labels.some((l) => Math.abs(l.x - x) < l.w / 2 + r + 0.3 && Math.abs(l.y - y) < l.h / 2 + r + 0.3);
-      // In the lower left corner of its carcass, or as near to it as no number stands.
-      const wide = Math.max(0, (inside.x(x2) - inside.x(x1)) / 2 - r - 1);
-      const spots = Array.from({ length: Math.max(1, Math.ceil(under - over - 2 * r - 1.4)) }, (_, k) => under - r - 1.4 - k).flatMap((y) => [-1, -0.5, 0, 0.5, 1].map((k) => [cx + k * wide, y] as const));
-      // A carcass too narrow for both has it under itself.
-      const [x, y] = spots.find(([x, y]) => free(x, y)) ?? [0, 1, 2, 3].map((k) => [cx, under + r + 1 + k * 3] as const).find(([x, y]) => free(x, y)) ?? spots[0]!;
-      sheet.add(`<circle data-unit="${i + 1}" cx="${n(x)}" cy="${n(y)}" r="${r}" fill="#fff" stroke="${INK}" stroke-width=".3"/>`);
-      sheet.text(words, x, y, { weight: 760 });
-    });
-
   /* 3. The cut, seen towards the left: the front is on the left. */
   const { cut, from: behind } = cutAt(all, tiers);
   const sx = edge + right + 15;
@@ -302,6 +284,25 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
     const bar = tall ? y + 3.4 : y + 0.2;
     sheet.add(`<path data-mark="" d="M${n(mark)} ${n(y)}V${n(y + 3.6)}" stroke="${INK}" stroke-width=".6"/><path d="M${n(mark)} ${n(bar)}h-3.4m1.2 -.8l-1.2 .8l1.2 .8" stroke="${INK}" stroke-width=".25"/>`);
     sheet.text("A", mark + 2.4, y + 1.8, { weight: 760 });
+  }
+
+  // The lists speak of "7-korpus" and "2-boʻlim": here is which one that is.
+  for (const { by, no, parts, inner } of zonesOf(build)) {
+    const ids = new Set(parts.map((p) => p.id));
+    const mine = all.filter((p) => ids.has(p.id));
+    // A section with a door and nothing behind it is as wide as its door.
+    const own = by === "unit" ? mine.filter((p) => UPRIGHT.has(p.name) || LEVEL.has(p.name)) : mine.some((p) => p.name !== "door") ? mine.filter((p) => p.name !== "door") : mine;
+    if (own.length === 0) continue;
+    const [[x1, x2], [y1, y2]] = [around(own.map(xOf)), by === "section" ? [plinth?.[1] ?? 0, H] : around(own.map(yOf))];
+    const [cx, over, under] = [inside.x((x1 + x2) / 2), inside.y(y2), inside.y(y1)];
+    const [w, h] = tagSize(no);
+    const free = ([x, y]: readonly [number, number]) => !sheet.labels.some((l) => Math.abs(l.x - x) < (l.w + w) / 2 + 0.3 && Math.abs(l.y - y) < (l.h + h) / 2 + 0.3);
+    // In the lower left corner, or as near to it as no number stands.
+    const wide = Math.max(0, (inside.x(x2) - inside.x(x1) - w) / 2 - 1);
+    const spots = Array.from({ length: Math.max(1, Math.ceil(under - over - h - 1.4)) }, (_, k) => under - h / 2 - 1.2 - k).flatMap((y) => [-1, -0.5, 0, 0.5, 1].map((k) => [cx + k * wide, y] as const));
+    // One too narrow for both has it under itself.
+    const [x, y] = spots.find(free) ?? [0, 1, 2, 3, 4, 5, 6].map((k) => [cx, under + h / 2 + 1 + k * 3] as const).find(free) ?? spots[0]!;
+    sheet.tag(no, x, y, inner);
   }
 
   /* 4. From above, under the front: the wall is at the top. */
@@ -437,7 +438,7 @@ function notesOf({ build, parts }: DrawingInput, { room }: DocumentInfo, doors: 
   const screws = build.hardwareItems.filter((item) => item.type === "wall-bracket-screw").flatMap((item) => item.places.filter((place) => place.joins.some((a) => a.kind === "wall")));
   const at = [...new Set(screws.map((place) => place.at[1]))].sort((a, b) => a - b);
   if (at.length > 0) notes.push(text.wall(screws.length, at.map(mm).join(", ")));
-  if (new Set(build.parts.flatMap((p) => p.unit ?? [])).size > 1) notes[0] += ` ${text.cabinets}`;
+  if (zonesNote(build)) notes[0] += ` ${zonesNote(build)}`;
   notes.push(t.explode.hardwareList.unconfirmed);
   return notes.map((words, i) => `${i + 1}. ${words}`);
 }
@@ -449,7 +450,8 @@ function wrap(notes: readonly string[], width: number): string[] {
   for (const note of notes) {
     let line = "";
     // The next lines stand under the words, not under the number: a space at the start says so.
-    for (const word of note.split(" ")) {
+    // A number stays with its unit.
+    for (const word of note.replace(/ (?=(mm|ta)(?!\p{L}))/gu, "\u00a0").split(" ")) {
       const next = line ? `${line} ${word}` : word;
       if (line && textWidth(next) > width - HANG) {
         out.push(line);
