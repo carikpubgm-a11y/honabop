@@ -1,3 +1,4 @@
+import { insideText as otherInside } from "@/features/konstruktor/logic/words";
 import { VARIANTS, isWardrobe, type FurnitureSpec, type TierSelection } from "@/lib/contracts";
 import { formatMm, formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -14,9 +15,21 @@ export function variantName({ tier, variant }: TierSelection): string {
 
 export const selectionName = (selection: TierSelection) => `${t.maker.tiers[selection.tier]}, ${variantName(selection)}`;
 
-/** What is inside, in the words of the customer's order. Only wardrobes and walk-ins have named sections. */
+/** What is inside, in the words of the customer's order. Furniture without sections is told by its columns or cabinets. */
 export const insideText = (spec: FurnitureSpec) =>
-  "sections" in spec ? spec.sections.map((kind) => t.maker.sections[kind]).join(", ") : t.engine.kinds[spec.kind];
+  "sections" in spec
+    ? // From left to right. Two alike next to each other are said once: "tokcha × 2".
+      spec.sections
+        .reduce<{ kind: (typeof spec.sections)[number]; count: number }[]>((runs, kind) => (runs.at(-1)?.kind === kind ? runs.with(-1, { kind, count: runs.at(-1)!.count + 1 }) : [...runs, { kind, count: 1 }]), [])
+        .map(({ kind, count }) => (count > 1 ? `${t.maker.sections[kind]} × ${count}` : t.maker.sections[kind]))
+        .join(", ")
+    : spec.kind === "kitchen"
+      ? // In the words of its drawings. Plain cabinets go without saying.
+        [...new Set([...spec.lower, ...spec.upper].map(({ type }) => type))]
+          .filter((type) => type !== "door")
+          .map((type, i) => (i ? t.engine.kitchen.modules[type].toLowerCase() : t.engine.kitchen.modules[type]))
+          .join(", ") || t.engine.kitchen.modules.door
+      : otherInside(spec);
 
 export const hasDoors = (spec: FurnitureSpec) => (isWardrobe(spec) ? spec.doors : "columns" in spec || spec.kind === "kitchen");
 

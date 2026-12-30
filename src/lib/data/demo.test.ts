@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DataError, type OrderDraft, type Repository } from "@/lib/contracts";
+import { DEFAULT_HARDWARE_RULES, DataError, type OrderDraft, type Repository } from "@/lib/contracts";
 import { DEMO_MAKER_SLUG } from "@/lib/site";
 import { createDemoRepository } from "./demo";
 import { draft, MemoryStorage } from "./test-helpers";
@@ -167,6 +167,28 @@ describe("status", () => {
     expect(undone.history.map((h) => h.status)).toEqual(["new", "accepted"]);
     expect(await code(repo.setOrderStatus("missing", "accepted"))).toBe("not-found");
   });
+
+  it("keeps the fastener rules of the day it was cut, until it is taken back", async () => {
+    const [was, later] = [{ ...DEFAULT_HARDWARE_RULES, confirmed: true }, { ...DEFAULT_HARDWARE_RULES, nails: { stepMm: 60, endMm: 20 }, confirmed: true }];
+    await repo.saveMaker({ hardwareRules: was });
+    const { id, token } = await repo.createOrder(draft());
+    expect(await repo.setOrderStatus(id, "accepted")).not.toHaveProperty("cutRules");
+    expect((await repo.setOrderStatus(id, "cut")).cutRules).toEqual(was);
+    await repo.saveMaker({ hardwareRules: later });
+    expect((await repo.setOrderStatus(id, "assembled")).cutRules).toEqual(was);
+    // The customer sees neither these rules nor that there are any.
+    expect(await repo.getOrderByToken(token)).not.toHaveProperty("cutRules");
+    await repo.setOrderStatus(id, "cut");
+    expect((await repo.setOrderStatus(id, "accepted")).cutRules).toBeUndefined();
+    expect((await repo.getOrder(id))!.cutRules).toBeUndefined();
+    expect((await repo.setOrderStatus(id, "cut")).cutRules).toEqual(later);
+  });
+
+  it("writes down the defaults when the maker never saved rules", async () => {
+    const { id } = await repo.createOrder(draft());
+    await repo.setOrderStatus(id, "accepted");
+    expect((await repo.setOrderStatus(id, "cut")).cutRules).toEqual(DEFAULT_HARDWARE_RULES);
+  });
 });
 
 describe("wall-to-wall", () => {
@@ -198,6 +220,47 @@ describe("wall-to-wall", () => {
     await repo.saveMaker({ priceList: { ...priceList, delivery: { ...priceList.delivery, amount: 1 } } });
     expect((await repo.saveSiteMeasurement(id, order.room, order.spec)).quote).toEqual(order.quote);
     expect(await code(repo.saveSiteMeasurement(id, { ...order.room, widths: [900, 900, 900] }, order.spec))).toBe("invalid");
+  });
+});
+
+describe("the number of changes on the drawings", () => {
+  const resize = async (id: string, width: number) => {
+    const { room, spec } = (await repo.getOrder(id))!;
+    return repo.saveSiteMeasurement(id, room, { ...spec, width });
+  };
+
+  it("starts at 0 and grows only when the furniture changes", async () => {
+    const { id, spec } = await repo.createOrder(draft());
+    expect((await repo.getOrder(id))!.revision).toBe(0);
+    expect((await resize(id, spec.width)).revision).toBe(0);
+    expect((await resize(id, spec.width - 100)).revision).toBe(1);
+    expect((await resize(id, spec.width - 100)).revision).toBe(1);
+    // Back to the old size is a change as well: two copies are out there.
+    expect((await resize(id, spec.width)).revision).toBe(2);
+  });
+
+  it("does not count the first measurement of a wall-to-wall order: nothing could be printed before", async () => {
+    const base = draft();
+    const { id, spec } = await repo.createOrder({ ...base, room: { ...base.room, mount: "wall-to-wall" } });
+    expect((await resize(id, spec.width - 10)).revision).toBe(0);
+    expect((await resize(id, spec.width - 20)).revision).toBe(1);
+  });
+
+  it("cannot be sent with an order or a measurement", async () => {
+    const { id } = await repo.createOrder({ ...draft(), revision: 7 } as OrderDraft);
+    const order = (await repo.getOrder(id))!;
+    expect(order.revision).toBe(0);
+    const spec = { ...order.spec, width: order.spec.width - 100, revision: 9 };
+    expect((await repo.saveSiteMeasurement(id, order.room, spec)).revision).toBe(1);
+  });
+
+  it("stays unknown for an order from before it was counted", async () => {
+    const { id, spec } = await repo.createOrder(draft());
+    const [saved] = JSON.parse(storage.getItem("xonabop.demo.orders")!);
+    delete saved.revision;
+    storage.setItem("xonabop.demo.orders", JSON.stringify([saved]));
+    expect(await repo.getOrder(id)).not.toHaveProperty("revision");
+    expect(await resize(id, spec.width - 100)).not.toHaveProperty("revision");
   });
 });
 

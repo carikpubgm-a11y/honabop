@@ -762,10 +762,10 @@ function shapeOf({ part }: Piece): BufferGeometry {
   return shape;
 }
 
-/** Two long screws from different places, the biggest kind first. */
+/** Two long screws from different places, the biggest kind first. No bolt with a wide head: blurred it looks like a hammer. */
 function pickNear(groups: HardwareGroup[]): { group: HardwareGroup; index: number }[] {
   const long = groups
-    .filter((g) => ["confirmat", "board-screw", "handle-screw", "worktop-screw", "unit-bolt"].includes(g.type))
+    .filter((g) => ["confirmat", "board-screw", "worktop-screw"].includes(g.type))
     .sort((a, b) => (b.type === "confirmat" ? 1 : 0) - (a.type === "confirmat" ? 1 : 0) || b.copies.length - a.copies.length);
   for (const g of long) g.geometry.computeBoundingBox();
   const out: { group: HardwareGroup; index: number }[] = [];

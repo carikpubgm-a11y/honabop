@@ -1,4 +1,4 @@
-import type { FurnitureBuild, HardwareRules, MaterialCutPlan, NestPlacement, Order, Sheet } from "@/lib/contracts";
+import { ORDER_STATUSES, type FurnitureBuild, type HardwareRules, type MaterialCutPlan, type NestPlacement, type Order, type Sheet } from "@/lib/contracts";
 import { buildFurniture, materialCutList, numberParts, planCutting } from "@/lib/engine";
 import { offcutsOf } from "./logic/remnants";
 import { numbersByPart, partRows, type PartRow } from "./parts";
@@ -19,8 +19,15 @@ export interface OrderWork {
   sheets: number;
 }
 
-export function workOf({ spec, selection, siteMeasured }: Pick<Order, "spec" | "selection" | "siteMeasured">, rules?: HardwareRules): OrderWork {
-  const build = buildFurniture(spec, rules);
+/** A cut order is counted by the rules it was cut by, any other by those the maker has now. */
+export const rulesOfOrder = ({ cutRules }: Pick<Order, "cutRules">, current: HardwareRules | undefined) => cutRules ?? current;
+
+export const isCut = ({ status }: Pick<Order, "status">) => ORDER_STATUSES.indexOf(status) >= ORDER_STATUSES.indexOf("cut");
+
+/** `current`: the rules of the maker. */
+export function workOf(order: Pick<Order, "spec" | "selection" | "siteMeasured" | "cutRules">, current?: HardwareRules): OrderWork {
+  const { spec, selection, siteMeasured } = order;
+  const build = buildFurniture(spec, rulesOfOrder(order, current));
   const rows = build.ok ? partRows(build, selection) : [];
   const plans = siteMeasured && build.ok ? planCutting([{ cutList: materialCutList(build, selection).cutList, selection, spec }]) : [];
   return {

@@ -130,10 +130,16 @@ function named(input: Pick<DrawingInput, "build">, row: NumberedPart) {
     const variants = plans.map((plan) =>
       [plan.partIds, plan.mirrored].flatMap((partIds, k): Variant[] => (partIds.length === 0 ? [] : [{ name: `${row.no}${groups.length > 1 ? letter(i) : ""}`, partIds, where: places[i++]!, mirrored: k === 1 }])),
     );
+    // Nine places in a row nobody reads: "all but 8b" says the same.
+    const all = variants.flat();
+    const longest = all.reduce((a, b) => (textWidth(b.where) > textWidth(a.where) ? b : a), all[0]!);
+    if (all.length > 1 && all.length <= 4 && textWidth(longest.where) > LONG && all.every((own) => own.where)) longest.where = t.explode.allBut(all.filter((own) => own !== longest).map((own) => own.name).join(", "));
     own.set(key, (found = { plans, variants }));
   }
   return found;
 }
+/** Most words for the place of a board, mm of paper. */
+const LONG = 60;
 const letter = (i: number): string => (i < 26 ? String.fromCharCode(97 + i) : letter(Math.floor(i / 26) - 1) + letter(i % 26));
 export const variantsOf = (input: Pick<DrawingInput, "build">, row: NumberedPart): Variant[] => (row.role === "metal" ? [] : named(input, row).variants.flat());
 
@@ -357,7 +363,8 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
     if (m.from === "near" || m.from === "far") {
       sheet.add(sign(m, X(m.u), Y(m.v), r, ` data-hole=""`));
     } else {
-      const deep = m.depth * s;
+      // Lying down also where it is drawn small: a square would be a hole in the face.
+      const deep = Math.max(m.depth * s, m.diameter >= 8 ? 2.2 : 0);
       const [x, y] = [X(m.u), Y(m.v)];
       const box = m.from === "u-" ? [ox, y - r, deep, 2 * r] : m.from === "u+" ? [ox + w - deep, y - r, deep, 2 * r] : m.from === "v-" ? [x - r, oy - deep, 2 * r, deep] : [x - r, y0, 2 * r, deep];
       sheet.add(edge(m.diameter, box as [number, number, number, number], ` data-hole=""`));
@@ -407,9 +414,11 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
     const reach = Math.max(...us.map((u) => textWidth(mmHalf(u))));
     for (let layer = 0; layer < layers; layer++) {
       const own = us.filter((_, i) => i % layers === layer);
-      const at = spread(own.map(X), STEP, ox - 2, page - 3);
+      // The heights reach below the board: its widths stay under the board, clear of their lines.
+      const clear = Math.max(0, ...right) > oy + 2 && (own.length - 1) * STEP <= w + 3.5;
+      const at = spread(own.map(X), STEP, ox - 2, clear ? ox + w + 1.5 : page - 3);
       // Numbers under the right side make way for a long column there.
-      const free = at.some((x) => x > ox + w + 4) ? Math.max(oy + 6, Math.max(0, ...right) + 2) : oy + 6;
+      const free = at.some((x) => x > ox + w + 1.6) ? Math.max(oy + 6, Math.max(0, ...right) + 2) : oy + 6;
       const start = free + 1.5 + layer * (reach + 2);
       own.forEach((u, i) => {
         sheet.add(`<path d="M${n(X(u))} ${n(oy + 1.8)}V${n(oy + 3)}L${n(at[i]!)} ${n(oy + 6)}V${n(start - 0.7)}" stroke="${MEASURE}" stroke-width="${HAIR}"/>`);
@@ -586,10 +595,10 @@ function sign({ diameter, through, from }: Pick<Mark, "diameter" | "through" | "
   return `<path${data} data-diameter="${diameter}" d="${shape}" fill="${through ? INK : "#fff"}" stroke="${INK}" stroke-width="${HAIR + 0.07}"${from === "far" && !through ? ` stroke-dasharray=".6 .5"` : ""}/>`;
 }
 
-/** A hole in the edge lies down. The one for a dowel has a line along its middle, so it is not taken for that of a screw. */
+/** A hole in the edge lies down. The one for a dowel is brown like the dowel: a line inside it ran together with its sides. */
 function edge(diameter: number, [x, y, w, h]: readonly [number, number, number, number], data: string): string {
-  const middle = diameter < 8 ? "" : w >= h ? `<path d="M${n(x)} ${n(y + h / 2)}h${n(w)}" stroke="${INK}" stroke-width=".18"/>` : `<path d="M${n(x + w / 2)} ${n(y)}v${n(h)}" stroke="${INK}" stroke-width=".18"/>`;
-  return `<rect${data} data-diameter="${diameter}" x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="#fff" fill-opacity=".7" stroke="${INK}" stroke-width="${HAIR}" stroke-dasharray=".8 .4"/>${middle}`;
+  const dowel = diameter >= 8;
+  return `<rect${data} data-diameter="${diameter}" x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${dowel ? "#dba968" : "#fff"}"${dowel ? "" : ' fill-opacity=".7"'} stroke="${INK}" stroke-width="${HAIR}"${dowel ? "" : ' stroke-dasharray=".8 .4"'}/>`;
 }
 
 /** On a small card only what the signs mean. */
@@ -616,8 +625,8 @@ function signs(sheet: Sheet, marks: Mark[], x: number, y: number, page: number):
 }
 
 /** A hole in the edge, lying down: a deep one is longer. */
-const edgeWidth = (depth: number) => Math.min(2.8, Math.max(1.4, depth / 12));
-const edgeSign = (depth: number, diameter: number, x: number, y: number) => edge(diameter, [x, y - 0.7, edgeWidth(depth), 1.4], ` data-sign=""`);
+const edgeWidth = (depth: number, diameter: number) => Math.min(2.8, Math.max(diameter >= 8 ? 2.2 : 1.4, depth / 12));
+const edgeSign = (depth: number, diameter: number, x: number, y: number) => edge(diameter, [x, y - 0.7, edgeWidth(depth, diameter), 1.4], ` data-sign=""`);
 
 /** What to drill: diameter, depth and how many, in the signs used on the board. */
 function legend(sheet: Sheet, marks: Mark[], x: number, y: number, page: number): number {
@@ -636,7 +645,7 @@ function legend(sheet: Sheet, marks: Mark[], x: number, y: number, page: number)
     const { from, diameter, depth, through } = mark;
     const words = text.hole(mmHalf(diameter), through ? null : mmHalf(Math.round(depth * 2) / 2), count, from === "near" || (from === "far" && through) ? "near" : from === "far" ? "far" : "edge");
     const flat = from === "near" || from === "far";
-    const gap = (flat ? 2.2 : edgeWidth(depth)) + 1.2;
+    const gap = (flat ? 2.2 : edgeWidth(depth, diameter)) + 1.2;
     const wide = textWidth(words) + gap + 0.8;
     if (cx > x && cx + wide > page) [cx, cy] = [x, cy + 4.6];
     sheet.add(flat ? sign(mark, cx + 1.1, cy, 1) : edgeSign(depth, diameter, cx, cy));

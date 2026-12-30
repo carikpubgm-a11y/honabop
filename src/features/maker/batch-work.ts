@@ -2,7 +2,7 @@ import { VARIANTS, type HardwareRules, type Order, type Remnant } from "@/lib/co
 import { buildFurniture, materialCutList, planCutting } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { newOffcuts, offcutsOf, planWithRemnants, type NewOffcut, type RemnantPlan } from "./logic/remnants";
-import { sheetsOf, type PlanSheet } from "./order-work";
+import { rulesOfOrder, sheetsOf, type PlanSheet } from "./order-work";
 import { numbersByPart, partRows, type PartRow } from "./parts";
 
 const text = t.maker.batch;
@@ -11,7 +11,7 @@ const EFFORT = 1500;
 
 /** Why an accepted order cannot be cut yet. An older order may not pass today's rules. */
 export const blockedBy = (order: Order, rules?: HardwareRules) =>
-  !order.siteMeasured ? text.locked : buildFurniture(order.spec, rules).ok ? null : text.cannotBuild;
+  !order.siteMeasured ? text.locked : buildFurniture(order.spec, rulesOfOrder(order, rules)).ok ? null : text.cannotBuild;
 
 const largest = (groups: Map<string, Order[]>) => [...groups.values()].sort((a, b) => b.length - a.length);
 
@@ -40,7 +40,7 @@ export function groupByMaterials(orders: Order[]): Order[][] {
 export const letterOf = (index: number): string => (index >= 26 ? letterOf(Math.floor(index / 26) - 1) : "") + String.fromCharCode(65 + (index % 26));
 
 /** What cutting has to know of an order. */
-export type CutOrder = Pick<Order, "id" | "number" | "spec" | "selection">;
+export type CutOrder = Pick<Order, "id" | "number" | "spec" | "selection" | "cutRules">;
 
 export interface BatchWork<T extends CutOrder = Order> {
   lists: { order: T; rows: PartRow[] }[];
@@ -55,8 +55,9 @@ export interface BatchWork<T extends CutOrder = Order> {
 
 const sheetCount = (plans: ReturnType<typeof planCutting>) => plans.reduce((sum, { nest }) => sum + nest.sheets.length, 0);
 
+/** Every order by its own rules, `rules` are those the maker has now. */
 export function batchOf<T extends CutOrder>(orders: T[], rules?: HardwareRules): BatchWork<T> {
-  const built = orders.map((order) => ({ order, build: buildFurniture(order.spec, rules) }));
+  const built = orders.map((order) => ({ order, build: buildFurniture(order.spec, rulesOfOrder(order, rules)) }));
   const lists = built.map(({ order, build }) => ({ order, rows: partRows(build, order.selection) }));
   const items = built.map(({ order, build }) => ({
     orderRef: order.number,
