@@ -13,6 +13,7 @@ export const common = {
   nav: {
     label: "Asosiy menyu",
     menu: "Menyu",
+    quick: "Tezkor menyu",
     footer: "Sayt boʻlimlari",
     home: "Bosh sahifa",
     catalog: "Katalog",
@@ -26,7 +27,7 @@ export const common = {
     privacy: "Maxfiylik",
     terms: "Shartlar",
     account: "Hisobim",
-    build: "Shkaf yigʻish",
+    build: "Mebel yigʻish",
     cabinet: "Usta kabineti",
     groups: { customers: "Mijozlarga", makers: "Ustalarga", about: "Xonabop" },
   },
