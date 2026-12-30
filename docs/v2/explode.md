@@ -67,6 +67,9 @@ Sinov sahifasi: `/demo/detallar?namuna=<namuna slug>` (`noindex`). Boshqa oynala
 - kesish listida arra izi va list chetidan kesiladigan qism yozilgan;
 - telefonda "Orqaga" sarlavhaning chapida, tepadagi tugmalar aniq koʻrinadi; Mahkamlagich tabida qolgan harflar yaqinlashtirsa chiqishi yozilgan;
 - oshxona sahnasidagi xira bolt oʻrniga vint.
+- detal chizmasida Ø15 va boshqa yuz belgilari chetdagi teshiklar ustida turadi, kichik rasmda belgilar bir-biriga tegmaydi (testda); umumiy oʻlcham teshik sonlaridan yirikroq; "kromka 0,4 mm";
+- bir raqamli detallar (2a–2h) bir masshtabda, bir chiziqda, izohlari bir joyda;
+- `explodedSheet` tagida qora kvadrat nimaligi yozilgan (`note: false` olib tashlaydi), raqam oʻz korpusining oʻrtasiga yaqin turadi.
 
 Qolgan kamchiliklar:
 
@@ -113,7 +116,7 @@ Boshqa oynalar uchun (`@/lib/drawing`):
 | Eksport | Nima beradi |
 |---|---|
 | `generalSheet(input, info?)` | umumiy varaq, 273×186 mm. Chop etishda yotiq sahifa kerak: `@page nom { size: A4 landscape }` va elementga `page: nom` |
-| `explodedSheet({ ...input, plan })` | raqamlari tekis qatorda turgan ajratilgan chizma, harfsiz |
+| `explodedSheet({ ...input, plan }, { only, height, note }?)` | raqamlari tekis qatorda turgan ajratilgan chizma, harfsiz, tagida qora kvadrat izohi |
 | `titleBlock(info, width?)` | burchak jadvalining oʻzi, SVG |
 | `titleLine(info)` | bitta qator: raqam, nom, sana, oʻzgarish, varaq |
 | `DocumentInfo` | hammasi ixtiyoriy: `owner, number, title, type, date, drawnBy, approvedBy, revision, sheet, scale, status, room` |
