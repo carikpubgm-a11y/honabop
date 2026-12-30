@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offsetAt } from "@/lib/contracts";
+import { kindOf, offsetAt } from "@/lib/contracts";
 import { samples } from "@/content/samples";
 import { explode } from "@/lib/explode";
 import { FINISHES, SHAPES, cellsOf, emberScene, madeOf, roomScene, type Box, type Scene } from "./index";
@@ -52,7 +52,7 @@ describe("scenes for Blender", () => {
     });
   });
 
-  it.each(cases.filter(([, sample]) => madeOf(sample).spec.height > 1800))("%s: doors pulled nearer never stand in front of the drawers", (_slug, sample) => {
+  it.each(cases.filter(([, sample]) => kindOf(sample.spec) === "wardrobe"))("%s: doors pulled nearer never stand in front of the drawers", (_slug, sample) => {
     const scene = emberScene({ id: sample.slug, design: sample, shape: SHAPES.wide, plan: explode(madeOf(sample)), t: 1, reach: { from: 1000, share: 0.35 } });
     const { at, to } = scene.camera;
     const n = [at[0] - to[0], at[1] - to[1], at[2] - to[2]];

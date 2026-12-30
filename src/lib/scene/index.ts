@@ -308,7 +308,7 @@ export function emberScene(options: EmberOptions): Scene {
       return across(part.x + right * part.w + x, part.z + right * part.d + z);
     });
   // The doors are nearer to the lens, which moves them further aside than this counts.
-  while (reach.from < Infinity && share < 1 && Math.min(...edges("door", 0)) < Math.max(...edges("drawer-front", 1)) - 150) share += 0.02;
+  while (reach.from < Infinity && share < 1 && Math.min(...edges("door", 0)) < Math.max(...edges("drawer-front", 1)) - 100) share += 0.02;
   const offset = (key: string) => at(key, t);
   const farthest = Math.max(...build.parts.map((part) => Math.max(...offset(part.id).map(Math.abs))));
   if (farthest > FAR) throw new Error(`${id}: a board moves ${farthest} mm, the explode plan is broken`);
