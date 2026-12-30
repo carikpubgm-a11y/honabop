@@ -99,7 +99,7 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
     <section aria-label={text.compare} id="solishtirish" className="scroll-mt-4">
       <div className="grid grid-cols-2 md:grid-cols-3">
         {(["a", "b"] as const).map((key) => (
-          <div key={key} className="aspect-square w-full overflow-hidden max-md:[&_figcaption]:hidden md:max-h-[34rem]">
+          <div key={key} className="aspect-[4/5] w-full overflow-hidden md:aspect-square md:max-h-[34rem]">
             {pictures[pair[key].id]}
           </div>
         ))}
@@ -116,7 +116,6 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
         </div>
       </div>
       <div className="page-x pb-16 pt-3 md:pb-24 md:pt-5">
-        <p className="pb-2 text-sm text-graphite-soft md:hidden">{t.common.render}</p>
         <div className="mb-1 grid grid-cols-2 gap-x-3 md:mb-2 md:grid-cols-3 md:gap-x-12">
           {(["a", "b"] as const).map((key) => (
           <label key={key} className={key === "b" ? "md:col-start-3" : undefined}>

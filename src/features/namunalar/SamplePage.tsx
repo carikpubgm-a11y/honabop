@@ -162,11 +162,12 @@ const Row = ({ name, value }: { name: string; value: string }) => (
 function Apart({ facts }: { facts: SampleFacts }) {
   const { sample, build, parts, partCount, hardware, hardwareCount } = facts;
   const id = sampleRender(sample.slug).apart;
-  const drawn = findRender(id) ? null : drawings.exploded({ build, selection: sample.selection, parts, plan: explode(build) }, { t: 1 }).svg;
-  const picture = drawn && onScreen(drawn).replace(LINE_OF_BUBBLE, '<g class="to-$3">$1</g>$2');
+  const rendered = findRender(id) !== null;
+  const drawn = drawings.exploded({ build, selection: sample.selection, parts, plan: explode(build) }, { t: 1 }).svg;
+  const picture = onScreen(drawn).replace(LINE_OF_BUBBLE, '<g class="to-$3">$1</g>$2');
   return (
     <section aria-labelledby="apart" className="bg-ember-night text-paper">
-      <ApartPicture id={id} drawing={picture} spec={sample.spec} selection={sample.selection} alt={text.apartAlt(sample.title)}>
+      <ApartPicture id={id} rendered={rendered} drawing={picture} spec={sample.spec} selection={sample.selection} alt={text.apartAlt(sample.title)}>
         <h2 id="apart" className="text-poster">
           {text.apart}
         </h2>
@@ -177,18 +178,21 @@ function Apart({ facts }: { facts: SampleFacts }) {
       </ApartPicture>
       <div className="page-x grid gap-x-16 gap-y-10 py-12 md:py-16 lg:grid-cols-[1fr_1.35fr]">
         <div>
-          <p className="max-w-[46ch] text-lg">{text.apartText}</p>
-          {drawn ? <p className="mt-3 max-w-[46ch] text-paper/75 max-md:hidden">{text.letters}</p> : null}
+          <p className="max-w-[46ch] text-lg">{rendered ? text.apartText : text.apartDrawn}</p>
+          <p className="mt-3 max-w-[46ch] text-paper/75 max-md:hidden">{text.letters}</p>
           <details className="group mt-6 border-y border-paper/25">
             <summary className="flex min-h-14 items-center justify-between gap-4 text-lg font-semibold focus-visible:outline-paper [&::-webkit-details-marker]:hidden">
               {text.allHardware(formatNumber(hardwareCount))}
               <Chevron className="group-open:rotate-180" />
             </summary>
             <ul className="columns-2 gap-x-8 pb-3 pt-2">
-              {hardware.map(({ type, qty }) => (
+              {hardware.map(({ type, qty, letters }) => (
                 <li key={type} className="mb-2.5 flex break-inside-avoid items-baseline gap-3">
                   <span className="display min-w-[1.6em] shrink-0 text-[1.7rem]">{formatNumber(qty)}</span>
-                  <span className="leading-tight">{names.hardware[type]}</span>
+                  <span className="leading-tight">
+                    {names.hardware[type]}
+                    {letters.length > 0 ? <span className="block text-sm text-paper/70 max-md:hidden">{letters.join(", ")}</span> : null}
+                  </span>
                 </li>
               ))}
             </ul>

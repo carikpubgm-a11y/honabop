@@ -15,8 +15,9 @@ const LiveApart = dynamic(() => import("./LiveApart").then((m) => m.LiveApart), 
 interface ApartPictureProps {
   /** Render of the furniture taken apart. */
   id: string;
-  /** SVG of the exact drawing, when there is no render yet. */
-  drawing: string | null;
+  rendered: boolean;
+  /** SVG of the exact drawing with its numbers. Stands in for the render where there is none yet. */
+  drawing: string;
   spec: FurnitureSpec;
   selection: TierSelection;
   alt: string;
@@ -24,17 +25,31 @@ interface ApartPictureProps {
 }
 
 /** The exploded picture; on request the real pieces, moved by hand. */
-export function ApartPicture({ id, drawing, spec, selection, alt, children }: ApartPictureProps) {
+export function ApartPicture({ id, rendered, drawing, spec, selection, alt, children }: ApartPictureProps) {
   const [live, setLive] = useState(false);
   const [large, setLarge] = useState(false);
+  const [numbered, setNumbered] = useState(false);
   const [share, setShare] = useState(100);
   return (
     <div className="ember-stage relative overflow-hidden [--glow-y:135%]">
       <div className="page-x relative z-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-10 md:pt-14">
         <div>{children}</div>
-        <Button tone={live ? "ghost" : "light"} onClick={() => setLive(!live)}>
-          {live ? text.backToPicture : text.tryApart}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          {rendered && !live ? (
+            <Button
+              tone="ghost"
+              onClick={() => {
+                setNumbered(!numbered);
+                setLarge(!numbered);
+              }}
+            >
+              {numbered ? text.backToPicture : text.withNumbers}
+            </Button>
+          ) : null}
+          <Button tone={live ? "ghost" : "light"} onClick={() => setLive(!live)}>
+            {live ? text.backToPicture : text.tryApart}
+          </Button>
+        </div>
       </div>
       {live ? (
         <>
@@ -52,7 +67,7 @@ export function ApartPicture({ id, drawing, spec, selection, alt, children }: Ap
             onChange={setShare}
           />
         </>
-      ) : drawing ? (
+      ) : !rendered || numbered ? (
         <figure className="page-x relative pb-10 pt-6">
           {/* A phone shows the whole picture first; its numbers come with the large one, which is moved by the finger. */}
           <div
@@ -66,9 +81,11 @@ export function ApartPicture({ id, drawing, spec, selection, alt, children }: Ap
             dangerouslySetInnerHTML={{ __html: drawing }}
           />
           {large ? <p className="mt-3 text-paper/85 md:hidden">{text.slide}</p> : null}
-          <button type="button" onClick={() => setLarge(!large)} className="mt-3 min-h-11 font-semibold underline decoration-paper/50 decoration-2 underline-offset-4 focus-visible:outline-paper md:hidden">
-            {large ? text.whole : text.numbered}
-          </button>
+          {rendered ? null : (
+            <button type="button" onClick={() => setLarge(!large)} className="mt-3 min-h-11 font-semibold underline decoration-paper/50 decoration-2 underline-offset-4 focus-visible:outline-paper md:hidden">
+              {large ? text.whole : text.numbered}
+            </button>
+          )}
           <figcaption className="absolute bottom-3 right-5 max-md:bottom-12 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.katalog.drawing}</figcaption>
         </figure>
       ) : (

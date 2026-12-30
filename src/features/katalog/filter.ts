@@ -24,6 +24,8 @@ export interface CardFacts {
   style: Sample["style"];
   color: ColorGroup;
   ratio: number;
+  /** Whole sheets it takes, when most of their price is offcuts. null: used well. */
+  sheets: number | null;
 }
 
 export interface Filter {

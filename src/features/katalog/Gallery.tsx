@@ -57,7 +57,7 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
         <div className="sticky top-15 z-20 -mx-5 overflow-x-auto bg-paper px-5 py-3 [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0">
           <FilterBar cards={cards} filter={filter} onChange={change} />
         </div>
-        <div className={cx("mt-1 flex min-h-11 flex-wrap items-center gap-x-6", kind && chosen < 3 && "min-[90rem]:relative min-[90rem]:z-20 min-[90rem]:-mt-[3.6rem] min-[90rem]:mb-2 min-[90rem]:ml-auto min-[90rem]:w-fit")}>
+        <div className={cx("mt-1 flex min-h-11 flex-wrap items-center gap-x-6", kind && chosen < 3 && "min-[90rem]:relative min-[90rem]:z-20 min-[90rem]:-mt-[3.6rem] min-[90rem]:mb-7 min-[90rem]:ml-auto min-[90rem]:w-fit")}>
           <p role="status" className="text-lg">
             {found.length > 0 ? (chosen > 0 ? text.filter.found : text.samples)(found.length) : <strong>{text.filter.none}</strong>}
           </p>
@@ -138,6 +138,7 @@ function Card({ card, misses, picture, label, featured, flip, drawing, last, lea
         <span className={cx("display text-[1.6rem]", featured && "md:text-head")}>{formatSom(card.price)}</span>
         <SamplePriceTag />
       </p>
+      {card.sheets === null ? null : <p className="mt-1.5 text-graphite-soft max-md:text-[0.82rem]">{text.card.sheets(card.sheets)}</p>}
       {misses.length > 0 ? <p className="mt-2 font-medium">{misses.map((miss) => missText(miss, card)).join(", ")}</p> : null}
       </div>
     </li>

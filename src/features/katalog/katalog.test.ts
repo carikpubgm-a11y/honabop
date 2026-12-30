@@ -5,6 +5,8 @@ import { BACK_MATERIAL, FRONT_MATERIALS, WORKTOP_MATERIALS, doorVariantOf, tiers
 import { samples } from "@/content/samples";
 import { FURNITURE_KINDS, TIERS, VARIANTS, isWardrobe, materialIdSchema } from "@/lib/contracts";
 import { buildFurniture, quote, readyKinds, samplePriceList, specForSelection } from "@/lib/engine";
+import { drawings } from "@/lib/drawing";
+import { explode } from "@/lib/explode";
 import { katalog } from "@/lib/i18n/uz/katalog";
 import { wardrobePrice } from "@/features/materiallar/facts";
 import { mixKinds, withWide } from "@/features/namunalar/order";
@@ -157,6 +159,23 @@ describe("words and pictures", () => {
         const entry = findRender(id);
         for (const width of entry?.widths ?? []) expect(existsSync(`public/render/${id}/${width}.avif`), id).toBe(true);
       }
+  });
+});
+
+describe("what a card and the list of fasteners explain", () => {
+  it("a small piece that pays for whole sheets says so, a well cut one does not", () => {
+    const sheets = Object.fromEntries(samples.map((sample) => [sample.slug, cardOf(sample).sheets]));
+    expect(sheets["yotoq-tumbasi"]).toBe(factsOf(samples.find(({ slug }) => slug === "yotoq-tumbasi")!).quote.sheetCount);
+    expect(sheets["toq-kulrang-shkaf"]).toBeNull();
+    expect(Object.values(sheets).filter((count) => count !== null).length).toBeLessThan(samples.length / 4);
+  });
+  it("every letter of the drawing is in the list of fasteners", () => {
+    for (const sample of samples) {
+      const { build, parts, hardware } = factsOf(sample);
+      const { svg } = drawings.exploded({ build, selection: sample.selection, parts, plan: explode(build) }, { t: 1 });
+      const listed = new Set(hardware.flatMap(({ letters }) => letters));
+      for (const [, letter] of svg.matchAll(/data-letter="([^"]+)"/g)) expect(listed.has(letter!), `${sample.slug} ${letter}`).toBe(true);
+    }
   });
 });
 
