@@ -6,7 +6,8 @@
 }
 .stage {
   position: relative;
-  height: clamp(13rem, round(33svh, 1px), 24rem);
+  /* As wide as the screen the picture is whole from the line of the width down to the floor. */
+  height: min(round(66vw, 1px), 52svh);
   overflow: hidden;
   container-type: size;
 }
@@ -36,6 +37,13 @@
   .pin {
     position: relative;
     top: 0;
+  }
+  .stage {
+    height: calc(100svh - 7rem);
+  }
+  .picture {
+    --w: 150cqh;
+    left: calc((100cqw - var(--w)) * 0.5);
   }
 }
 .board {
