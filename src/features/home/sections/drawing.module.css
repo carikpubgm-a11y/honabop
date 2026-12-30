@@ -1,0 +1,50 @@
+.paper {
+  aspect-ratio: 186 / 146;
+  padding: 3%;
+  overflow: hidden;
+}
+.paper svg,
+.paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.paper svg [data-part] {
+  transition: opacity 0.2s;
+}
+.paper[data-picking="true"] svg [data-part]:not([data-picked]) {
+  opacity: 0.25;
+}
+.paper[data-picking="true"] svg [data-picked] path {
+  fill: var(--color-ember-glow);
+}
+@media (max-width: 767px) and (scripting: enabled) {
+  /* A phone shows the carcass first, so that its numbers stay readable. */
+  .paper {
+    aspect-ratio: 112 / 126;
+    padding: 0;
+  }
+  .paper[data-view="carcass"] [data-front],
+  .paper[data-view="doors"] svg > :not([data-front]) {
+    display: none;
+  }
+  .strip {
+    aspect-ratio: 112 / 81;
+  }
+  .paper :global(.bubble),
+  .strip :global(.bubble) {
+    transform: scale(1.15);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+/* On a tall phone the drawing stays in sight while the list goes by under it. */
+@media (max-width: 1023px) and (min-height: 740px) {
+  .paper {
+    position: sticky;
+    top: 3.75rem;
+    z-index: 1;
+    background-color: var(--color-paper);
+    border-bottom: 1px solid var(--color-line);
+  }
+}
