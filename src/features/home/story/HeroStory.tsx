@@ -178,7 +178,7 @@ export function HeroStory({ copies, labels, sizes, kinds }: HeroStoryProps) {
       <div className={s.stage}>
         {STILLS.map((id, i) => (
           <div key={id} data-scene className={s.scene}>
-            <div className={s.cover}>
+            <div className={cx(s.cover, i === 0 && "bg-paper")}>
               <StoryPicture id={id} alt={text.sceneAlt[i]!} priority={i === 0} />
             </div>
             {i === 0 ? (

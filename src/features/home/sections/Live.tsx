@@ -32,7 +32,7 @@ const specOf = (width: number): WardrobeSpec => ({
 /** One size to move and one surface to choose, everything else follows from the engine. */
 export default function Live({ heading }: { heading: ReactNode }) {
   const [width, setWidth] = useState(START);
-  const [board, setBoard] = useState(boards.find(({ id }) => id === "mdf-film-matte")!);
+  const [board, setBoard] = useState(boards.find(({ id }) => id === "mdf-film-oak")!);
   const { selection } = board;
   const stage = useRef<StageHandle | null>(null);
   const wide = useWide();
@@ -49,7 +49,7 @@ export default function Live({ heading }: { heading: ReactNode }) {
           build={build}
           selection={selection}
           style="light"
-          doors="closed"
+          doors="open"
           pad={wide ? PAD : PAD_PHONE}
           // A finger on the picture must go on scrolling the page.
           turnable={wide}

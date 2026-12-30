@@ -44,7 +44,9 @@
 }
 .value {
   position: absolute;
-  left: var(--at);
+  /* Half of the widest number: at the ends of the rule it stays within the column. */
+  --half: 3.7rem;
+  left: clamp(var(--half) - var(--thumb) / 2, var(--at), 100% - var(--half) + var(--thumb) / 2);
   top: 0;
   translate: -50%;
   white-space: nowrap;
@@ -92,6 +94,10 @@
   background: none;
   cursor: ew-resize;
   touch-action: pan-y;
+}
+/* Clear of the numbers under the marks. */
+.ruler input:focus-visible {
+  outline-offset: -5px;
 }
 /* The thumb is a pointer hanging on the rule, large enough for a finger. */
 .ruler input::-webkit-slider-thumb {
