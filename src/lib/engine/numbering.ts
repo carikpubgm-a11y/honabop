@@ -1,4 +1,4 @@
-import type { DrillHole, FurnitureBuild, MaterialCutPlan, NumberedPart, SheetPlace, TierSelection } from "@/lib/contracts";
+import type { FurnitureBuild, MaterialCutPlan, NumberedPart, SheetPlace, TierSelection } from "@/lib/contracts";
 import { buildForSelection, materialCutList, materialOf } from "./material";
 
 /** The one numbering: equal parts share a number, numbers follow the order of building. */
@@ -42,9 +42,4 @@ export function numberParts(build: FurnitureBuild, selection: TierSelection, pla
   const list = [...rows.values()];
   for (const row of list) row.sheets = row.partIds.flatMap((id) => sheets.get(id) ?? []);
   return list;
-}
-
-/** Filled together with `hardwareItems`: without places there is nothing to drill. */
-export function drillHoles(_build: FurnitureBuild, _partId?: string): DrillHole[] {
-  return [];
 }

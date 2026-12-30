@@ -10,7 +10,7 @@ import {
   type MaterialId,
   type TierSelection,
 } from "@/lib/contracts";
-import { bandingByRole } from "./build";
+import { bandingByRole, rulesOf } from "./panels";
 import { buildFurniture } from "./furniture";
 
 /** Only a wardrobe loses its doors in an open variant; other kinds name their open parts themselves. */
@@ -33,7 +33,7 @@ export function materialOf(role: CutItem["role"], selection: TierSelection, spec
 export function buildForSelection(build: FurnitureBuild, selection: TierSelection): FurnitureBuild {
   if (!build.ok) return build;
   const spec = specForSelection(build.spec, selection);
-  return isWardrobe(spec) && isWardrobe(build.spec) && spec.doors !== build.spec.doors ? buildFurniture(spec) : build;
+  return isWardrobe(spec) && isWardrobe(build.spec) && spec.doors !== build.spec.doors ? buildFurniture(spec, rulesOf(build)) : build;
 }
 
 export function materialCutList(
