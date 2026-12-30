@@ -1,11 +1,10 @@
 import type { DrawingInput, FurnitureBuild, HardwareItem, MaterialCutPlan, NumberedPart, Part, TierSelection } from "@/lib/contracts";
 import { toCsv } from "@/features/maker/csv";
 import { formatDecimal } from "@/features/maker/describe";
-import { edgeText, materialName, pairText } from "@/features/maker/parts";
-import { drillingPlans } from "@/lib/drawing";
+import { edgeText, materialName } from "@/features/maker/parts";
+import { drillingPlans, mm } from "@/lib/drawing";
 import { numberParts } from "@/lib/engine";
 import { letterOf } from "@/lib/explode/shapes";
-import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 const text = t.explode;
@@ -71,9 +70,17 @@ export function tableOf(build: FurnitureBuild, selection: TierSelection, plans: 
     return [{ letter: letterOf(i), item, name: t.engine.hardware[item.type], size: item.size.replace(".", ","), pairs: [...pairs.values()].sort((a, b) => b.qty - a.qty) }];
   });
 
+  // Handles of doors and of drawers have screws of their own length.
+  for (const line of lines) {
+    const twin = lines.some((other) => other !== line && other.item.type === line.item.type);
+    const parts = line.item.places.flatMap((place) => place.joins.flatMap((a) => (a.kind === "part" ? [byId.get(a.id)!] : [])));
+    if (twin && parts.length > 0 && parts.every((p) => p.name === "door")) line.name = text.forDoor(line.name);
+    else if (twin && parts.length > 0 && parts.every((p) => p.drawer !== undefined)) line.name = text.forDrawer(line.name);
+  }
+
   const rows = numbered.map((item): Row => {
     const ids = new Set(item.partIds);
-    const size = (a: number, b: number) => (b > 0 ? pairText(a, b) : formatNumber(a));
+    const size = (a: number, b: number) => (b > 0 ? `${mm(a)} × ${mm(b)}` : mm(a));
     return {
       no: item.no,
       item,
@@ -151,8 +158,9 @@ export function bandText(input: DrawingInput, row: Row): string {
   const sides = (["top", "bottom", "left", "right"] as const).filter((side) => bands[side] > 0);
   if (sides.length === 0) return text.card.none;
   const sizes = [...new Set(sides.map((side) => bands[side]))];
-  if (sides.length === 4 && sizes.length === 1) return text.card.allSides(formatDecimal(sizes[0]!));
-  return sizes.map((mm) => text.card.band(sides.filter((side) => bands[side] === mm).map((side) => ends[side]).join(", "), formatDecimal(mm))).join("; ");
+  const band = (names: string, mm: number) => (mm < 1 ? text.card.thinBand : text.card.band)(names, formatDecimal(mm));
+  if (sides.length === 4 && sizes[0]! >= 1 && sizes.length === 1) return text.card.allSides(formatDecimal(sizes[0]!));
+  return sizes.map((mm) => band(sides.filter((side) => bands[side] === mm).map((side) => ends[side]).join(", "), mm)).join("; ");
 }
 
 /** Parts first, then fasteners: one file for the workshop. */
