@@ -7,7 +7,6 @@ import { buildWardrobe, quote, samplePriceList } from "@/lib/engine";
 import { formatMm, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { designPath } from "@/lib/share";
-import { cx } from "@/lib/cx";
 import { boards } from "./boards";
 import { SizeOver } from "./SizeOver";
 import { useWide } from "./near";
@@ -43,13 +42,13 @@ export default function Live({ heading }: { heading: ReactNode }) {
   const offer = quote(build, prices, selection);
   const design: Design = { spec, selection };
   return (
-    <div>
-      <div className={cx("relative", s.stage)}>
+    <div className="lg:grid lg:min-h-[max(42rem,calc(100svh-3.75rem))] lg:grid-cols-[minmax(0,1.5fr)_minmax(29rem,1fr)]">
+      <div className={s.stage}>
         <RoomStage
           build={build}
           selection={selection}
           style="light"
-          doors="open"
+          doors="closed"
           pad={PAD}
           // A finger on the picture must go on scrolling the page.
           turnable={wide}
@@ -61,47 +60,41 @@ export default function Live({ heading }: { heading: ReactNode }) {
         </RoomStage>
         <p className="pointer-events-none absolute bottom-2 right-2 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.common.render}</p>
       </div>
-      <div className="bg-paper-deep">
-        <div className="page-x flex flex-col gap-y-4 pb-16 pt-7 md:pb-20">
-          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-            {heading}
-            <dl aria-live="polite" className="flex flex-wrap items-end gap-x-9 gap-y-3 tabular-nums">
-              <Fact term={text.parts}>{text.partsCount(build.parts.length)}</Fact>
-              <Fact term={text.lead}>{text.leadDays(offer.leadDays)}</Fact>
-              <Fact term={text.price} note={offer.isSample ? <SamplePriceTag /> : null}>
-                {formatSom(offer.total)}
-              </Fact>
-            </dl>
+      <div className="flex flex-col gap-y-6 px-5 pb-16 pt-7 md:px-8 lg:justify-center lg:py-10 xl:px-12">
+        {heading}
+        <Ruler value={width} onChange={setWidth} />
+        <fieldset>
+          <legend className="mb-3 flex items-baseline gap-3 text-lg font-semibold">
+            {text.surface} <span className="text-sm font-normal">{t.common.render}</span>
+          </legend>
+          <div className="grid grid-cols-3 gap-x-3 gap-y-3.5">
+            {boards.map((item) => (
+              <label key={item.id} className="group cursor-pointer">
+                <input type="radio" name="yuza" className="peer sr-only" checked={item === board} onChange={() => setBoard(item)} />
+                <span className="relative block aspect-[8/5] overflow-hidden rounded-sm outline-offset-3 outline-measure peer-checked:outline-3 peer-focus-visible:outline-3">
+                  <RenderImage id={`material-${item.id}`} alt="" sizes="(max-width: 1023px) 32vw, 13vw" cover className={s.board} />
+                </span>
+                <span className="mt-1.5 block text-sm font-semibold leading-tight group-hover:underline">{item.name}</span>
+                <span className="block text-sm">{t.configurator.budget.tiers[item.selection.tier].title}</span>
+              </label>
+            ))}
           </div>
-          <div className="grid items-end gap-x-12 gap-y-4 lg:grid-cols-[1fr_auto]">
-            <Ruler value={width} onChange={setWidth} />
-            <ButtonLink href={designPath(design)} prefetch={false} className="min-h-13 px-7 text-lg max-sm:w-full lg:mb-2">
-              {t.hero.adapt}
-            </ButtonLink>
-          </div>
-          <fieldset className="mt-4">
-            <legend className="mb-3 flex items-baseline gap-3 text-lg font-semibold">
-              {text.surface} <span className="text-sm font-normal">{t.common.render}</span>
-            </legend>
-            <div className="grid grid-cols-3 gap-x-3 gap-y-5 lg:grid-cols-6 lg:gap-x-5">
-              {boards.map((item) => (
-                <label key={item.id} className="group cursor-pointer">
-                  <input type="radio" name="yuza" className="peer sr-only" checked={item === board} onChange={() => setBoard(item)} />
-                  <span className="relative block aspect-square overflow-hidden rounded-sm outline-offset-3 outline-measure peer-checked:outline-3 peer-focus-visible:outline-3 lg:aspect-[4/3]">
-                    <RenderImage id={`material-${item.id}`} alt="" sizes="(max-width: 1023px) 32vw, 16vw" cover className={s.board} />
-                  </span>
-                  <span className="mt-2 block font-semibold leading-tight group-hover:underline">{item.name}</span>
-                  <span className="mt-0.5 block text-sm">{t.configurator.budget.tiers[item.selection.tier].title}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </div>
+        </fieldset>
+        <dl aria-live="polite" className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 tabular-nums">
+          <Fact term={text.parts}>{text.partsCount(build.parts.length)}</Fact>
+          <Fact term={text.lead}>{text.leadDays(offer.leadDays)}</Fact>
+          <Fact term={text.price} note={offer.isSample ? <SamplePriceTag /> : null}>
+            {formatSom(offer.total)}
+          </Fact>
+        </dl>
+        <ButtonLink href={designPath(design)} prefetch={false} className="min-h-13 px-7 text-lg">
+          {t.hero.adapt}
+        </ButtonLink>
       </div>
     </div>
   );
 }
-const PAD = { x: 200, top: 260, bottom: 130 };
+const PAD = { x: 200, top: 300, bottom: 130 };
 
 function Fact({ term, note, children }: { term: string; note?: ReactNode; children: ReactNode }) {
   return (
@@ -109,7 +102,7 @@ function Fact({ term, note, children }: { term: string; note?: ReactNode; childr
       <dt className="flex items-center gap-2 text-sm">
         {term} {note}
       </dt>
-      <dd className="display mt-1.5 text-[1.9rem] md:text-[2.4rem]">{children}</dd>
+      <dd className="display mt-1.5 text-[1.7rem] md:text-[2.1rem]">{children}</dd>
     </div>
   );
 }

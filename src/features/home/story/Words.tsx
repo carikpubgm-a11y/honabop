@@ -46,7 +46,8 @@ export const copies = [
   <div key="3" className={cx(box, top, s.light, "lg:pt-24")}>
     <h2 className="text-[clamp(2.75rem,12.6vw,5rem)] leading-[0.95] lg:max-w-[9ch] lg:text-[clamp(3rem,5.4vw,6rem)] lg:max-xl:text-[2.4rem]">{text.third.title}</h2>
     <p className={cx(s.note, "mt-2 max-w-[46ch] leading-snug lg:mt-4 lg:max-w-[24ch] lg:text-lg lg:max-xl:max-w-[17ch] lg:max-xl:text-base")}>
-      {text.third.text(fasteners)} {unconfirmed ? text.third.unconfirmed : null}
+      {text.third.text(fasteners)}
+      {unconfirmed ? <span className="mt-1.5 block text-sm">{text.third.unconfirmed}</span> : null}
     </p>
   </div>,
   <div key="4" className={cx(box, top, "pb-3 lg:justify-center lg:pb-16 lg:pt-24")}>
@@ -149,10 +150,10 @@ export const labels = (
 /** What can be made, before anything is scrolled. */
 export const kinds = (
   <nav aria-label={t.hero.kinds.all} className="bg-paper">
-    <ul className="page-x flex min-h-14 items-center gap-x-6 overflow-x-auto [scrollbar-width:none] lg:min-h-16 lg:justify-between">
+    <ul className="page-x flex min-h-14 items-center gap-x-[1.1rem] overflow-x-auto sm:gap-x-6 [scrollbar-width:none] lg:min-h-16 lg:justify-between">
       {kindItems().map(({ kind, name, href }) => (
         <li key={kind} className="shrink-0">
-          <Link href={href} prefetch={false} className="display inline-flex min-h-11 items-center whitespace-nowrap text-[1.4rem] decoration-2 underline-offset-4 hover:underline lg:text-2xl">
+          <Link href={href} prefetch={false} className="display inline-flex min-h-11 items-center whitespace-nowrap text-[1.3rem] decoration-2 sm:text-[1.4rem] underline-offset-4 hover:underline lg:text-2xl">
             {name}
           </Link>
         </li>

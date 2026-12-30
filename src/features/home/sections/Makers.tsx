@@ -51,7 +51,7 @@ export function Makers() {
         </DrawingView>
         <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
           <ButtonLink href={page.href} prefetch={false} tone="light" className="min-h-13 px-7 text-lg">
-            {text.cta}
+            {text.cta[dataMode]}
           </ButtonLink>
           <p className="max-w-[60ch]">{text.note[dataMode]}</p>
         </div>

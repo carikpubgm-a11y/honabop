@@ -1,9 +1,21 @@
+/* On a phone the wardrobe stays in sight while its size and surface are chosen under it. */
 .stage {
-  height: clamp(22rem, 62svh, 30rem);
+  position: sticky;
+  top: 3.75rem;
+  z-index: 1;
+  height: clamp(15rem, round(40svh, 1px), 22rem);
 }
 @media (min-width: 1024px) {
   .stage {
-    height: clamp(26rem, 64svh, 44rem);
+    position: relative;
+    top: 0;
+    height: auto;
+  }
+}
+@media (max-height: 540px) and (max-width: 1023px) {
+  .stage {
+    position: relative;
+    top: 0;
   }
 }
 .board {

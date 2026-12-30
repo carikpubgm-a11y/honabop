@@ -16,7 +16,6 @@ export function CutSheet({ sheet, placements, parts, color, label }: CutSheetPro
     <svg role="img" aria-label={label} viewBox={`0 0 ${sheet.length} ${sheet.width}`} className="block w-full bg-graphite-soft">
       {placements.map(({ id, x, y, w, h }) => {
         const no = parts.find((part) => part.partIds.includes(partOf(id)))?.no;
-        const upright = h > w;
         const big = Math.min(210, Math.min(w, h) * 0.72);
         const small = Math.min(w, h) > 330;
         return (
@@ -26,7 +25,7 @@ export function CutSheet({ sheet, placements, parts, color, label }: CutSheetPro
               {no}
             </text>
             {small ? (
-              <text x={w / 2} y={h / 2 + big * 0.5 + 40} textAnchor="middle" fontSize={upright ? 60 : 72} fill="#23262a" className="max-md:hidden">
+              <text x={w / 2} y={h / 2 + big * 0.5 + 40} textAnchor="middle" fontSize={64} fill="#23262a" className="max-md:hidden">
                 {formatNumber(w)} × {formatNumber(h)}
               </text>
             ) : null}

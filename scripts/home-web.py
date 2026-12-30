@@ -13,6 +13,7 @@ import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,20 +23,34 @@ STILLS = {"home-0": "bosh-1-xona", "apart-24": "bosh-2-ochilgan", "apart-47": "b
 STILL_WIDTHS = {"wide": [960, 1440, 1920], "tall": [480, 720, 900]}
 # Daylight for the room: middle tones up, black and white stay where they are.
 ROOM = 1.16
+KNEE, BEYOND = 0.30, 0.45
 
 
 def toned(file, name):
     picture = Image.open(file).convert("RGB")
     if not name.startswith("home"):
         return picture
-    return picture.point([round(255 * (i / 255) ** (1 / ROOM)) for i in range(256)] * 3)
+    return calm(picture.point([round(255 * (i / 255) ** (1 / ROOM)) for i in range(256)] * 3))
+
+
+def calm(picture):
+    """Oak in the shade of the lamp turns orange beside the same oak in daylight: strong warm colours are held back."""
+    a = np.asarray(picture).astype(np.float32) / 255
+    high, low = a.max(2, keepdims=True), a.min(2, keepdims=True)
+    strength = (high - low) / np.maximum(high, 1e-4)
+    warm = (a[..., :1] >= a[..., 1:2]) & (a[..., 1:2] >= a[..., 2:3])
+    wanted = np.where(warm & (strength > KNEE), KNEE + (strength - KNEE) * BEYOND, strength)
+    out = high - (high - a) * wanted / np.maximum(strength, 1e-4)
+    return Image.fromarray((out.clip(0, 1) * 255 + 0.5).astype(np.uint8))
 
 
 def frame(file):
     shape, name = file.stem.split("-", 1)
+    out = ROOT / "public/hero" / shape / f"{name}.webp"
+    if out.exists() and out.stat().st_mtime > max(file.stat().st_mtime, Path(__file__).stat().st_mtime):
+        return out.stat().st_size
     picture = toned(file, name)
     width = WIDTH[shape]
-    out = ROOT / "public/hero" / shape / f"{name}.webp"
     out.parent.mkdir(parents=True, exist_ok=True)
     picture.resize((width, round(picture.height * width / picture.width)), Image.LANCZOS).save(out, quality=QUALITY, method=6)
     return out.stat().st_size

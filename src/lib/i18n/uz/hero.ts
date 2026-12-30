@@ -1,5 +1,3 @@
-import type { MaterialId } from "@/lib/contracts";
-
 /** Bosh sahifa. Sonlar dvigateldan keladi, bu yerda yozilmaydi. */
 export const hero = {
   /** One name for every way into the constructor with something ready. */
@@ -51,12 +49,19 @@ export const hero = {
   },
   samples: {
     title: "Tayyor loyihadan boshlang",
-    text: "Yoqqanini oching, keyin oʻlchamini oʻzingizniki bilan almashtiring.",
     all: "Hamma namunalar",
+    pick: "Xonani tanlang",
+    names: {
+      "eman-oshxona-tosh-usti": "Oshxona",
+      "devordan-devorgacha-oq": "Tokchadagi shkaf",
+      "shisha-eshikli-garderob": "Shisha eshikli",
+      "kichik-kiyim-burchagi": "Kirish xonasi",
+    },
     alt: (title: string, size: string) => `${title}, ${size}`,
   },
   steps: {
     title: "Buyurtma qanday boʻladi",
+    sizes: ["Eni", "Boʻyi", "Chuqurligi"],
     items: (demo: boolean) => [
       { title: "Joyni oʻlchaysiz", about: "Eni, boʻyi va chuqurligi. Qayerdan oʻlchashni rasm bilan koʻrsatamiz." },
       { title: "Yigʻasiz va narxini koʻrasiz", about: "Ichini va yuzasini tanlaysiz. Narx har oʻzgarishda yangilanadi." },
@@ -79,7 +84,7 @@ export const hero = {
     sheet: (no: number, count: number) => `${count} ta listdan ${no}-si`,
     used: (share: number) => `Listning ${share} foizi ishlatiladi`,
     sheetAlt: (pieces: number, size: string) => `Kesish sxemasi: ${size} listda ${pieces} ta boʻlak`,
-    cta: "Ustalarga",
+    cta: { demo: "Namuna kabinetni koʻrish", supabase: "Usta kabineti" },
     /** What the button opens depends on where the site keeps its data. */
     note: {
       demo: "Demo rejim: namuna kabinet roʻyxatdan oʻtmasdan ochiladi, buyurtmalar faqat shu qurilmada saqlanadi.",

@@ -98,6 +98,18 @@ test("all seven kinds are links on the first screen and pictures with a price be
   await expect(kinds.getByText("namuna narx")).toHaveCount(7);
 });
 
+test("a name under the large picture changes the room, its price and where the button leads", async ({ page }) => {
+  await page.goto("/");
+  const rooms = page.locator("section", { has: page.getByRole("heading", { name: "Tayyor loyihadan boshlang" }) });
+  const button = rooms.getByRole("link", { name: "Oʻzimga moslash" });
+  await expect(rooms.getByText("namuna narx")).toBeVisible();
+  const before = await button.getAttribute("href");
+  await rooms.getByRole("radio", { name: "Oshxona" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(rooms.getByText("Devordan devorgacha oq shkaf.")).toBeVisible();
+  await expect(button).not.toHaveAttribute("href", before!);
+});
+
 test("a surface chosen under the live piece changes it on the spot", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("heading", { name: "Enini oʻzgartirib koʻring" }).scrollIntoViewIfNeeded();

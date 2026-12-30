@@ -54,16 +54,13 @@ export function homeScene(id: string, shape: Shape, open: number): Scene {
 
 /** Places in the last frame without words or sizes, -1..1 from its middle, and the share of the way to the furniture. */
 const SPOTS: Record<Shape, readonly (readonly [number, number, number])[]> = {
-  wide: [
-    [0.94, 0.72, 0.1],
-    [0.93, -0.72, 0.08],
-  ],
-  tall: [[0.9, 0.5, 0.1]],
+  wide: [[-0.66, -0.8, 0.11]],
+  tall: [[-0.76, -0.62, 0.13]],
 };
 
 /**
- * A few of the real screws travel on towards the viewer and are out of focus
- * there. They are moved, not added: every frame holds the counts of the list.
+ * One of the real screws travels on towards the viewer and is out of focus
+ * there. It is moved, not added: every frame holds the counts of the list.
  */
 function flyPast(fittings: SceneFitting[], s: number, last: Camera, shape: Shape): SceneFitting[] {
   const long = fittings.filter((item) => item.type === "confirmat");

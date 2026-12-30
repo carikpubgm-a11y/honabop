@@ -59,7 +59,7 @@ const PICKS: Record<Shape, { name: PartName; near: [number, number]; at: [number
   ],
   tall: [
     { name: "top", near: [0.36, 0.326], at: [0.25, 0.285] },
-    { name: "door", near: [0.93, 0.42], at: [0.71, 0.357] },
+    { name: "door", near: [0.93, 0.42], at: [0.71, 0.346] },
     { name: "plinth", near: [0.46, 0.85], at: [0.69, 0.905] },
   ],
 };

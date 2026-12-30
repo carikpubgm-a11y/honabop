@@ -51,7 +51,6 @@ Bitta kamera yo'li (`story/camera.ts`): kamera doim gorizontal, tik chiziqlar ti
 | `story/player.ts` | Kadrlarni yuklash va canvas'ga chizish |
 | `story/labels.ts` | Detal belgisi qayerga tegishini kameradan hisoblaydi |
 | `scripts/home-frames.ts` → `scripts/home-web.py` | Kadrlarni chizish, keyin `public/hero` va `bosh-*` rasmlarga aylantirish |
-| `scripts/home-screen.cjs` | Konstruktor skrinshoti, `public/hero/konstruktor.webp` |
 | `scripts/home-drawing.ts` | Raqamlangan chizma, `public/hero/chizma.svg` |
 
 Kadr yoki shkaf o'zgarsa: `npx tsx scripts/home-frames.ts && scripts/render/.cache/venv/bin/python scripts/home-web.py scripts/render/.cache/home && npx tsx scripts/home-drawing.ts`.
