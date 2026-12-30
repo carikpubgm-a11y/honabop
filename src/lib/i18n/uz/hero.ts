@@ -31,6 +31,7 @@ export const hero = {
     },
     skip: "Oʻtkazib yuborish",
     label: (qty: number) => `${qty} ta`,
+    some: (qty: number, alike: number) => `${alike} tadan ${qty} tasi`,
   },
   kinds: {
     title: "Nima yigʻamiz?",

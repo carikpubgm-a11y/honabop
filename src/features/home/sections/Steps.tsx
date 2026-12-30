@@ -1,6 +1,6 @@
 import { RenderImage, SamplePriceTag } from "@/components/ui";
 import { cx } from "@/lib/cx";
-import { MATERIALS } from "@/lib/contracts";
+import { MATERIALS, type PartName } from "@/lib/contracts";
 import { dataMode } from "@/lib/data/mode";
 import { quote, samplePriceList } from "@/lib/engine";
 import { formatSom } from "@/lib/format";
@@ -12,7 +12,8 @@ import { fullestSheets } from "./cutting";
 import { FrontSizes } from "./FrontSizes";
 
 const text = t.hero.steps;
-const sizes = "(max-width: 1023px) 80vw, 28vw";
+/** The pictures are wider than the places they are cut to. */
+const sizes = "(max-width: 1023px) 512px, 640px";
 /** The parts of these pictures that speak of their step. */
 const AIM = { niche: "[&_img]:object-[86%_100%]", room: "[&_img]:object-[62%_60%]" };
 
@@ -71,9 +72,20 @@ function Priced() {
 /** What the maker opens: the sheet with the doors, numbered for the saw. */
 function Sawn() {
   const { material, sheet, placements } = fullestSheets().find(({ placements }) => placements.some(({ id }) => id.includes("door")))!;
+  const names = new Map<PartName, number[]>();
+  for (const { no, name, partIds } of storyParts) if (placements.some(({ id }) => partIds.some((part) => id.endsWith(part)))) names.set(name, [...(names.get(name) ?? []), no]);
   return (
-    <div aria-hidden className="flex h-full justify-center p-4 lg:p-5">
-      <CutSheet upright sheet={sheet} placements={placements} parts={storyParts} color={MATERIALS[material].color} label="" />
+    <div aria-hidden className="flex h-full flex-col items-center gap-3 p-4">
+      <div className="min-h-0 flex-1">
+        <CutSheet upright sheet={sheet} placements={placements} parts={storyParts} color={MATERIALS[material].color} label="" />
+      </div>
+      <ul className="self-stretch text-sm leading-snug">
+        {[...names].map(([name, numbers]) => (
+          <li key={name}>
+            <span className="display text-base text-measure">{numbers.join(", ")}</span> {t.engine.parts[name]}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

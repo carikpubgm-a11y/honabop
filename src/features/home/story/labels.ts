@@ -10,8 +10,9 @@ export interface StoryLabel {
   /** Finished size, mm. */
   a: number;
   b: number;
-  /** Pieces with this number. */
+  /** Pieces with this number, and all that look the same: doors differ by a millimetre and have two numbers. */
   qty: number;
+  alike: number;
   /** Middle of the words, share of the picture. */
   x: number;
   y: number;
@@ -58,8 +59,8 @@ const PICKS: Record<Shape, { name: PartName; near: [number, number]; at: [number
     { name: "drawer-front", near: [0.66, 0.7], at: [0.675, 0.84] },
   ],
   tall: [
-    { name: "top", near: [0.36, 0.326], at: [0.25, 0.285] },
-    { name: "door", near: [0.93, 0.42], at: [0.732, 0.35] },
+    { name: "top", near: [0.36, 0.326], at: [0.268, 0.293] },
+    { name: "door", near: [0.93, 0.42], at: [0.732, 0.352] },
     { name: "plinth", near: [0.46, 0.85], at: [0.69, 0.905] },
   ],
 };
@@ -83,7 +84,7 @@ export function labelsOf(shape: Shape): StoryLabel[] {
       }
     if (gap === Infinity) throw new Error(`no visible spot on ${name} (${shape})`);
     const row = rows.find(({ partIds }) => partIds.includes(best.id))!;
-    return { no: row.no, name, a: row.a, b: row.b, qty: row.qty, x: at[0], y: at[1], target: { x: best.x, y: best.y } };
+    return { no: row.no, name, a: row.a, b: row.b, qty: row.qty, alike: rows.reduce((sum, { qty }) => sum + qty, 0), x: at[0], y: at[1], target: { x: best.x, y: best.y } };
   });
 }
 

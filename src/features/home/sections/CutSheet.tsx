@@ -32,7 +32,7 @@ export function CutSheet({ sheet, placements, parts, color, label, upright = fal
                 {formatNumber(w)} × {formatNumber(h)}
               </text>
             ) : null}
-            {!upright && h > 300 && w > 700 ? (
+            {!upright && h > 300 && w > 480 ? (
               <text x={w / 2} y={h / 2 + big * 0.5 + 56} textAnchor="middle" fontSize={96} fill="#23262a" className="md:hidden">
                 {formatNumber(w)} × {formatNumber(h)}
               </text>

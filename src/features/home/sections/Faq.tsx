@@ -60,7 +60,7 @@ export function Final() {
           ) : null}
         </div>
       </div>
-      <div className="relative aspect-[3/2] overflow-hidden">
+      <div className="relative aspect-[3/2] overflow-hidden lg:aspect-[16/9]">
         <RenderImage id="namuna-kozguli-yolak-shkafi" alt="" sizes="(max-width: 1023px) 100vw, 50vw" cover className="!absolute inset-0" />
       </div>
     </section>
