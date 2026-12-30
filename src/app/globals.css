@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-paper: #f6f6f3;
+  --color-paper-deep: #ebeae4;
+  --color-graphite: #23262a;
+  /* Secondary text, 6.6:1 on paper. */
+  --color-graphite-soft: #565b61;
+  --color-line: #d3d2ca;
+  /* Only for dimension lines and the main button. */
+  --color-measure: #2b59e0;
+  --color-measure-deep: #1f45b8;
+  --color-clay: #c9785c;
+  --color-clay-pale: #f3e3da;
+  --color-oak: #c79a63;
+  --color-oak-pale: #f2e8da;
+  --color-danger: #a8321f;
+
+  --font-sans: var(--font-onest), var(--font-onest-cyrillic), var(--font-onest-cyrillic-ext), system-ui, sans-serif;
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-graphite);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 650;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  button,
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-measure);
+    outline-offset: 3px;
+  }
+  /* Under 16px iOS zooms the page when a field is focused. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
