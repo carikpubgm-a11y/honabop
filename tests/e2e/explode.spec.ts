@@ -96,3 +96,39 @@ test("nothing sticks out sideways on narrow and wide screens", async ({ page }) 
     }
   }
 });
+
+test("a kitchen on a small phone: one row at a time, over the whole width", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/demo/detallar?namuna=yashil-oshxona");
+  const rows = page.getByRole("group", { name: "Oshxona qatori" });
+  const spread = async () => {
+    await expect(page.locator("[data-stage]:not([data-moving]) [data-label]").nth(5)).toBeVisible({ timeout: 20_000 });
+    const boxes = await page.locator("[data-label]").evaluateAll((all) => all.map((own) => own.getBoundingClientRect()).map(({ left, right }) => [left, right]));
+    return (Math.max(...boxes.map((b) => b[1]!)) - Math.min(...boxes.map((b) => b[0]!))) / 360;
+  };
+  await expect(rows.getByRole("button", { name: "Pastki qator" })).toHaveAttribute("aria-pressed", "true");
+  expect(await spread()).toBeGreaterThan(0.8);
+  // The list knows more than the picture shows: what is chosen brings its own row.
+  const door = page.locator("button[data-row]", { hasText: /Eshik6, 8-korpus/ });
+  await door.click();
+  await expect(rows.getByRole("button", { name: "Tepa qator" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(`[data-label="${await door.getAttribute("data-row")}"]`)).toBeVisible();
+  // With the whole screen for the picture both rows are there again.
+  await page.getByRole("button", { name: "Rasmni kattalashtirish" }).click();
+  await expect(rows).toHaveCount(0);
+});
+
+test("the print starts with one general drawing and its title block, and lists undrilled parts once", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("button[data-row]").first()).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  const first = page.locator("[data-paper] > article").first();
+  for (const view of ["front", "inside", "cut", "above"]) await expect(first.locator(`[data-view=${view}]`)).toHaveCount(1);
+  await expect(first.locator("text", { hasText: "Tasdiqladi (imzo)" })).toHaveCount(1);
+  await expect(page.locator("[data-paper] [data-letter]").first()).toBeAttached();
+  // Letters belong to the steps only.
+  await expect(page.locator("[data-paper] > article").nth(1).locator("[data-letter]")).toHaveCount(0);
+  await expect(page.locator("[data-paper] > article").nth(1).locator(".bubble")).toHaveCount(await page.locator("button[data-row]").count());
+  const plain = await page.locator("[data-plain] tbody tr").count();
+  expect(plain).toBeGreaterThan(0);
+});

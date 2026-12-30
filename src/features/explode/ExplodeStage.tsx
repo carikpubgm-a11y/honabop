@@ -8,6 +8,7 @@ import { numberParts } from "@/lib/engine";
 import { explode } from "@/lib/explode";
 import { t as words } from "@/lib/i18n";
 import type { Label } from "./labels";
+import type { KitchenRow } from "./rows";
 import type { Inset, Look, World } from "./world";
 
 const text = words.explode;
@@ -33,6 +34,8 @@ export interface ExplodeStageProps {
   inset?: Partial<Inset>;
   /** More buttons beside those that zoom. With them the row lies in the lower corner of a phone. */
   tools?: ReactNode;
+  /** Only the lower or the upper cabinets of a kitchen: on a small phone both together are too small to read. */
+  row?: KitchenRow | null;
   /** false: only fingers zoom, the picture has no room for the buttons. */
   zoomButtons?: boolean;
   className?: string;
@@ -51,7 +54,7 @@ const isLite = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8
 
 /** The furniture in the air: turned with a finger, every piece can be touched. */
 export function ExplodeStage(props: ExplodeStageProps) {
-  const { build, t, selected, onSelect, labels = true, hardware = null, onHardware, step = null, inset, zoomButtons = true, className } = props;
+  const { build, t, selected, onSelect, labels = true, hardware = null, onHardware, step = null, inset, row = null, zoomButtons = true, className } = props;
   const { top = 24, right = 24, bottom = 24, left = 24 } = inset ?? {};
   // By value: a parent may make a new object on every render.
   const { tier, variant } = props.selection;
@@ -70,7 +73,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
   const mode: "parts" | "hardware" = labels === "hardware" ? "hardware" : "parts";
 
   // The newest props for code that runs outside of React.
-  const now = useRef({ t, selected, hardware, step, labels, mode, inset: { top, right, bottom, left } });
+  const now = useRef({ t, selected, hardware, step, row, labels, mode, inset: { top, right, bottom, left } });
   const frame = useRef(0);
   const lastFrame = useRef(0);
   const slow = useRef(0);
@@ -120,20 +123,20 @@ export function ExplodeStage(props: ExplodeStageProps) {
         coarse.current = true;
         world.current?.resize(root.current.clientWidth, root.current.clientHeight, 1, now.current.inset);
       }
-      const { t: share, selected: no, hardware: key, step: at, mode: kind } = now.current;
+      const { t: share, selected: no, hardware: key, step: at, row: own, mode: kind } = now.current;
       if (!world.current || !eye.current || !root.current) return;
       const phone = root.current.clientWidth < 640;
       const most = at !== null ? (phone ? 2.2 : 1.45) : phone && (no !== null || key !== null) ? 1.9 : 1;
       const since = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? Infinity : Math.min(gap, 60);
-      if (world.current.draw({ t: share, selected: no, hardware: key, step: at, fasteners: kind === "hardware" }, eye.current, { most, since, ...(!phone && { words: WORDS }) })) again.current();
+      if (world.current.draw({ t: share, selected: no, hardware: key, step: at, fasteners: kind === "hardware", row: at === null ? own : null }, eye.current, { most, since, ...(!phone && { words: WORDS }) })) again.current();
     });
   }, [label]);
   useEffect(() => void (again.current = redraw), [redraw]);
 
   useEffect(() => {
-    now.current = { t, selected, hardware, step, labels, mode, inset: { top, right, bottom, left } };
+    now.current = { t, selected, hardware, step, row, labels, mode, inset: { top, right, bottom, left } };
     redraw();
-  }, [t, selected, hardware, step, labels, mode, top, right, bottom, left, redraw]);
+  }, [t, selected, hardware, step, row, labels, mode, top, right, bottom, left, redraw]);
 
   useEffect(() => {
     const element = root.current;
