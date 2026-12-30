@@ -86,7 +86,7 @@ export function CatalogPage() {
             <h2 className="text-poster">{text.index.own.title}</h2>
             <p className="mt-4 max-w-[46ch] text-lg">{text.index.own.text}</p>
           </div>
-          <ButtonLink href={`/konstruktor/${KIND_SLUGS.wardrobe}`} className="justify-self-start px-8 py-4 text-lg">
+          <ButtonLink href="/konstruktor" className="justify-self-start px-8 py-4 text-lg">
             {text.index.own.action}
           </ButtonLink>
         </section>
