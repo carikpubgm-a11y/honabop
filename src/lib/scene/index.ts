@@ -226,7 +226,7 @@ export function roomScene(options: RoomOptions): Scene {
     things,
     stage: { type: "room", style, niche: build.spec.mount === "wall-to-wall", window: side, floor },
     camera,
-    image: { ...shape, samples: 48 },
+    image: { ...shape, samples: 28 },
     seed,
   };
 }
@@ -303,7 +303,7 @@ export function emberScene(options: EmberOptions): Scene {
     things: [],
     stage: { type: "ember" },
     camera,
-    image: { ...shape, samples: 96 },
+    image: { ...shape, samples: 56 },
     seed,
   };
 }
@@ -370,7 +370,7 @@ export function swatchScene({ id, finish, shape }: { id: string; finish: Materia
   const box: Box = { x: -300, y: 0, z: -20, w: 620, h: 470, d: 340 };
   const camera = frame(box, { yaw: 24, pitch: 16, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.14, height: 1.12 }, aperture: 5.6 });
   return {
-    id, kind: null, size: { w: 620, h: 560, d: 400 }, pieces, fittings: [], holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 96 }, seed: seedOf(id),
+    id, kind: null, size: { w: 620, h: 560, d: 400 }, pieces, fittings: [], holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 64 }, seed: seedOf(id),
   };
 }
 
