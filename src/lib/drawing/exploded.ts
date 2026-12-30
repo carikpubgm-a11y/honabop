@@ -6,6 +6,7 @@ import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { placeAround, slotsAround } from "./around";
 import { placeBubbles, type BubbleWish } from "./bubbles";
+import { JOINTS, LENS, jointLens } from "./joint";
 import { variantsOf } from "./part";
 import { INK, LINE, MEASURE, PAPER, Sheet, n, path, scaleText, textWidth } from "./svg";
 import { cornersOf, covered, facesOf, hull, look, paintOrder, parallelView, solidOf, stamp, type Point, type Solid } from "./view";
@@ -64,7 +65,7 @@ export function stepDrawing(input: Input, no: number, page: { width: number; hei
   const nameOf = new Map(input.parts.flatMap((row) => variantsOf(input, row)).flatMap(({ name, partIds }) => partIds.map((id) => [id, name] as const)));
   const doors = own.length > 0 && own.every((p) => p.name === "door");
   const fronts = own.length > 0 && own.every((p) => p.name === "drawer-front");
-  if (!doors && !fronts && !own.some((p) => p.name === "drawer-side")) return drawStep(input, no, page);
+  if (!doors && !fronts && !own.some((p) => p.name === "drawer-side")) return withLenses(input, no, page);
 
   // Four boxes in a wardrobe are a smudge: one of each kind is drawn large, where they go stands small beside it.
   const things = new Map<string, Part[]>();
@@ -98,6 +99,39 @@ export function stepDrawing(input: Input, no: number, page: { width: number; hei
   const top = words ? HEAD : 0;
   const height = Math.max(main.height, small.height);
   return compose(page.width, [{ drawing: main, x: 0, y: top }, { drawing: small, x: page.width - INSET, y: top + height - small.height, quiet: true }], words ? [{ words, y: 3 }] : []);
+}
+
+/** The first time a kind of joint comes up it is drawn large as well, cut open. */
+function withLenses(input: Input, no: number, page: { width: number; height: number }): Drawing {
+  const { build, plan } = input;
+  const before = new Set(plan.steps.slice(0, no - 1).flatMap((step) => step.hardware.map((line) => line.type)));
+  const lines = plan.steps[no - 1]?.hardware ?? [];
+  const lenses = JOINTS.filter((type) => !before.has(type)).flatMap((type) => {
+    const line = lines.find((own) => own.type === type);
+    const at = build.hardwareItems.findIndex((item) => item.key === line?.key);
+    const lens = line && jointLens(build, build.hardwareItems[at]!, new Set(line.placeIds));
+    return lens ? [{ ...lens, letter: letterOf(at) }] : [];
+  });
+  const room = LENS * 2 + 3;
+  const own = lenses.slice(0, page.height >= 2 * (LENS * 2 + 8) ? 2 : 1);
+  if (own.length === 0) return drawStep(input, no, page);
+  // Beside the picture or under it: wherever that leaves the picture larger.
+  const [tall, row] = [own.length * (LENS * 2 + 7), LENS * 2 + 4];
+  const beside = drawStep(input, no, { ...page, width: page.width - room });
+  const over = drawStep(input, no, { ...page, height: page.height - row });
+  const under = over.scale > beside.scale;
+  const main = under ? over : beside;
+  const height = under ? main.height + row : Math.max(main.height, tall);
+  const sheet = new Sheet();
+  own.forEach(({ svg, denominator, letter }, i) => {
+    const [x, y] = under ? [i * (LENS * 2 + 18), main.height + 1] : [page.width - LENS * 2, i * (LENS * 2 + 7)];
+    sheet.add(svg.replace('x="0" y="0"', `x="${n(x)}" y="${n(y)}"`));
+    sheet.bubble(letter, x + 3.4, y + 3.4, BUBBLE * 0.9, { tone: "hardware", label: {}, data: ` data-lens-letter="${letter}"` });
+    if (under) sheet.text(scaleText(denominator), x + LENS * 2 + 1.5, y + LENS * 2 - 2, { anchor: "start", color: "#565b61", weight: 560 });
+    else sheet.text(scaleText(denominator), page.width - 1, y + LENS * 2 + 2.6, { anchor: "end", color: "#565b61", weight: 560 });
+  });
+  const lens: Drawing = { ...sheet.done(page.width, height, main.scale, ""), minText: main.minText };
+  return compose(page.width, [{ drawing: main, x: 0, y: under ? 0 : height - main.height }, { drawing: lens, x: 0, y: 0 }], []);
 }
 
 /** Width of the small picture beside the large one, and height of the words over them, mm. */
