@@ -50,7 +50,7 @@ function Title({ empty, count, under = false }: { empty: boolean; count: number 
         </div>
         <div>
         <p className="mt-3 max-w-[60ch] lg:text-lg">
-          {empty ? text.emptyText : text.scale}{" "}
+          {empty ? text.emptyText : <span className="max-lg:hidden">{text.scale}</span>}{" "}
           {text.device}{" "}
           <Link href="/maxfiylik" className="whitespace-nowrap font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
             {text.deviceMore}
@@ -65,9 +65,9 @@ function Title({ empty, count, under = false }: { empty: boolean; count: number 
       </div>
       {count === null || empty ? null : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 max-lg:w-full">
-          <div className="text-graphite-soft max-lg:basis-full lg:text-right">
-            <p>{text.count(count, MAX_PROJECTS)}</p>
-            <p className="mt-1">
+          <div className="text-graphite-soft max-lg:order-last lg:text-right">
+            <p className="max-lg:hidden">{text.count(count, MAX_PROJECTS)}</p>
+            <p className="lg:mt-1 max-lg:text-sm">
               {text.prices} <SamplePriceTag />
             </p>
           </div>

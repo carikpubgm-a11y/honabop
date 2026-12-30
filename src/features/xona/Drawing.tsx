@@ -580,8 +580,8 @@ function nameIn({ name, rect }: Body, u: number, badge: number): "lies" | "stand
   // In a small picture a plate as wide as its piece hides it: turned, it leaves something to see.
   if (badge === 0 && w * 0.8 < long && w > PLATE.h + 8 && h * 0.9 > long) return "stands";
   // Nor does it cover more than half of a shallow one.
-  if (w > long && h > (badge === 0 ? PLATE.h * 1.9 : PLATE.h + 2 + badge)) return "lies";
-  return w > PLATE.h + 2 && h > long + 2 + badge ? "stands" : null;
+  if (w > long && h > (badge === 0 ? PLATE.h * 1.75 : PLATE.h + 2 + badge)) return "lies";
+  return w > PLATE.h + 2 && h > long + (badge === 0 ? -3 : 2 + badge) ? "stands" : null;
 }
 const BADGE = 30;
 

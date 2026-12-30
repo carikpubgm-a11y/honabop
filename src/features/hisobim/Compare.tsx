@@ -43,9 +43,9 @@ function bodyOf({ spec, selection }: Design): string | null {
 }
 
 /** One piece drawn twice is still one piece: a word over each picture says which of its two states it is. */
-const State = ({ name, children }: { name: string; children: ReactNode }) => (
-  <span className="block">
-    <span className="mb-2 block text-center text-sm font-medium">{name}</span>
+const State = ({ name, high, children }: { name: string; /** As high as the tallest of them, so that the words stand in one line. */ high: string; children: ReactNode }) => (
+  <span className="flex flex-col justify-between" style={{ height: `calc(${high} + 1.75rem)` }}>
+    <span className="block text-center text-sm font-medium">{name}</span>
     {children}
   </span>
 );
@@ -63,6 +63,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
   const twice = useScreenWidth() >= 1024 && !three && designs.some(hasDoors);
   // One metre in a column: the widest fits beside the others, the tallest is no higher than the picture.
   const metre = `min(${(1000 / (twice ? 2 * widest + BETWEEN : widest)) * 95}cqw, ${1000 / tallest} * var(--tall))`;
+  const high = `${metre} * ${tallest / 1000}`;
   // On a phone they stand one above the other: the colour of the doors and what is behind them are both worth seeing.
   const stacked = !twice && !three && designs.every(hasDoors);
   const label = "max-lg:hidden w-40 pr-6 text-left align-baseline font-normal text-graphite-soft";
@@ -82,7 +83,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                 {pieces.map(({ id, design }) => (
                   <td key={id} className={cx(SCENE, "overflow-hidden px-2 pt-4 align-bottom")}>
                     <span className="@container block [--tall:11rem]">
-                      <State name={text.closed}><Standing><Front design={design} scale={metre} className={SHADOW} /></Standing></State>
+                      <State high={high} name={text.closed}><Standing><Front design={design} scale={metre} className={SHADOW} /></Standing></State>
                     </span>
                   </td>
                 ))}
@@ -96,11 +97,11 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                     <span className="@container grid items-end justify-items-start">
                       {twice && hasDoors(design) ? (
                         <span className="flex items-end" style={{ gap: `calc(${metre} * ${BETWEEN / 1000})` }}>
-                          <State name={text.closed}><Standing><Front design={design} scale={metre} className={SHADOW} /></Standing></State>
-                          <State name={text.open}><Standing><Front design={design} scale={metre} doors="open" full className={SHADOW} /></Standing></State>
+                          <State high={high} name={text.closed}><Standing><Front design={design} scale={metre} className={SHADOW} /></Standing></State>
+                          <State high={high} name={text.open}><Standing><Front design={design} scale={metre} doors="open" full className={SHADOW} /></Standing></State>
                         </span>
                       ) : (
-                        <State name={hasDoors(design) ? text.open : ""}><Standing><Front design={design} scale={metre} doors={hasDoors(design) ? "open" : "closed"} full className={SHADOW} /></Standing></State>
+                        <State high={high} name={hasDoors(design) ? text.open : ""}><Standing><Front design={design} scale={metre} doors={hasDoors(design) ? "open" : "closed"} full className={SHADOW} /></Standing></State>
                       )}
                     </span>
                   </span>

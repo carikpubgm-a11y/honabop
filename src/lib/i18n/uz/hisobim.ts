@@ -15,7 +15,7 @@ export const hisobim = {
   failed: "Saqlanmadi: brauzer xotirasi toʻlgan yoki yopiq.",
   count: (n: number, max: number) => `${n} ta mebel saqlangan, ${max} tagacha mumkin`,
   full: (max: number) => `${max} ta joy toʻldi. Nusxa olish uchun bittasini oʻchiring.`,
-  prices: "Narxlar:",
+  prices: "Hamma narx",
   unfinished: "saqlanmagan",
   pick: (name: string) => `${name}ni tanlash`,
   newOne: "Yangi mebel",
@@ -109,6 +109,8 @@ export const hisobim = {
     number: (number: string) => `Buyurtma ${number}`,
     picture: (what: string, size: string) => `${what}, ${size} mm, xonada`,
     trial: "Bu sinov buyurtmasi, haqiqiy ustaga bormaydi.",
+    /** The same promise as `about`, for an order that nobody will make. */
+    trialAbout: (date: string) => `Haqiqiysi taxminan ${date}da tayyor boʻlardi.`,
     after: (what: string) => `Keyingisi: ${what}`,
     next: {
       new: "",
