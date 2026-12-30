@@ -132,11 +132,13 @@ function placeOf(row: NumberedPart, all: NumberedPart[], byId: ReadonlyMap<strin
     return columns.length < 2 ? "" : text.fromLeft(first === last ? String(first + 1) : `${first + 1}–${last + 1}`);
   };
   const height = (item: NumberedPart) => Math.min(...own(item).map((p) => p.y + p.h / 2));
+  const [low, high] = same.map((item) => own(item).map((p) => p.y + p.h / 2)).sort((a, b) => Math.min(...a) - Math.min(...b)) as [number[], number[]];
   const schemes: ((item: NumberedPart) => string)[] = [
     (item) => range(own(item).map((p) => (p.unit === undefined ? undefined : units.indexOf(p.unit))), text.inUnit),
     (item) => range(own(item).map((p) => p.section), text.inSection),
     fromLeft,
-    ...(same.length === 2 && height(same[0]!) !== height(same[1]!) ? [(item: NumberedPart) => (height(item) === Math.min(...same.map(height)) ? text.ends.low : text.ends.high)] : []),
+    (item) => range(own(item).map((p) => p.drawer), text.inDrawer),
+    ...(same.length === 2 && Math.max(...low) < Math.min(...high) ? [(item: NumberedPart) => (height(item) === Math.min(...same.map(height)) ? text.ends.low : text.ends.high)] : []),
   ];
   for (const scheme of schemes) {
     const words = same.map(scheme);

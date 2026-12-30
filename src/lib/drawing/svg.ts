@@ -17,9 +17,32 @@ export const LINE = 0.3;
 
 const FONT_STACK = "var(--font-xonabop-display,'Xonabop Display'),'Arial Narrow',sans-serif";
 
-const WIDE: Record<string, number> = { " ": 0.13, "\u00A0": 0.13, ".": 0.21, ",": 0.22, ":": 0.2, "1": 0.34, i: 0.18, l: 0.18, j: 0.17, I: 0.19, f: 0.27, r: 0.27, t: 0.29, "ʻ": 0.21, "ʼ": 0.16, "(": 0.2, ")": 0.2, "/": 0.29, "·": 0.22, m: 0.55, w: 0.51, M: 0.54, W: 0.59, "%": 0.63, "×": 0.42, "+": 0.42 };
+const WIDE: Record<string, number> = { " ": 0.155, "\u00A0": 0.155, ".": 0.21, ",": 0.22, ":": 0.2, "1": 0.34, i: 0.18, l: 0.18, j: 0.17, I: 0.19, f: 0.27, r: 0.27, t: 0.29, "ʻ": 0.21, "ʼ": 0.16, "(": 0.2, ")": 0.2, "/": 0.29, "·": 0.22, m: 0.55, w: 0.51, M: 0.54, W: 0.59, "%": 0.63, "×": 0.42, "+": 0.42, "←": 0.8, "→": 0.8, "↑": 0.8, "↓": 0.8, "↔": 0.8, "↕": 0.8, "Ø": 0.44 };
 /** Width of a line in the display face, a little generous. */
 export const textWidth = (text: string, size = FONT) => [...text].reduce((sum, c) => sum + (WIDE[c] ?? (c >= "A" && c <= "Z" ? 0.44 : 0.39)), 0) * size * 1.03;
+
+/** True widths of the display face in 1/1000 em at weights 520 and 720, read from the font file. */
+const ADVANCE = new Map<string, readonly [number, number]>(
+  'a327/349 b348/367 c336/355 d348/367 e339/362 f250/269 g336/358 h356/373 i165/179 j153/171 k330/363 l165/179 m528/553 n356/373 o348/367 p346/366 q348/367 r252/272 s305/329 t265/288 u349/368 v332/358 w480/514 x328/362 y330/355 z306/330 A366/407 B377/403 C406/432 D411/435 E344/365 F334/357 G418/441 H423/447 I177/193 J177/193 K384/417 L313/333 M502/535 N424/448 O412/437 P357/384 Q412/437 R386/414 S353/376 T338/365 U414/438 V383/416 W547/588 X359/395 Y361/396 Z345/370 0375/402 1302/336 2343/366 3350/375 4361/400 5340/372 6371/399 7336/366 8367/398 9372/399 .177/206 ,184/219 :175/201 (188/201 )188/201 /256/287 ·187/216 ×420/420 +420/420 %603/634 ʻ173/208 ʼ143/161 –455/481 -300/318 …502/583 &415/439 ’184/219 «352/390 »352/390 !176/204 ?309/339 ;185/215 "287/322 ↑797/781 ↓797/781 Ø412/437'
+    .split(" ")
+    .map((own) => [own[0]!, own.slice(1).split("/").map(Number) as [number, number]]),
+);
+const SPACE = 125;
+/** The gap of the face is narrow for whole sentences. */
+const WORDS = 30;
+/** Width a line really has in the display face. Given with every line, it also holds where the face is missing. */
+export function lineWidth(text: string, size = FONT, weight = 640): number {
+  const k = (weight - 520) / 200;
+  let sum = 0;
+  for (const c of text) {
+    if (c === " " || c === "\u00A0") sum += SPACE + WORDS;
+    else {
+      const [light, bold] = ADVANCE.get(c) ?? [800, 800];
+      sum += light + (bold - light) * k;
+    }
+  }
+  return (sum / 1000) * size;
+}
 
 export const n = (value: number) => String(Math.round(value * 100) / 100);
 export const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -45,7 +68,7 @@ export class Sheet {
     // x, y is the middle of the letters, not the base line.
     const place = turn ? `transform="translate(${n(x + h / 2)} ${n(y)}) rotate(-90)"` : `x="${n(x)}" y="${n(y + h / 2)}"`;
     this.out.push(
-      `<text ${place} font-size="${n(size)}" font-weight="${weight}" fill="${color}"${anchor === "start" ? "" : ` text-anchor="${anchor}"`}>${escape(text)}</text>`,
+      `<text ${place} textLength="${n(lineWidth(text, size, weight))}" lengthAdjust="spacingAndGlyphs" font-size="${n(size)}" font-weight="${weight}" fill="${color}"${anchor === "start" ? "" : ` text-anchor="${anchor}"`}>${escape(text)}</text>`,
     );
     this.labels.push({ text, x: turn ? x : x + shift, y: turn ? y - shift : y, w: turn ? h : w, h: turn ? w : h, ...label });
     this.minText = Math.min(this.minText, h);
@@ -60,8 +83,8 @@ export class Sheet {
       this.out.push(
         `<path d="${path([from, [target.x, target.y]], false)}" stroke="#fff" stroke-width=".9" stroke-opacity=".75"/>` +
           `<path d="${path([from, [target.x, target.y]], false)}" stroke="${MEASURE}" stroke-width=".32"/>` +
-          // Behind a board: an open dashed ring says "in there".
-          (behind ? `<circle cx="${n(target.x)}" cy="${n(target.y)}" r="1.2" fill="#fff" stroke="${MEASURE}" stroke-width=".3" stroke-dasharray=".7 .45"/>` : `<circle cx="${n(target.x)}" cy="${n(target.y)}" r=".7" fill="${MEASURE}"/>`),
+          // Behind a board: an open dashed ring says "in there". Nothing inside it is covered.
+          (behind ? `<circle cx="${n(target.x)}" cy="${n(target.y)}" r="1.7" stroke="${MEASURE}" stroke-width=".32" stroke-dasharray=".8 .5"/>` : `<circle cx="${n(target.x)}" cy="${n(target.y)}" r=".7" fill="${MEASURE}"/>`),
       );
     }
     this.out.push(
@@ -72,6 +95,14 @@ export class Sheet {
     this.out.push("</g>");
     // The bubble is what must not be covered, not only its letters.
     Object.assign(this.labels.at(-1)!, { w: radius * 2, h: radius * 2, ...(target && { target }), ...label });
+  }
+
+  /** Number of a cabinet or a section: a dark square, so nobody takes it for a part or a screw. A section inside of a cabinet has a light one. */
+  tag(no: number, x: number, y: number, light = false) {
+    const [w, h] = tagSize(no);
+    this.out.push(`<rect data-${light ? "inner" : "zone"}="${no}" x="${n(x - w / 2)}" y="${n(y - h / 2)}" width="${n(w)}" height="${n(h)}" rx=".5" fill="${light ? "#fff" : INK}" stroke="${light ? INK : "#fff"}" stroke-width="${light ? 0.3 : 0.4}"/>`);
+    this.text(String(no), x, y, { color: light ? INK : "#fff", weight: 760 });
+    Object.assign(this.labels.at(-1)!, { w, h });
   }
 
   /** Dimension line with ticks across it and the size in its middle. */
@@ -88,10 +119,12 @@ export class Sheet {
   done(width: number, height: number, scale: number, title: string): Drawing {
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" role="img" aria-label="${escape(title)}" fill="none" ` +
-      `style="font-family:${FONT_STACK};--w:${n(width)}mm">${this.out.join("")}</svg>`;
+      `style="font-family:${FONT_STACK};word-spacing:${WORDS / 1000}em;--w:${n(width)}mm">${this.out.join("")}</svg>`;
     return { svg, width, height, scale, labels: this.labels, minText: this.minText === Infinity ? FONT * LETTER : this.minText };
   }
 }
+
+export const tagSize = (no: number) => [Math.max(4.4, textWidth(String(no)) + 1.8), 4.4] as const;
 
 const SCALES = [1, 2, 2.5, 4, 5, 7.5, 10, 12.5, 15, 20, 25, 30, 40, 50, 75, 100];
 /** The largest usual scale at which something of this size fits. */

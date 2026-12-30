@@ -100,26 +100,26 @@ function Change() {
   return (
     <section className="page-x py-20 md:py-32">
       <h2 className="text-title lg:text-poster lg:leading-[0.95]">{text.change.title}</h2>
-      <dl className="mt-10 md:mt-16">
+      <div className="mt-10 md:mt-16">
         {text.change.rows.map(({ topic, now, then, proof }) => (
           <div key={topic} className={cx("grid gap-x-14 gap-y-6 border-t border-graphite py-8 md:py-10", ROW[proof])}>
             <div>
-              <dt className="display text-head">{topic}</dt>
-              <dd className="mt-4 text-lg text-graphite-soft">
+              <h3 className="display text-head">{topic}</h3>
+              <p className="mt-4 text-lg text-graphite-soft">
                 <span className="font-medium">{text.change.now}: </span>
                 {now}
-              </dd>
-              <dd className="mt-1 max-w-[44ch] text-xl font-medium leading-snug">
+              </p>
+              <p className="mt-1 max-w-[44ch] text-xl font-medium leading-snug">
                 <span className="sr-only">{text.change.then}: </span>
                 {then}
-              </dd>
+              </p>
             </div>
-            <dd className="self-center">
+            <div className="self-center">
               <Proof kind={proof} />
-            </dd>
+            </div>
           </div>
         ))}
-      </dl>
+      </div>
     </section>
   );
 }
@@ -153,8 +153,8 @@ function Proof({ kind }: { kind: (typeof text.change.rows)[number]["proof"] }) {
     return (
       <ul className="text-measure">
         {readings.map((mm) => (
-          <li key={mm} className={cx("flex items-center gap-3 py-1.5", mm !== least && "opacity-75")}>
-            <span aria-hidden className="flex items-center" style={{ width: `${(mm / readings[0]) * 52}%` }}>
+          <li key={mm} className="flex items-center gap-3 py-1.5">
+            <span aria-hidden className={cx("flex items-center", mm !== least && "opacity-60")} style={{ width: `${(mm / readings[0]) * 52}%` }}>
               <span className="h-3 w-0.5 bg-current" />
               <span className="h-0.5 grow bg-current" />
               <span className="h-3 w-0.5 bg-current" />

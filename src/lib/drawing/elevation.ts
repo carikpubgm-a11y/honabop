@@ -1,6 +1,6 @@
 import type { Drawing, DrawingInput, Drawings, HardwareItem, HardwarePlace, NumberedPart, Part } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
-import { colorOf, shade } from "./exploded";
+import { colorOf, GLASS, isGlass, shade } from "./exploded";
 import { FONT, HAIR, INK, LINE, PAPER, Sheet, n, scaleFor, scaleText, textWidth, mm } from "./svg";
 
 /** Room for two rows of dimensions. */
@@ -67,7 +67,7 @@ export const front: Drawings["front"] = ({ build, parts }, options = {}): Drawin
       }
   for (const { part, u, v, w, h } of flats) {
     const color = part.role === "back" ? shade(colorOf(rows.get(part.id)), 0.93) : colorOf(rows.get(part.id));
-    sheet.add(rect(ox + u * s, oy - (v + h) * s, w * s, h * s, `data-part="${part.id}" data-no="${rows.get(part.id)!.no}" fill="${color}" stroke="${INK}" stroke-width="${HAIR}"`));
+    sheet.add(rect(ox + u * s, oy - (v + h) * s, w * s, h * s, `data-part="${part.id}" data-no="${rows.get(part.id)!.no}" fill="${color}"${isGlass(rows.get(part.id)) ? GLASS : ""} stroke="${INK}" stroke-width="${HAIR}"`));
     // In its true place and size, right on its front: a door before a drawer covers the handle too.
     for (const { item, place } of handles.get(part.id) ?? []) {
       const { x, y, w, h } = place.box;

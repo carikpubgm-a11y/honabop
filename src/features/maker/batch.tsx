@@ -117,7 +117,7 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
   const action = useAction();
 
   // By value: another window coming back to front brings the same orders in new objects.
-  const stamp = JSON.stringify([orders.map(({ id, spec, selection, siteMeasured }) => [id, spec, selection, siteMeasured]), rules]);
+  const stamp = JSON.stringify([orders.map(({ id, spec, selection, siteMeasured, cutRules }) => [id, spec, selection, siteMeasured, cutRules]), rules]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const blocked = useMemo(() => new Map(orders.map((order) => [order.id, blockedBy(order, rules)])), [stamp]);
   const usable = orders.filter(({ id }) => blocked.get(id) === null);

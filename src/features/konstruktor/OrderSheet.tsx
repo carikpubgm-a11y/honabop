@@ -21,6 +21,7 @@ import { newId } from "@/lib/data/random";
 import { addWorkingDays, specForSelection } from "@/lib/engine";
 import { formatDate, formatMm, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { rememberOrder } from "@/lib/projects";
 import { checkPlace, type Place } from "./logic/order";
 import { insideText, lookName } from "./logic/words";
 import type { DesignState } from "./useDesign";
@@ -137,6 +138,7 @@ export function OrderSheet({ open, onClose, design, slug, maker, sampleOnly, quo
         return send(id);
       });
       writeStore("last-order", slug, { token: order.token, number: order.number });
+      rememberOrder({ token: order.token, number: order.number });
       // The place and the address stay for the next piece, the key of this order does not.
       writeStore("draft", store, { ...draft, id: newId(), confirmed: false });
       router.push(`/b/${order.token}`);

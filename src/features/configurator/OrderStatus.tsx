@@ -9,6 +9,7 @@ import { getRepository } from "@/lib/data";
 import { addWorkingDays, buildFurniture } from "@/lib/engine";
 import { formatDate, formatMm, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { rememberOrder } from "@/lib/projects";
 import { siteUrl } from "@/lib/site";
 import { weakDevice } from "./Stage";
 import { Fact, Facts } from "./steps/ConfirmStep";
@@ -27,6 +28,7 @@ export function OrderStatus({ token }: { token: string }) {
     try {
       const repository = getRepository();
       const order = await repository.getOrderByToken(token);
+      if (order) rememberOrder({ token, number: order.number });
       setLoaded(order ? { state: "ready", order, mode: repository.mode } : { state: "missing", mode: repository.mode });
     } catch {
       setLoaded({ state: "failed" });

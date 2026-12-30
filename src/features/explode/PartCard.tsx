@@ -44,7 +44,7 @@ export function PartCard({ row, drawing, edge, onHardware, bare, className }: Pa
           <span className="display mt-1 block whitespace-nowrap text-[2rem]">{text.pieces(item.qty)}</span>
         </p>
       </div>
-      <div className="mt-3 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: drawing }} />
+      <div className="mt-1.5 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: drawing }} />
       <dl className="mt-2 grid grid-cols-6 gap-x-4 text-[0.9375rem]">
         {metal ? null : <Fact name={text.card.finished}>{`${row.finished} mm`}</Fact>}
         <Fact name={metal ? text.card.diameter : text.card.thickness}>{formatMm(item.thickness)}</Fact>

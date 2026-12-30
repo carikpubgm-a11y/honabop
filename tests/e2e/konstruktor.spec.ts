@@ -158,8 +158,8 @@ test("variants are compared side by side", async ({ page }) => {
   await type(width(page), "1200");
   await button(page, "Variantlar").click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("1200 × 2300 × 600 mm");
-  await expect(dialog).toContainText("1800 × 2300 × 600 mm");
+  await expect(dialog).toContainText(/1\s200 × 2\s300 × 600 mm/);
+  await expect(dialog).toContainText(/1\s800 × 2\s300 × 600 mm/);
   await expect(dialog).toContainText(/soʻm qimmat/);
   await button(page, "Shuni ochish").click();
   await expect(width(page)).toHaveValue("1800");
