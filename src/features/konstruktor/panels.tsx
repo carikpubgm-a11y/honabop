@@ -290,7 +290,7 @@ export function SizesPanel({ design, build }: { design: DesignState; build: Furn
   const { spec, edit, move, settle } = design;
   const limits = limitsOf(spec);
   return (
-    <div className="grid gap-1 lg:gap-7">
+    <div className="grid lg:gap-7">
       {AXES.map((axis) => (
         <div key={axis}>
           <div className="flex items-end justify-between">

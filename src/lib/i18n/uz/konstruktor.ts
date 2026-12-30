@@ -96,7 +96,7 @@ export const konstruktor = {
     ready: "Tayyor",
     by: (date: string) => `${date}gacha`,
     change: "Ichini oʻzgartirish",
-    looks: { allWood: "Butunlay yogʻoch naqshli", paintedInWood: "Boʻyalgan MDF, yogʻoch naqshli yon" },
+    looks: { allWood: "Butunlay yogʻoch naqshli", allWoodShort: "Butunlay naqshli", paintedInWood: "Boʻyalgan MDF, yogʻoch naqshli yon" },
   },
 
   inside: {

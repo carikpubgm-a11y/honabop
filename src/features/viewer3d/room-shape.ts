@@ -61,7 +61,7 @@ export function roomAround(build: FurnitureBuild): RoomShape {
     front: 4300,
     window: { z0: 900, z1: 2700, sill: 620, top: Math.min(height - 240, 2420) },
     niche: spec.mount === "wall-to-wall" ? { left: -half - NICHE_GAP, right: half + NICHE_GAP, depth: niche } : null,
-    foot: spec.mount === "wall-to-wall" && niche < spec.depth && plinth ? { height: plinth.h, front: plinth.z + plinth.d } : null,
+    foot: spec.mount === "wall-to-wall" && niche < spec.depth && plinth ? { height: plinth.h + 12, front: plinth.z + plinth.d } : null,
   };
 }
 
