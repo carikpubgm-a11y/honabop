@@ -33,6 +33,8 @@ interface Plan {
   bands: { left: number; right: number; top: number; bottom: number };
   /** The grain runs along the paper. */
   grainAlong: boolean;
+  /** Which face the reader looks at, in words. */
+  seen: string;
 }
 
 /** One board flat on the table, seen from the face with more holes. Never mirrored: it is what the maker sees. */
@@ -69,6 +71,7 @@ function planOf(part: Part, row: NumberedPart, holes: DrillHole[]): Omit<Plan, "
     ends: { left: ENDS[u][right ? 0 : 1], right: ENDS[u][right ? 1 : 0], top: ENDS[v][above], bottom: ENDS[v][below] },
     bands: { top: turned ? vMinus : vPlus, bottom: turned ? vPlus : vMinus, left: right ? uMinus : uPlus, right: right ? uPlus : uMinus },
     grainAlong: u === grain,
+    seen: text.seen[AXES[thin]][toward === 1 ? 1 : 0],
   };
 }
 
@@ -109,8 +112,8 @@ export function partSheets(input: DrawingInput, no: number): Drawing[] {
 const TOGETHER = 4;
 export const part: Drawings["part"] = (input, no) => drawPart(input, no, [0, TOGETHER], { width: PAPER.width, rest: true });
 
-/** For a narrow card on screen: the first pattern only, on paper 110 mm wide. */
-export const partCard = (input: DrawingInput, no: number): Drawing => drawPart(input, no, [0, 1], { width: 112, height: 40, small: true });
+/** For a narrow card on screen: the first pattern only, 96 mm of paper wide. */
+export const partCard = (input: DrawingInput, no: number): Drawing => drawPart(input, no, [0, 1], { width: 96, height: 36, small: true });
 
 interface Format {
   width: number;
@@ -223,8 +226,8 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   // Overall sizes above and on the left, places of holes below and on the right, all from one corner.
   sheet.dimension(ox, ox + w, y0 - 5, U);
   sheet.dimension(y0, oy, ox - 6, V, { upright: true });
-  sheet.text(`${ends.left} ←`, ox - 1, y0 - 8.4, { anchor: "start", color: soft, weight: 520 });
-  sheet.text(`→ ${ends.right}`, ox + w + 1, y0 - 8.4, { anchor: "end", color: soft, weight: 520 });
+  sheet.text(`${ends.left} ←`, ox - 1, y0 - 9.6, { anchor: "start", color: soft, weight: 520 });
+  sheet.text(`→ ${ends.right}`, ox + w + 1, y0 - 9.6, { anchor: "end", color: soft, weight: 520 });
   // Several boards on one page: heights in two columns, so they take half the room.
   const columns = several ? 2 : 1;
   const apart = STEP / columns;
@@ -257,7 +260,10 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   }
   sheet.text(`${ends.top} ↑`, 0, y0 + 2, { anchor: "start", color: soft, weight: 520 });
   if (h > 9) sheet.text(`${ends.bottom} ↓`, 0, oy - 2, { anchor: "start", color: soft, weight: 520 });
-  if (small) return bottom + 1;
+  if (small) {
+    sheet.text(text.seenFrom(plan.seen), ox, bottom + 3, { anchor: "start", color: soft, weight: 520 });
+    return bottom + 6;
+  }
   if (marks.length > 0 && !crowded) bottom = legend(sheet, marks, ox, bottom + 3.5, page);
   if (several) return bottom + 5;
   sheet.text(scaleText(1 / s), page, bottom + 3, { anchor: "end", color: soft, weight: 560 });
@@ -294,8 +300,8 @@ function legend(sheet: Sheet, marks: Mark[], x: number, y: number, page: number)
 const mmHalf = (value: number) => (Number.isInteger(value) ? mm(value) : `${mm(Math.floor(value))},5`);
 
 /** How the board is cut out of the sheet and what is glued on. */
-function summary(sheet: Sheet, { grainAlong, bands }: Plan, row: NumberedPart, x: number, y: number) {
-  const words = [`A ${grainAlong ? "↔" : "↕"} ${mm(row.a)}, B ${grainAlong ? "↕" : "↔"} ${mm(row.b)}`, `${row.thickness} mm`];
+function summary(sheet: Sheet, { grainAlong, bands, seen }: Plan, row: NumberedPart, x: number, y: number) {
+  const words = [`A ${grainAlong ? "↔" : "↕"} ${mm(row.a)}, B ${grainAlong ? "↕" : "↔"} ${mm(row.b)}`, `${row.thickness} mm`, seen];
   const banded = [...new Set(Object.values(bands).filter((b) => b > 0))];
   if (banded.length > 0) words.push(text.band(banded.map((b) => String(b).replace(".", ",")).join(", ")));
   sheet.text(words.join("  ·  "), x, y, { anchor: "start", weight: 560 });

@@ -34,6 +34,12 @@ export interface ExplodeStageProps {
   className?: string;
 }
 
+/** Numbers that fit between fingers on a phone. Closer up there is room for more. */
+const FEW = 8;
+/** More than this hides a kitchen behind its own numbers. The rest come closer up or when they are chosen. */
+const MANY = 22;
+/** Thin edges of far boards break into dashes at one point per pixel, so a computer always draws two. */
+const ratio = () => (isLite() ? Math.min(window.devicePixelRatio || 1, 1.75) : 2);
 /** Phones and small computers get a lighter picture: no blur, simpler screws. */
 const isLite = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4 || window.matchMedia("(pointer: coarse) and (max-width: 1023px)").matches;
 
@@ -69,10 +75,10 @@ export function ExplodeStage(props: ExplodeStageProps) {
     const { labelsFor } = await import("./labels");
     if (world.current !== w) return;
     const { clientWidth: width, clientHeight: height } = element;
-    const few = width < 640;
+    const few = Math.round((width < 640 ? FEW : MANY) * (eye.current?.zoom ?? 1));
     const fresh = new Set(at === null ? [] : plan.steps[at - 1]?.partIds);
     const rows = at === null ? parts : parts.map((row) => ({ ...row, partIds: row.partIds.filter((id) => fresh.has(id)) })).filter((row) => row.partIds.length > 0);
-    const area = { x: 6, y: free.top * 0.85, w: width - 12, h: height - free.top * 0.85 - free.bottom * 0.8 };
+    const area = { x: 6, y: free.top * 0.85, w: width - 6 - Math.max(6, free.right - 4), h: height - free.top * 0.85 - free.bottom - 6 };
     setBubbles(labelsFor(w, { build, parts: rows, mode: kind, chosen: kind === "hardware" ? key : no, few, area }));
   }, [build, parts, plan]);
 
@@ -87,8 +93,8 @@ export function ExplodeStage(props: ExplodeStageProps) {
     root.current?.setAttribute("data-moving", "");
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
-      const { t: share, selected: no, hardware: key, step: at } = now.current;
-      if (world.current && eye.current) world.current.draw({ t: share, selected: no, hardware: key, step: at }, eye.current);
+      const { t: share, selected: no, hardware: key, step: at, mode: kind } = now.current;
+      if (world.current && eye.current) world.current.draw({ t: share, selected: no, hardware: key, step: at, fasteners: kind === "hardware" }, eye.current);
     });
   }, [label]);
 
@@ -106,7 +112,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
     const watch = new ResizeObserver(() => fit());
     const fit = () => {
       if (!made) return;
-      made.resize(element.clientWidth, element.clientHeight, Math.min(window.devicePixelRatio || 1, isLite() ? 1.75 : 2), now.current.inset);
+      made.resize(element.clientWidth, element.clientHeight, ratio(), now.current.inset);
       redraw();
     };
     const lost = () => alive && setStatus("flat");
@@ -139,7 +145,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
   useEffect(() => {
     const element = root.current;
     if (!element || !world.current) return;
-    world.current.resize(element.clientWidth, element.clientHeight, Math.min(window.devicePixelRatio || 1, isLite() ? 1.75 : 2), { top, right, bottom, left });
+    world.current.resize(element.clientWidth, element.clientHeight, ratio(), { top, right, bottom, left });
     redraw();
   }, [top, right, bottom, left, redraw]);
 
@@ -237,11 +243,13 @@ export function ExplodeStage(props: ExplodeStageProps) {
       <canvas ref={canvas} role="img" aria-label={text.stage(build.parts.length)} className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing" />
       <div className="pointer-events-none absolute inset-0 transition-opacity duration-150 group-data-moving/stage:opacity-0" aria-hidden>
         <svg className="absolute inset-0 h-full w-full" fill="none">
-          {bubbles.map(({ key, x, y, target }) =>
+          {bubbles.map(({ key, x, y, target, hardware: item }) =>
             target ? (
-              <g key={key} className="stroke-paper">
-                <path d={`M${x} ${y}L${target.x} ${target.y}`} strokeWidth="1.5" />
-                <circle cx={target.x} cy={target.y} r="3" className="fill-paper stroke-none" />
+              <g key={key} className={cx("transition-opacity", chosen !== null && key !== chosen && "opacity-45")}>
+                <path d={`M${x} ${y}L${end(x, y, target, item ? 7 : 0)}`} strokeWidth="4" className="stroke-paper" />
+                <circle cx={target.x} cy={target.y} r={item ? 7 : 4.5} strokeWidth="4" className={item ? "stroke-paper" : "fill-paper"} />
+                <path d={`M${x} ${y}L${end(x, y, target, item ? 7 : 0)}`} strokeWidth="1.5" className="stroke-measure" />
+                <circle cx={target.x} cy={target.y} r={item ? 7 : 3} strokeWidth="1.5" className={item ? "stroke-measure" : "fill-measure"} />
               </g>
             ) : null,
           )}
@@ -260,7 +268,8 @@ export function ExplodeStage(props: ExplodeStageProps) {
             style={{ left: x, top: y, width: radius * 2, height: radius * 2 }}
             className={cx(
               "display pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2",
-              "after:absolute after:-inset-2",
+              "transition-opacity after:absolute after:-inset-2",
+              chosen !== null && key !== chosen && "opacity-45 hover:opacity-100",
               key === chosen ? "border-paper bg-measure text-[1.5rem] text-white" : item ? "border-measure bg-paper text-[1.125rem] text-measure" : "border-paper bg-measure text-[1.125rem] text-white",
             )}
           >
@@ -277,6 +286,12 @@ export function ExplodeStage(props: ExplodeStageProps) {
       </div>
     </div>
   );
+}
+
+/** A screw stays visible inside its ring, so the line stops at the ring. */
+function end(x: number, y: number, target: { x: number; y: number }, ring: number) {
+  const k = 1 - ring / Math.max(1, Math.hypot(target.x - x, target.y - y));
+  return `${x + (target.x - x) * k} ${y + (target.y - y) * k}`;
 }
 
 /** `wide`: a finger does the same on a phone, where the picture needs the room. */

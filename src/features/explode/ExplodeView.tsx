@@ -48,13 +48,15 @@ function usePlay(start: number) {
   const [value, setValue] = useState(start);
   const frame = useRef(0);
   const now = useRef(start);
+  const later = useRef<ReturnType<typeof setTimeout>>(undefined);
   const set = useCallback((next: number) => {
     cancelAnimationFrame(frame.current);
+    clearTimeout(later.current);
     now.current = next;
     setValue(next);
   }, []);
   const play = useCallback(
-    (to: number, ms: number, from?: number) => {
+    (to: number, ms: number, from?: number, wait = 0) => {
       if (from !== undefined) set(from);
       if (still()) return set(to);
       const begin = now.current;
@@ -62,18 +64,34 @@ function usePlay(start: number) {
       let first = 0;
       const tick = (at: number) => {
         first ||= at;
-        const share = Math.min(1, (at - first) / time);
+        const share = Math.min(1, Math.max(0, at - first - wait) / time);
         now.current = begin + (to - begin) * share;
         setValue(now.current);
         if (share < 1) frame.current = requestAnimationFrame(tick);
       };
       cancelAnimationFrame(frame.current);
+      clearTimeout(later.current);
       frame.current = requestAnimationFrame(tick);
     },
     [set],
   );
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
-  return { value, set, play };
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      clearTimeout(later.current);
+    },
+    [],
+  );
+  /** There, a moment to look at it, and back again. */
+  const visit = useCallback(
+    (to: number, ms: number, from: number) => {
+      if (still()) return set(from);
+      play(to, ms, from, 350);
+      later.current = setTimeout(() => play(from, ms * 0.6), ms + 1500);
+    },
+    [play, set],
+  );
+  return { value, set, play, visit };
 }
 
 /** The whole furniture apart: the picture, every board, every fastener and the way together. */
@@ -112,7 +130,8 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
   const goTo = useCallback(
     (no: number) => {
       setStep(no);
-      inStep.play(0, 1900, 1);
+      // It rests open, as on paper: closed, nobody sees what went where.
+      inStep.visit(0, 1900, 1);
     },
     [inStep],
   );
@@ -158,7 +177,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
             onHardware={pickHardware}
             labels={tab === "hardware" ? "hardware" : tab === "steps" || share.value > 0.6}
             onReady={onReady}
-            inset={wide ? { top: tab === "steps" ? 168 : 96, right: 72, bottom: 104, left: 32 } : { top: 74, right: 54, bottom: 56, left: 2 }}
+            inset={wide ? { top: tab === "steps" ? 168 : 124, right: 72, bottom: 104, left: 32 } : { top: 74, right: 66, bottom: 56, left: 16 }}
             className="h-full"
           />
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 text-paper lg:p-8">
@@ -255,7 +274,10 @@ function useFollow(key: string | number | null, wide: boolean) {
     const smooth = still() ? "auto" : "smooth";
     if (wide) {
       const [box, own] = [list.current.getBoundingClientRect(), row.getBoundingClientRect()];
-      if (own.top < box.top + 40 || own.bottom > box.bottom) list.current.scrollBy({ top: own.top - box.top - box.height / 2 + own.height / 2, behavior: smooth });
+      // The line before it stays in sight, whole.
+      const above = row.previousElementSibling?.getBoundingClientRect().height ?? 0;
+      const head = list.current.querySelector<HTMLElement>("[data-head]")?.offsetHeight ?? 0;
+      if (own.top < box.top + head || own.bottom > box.bottom - 32) list.current.scrollBy({ top: own.top - box.top - head - above, behavior: smooth });
     } else row.scrollIntoView({ block: "start", behavior: smooth });
   }, [key, wide]);
   return list;
@@ -276,7 +298,7 @@ function walk(event: KeyboardEvent<HTMLElement>) {
 
 /** Rows stop right under the picture, which stays at the top of a phone. */
 const UNDER_STAGE = "max-lg:scroll-mt-[max(46svh,19rem)]";
-const SCROLL = "lg:min-h-0 lg:grow lg:overflow-y-auto lg:overscroll-contain lg:border-t lg:border-line";
+const SCROLL = "lg:min-h-0 lg:grow lg:overflow-y-auto lg:overscroll-contain lg:border-t lg:border-line lg:pb-6 lg:[mask-image:linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)]";
 
 interface PartsProps {
   rows: Row[];
@@ -296,7 +318,7 @@ const Parts = memo(function Parts({ rows, selected, onSelect, onHardware, drawCa
       {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="shrink-0 px-6 pb-4" /> : null}
       {row ? null : <p className="px-4 pb-3 text-graphite-soft lg:px-6">{text.list.hint}</p>}
       <div ref={list} className={SCROLL} onKeyDown={walk}>
-        <div aria-hidden className={cx(LINE, "sticky top-0 z-[1] bg-paper py-1.5 text-sm text-graphite-soft max-lg:static")}>
+        <div aria-hidden data-head="" className={cx(LINE, "sticky top-0 z-[1] bg-paper py-1.5 text-sm text-graphite-soft max-lg:static")}>
           <span>{text.list.no}</span>
           <span>{text.list.name}</span>
           <span className="text-right">{text.list.cut}</span>
@@ -405,14 +427,19 @@ function StepButtons({ step, all, goTo }: { step: number; all: number; goTo: (no
 
 const Steps = memo(function Steps({ plan, table, step, goTo, wide }: { plan: ExplodePlan; table: Table; step: number; goTo: (no: number) => void; wide: boolean }) {
   const list = useFollow(wide ? step : null, wide);
+  // On a phone the words of the next step come back under the picture.
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!wide) card.current?.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
+  }, [step, wide]);
   const now = plan.steps[step - 1];
   if (!now) return null;
   return (
     <>
-      <div className="px-4 pb-5 lg:px-6" aria-live="polite">
+      <div ref={card} className="scroll-mt-[calc(max(46svh,19rem)+4.75rem)] px-4 pb-5 lg:px-6" aria-live="polite">
         <p className="flex items-end gap-3">
           <span className="display text-[5rem] leading-[0.8] text-measure">{step}</span>
-          <span className="text-graphite-soft">{[text.assembly.step(step, plan.steps.length), now.unit].filter(Boolean).join(". ")}</span>
+          <span className="text-graphite-soft">{[text.assembly.of(plan.steps.length), now.unit].filter(Boolean).join(". ")}</span>
         </p>
         <p className="mt-4 text-xl font-semibold leading-snug">{now.title}</p>
         <Needed step={now} table={table} />

@@ -45,7 +45,6 @@ export function PartCard({ row, drawing, edge, onHardware, bare, className }: Pa
         </p>
       </div>
       <div className="mt-3 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: drawing }} />
-      {!metal && row.cut !== row.finished ? <p className="mt-1 text-sm text-graphite-soft">{text.card.drawn}</p> : null}
       <dl className="mt-2 grid grid-cols-2 gap-x-6 text-[0.9375rem]">
         {metal ? null : <Fact name={text.card.finished}>{`${row.finished} mm`}</Fact>}
         <Fact name={metal ? text.card.diameter : text.card.thickness}>{formatMm(item.thickness)}</Fact>
@@ -57,7 +56,10 @@ export function PartCard({ row, drawing, edge, onHardware, bare, className }: Pa
           </Fact>
         )}
         <div className="col-span-2 flex items-start justify-between gap-6 border-t border-line py-1.5">
-          <dt className="pt-1 text-graphite-soft">{text.card.fasteners}</dt>
+          <dt className="pt-1 text-graphite-soft">
+            {text.card.fasteners}
+            {row.fasteners.length > 0 ? <span className="block whitespace-nowrap text-sm">{t.engine.rulesUnconfirmed}</span> : null}
+          </dt>
           <dd className="flex flex-wrap justify-end gap-1.5">
             {row.fasteners.length === 0 ? text.card.none : null}
             {row.fasteners.map(({ line, count }) => (
@@ -70,10 +72,9 @@ export function PartCard({ row, drawing, edge, onHardware, bare, className }: Pa
                 className="flex min-h-8 items-center gap-1.5 rounded-md bg-paper-deep pl-1 pr-2 font-medium tabular-nums hover:bg-line max-lg:min-h-11 max-lg:pl-2 max-lg:pr-3"
               >
                 <Letter>{line.letter}</Letter>
-                {text.pieces(count)}
+                {`${line.name}, ${text.pieces(count)}`}
               </button>
             ))}
-            {row.fasteners.length > 0 ? <span className="w-full text-right text-sm text-graphite-soft">{t.engine.rulesUnconfirmed}</span> : null}
           </dd>
         </div>
       </dl>

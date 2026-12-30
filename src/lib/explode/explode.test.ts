@@ -51,6 +51,15 @@ describe("explode, 200 wardrobes and 60 of every other kind", () => {
     }
   });
 
+  it("keeps every handle in front of the door or drawer it is on", () => {
+    for (const { build, plan } of cases)
+      for (const place of build.hardwareItems.filter((item) => item.type === "handle").flatMap((item) => item.places)) {
+        const face = place.joins.find((a) => a.kind === "part")!;
+        const front = plan.moves[face.id!]!;
+        for (const t of [0.5, 0.8, 1]) expect(offsetAt(plan.moves[place.id]!, t)[2]).toBeGreaterThanOrEqual(offsetAt(front, t)[2]);
+      }
+  });
+
   it("is assembled at 0 and comes apart smoothly, the same both ways", () => {
     for (const { plan } of cases)
       for (const move of Object.values(plan.moves)) {

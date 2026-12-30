@@ -7,6 +7,8 @@ const UPRIGHT = new Set<Part["name"]>(["side", "divider"]);
 /** Out in front of the carcass by this much. */
 const CLEAR = 160;
 const BESIDE = 20;
+/** Boards of a carcass wait this near at most, or the picture is mostly air. */
+const NEAR = 260;
 const ZERO: Vec3 = [0, 0, 0];
 
 /** Two legs of the way: a drawer box is first closed, then pushed in. */
@@ -72,7 +74,7 @@ export function assembly(build: FurnitureBuild, plan: ExplodePlan): Assembly {
 const over = (q: Part) => q.y >= p.y + p.h - 1 && q.x < p.x + p.w && p.x < q.x + q.w && q.z < p.z + p.d && p.z < q.z + q.d;
       const covered = build.parts.some((q) => step(q.id) < step(p.id) && over(q));
       ways.set(p.id, straight(covered ? [0, 0, front - p.z + CLEAR] : [0, CLEAR * 2, 0]));
-    } else ways.set(p.id, straight(standing && p.name !== "side" ? [0, own[1], own[2]] : own));
+    } else ways.set(p.id, straight(near(standing && p.name !== "side" ? [0, own[1], own[2]] : own)));
   }
 
   // A fastener stays as far from its board as in the full view, wherever that board is now.
@@ -82,6 +84,15 @@ const over = (q: Part) => q.y >= p.y + p.h - 1 && q.x < p.x + p.w && p.x < q.x +
     const boards = boardsOf(id).sort((a, b) => far(full(id), full(a)) - far(full(id), full(b)));
     const board = boards[0];
     if (board === undefined) continue;
+    const runner = item.type === "slide-pair" ? id : places.get(id)!.place.joins.flatMap((a) => (a.kind === "place" && places.get(a.id)?.item.type === "slide-pair" ? [a.id] : []))[0];
+    if (runner) {
+      // Runners look out of the opening they belong to, their screws beside them.
+      const { box } = places.get(runner)!.place;
+      const wall = boardsOf(runner).find((b) => !BOX.has(parts.get(b)!.name))!;
+      const front = parts.get(wall)!.z + parts.get(wall)!.d;
+      carriers.set(id, { board: wall, own: plus(less(full(id), full(runner)), [0, 0, front - box.z - box.d / 2]) });
+      continue;
+    }
     const own = less(full(id), full(board));
     // Brackets sit behind the top edge of a standing carcass, where nobody would see them.
     carriers.set(id, { board, own: item.type.startsWith("wall-bracket") ? [own[0], own[1] + CLEAR * 1.5, own[2]] : own });
@@ -126,6 +137,10 @@ const over = (q: Part) => q.y >= p.y + p.h - 1 && q.x < p.x + p.w && p.x < q.x +
   }
 }
 
+const near = ([x, y, z]: Vec3): Vec3 => {
+  const cut = (v: number) => Math.max(-NEAR, Math.min(NEAR, v));
+  return [cut(x), cut(y), cut(z)];
+};
 const straight = (first: Vec3): Way => ({ first, second: ZERO });
 const plus = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const less = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
