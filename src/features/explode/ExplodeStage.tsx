@@ -111,7 +111,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
       .then(({ createWorld, START }) => {
         if (!alive) return;
         eye.current ??= { ...START, pan: [0, 0] };
-        made = createWorld(surface, build, selection, plan, { lite: isLite() });
+        made = createWorld(surface, build, selection, plan, { lite: isLite(), onChange: redraw });
         world.current = made;
         fit();
         watch.observe(element);

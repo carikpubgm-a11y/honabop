@@ -73,9 +73,9 @@ const MEASURE = "#2b59e0";
 const BEECH = "#c99a62";
 /** Screws that fly out towards the eye at the end: where they stop on the picture (-1..1) and how they lie. */
 const NEAR = [
-  { at: [-0.8, -0.46], lean: [0.5, 0.75, 0.35], size: 0.2 },
-  { at: [0.83, 0.74], lean: [-0.75, 0.55, 0.2], size: 0.15 },
-  { at: [0.9, -0.5], lean: [0.35, 0.9, -0.3], size: 0.17 },
+  { at: [-0.9, -0.66], lean: [0.5, 0.75, 0.35], size: 0.2 },
+  { at: [0.9, 0.86], lean: [-0.75, 0.55, 0.2], size: 0.15 },
+  { at: [0.8, -0.8], lean: [0.35, 0.9, -0.3], size: 0.17 },
 ] as const;
 
 export interface World {
@@ -100,7 +100,7 @@ const smooth = (v: number) => {
 };
 
 /** The furniture on the graphics card. Throws when there is no WebGL. */
-export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, selection: TierSelection, plan: ExplodePlan, { lite }: { lite: boolean }): World {
+export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, selection: TierSelection, plan: ExplodePlan, { lite, onChange }: { lite: boolean; onChange: () => void }): World {
   const context = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, stencil: false, powerPreference: "high-performance" });
   if (!context) throw new Error("no WebGL");
   const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true });
@@ -122,11 +122,11 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const studio = environment(renderer);
   free.push(studio);
   scene.environment = studio.texture;
-  scene.environmentIntensity = 0.62;
+  scene.environmentIntensity = 0.52;
   const { min, max } = plan.bounds;
   const middle = new Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
   const reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 + 50;
-  const lamp = new DirectionalLight("#fff1e0", 3.4);
+  const lamp = new DirectionalLight("#fffaf3", 3.1);
   lamp.position.copy(middle).add(new Vector3(-0.62, 0.72, 0.66).multiplyScalar(reach * 2));
   lamp.target.position.copy(middle);
   lamp.castShadow = true;
@@ -135,13 +135,13 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   lamp.shadow.bias = -0.0006;
   lamp.shadow.normalBias = lite ? 14 : 8;
   Object.assign(lamp.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: reach * 4 });
-  const rim = new DirectionalLight("#ffb98a", 1.1);
+  const rim = new DirectionalLight("#ffe0cc", 0.7);
   rim.position.copy(middle).add(new Vector3(1.4, 0.25, -0.5).multiplyScalar(reach));
   rim.target.position.copy(middle);
-  scene.add(lamp, lamp.target, rim, rim.target, new AmbientLight("#ffd9c2", 0.35));
+  scene.add(lamp, lamp.target, rim, rim.target, new AmbientLight("#fff0e8", 0.3));
 
   /* Boards: one batch per finish, so fifty boards are a handful of draw calls. */
-  const surfaces = createSurfaces({ lite });
+  const surfaces = createSurfaces({ lite, onChange });
   free.push(surfaces);
   const pieces = piecesOf(build, selection);
   const batches = new Map<string, Piece[]>();
@@ -183,6 +183,8 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     if (!made) {
       // Own copies: their colour changes per copy, and the wood of a dowel is not a board.
       made = finish === "beech" ? new MeshStandardMaterial({ color: BEECH, roughness: 0.7 }) : surfaces.get(finish).clone();
+      // Metal lives from what it reflects: more of the room than wood gets.
+      if (made.metalness > 0.5) Object.assign(made, { envMap: studio.texture, envMapIntensity: 1.5, roughness: Math.max(made.roughness, 0.3) });
       metalOf.set(finish, made);
       free.push(made);
     }
@@ -468,7 +470,7 @@ function environment(renderer: WebGLRenderer) {
   const wall = new SphereGeometry(10, 24, 16);
   const pane = new PlaneGeometry(1, 1);
   things.push(wall, pane);
-  group.add(new Mesh(wall, glow("#b0512c", 0.9)));
+  group.add(new Mesh(wall, glow("#a08a80", 0.85)));
   const light = (color: string, strength: number, at: [number, number, number], w: number, h: number) => {
     const material = new MeshBasicMaterial({ color: new Color(color).multiplyScalar(strength), side: 2 });
     things.push(material);
@@ -480,8 +482,9 @@ function environment(renderer: WebGLRenderer) {
   };
   light("#fff3e4", 11, [-6, 4.5, 4], 5, 5);
   light("#ffffff", 5, [0, 8, 1], 6, 3);
-  light("#ffe2cc", 6, [7, 1, 2.5], 1.2, 7);
-  light("#2a0f08", 1, [0, -7, 0], 14, 14);
+  light("#ffe9da", 7, [7, 1, 2.5], 2.4, 7);
+  light("#ffffff", 2.2, [3, 0, 8], 6, 8);
+  light("#7a4632", 0.6, [0, -7, 0], 14, 14);
   room.add(group);
   const generator = new PMREMGenerator(renderer);
   const target = generator.fromScene(room, 0.02);

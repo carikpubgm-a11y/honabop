@@ -36,6 +36,8 @@ export const explode = {
     part: (no: number, name: string) => `${no}-detal: ${name}`,
     sheet: (material: string, sheet: number) => `${material}, ${sheet}-list`,
     ends: { left: "chap", right: "oʻng", down: "past", up: "tepa", back: "orqa", front: "old" },
+    hole: (diameter: string, depth: string | null, count: number, side: "near" | "far" | "edge") =>
+      `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
     pieces: (count: number) => `${count} dona shunday`,
     mirrored: (count: number) => `${count} dona koʻzgudagidek teskari`,
     band: (thickness: string) => `qalin chiziq: kromka ${thickness} mm`,
