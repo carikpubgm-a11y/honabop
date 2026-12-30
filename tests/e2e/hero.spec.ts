@@ -38,7 +38,7 @@ async function settled(page: Page): Promise<Buffer> {
 test("scrolling back returns exactly the same pictures", async ({ page }) => {
   await openStory(page);
   // In the middle of every movement and at rest.
-  const points = [0, 0.1, 0.22, 0.35, 0.48, 0.62, 0.78, 0.9, 0.96];
+  const points = [0, 0.09, 0.22, 0.35, 0.48, 0.65, 0.78, 0.9, 0.95];
   const down: Buffer[] = [];
   for (const point of points) {
     await scrollTo(page, point);
@@ -70,6 +70,45 @@ test("scene texts never show two at once", async ({ page }) => {
   expect([...seen].sort()).toEqual([0, 1, 2, 3]);
 });
 
+test("the story is short, never without words for long, and can be left at any time", async ({ page }) => {
+  await openStory(page);
+  const screens = await page.locator(story).evaluate((section) => section.getBoundingClientRect().height / window.innerHeight);
+  expect(screens).toBeLessThanOrEqual(3.6);
+  let empty = 0;
+  for (let share = 0; share <= 1.0001; share += 0.02) {
+    await scrollTo(page, share);
+    await page.waitForTimeout(80);
+    await page.waitForSelector('[data-moving="false"]');
+    const words = await page.locator("[data-copy]").evaluateAll((copies) => Math.max(...copies.map((copy) => Number(getComputedStyle(copy).opacity))));
+    empty = words < 0.05 ? empty + 1 : 0;
+    expect(empty, `without words at ${Math.round(share * 100)}%`).toBeLessThanOrEqual(1);
+  }
+  await scrollTo(page, 0.4);
+  await page.getByRole("link", { name: "Oʻtkazib yuborish" }).click();
+  await expect(page.getByRole("heading", { name: "Nima yigʻamiz?" })).toBeInViewport();
+});
+
+test("all seven kinds are links on the first screen and pictures with a price below", async ({ page }) => {
+  await page.goto("/");
+  const row = page.getByRole("navigation", { name: "Hamma turlar" });
+  await expect(row.getByRole("link")).toHaveCount(7);
+  await expect(row).toBeInViewport();
+  const kinds = page.locator("section", { has: page.getByRole("heading", { name: "Nima yigʻamiz?" }) });
+  await expect(kinds.locator("img")).toHaveCount(7);
+  await expect(kinds.getByText("namuna narx")).toHaveCount(7);
+});
+
+test("a surface chosen under the live piece changes it on the spot", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("heading", { name: "Enini oʻzgartirib koʻring" }).scrollIntoViewIfNeeded();
+  const live = page.locator("section", { has: page.getByRole("heading", { name: "Enini oʻzgartirib koʻring" }) });
+  const price = live.locator("dd").nth(2);
+  const before = await price.textContent();
+  await live.getByText("Oq LDSP").click();
+  await expect(price).not.toHaveText(before!);
+  await expect(page).toHaveURL(/\/$/);
+});
+
 /** Four different pictures, really decoded, one under the other, each with its text. */
 async function expectStaticStory(page: Page) {
   const pictures = page.locator("[data-scene] img");
@@ -86,7 +125,7 @@ async function expectStaticStory(page: Page) {
     bottom = await picture.evaluate((img) => img.getBoundingClientRect().bottom + window.scrollY);
   }
   expect(sources.size).toBe(4);
-  for (const title of ["Oʻlchamingizga mos mebel", /^Bitta shkaf, \d+\sta\sdetal$/, "Har biri hisoblangan", "Xonangizda shunday turadi"])
+  for (const title of ["Oʻlchamingizga mos mebel", "Siz faqat oʻlcham kiritasiz", "Har biri hisoblangan", "Xonangizda shunday turadi"])
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.locator(`${story} canvas`)).toHaveCount(0);
 }
@@ -109,7 +148,7 @@ test.describe("without JavaScript", () => {
       await expect(scene.locator("img")).toBeVisible();
       await expect(scene.getByRole("heading")).toBeVisible();
     }
-    await expect(page.locator(story).getByRole("link", { name: "Shkaf yigʻish" })).toBeVisible();
+    await expect(page.locator(story).getByRole("link", { name: "Mebel yigʻish" })).toBeVisible();
   });
 });
 

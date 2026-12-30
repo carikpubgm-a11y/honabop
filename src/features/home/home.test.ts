@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { findRender } from "@/content/renders";
 import { t } from "@/lib/i18n";
+import { boards } from "./sections/boards";
 import { kindItems } from "./sections/pictures";
 import { cameraAt, FRAME } from "./story/camera";
 import { storyDrawing } from "./story/drawing";
@@ -132,6 +133,8 @@ describe("home page", () => {
 
   it("offers all seven kinds, each with a picture", () => {
     expect(kindItems()).toHaveLength(7);
+    expect(kindItems().filter(({ render }) => !findRender(render))).toEqual([]);
+    expect(boards.filter(({ id }) => !findRender(`material-${id}`))).toEqual([]);
   });
 
   it("does not promise what is not sold", () => {
