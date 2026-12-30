@@ -1,0 +1,28 @@
+/* Printing the planner gives the sheet alone: the page itself is hidden with print:hidden. */
+@page room-sheet {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+.room-sheet {
+  display: none;
+}
+
+@media print {
+  html:has(.room-sheet),
+  body:has(.room-sheet) {
+    background: #fff !important;
+  }
+  .room-sheet {
+    display: block;
+    page: room-sheet;
+    color: var(--color-graphite);
+    font-size: 10.5pt;
+    line-height: 1.35;
+    print-color-adjust: exact;
+  }
+  .room-sheet tr,
+  .room-sheet svg {
+    break-inside: avoid;
+  }
+}
