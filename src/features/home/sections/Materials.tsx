@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { findRender } from "@/content/renders";
+import { RenderImage } from "@/components/ui";
 import { MATERIALS, TIERS, VARIANTS, type MaterialId, type TierSelection } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
 import { designPath } from "@/lib/share";
@@ -38,26 +38,21 @@ export function Materials() {
         ) : null}
       </div>
       <ul className={s.boards}>
-        {FRONTS.map(({ id, name, text: about, selection }) => {
-          const render = findRender(`material-${id}`);
-          const { color } = MATERIALS[id];
-          return (
-            <li
-              key={id}
-                            style={{ backgroundColor: color, backgroundImage: render ? `url(/render/${render.id}/${render.widths.at(-1)}.webp)` : undefined }}
-            >
+        {FRONTS.map(({ id, name, text: about, selection }) => (
+            <li key={id}>
+              <div className={s.board} style={{ backgroundColor: MATERIALS[id].color }}>
+                <RenderImage id={`material-${id}`} alt="" sizes="(max-width: 699px) 50vw, (max-width: 1023px) 34vw, 34rem" cover className="h-full" />
+              </div>
               <Link href={designPath({ spec: storyDesign.spec, selection })} prefetch={false} className={s.words}>
-                <h3 className="display text-head">{name}</h3>
+                <h3 className={`display ${s.name}`}>{name}</h3>
                 <p className={s.about}>{about}</p>
                 <p className={s.pick}>
                   <span>{t.configurator.budget.tiers[selection.tier].title}</span>
                   <span className="font-semibold underline decoration-line decoration-2 underline-offset-4">{text.pick}</span>
                 </p>
               </Link>
-              {render ? <p className={s.tag}>{t.common.render}</p> : null}
             </li>
-          );
-        })}
+        ))}
       </ul>
     </section>
   );
