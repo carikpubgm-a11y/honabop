@@ -79,6 +79,8 @@ export const engine = {
     "wall-bracket-screw": "Burchak vinti",
     "unit-bolt": "Korpuslarni tortuvchi vint",
     "worktop-screw": "Stol usti vinti",
+    "board-screw": "Taxta vinti",
+    "plinth-clip": "Sokol qisqichi",
   } satisfies Record<HardwareType, string>,
   metal: "Metall",
   /** Next to every hardware list until the maker confirms the rules. */
