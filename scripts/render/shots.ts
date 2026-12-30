@@ -1,4 +1,4 @@
-import { FURNITURE_KINDS, KIND_SLUGS, MATERIALS, kindOf, type Design, type FurnitureKind, type MaterialId } from "@/lib/contracts";
+import { FURNITURE_KINDS, KIND_SLUGS, MATERIALS, kindOf, type Design, type FurnitureKind, type MaterialId, type Vec3 } from "@/lib/contracts";
 import { samples } from "@/content/samples";
 import { explode } from "@/lib/explode";
 import { SHAPES, emberScene, madeOf, roomScene, swatchScene, type RoomOptions, type Scene } from "@/lib/scene";
@@ -58,8 +58,9 @@ export function allShots(): Shot[] {
 
   for (const sample of samples) {
     add(`namuna-${sample.slug}`, (id) => roomScene({ id, design: sample, shape: SHAPES.wide, room: sample.room, ...STAGING[sample.slug] }));
-    // Kitchens are long: with the whole way of every board they would be small in the picture.
-    add(`namuna-${sample.slug}-ajratilgan`, ember(sample, 1, kindOf(sample.spec) === "kitchen" ? { spread: [0.62, 0.36, 0.95] } : { reach: 1300 }));
+    // Kitchens are long, and an upper cabinet flies far up: with the whole way of every board they would be small in the picture.
+    const spread: Vec3 | null = kindOf(sample.spec) === "kitchen" ? [0.62, 0.36, 0.95] : "hutch" in sample.spec && sample.spec.hutch ? [0.8, 0.42, 1] : null;
+    add(`namuna-${sample.slug}-ajratilgan`, ember(sample, 1, spread ? { spread } : { reach: 1300 }));
   }
 
   for (const kind of FURNITURE_KINDS) {
