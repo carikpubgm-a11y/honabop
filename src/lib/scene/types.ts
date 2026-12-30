@@ -128,7 +128,7 @@ export interface RoomStage {
   /** Side the daylight comes from. */
   window: "left" | "right";
   /** Things standing on the floor next to the furniture. */
-  floor: ("rug" | "plant" | "pouf" | "chair" | "lamp" | "basket" | "bench" | "mirror")[];
+  floor: ("rug" | "plant" | "pouf" | "chair" | "lamp" | "basket" | "bench" | "mirror" | "bed")[];
 }
 
 export interface EmberStage {

@@ -26,8 +26,8 @@ def build(scene):
     world = bpy.data.worlds.new("ember")
     world.use_nodes = True
     node = world.node_tree.nodes["Background"]
-    node.inputs[0].default_value = srgb("#d99a7c")
-    node.inputs[1].default_value = 0.1
+    node.inputs[0].default_value = srgb("#e3b89f")
+    node.inputs[1].default_value = 0.17
     bpy.context.scene.world = world
 
     def lamp(name, offset, w, h, energy, color, glossy=True):
@@ -46,9 +46,23 @@ def build(scene):
 
     # One hard studio lamp from the upper right: fronts and shelves are bright, uprights stay in warm shade.
     lamp("key", (0.62, 0.95, 0.85), 0.14, 0.14, 38, "#fff8f0")
-    lamp("rim", (-0.9, 0.35, -0.75), 0.25, 0.9, 40, "#ffa25c")
+    lamp("rim", (-0.9, 0.35, -0.75), 0.25, 0.9, 40, "#ffbe92")
     lamp("strip", (-0.5, 0.8, 0.3), 0.9, 0.07, 7, "#ffe3c6")
-    lamp("fill", (-1.0, -0.1, 0.8), 0.9, 0.9, 2.6, "#ffb98c", False)
+    lamp("fill", (-1.0, -0.1, 0.8), 0.9, 0.9, 3.2, "#ffd9c0", False)
+    # Close to the lens and weak: it only reaches the screws that fly past the camera.
+    for side, energy in ((-1, 0.9), (1, 0.55)):
+        light = bpy.data.lights.new("near", "AREA")
+        light.size, light.energy = 0.22, energy
+        light.color = srgb("#fff1e2")[:3]
+        obj = link(bpy.data.objects.new("near", light))
+        obj.location = at + right * side * 0.42 + up * 0.38 + way * 0.12
+        obj.rotation_mode = "QUATERNION"
+        obj.rotation_quaternion = (at + way * 0.55 - obj.location).to_track_quat("-Z", "Y")
+        obj.visible_camera = False
+    # A handle off its door throws a long thin shadow that looks like dirt.
+    for obj in bpy.data.objects:
+        if obj.get("kind") == "handle":
+            obj.visible_shadow = False
     bpy.context.scene.view_settings.view_transform = "Khronos PBR Neutral"
     bpy.context.scene.view_settings.look = "None"
     bpy.context.scene.view_settings.exposure = 0.0
@@ -71,4 +85,4 @@ def backdrop(centre, right, up, size, aspect):
     emit = n.add("Emission", {"Color": ramp.outputs[0], "Strength": 1.0})
     n.tree.links.new(emit.outputs[0], n.tree.nodes["Material Output"].inputs["Surface"])
     corners = [centre + (right * a + up * b) * size / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    mesh_object("backdrop", [tuple(c) for c in corners], [(0, 1, 2, 3)], n.material, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    mesh_object("backdrop", [tuple(c) for c in corners], [(0, 1, 2, 3)], n.material, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)]).visible_diffuse = False

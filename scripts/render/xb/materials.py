@@ -256,7 +256,7 @@ def limewash(color, other):
 @lru_cache(None)
 def concrete(color="#b3b0aa"):
     n = Nodes("concrete")
-    grey = n.image("concrete", n.place(2400), color=False, box=True)
+    grey = n.math("ADD", n.math("MULTIPLY", n.image("concrete", n.place(1500), color=False, box=True), 0.72), n.math("MULTIPLY", n.noise(34, 6), 0.28))
     n.set(Base_Color=n.blend(n.range(grey, 0.25, 0.85, 0, 1), srgb(mix(color, "#3a3936", 0.14)), srgb(mix(color, "#ffffff", 0.2))), Roughness=0.78, Specular_IOR_Level=0.3)
     return n.bump(grey, 1.0).material
 
@@ -317,7 +317,7 @@ def finish(name):
         case "metal-dark":
             return metal(name, "#34363a", 0.36)
         case "metal-light":
-            return metal(name, "#cfd1d2", 0.24)
+            return metal(name, "#a6a9ab", 0.26)
         case "zinc":
             return metal(name, "#c3c7cb", 0.22)
         case "glass-frame":

@@ -26,7 +26,8 @@ const STAGING: Record<string, Partial<RoomOptions>> = {
   "tor-kitob-javoni": { floor: ["rug", "lamp", "plant"] },
   // The chair must not stand between the camera and the drawers.
   "ish-stoli-tortmali": { window: "left", yaw: 22 },
-  "yotoq-tumbasi": { window: "right", floor: ["rug", "plant"], seed: 12 },
+  "yotoq-tumbasi": { window: "right", floor: ["rug", "bed"], seed: 12 },
+  "past-tv-tumba": { window: "right", floor: ["rug", "plant"] },
   "past-javon": { floor: ["rug", "plant"] },
   "toq-kulrang-shkaf": { doors: "some", window: "left", floor: ["rug", "pouf"] },
 };
@@ -54,7 +55,7 @@ export function allShots(): Shot[] {
   const story = samples.find((sample) => sample.slug === STORY)!;
   for (const [suffix, shape] of [["", SHAPES.screen], ["-telefon", SHAPES.phone]] as const) {
     // Same camera in all three, so one picture turns into the next.
-    const steady = { shape, steady: true, seed: 5 };
+    const steady = { shape, steady: true, seed: 5, ...(suffix && { spread: [0.75, 1.7, 0.62] as [number, number, number], pitch: 20 }) };
     add(`bosh-1-yigilgan${suffix}`, ember(story, 0, steady));
     add(`bosh-2-yarim${suffix}`, ember(story, 0.5, steady));
     add(`bosh-3-ajratilgan${suffix}`, ember(story, 1, steady));
@@ -63,7 +64,8 @@ export function allShots(): Shot[] {
 
   for (const sample of samples) {
     add(`namuna-${sample.slug}`, (id) => roomScene({ id, design: sample, shape: SHAPES.wide, room: sample.room, ...STAGING[sample.slug] }));
-    add(`namuna-${sample.slug}-ajratilgan`, ember(sample, 1));
+    // Kitchens are long: with the whole way of every board they would be small in the picture.
+    add(`namuna-${sample.slug}-ajratilgan`, ember(sample, 1, kindOf(sample.spec) === "kitchen" ? { spread: [0.55, 0.35, 0.75] } : {}));
   }
 
   for (const kind of FURNITURE_KINDS) {

@@ -158,24 +158,65 @@ def clothes(thing, palette, extra):
         k += 1
 
 
+def layer(name, x, z, w, d, under, over, material, seed, double):
+    """One folded shirt or towel between two uneven surfaces: a round fold towards
+    the viewer, a crease where it is folded twice, ends that are never quite straight."""
+    along, around = 36, 30
+
+    def wave(a, b, c=0.0):
+        return noise.noise(Vector((a, b, seed * 3.7 + c)))
+
+    def at(i, j):
+        s, u = i / (along - 1) * 2 - 1, j / around * 2 * math.pi
+        # Plan with soft corners.
+        slim = max(0.0, 1 - abs(s) ** 14) ** (1 / 3)
+        cu, su = math.cos(u), math.sin(u)
+        qx = x + w / 2 + s * w / 2 + 5 * wave(su * 1.5, cu * 1.5, 9)
+        depth = d / 2 * (0.93 + 0.07 * slim)
+        qz = z + d / 2 + depth * math.copysign(abs(cu) ** 0.13, cu)
+        front = max(0.0, cu) ** 6
+        qz += front * (7 * wave(qx / 85, 1.3) - 2)
+        low, high = under(qx, qz), over(qx, qz)
+        half = (high - low) / 2
+        lift = math.copysign(abs(su) ** 0.62, su)
+        if double:
+            qz -= front * 8 * math.exp(-((lift / 0.13) ** 2))
+        return (qx, (low + high) / 2 + lift * half * (0.72 + 0.28 * slim), qz)
+
+    obj = grid(name, along, around + 1, at, material, (w, 2 * d))
+    normals_out(obj)
+    return subdivide(obj, 1)
+
+
 def folded(thing, palette, extra):
     rng = dice(thing["seed"])
     x, y, z, w, h, d = (thing[k] for k in "xyzwhd")
-    top = y + h
-    k = 0
     colors = palette["cloth"][:]
     rng.shuffle(colors)
-    while top - y > 22:
-        item = min(top - y, rng.uniform(34, 62))
-        material = mat.cloth(colors[k % len(colors)], rng.choice([45, 60, 80]))
-        iw, dd = w * rng.uniform(0.93, 1), d * rng.uniform(0.94, 1)
+    n = max(2, round(h / 41))
+    cuts = [0.0]
+    for _ in range(n):
+        cuts.append(cuts[-1] + rng.uniform(0.75, 1.25))
+    cuts = [c / cuts[-1] for c in cuts]
+    shift = rng.random() * 90
+
+    def level(k):
+        # Lower layers are pressed flat, the top one lies loose.
+        t = cuts[k]
+        soft = 0 if k == 0 else 2.2 + 5.5 * t**2
+
+        def surface(qx, qz):
+            edge = max(abs(qx - x - w / 2) / (w / 2), abs(qz - z - d / 2) / (d / 2))
+            sag = 9 * t * max(0.0, edge - 0.45) ** 2 / 0.3
+            return y + t * (h - 6) + soft * noise.noise(Vector((qx / 95, qz / 95, shift + k * 0.35))) - sag
+
+        return surface
+
+    for k in range(n):
+        iw, dd = w * rng.uniform(0.9, 0.99), d * rng.uniform(0.9, 0.98)
         ix = x + (w - iw) * rng.random()
-        layers = 2 if item > 28 else 1
-        for i in range(layers):
-            t = item / layers
-            soft_box("folded", ix + rng.uniform(0, 3), y + i * t, z + d - dd, iw - 4, t + 0.8, dd - rng.uniform(0, 5), material, t * 0.49, 3.2, rng.random() * 90, 10)
-        y += item
-        k += 1
+        material = mat.cloth(colors[k % len(colors)], rng.choice([45, 60, 80]))
+        layer("folded", ix, z + d - dd - 6, iw, dd, level(k), level(k + 1), material, shift + k, rng.random() < 0.7)
 
 
 def basket(thing, palette, extra, handles=True):
@@ -200,7 +241,7 @@ def basket(thing, palette, extra, handles=True):
             wob = 1 + 0.006 * math.sin(ang * 5 + i * 0.7)
             points.append((cx + a * c * k * wob, y + r + i * (h - 2 * r) / (rows - 1), cz + b * sn * k * wob))
         tube("rope", points, r, pale if band and t > 0.62 else rope, closed=True, resolution=3)
-    box("basket floor", cx - w * 0.4, y + 1, cz - d * 0.4, w * 0.8, 4, d * 0.8, rope, 0)
+    box("basket floor", cx - w * 0.34, y + 1, cz - d * 0.34, w * 0.68, 4, d * 0.68, rope, 0)
     if rng.random() < 0.65:
         soft_box("throw", x + w * 0.12, y + h * 0.55, z + d * 0.12, w * 0.76, h * 0.52, d * 0.76, cloth(rng, palette["cloth"]), 40, 14, rng.random() * 50, 12)
 
@@ -271,26 +312,26 @@ def book(x, y, z, t, h, d, color, rng, lying=False):
         box("cover", x, y, z - 1, c, h_, d, cover, 0.6)
         box("cover", x + w_ - c, y, z - 1, c, h_, d, cover, 0.6)
         box("spine", x, y, z + d - 4, w_, h_, 4.5, cover, r)
-    if t > 14 and rng.random() < 0.75:
+    if t > 14 and rng.random() < 0.55:
         ink = mat.plain("ink light", "#efe7d6", 0.5) if sum(int(color[i : i + 2], 16) for i in (1, 3, 5)) < 400 else mat.plain("ink dark", "#3b3733", 0.5)
-        marks = [(0.72, 0.018), (0.55, 0.12), (0.12, 0.03)] if rng.random() < 0.5 else [(0.6, 0.2), (0.86, 0.008), (0.14, 0.008)]
+        marks = rng.choice([[(0.8, 0.006), (0.77, 0.006), (0.12, 0.006)], [(0.52, 0.26)], [(0.87, 0.006), (0.4, 0.3), (0.13, 0.006)], [(0.1, 0.025)]])
         for at, size in marks:
             if lying:
                 box("mark", x + w_ * at, y + h_ * 0.32, z + d + 0.42, w_ * size, h_ * 0.36, 0.25, ink, 0)
             else:
-                box("mark", x + w_ * 0.3, y + h_ * at, z + d + 0.42, w_ * 0.4, h_ * size, 0.25, ink, 0)
+                box("mark", x + w_ * (0.42 if size > 0.1 else 0.12), y + h_ * at, z + d + 0.42, w_ * (0.16 if size > 0.1 else 0.76), h_ * size, 0.25, ink, 0)
 
 
 def books(thing, palette, extra):
     rng = dice(thing["seed"])
     x, y, z, w, h, d = (thing[k] for k in "xyzwhd")
     end = x + w
-    base = rng.uniform(0.78, 0.92) * h
+    base = rng.uniform(0.76, 0.9) * h
     while True:
         t = rng.uniform(13, 38)
         if x + t > end:
             break
-        bh = min(h, base * rng.uniform(0.86, 1.1))
+        bh = min(h, base * rng.choice([0.8, 0.88, 0.94, 1.0, 1.0, 1.06, 1.12]) * rng.uniform(0.98, 1.02))
         bd = d * rng.uniform(0.82, 1)
         book(x, y, z + d - bd - rng.uniform(0, 5), t, bh, bd - 1, rng.choice(palette["book"]), rng)
         x += t + rng.uniform(0.3, 1.2)
@@ -526,7 +567,7 @@ def shade(cx, y, cz, r0, r1, h, glow):
         lamp = bpy.data.lights.new("bulb", "POINT")
         lamp.energy = 9 * glow
         lamp.color = (1.0, 0.66, 0.36)
-        lamp.shadow_soft_size = 0.05
+        lamp.shadow_soft_size = 0.11
         bulb = bpy.data.objects.new("bulb", lamp)
         bulb.location = p(cx, y + h * 0.4, cz)
         bpy.context.scene.collection.objects.link(bulb)

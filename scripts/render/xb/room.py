@@ -10,11 +10,21 @@ from .base import MM, box, dice, grid, lathe, link, mesh_object, mix, p, soften,
 from .things import PALETTES, leaf_mesh, picture, put_leaf, shade, soft_box, stem_path, turned, uv_box, wood_box
 
 STYLES = {
-    "light": dict(wall="#ece7dd", floor=("planks", "floor-oak", 0.42), ceiling="#f7f5f0", rug="#e4dccd", rug2="#b9a88e", curtain="#f4efe6", trim="#f5f2ea", sun=(3.4, "#fff0dc", 38), sky=(1.0, "#dfeaf5"), seat="#d8cdb9", accent="#b77f62", exposure=-0.1),
+    "light": dict(wall="#ece7dd", floor=("planks", "floor-oak", 0.42), ceiling="#f7f5f0", rug="#e4dccd", rug2="#b9a88e", curtain="#f4efe6", trim="#f5f2ea", sun=(3.4, "#fff0dc", 38), sky=(1.0, "#dfeaf5"), seat="#d8cdb9", accent="#b77f62", exposure=-0.1, walls=[{}, dict(wall="#ddd3c4", trim="#ebe5d9"), dict(wall="#d3d6d4", trim="#eceeec"), dict(wall="#e2cfc0", trim="#efe4da")]),
     "terracotta": dict(wall="#c99580", wall2="#bd846d", floor=("herringbone", "floor-oak", 0.4), ceiling="#f1e6da", rug="#ecdfcb", rug2="#a9512f", curtain="#efe3d0", trim="#c48d77", sun=(4.2, "#ffd9ae", 29), sky=(0.9, "#efe6da"), seat="#e7d8c1", accent="#7a3b28", exposure=0.0),
     "sage": dict(wall="#a7ad98", floor=("planks", "floor-oak", 0.42), ceiling="#f0efe7", rug="#e9e5d6", rug2="#7f8f78", curtain="#f0ede2", trim="#a7ad98", panels=True, sun=(3.2, "#fff2df", 42), sky=(1.0, "#e2ebee"), seat="#cfc6b0", accent="#5f7059", exposure=0.0),
     "night": dict(wall="#65707b", floor=("planks", "walnut", 0.4), ceiling="#b4b8bc", rug="#8b8d90", rug2="#39434d", curtain="#8f959b", trim="#65707b", sun=(0.0, "#a8c0e0", 25), sky=(0.55, "#8fa9d0"), seat="#8a6f5a", accent="#a0643f", glow=5.0, exposure=0.75),
     "loft": dict(wall="concrete", floor=("planks", "walnut", 0.45), ceiling="#b9b6b0", rug="#c9c3b7", rug2="#54504a", curtain="#d8d3c8", trim="#2b2d30", loft=True, sun=(3.6, "#ffe9cf", 34), sky=(1.25, "#dbe6f0"), seat="#7d4f33", accent="#2b2d30", exposure=0.6),
+}
+
+
+#: Wool and pattern. The seed of the picture chooses, so two rooms of one style differ.
+RUGS = {
+    "light": [("#e4dccd", "#b9a88e"), ("#b9674a", "#e9d8c2"), ("#8f9a86", "#e6e2d3"), ("#d9c3a3", "#7d5a40")],
+    "terracotta": [("#ecdfcb", "#a9512f"), ("#8d4a33", "#ecdcc4"), ("#dcc7a6", "#6f3a28")],
+    "sage": [("#e9e5d6", "#7f8f78"), ("#5f7059", "#d9d6c2"), ("#d7bd98", "#8a5f40")],
+    "night": [("#8b8d90", "#39434d"), ("#7a4a35", "#b8a18c")],
+    "loft": [("#c9c3b7", "#54504a"), ("#8a4f38", "#d3c2ab"), ("#4b5157", "#a9a59b")],
 }
 
 
@@ -25,6 +35,10 @@ class Room:
         self.style = STYLES[self.stage["style"]]
         self.palette = PALETTES[self.stage["style"]]
         self.rng = dice(scene["seed"] + 17)
+        looks = RUGS[self.stage["style"]]
+        self.rugs = looks[scene["seed"] % len(looks)]
+        if "walls" in self.style:
+            self.style = {**self.style, **self.style["walls"][scene["seed"] // 7 % len(self.style["walls"])]}
         size, cam = scene["size"], scene["camera"]["at"]
         self.w, self.h, self.d = size["w"], size["h"], size["d"]
         self.left = self.stage["window"] == "left"
@@ -79,19 +93,23 @@ class Room:
                 gaps = []
         for a, b in gaps:
             box("skirting", a, 0, back, b - a, 90, 14, trim, 2)
+        inner = x0 if self.left else x1
+        first = depth if self.stage["niche"] and self.h > 1300 else back
+        box("skirting window", inner - (0 if self.left else 14), 0, first + 14, 14, 90, z1 - first - 14, trim, 2)
+        box("skirting front", x0, 0, z1 - 14, x1 - x0, 90, 14, trim, 2)
         box("skirting side", plain + (0 if self.left else t) - (14 if self.left else 0), 0, back + 14, 14, 90, z1 - back, trim, 2)
         if s.get("panels") and not (self.stage["niche"] and self.h > 1300):
             for a, b in gaps:
                 self.mouldings(a, b, wall)
         if self.h < 1300 and s.get("panels"):
-            self.mouldings(0, self.w, wall, 1050)
+            self.mouldings(0, self.w, wall, 1050, "mirror" in self.stage["floor"])
 
-    def mouldings(self, a, b, paint, low=170):
+    def mouldings(self, a, b, paint, low=170, one=False):
         """Applied frames on the wall."""
         width = b - a
         if width < 380:
             return
-        n = max(1, round(width / 900))
+        n = 1 if one else max(1, round(width / 900))
         cell = width / n
         for i in range(n):
             x, w = a + i * cell + 80, cell - 160
@@ -196,7 +214,7 @@ class Room:
         box("wall window", x, 0, cursor, t, self.top, self.z1 - cursor, wall, 0)
         # Balcony slab outside: hides the ends of the floor boards.
         out = x - 2500 if self.left else x + t
-        box("balcony", out, 1, back - 600, 2500, 8, self.z1 + 3000, mat.paint("#e9e6e0"), 0)
+        box("balcony", out, 1, back - 9000, 2500, 8, self.z1 + 14000, mat.paint("#e9e6e0"), 0)
         self.openings, self.sill, self.head, self.into = openings, sill, head, into
 
     def window(self, x, sill, head, a, b):
@@ -255,9 +273,9 @@ class Room:
             way = (self.into * math.cos(side) * math.cos(up), -math.sin(up), -math.sin(side) * math.cos(up))
             aim(lamp, way)
         # What one sees through the panes: only bright haze, as in a photo exposed for the room.
-        xs = self.x0 - 1500 if self.left else self.x1 + 1500
-        haze = mat.light(mix(s["sky"][1], "#ffffff", 0.35), 5.0 if not self.glow else 0.5)
-        pane = mesh_object("haze", [p(xs, -600, -600), p(xs, -600, self.z1 + 2500), p(xs, 4200, self.z1 + 2500), p(xs, 4200, -600)], [(0, 1, 2, 3)], haze)
+        xs = self.x0 - 2600 if self.left else self.x1 + 2600
+        far, near, top = -9000, self.z1 + 5000, 5200
+        pane = mesh_object("haze", [p(xs, -600, far), p(xs, -600, near), p(xs, top, near), p(xs, top, far)], [(0, 1, 2, 3)], outside(self.scene["seed"], bool(self.glow)), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
         pane.visible_diffuse = pane.visible_shadow = pane.visible_transmission = False
         for a, b in self.openings:
             # Light of the sky, sent in through the opening.
@@ -291,7 +309,7 @@ class Room:
         d = 1500 if self.scene["kind"] != "kitchen" else 700
         x = self.w / 2 - w / 2 + rng.uniform(-120, 120)
         z = self.d + (330 if self.scene["kind"] != "kitchen" else 260)
-        rug(x, z, w, d, s["rug"], s["rug2"], rng)
+        rug(x, z, w, d, *self.rugs, rng)
 
     def side_x(self, near_window, reach):
         """Middle of a free spot next to the furniture."""
@@ -308,10 +326,11 @@ class Room:
 
     def put_plant(self, rng):
         x = self.side_x(True, 330)
-        tree(x, self.front(rng.uniform(330, 420)), rng, self.palette, rng.uniform(1350, 1700) if self.h > 1300 else rng.uniform(1250, 1500))
+        tree(x, self.front(rng.uniform(430, 520)), rng, self.palette, rng.uniform(1350, 1700) if self.h > 1300 else rng.uniform(1250, 1500))
 
     def put_pouf(self, rng):
-        x = self.w * (0.12 if self.left else 0.88) + rng.uniform(-150, 100)
+        # Beside the furniture, so that no door opens on to it.
+        x = -140 if self.left else self.w + 140
         pouf(x, self.d + rng.uniform(700, 900), rng, self.style["seat"], self.style["accent"])
 
     def put_bench(self, rng):
@@ -322,8 +341,25 @@ class Room:
 
     def put_chair(self, rng):
         desk = self.scene["kind"] == "desk"
-        x = self.w * (0.42 if desk else 0.72)
-        chair(x, self.d + (170 if desk else 800), rng, self.style["seat"], 0 if desk else (0.5 if self.left else -0.5), not desk)
+        # At a desk almost pushed in, so only the space for the knees is hidden.
+        x = self.w * (0.34 if desk else 0.72)
+        chair(x, self.d + (70 if desk else 800), rng, self.style["seat"], 0.22 if desk else (0.5 if self.left else -0.5), not desk)
+
+    def put_bed(self, rng):
+        """The edge of a bed next to a bedside cabinet, cut off by the picture."""
+        s = self.style
+        w, length, gap = 1500, 2050, 70
+        x = self.w + gap if self.left else -gap - w
+        linen, cover = mat.cloth("#f0e9dc", 60), mat.cloth(mix(s["accent"], s["seat"], 0.45), 50, 0.3, variant=4)
+        soft_box("headboard", x - 20, 120, 8, w + 40, 760, 95, mat.cloth(s["seat"], 34, 0.4), 34, 4, 3, 16)
+        uv_box("bed frame", x, 110, 100, w, 190, length, mat.cloth(s["seat"], 34, 0.4), 12)
+        soft_box("mattress", x + 12, 296, 100, w - 24, 220, length - 14, linen, 50, 4, 11, 16)
+        soft_box("duvet", x - 16, 330, 720, w + 32, 250, length - 640, cover, 70, 26, 17, 26)
+        soft_box("duvet turn", x - 12, 470, 640, w + 24, 125, 330, linen, 55, 22, 23, 24)
+        for k in (0, 1):
+            soft_box("pillow", x + 50 + k * (w / 2 - 10), 490, 130, w / 2 - 90, 190, 430, linen, 88, 22, 31 + k * 9, 16)
+        for lx in (x + 60, x + w - 100):
+            box("bed leg", lx, 0, length - 40, 40, 112, 40, mat.finish("metal-dark"), 3)
 
     def put_lamp(self, rng):
         x = self.side_x(False, 200)
@@ -348,7 +384,7 @@ class Room:
         mesh_object("mirror glass", [p(*q) for q in ring], [tuple(range(len(ring)))], mat.mirror())
 
     def wall_art(self):
-        if "mirror" in self.stage["floor"] or self.scene["kind"] in ("tv", "kitchen", "desk"):
+        if {"mirror", "bed"} & set(self.stage["floor"]) or self.scene["kind"] in ("tv", "kitchen", "desk"):
             return
         rng = dice(self.scene["seed"] + 5)
         w, h = 560, 760
@@ -361,6 +397,39 @@ def aim(obj, way):
 
     obj.rotation_mode = "QUATERNION"
     obj.rotation_quaternion = Vector((way[0], -way[2], way[1])).to_track_quat("-Z", "Y")
+
+
+def outside(seed, evening):
+    """What lies behind the panes, far out of focus: sky and the tops of trees, or dusk with a few lit windows."""
+    rng = np.random.default_rng(seed)
+    w, h = 512, 192
+    yy, xx = np.mgrid[0:h, 0:w]
+    up = yy / h
+    picture = np.zeros((h, w, 4), np.float32)
+    top, low = ((0.30, 0.40, 0.62), (0.62, 0.55, 0.58)) if evening else ((5.2, 5.7, 6.4), (6.2, 6.0, 5.7))
+    for c in range(3):
+        picture[..., c] = low[c] + (top[c] - low[c]) * np.clip(up * 1.5 - 0.3, 0, 1)
+    trees = np.zeros((h, w))
+    for _ in range(46):
+        cx, cy, r = rng.uniform(0, w), rng.uniform(0, h * 0.34), rng.uniform(9, 26)
+        trees = np.maximum(trees, np.clip(1.6 - np.hypot(xx - cx, (yy - cy) * 1.25) / r, 0, 1))
+    leaf = (0.05, 0.07, 0.09) if evening else (2.3, 2.7, 2.0)
+    for c in range(3):
+        picture[..., c] += (leaf[c] - picture[..., c]) * trees * (0.4 if evening else 0.85)
+    if evening:
+        for _ in range(14):
+            cx, cy = rng.uniform(0, w), rng.uniform(h * 0.12, h * 0.4)
+            glow = np.clip(1.5 - np.hypot(xx - cx, yy - cy) / 5, 0, 1)
+            picture[..., :3] += glow[..., None] * np.array([1.5, 0.85, 0.35])
+    picture[..., 3] = 1
+    image = bpy.data.images.new("outside", w, h, float_buffer=True)
+    image.pixels.foreach_set(picture.ravel())
+    n = mat.Nodes("outside")
+    tex = n.add("TexImage", {"Vector": n.uv()})
+    tex.image, tex.interpolation = image, "Cubic"
+    emit = n.add("Emission", {"Color": tex.outputs[0], "Strength": 1.0})
+    n.tree.links.new(emit.outputs[0], n.tree.nodes["Material Output"].inputs["Surface"])
+    return n.material
 
 
 def curtain_cloth(color):

@@ -187,15 +187,17 @@ export function roomScene(options: RoomOptions): Scene {
     const cells = cellsOf(build).filter((cell) => cell.doors.length > 0);
     const starts = [...new Set(cells.map((cell) => cell.doors.join()))];
     if (yaw < 0) starts.reverse();
+    // Never two neighbours: their leaves would meet.
     const skip = starts.length > 2 ? 1 : 0;
-    for (const group of starts.slice(skip, skip + Math.max(1, Math.floor(starts.length / 2)))) for (const door of group.split(",")) open.add(door);
+    for (let i = skip; i < Math.max(skip + 1, starts.length - (starts.length > 3 ? 1 : 0)); i += 2) for (const door of (starts[i] ?? "").split(",")) open.add(door);
+    open.delete("");
   }
   const turns = new Map<string, Turn>();
   for (const door of doors) {
     if (!open.has(door.id)) continue;
     const left = (door.hinge ?? "left") === "left";
     const outer = left ? door.x < 20 : door.x + door.w > width - 20;
-    turns.set(door.id, { x: left ? door.x : door.x + door.w, z: door.z + door.d, angle: (left ? -1 : 1) * (outer ? 104 : 88) });
+    turns.set(door.id, { x: left ? door.x : door.x + door.w, z: door.z + door.d, angle: (left ? -1 : 1) * (outer ? 106 : options.doors === "open" ? 88 : 98) });
   }
 
   const { pieces, fittings } = furniture(build, design.selection, { offset: () => STILL, turn: (partId) => turns.get(partId) });
@@ -205,17 +207,21 @@ export function roomScene(options: RoomOptions): Scene {
   const low = height < 1300;
   const box = outside(build);
   // Room for things standing on low furniture, or a screen on the wall over it.
-  const reach = things.filter((thing) => thing.kind === "screen").reduce((most, thing) => Math.max(most, thing.y + thing.h + 120), Math.max(height + 800, 1250));
+  const reach = things.filter((thing) => thing.kind === "screen").reduce((most, thing) => Math.max(most, thing.y + thing.h + 120), width <= 600 ? height + 520 : Math.max(height + 800, 1250));
   const framed = low ? { ...box, h: reach } : box;
+  const phone = shape.width < shape.height;
   const camera = frame(framed, {
     yaw,
     pitch: 0,
-    lens: shape.width < shape.height ? 30 : 34,
+    lens: phone ? 30 : 34,
     aspect: shape.width / shape.height,
-    fill: shape.width < shape.height ? { width: 0.86, height: 0.62 } : { width: kind === "kitchen" || kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
-    eye: low ? 1120 : 1320,
+    // A phone shows a wide piece cut off at the sides rather than tiny between ceiling and floor.
+    fill: phone ? { width: low ? 1.12 : 1.3, height: 0.66 } : { width: kind === "kitchen" || kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
+    eye: phone ? (low ? 900 : 1080) : low ? 1120 : 1320,
   });
-  const floor = options.floor ?? defaultFloor(kind, dice.chance(0.5));
+  const floor = (options.floor ?? defaultFloor(kind, dice.chance(0.5)))
+    // Beside the narrow picture of a phone they would be cut in half.
+    .filter((item) => !phone || (item !== "lamp" && item !== "chair"));
   return {
     id,
     kind,
@@ -257,6 +263,8 @@ export interface EmberOptions extends Common {
   t: number;
   yaw?: number;
   pitch?: number;
+  /** Share of the way the boards fly. The order stays, wide furniture stays bigger in the picture. */
+  spread?: Vec3;
   /** Keep the camera of the fully exploded picture, so a sequence does not jump. */
   steady?: boolean;
 }
@@ -269,28 +277,31 @@ export function emberScene(options: EmberOptions): Scene {
   const { id, design, shape, plan, t } = options;
   const build = madeOf(design);
   const seed = options.seed ?? seedOf(id);
-  const offset = (key: string): Vec3 => {
+  const spread = options.spread ?? [1, 1, 1];
+  const at = (key: string, when: number): Vec3 => {
     const move = plan.moves[key];
-    return move ? offsetAt(move, t) : STILL;
+    const [x, y, z] = move ? offsetAt(move, when) : STILL;
+    return [x * spread[0], y * spread[1], z * spread[2]];
   };
+  const offset = (key: string) => at(key, t);
   const farthest = Math.max(...build.parts.map((part) => Math.max(...offset(part.id).map(Math.abs))));
   if (farthest > FAR) throw new Error(`${id}: a board moves ${farthest} mm, the explode plan is broken`);
   const { pieces, fittings } = furniture(build, design.selection, { offset, turn: () => undefined });
   const boards: Box[] = pieces.map((piece) => ({ ...piece, x: piece.x + piece.offset[0], y: piece.y + piece.offset[1], z: piece.z + piece.offset[2] }));
   const apart = (t100: number): Vec3[] =>
     build.parts.flatMap((part) => {
-      const move = plan.moves[part.id];
-      const [x, y, z] = move ? offsetAt(move, t100) : STILL;
+      const [x, y, z] = at(part.id, t100);
       return corners({ ...part, x: part.x + x, y: part.y + y, z: part.z + z });
     });
   const tall = shape.width < shape.height;
   const view = {
-    yaw: options.yaw ?? -44,
+    yaw: options.yaw ?? -52,
     pitch: options.pitch ?? 17,
     lens: 60,
     aspect: shape.width / shape.height,
-    fill: tall ? { width: 0.94, height: 0.8 } : { width: 0.86, height: 0.88 },
-    aperture: 8,
+    fill: tall ? { width: 1.02, height: 0.82 } : { width: 0.9, height: 0.92 },
+    // Everything of the furniture is sharp, only what flies near the lens is a little soft.
+    aperture: 20,
   };
   const camera = frame(around(boards), view, apart(options.steady ? 1 : t));
   return {
@@ -311,13 +322,13 @@ export function emberScene(options: EmberOptions): Scene {
 const NEAR_TYPES: HardwareType[] = ["confirmat", "handle-screw", "hinge-screw", "dowel", "shelf-pin", "leg-screw", "board-screw"];
 /** Spots in the picture, -1..1 from the middle, that hold no furniture: corners and edges. And the share of the way to the furniture. */
 const NEAR_SPOTS = [
-  [-0.84, 0.66, 0.085],
-  [0.8, 0.8, 0.1],
-  [-0.78, -0.74, 0.075],
-  [0.3, -0.84, 0.13],
-  [0.88, -0.6, 0.09],
-  [-0.95, -0.1, 0.14],
-  [0.36, 0.86, 0.16],
+  [-0.8, 0.68, 0.085],
+  [0.8, 0.76, 0.1],
+  [-0.76, -0.7, 0.07],
+  [0.34, -0.84, 0.13],
+  [0.84, -0.62, 0.078],
+  [-0.9, -0.04, 0.13],
+  [0.3, 0.86, 0.16],
 ] as const;
 
 /**
@@ -346,7 +357,8 @@ function flyPast(fittings: SceneFitting[], camera: Camera, shape: Shape, dice: R
     const spot = chosen.get(item.id);
     if (!spot) return item;
     const [u, v, share] = spot;
-    const depth = distance * share;
+    // Measured in millimetres, not in shares, so a screw is as big before a kitchen as before a chest.
+    const depth = Math.min(distance, 7000) * share;
     const goal = [0, 1, 2].map((i) => camera.at[i]! - n[i]! * depth + right[i]! * u * half * depth + up[i]! * v * ((half * shape.height) / shape.width) * depth);
     const middle = [0, 1, 2].map((i) => item.at[i]! + (item.axis[i]! * item.length) / 2);
     const offset = item.offset.map((from, i) => Math.round((from + (goal[i]! - middle[i]! - from) * way) * 10) / 10) as unknown as Vec3;
