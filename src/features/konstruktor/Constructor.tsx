@@ -1,0 +1,382 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from "react";
+import { Button, DemoBanner, Message, SamplePriceTag } from "@/components/ui";
+import { selectionKey, useQuotes, type Quotes } from "@/features/configurator/logic/quotes";
+import { weakDevice } from "@/features/configurator/Stage";
+import { RoomStage, type StageHandle } from "@/features/viewer3d/room-stage";
+import { ROOM_LOOKS, ROOM_STYLES } from "@/features/viewer3d/room-styles";
+import type { PublicMaker, RoomStyle } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
+import { getRepository } from "@/lib/data";
+import { dataMode } from "@/lib/data/mode";
+import { specForSelection } from "@/lib/engine";
+import { formatNumber } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { DEMO_MAKER_SLUG, ORDER_PATH } from "@/lib/site";
+import { AssistantBar, AssistantPanel } from "./AssistantBox";
+import { ArrowIcon } from "./controls";
+import { buildOf } from "./logic/edit";
+import { OrderSheet } from "./OrderSheet";
+import { Overlay } from "./Overlay";
+import { InsidePanel, LookPanel, SizeHeader, SizesPanel } from "./panels";
+import { ShareSheet, VariantsSheet } from "./sheets";
+import { useAssistant } from "./useAssistant";
+import { useDesign } from "./useDesign";
+import { useSettled, useWide } from "./useDevice";
+
+const text = t.konstruktor;
+const HOME_MAKER = ORDER_PATH.startsWith("/m/") ? ORDER_PATH.slice(3) : DEMO_MAKER_SLUG;
+type View = "ready" | "inside" | "sizes";
+const VIEWS: View[] = ["ready", "inside", "sizes"];
+
+/** Lying phones and large text: there is no height to share, so the page scrolls as usual. */
+const LOW = {
+  page: "[@media(max-height:560px)_and_(max-width:1023.98px)]:h-auto [@media(max-height:560px)_and_(max-width:1023.98px)]:overflow-visible",
+  stage: "[@media(max-height:560px)_and_(max-width:1023.98px)]:h-[78svh]",
+};
+
+/** `claude`: the server has a key. Without one the assistant answers by rules. */
+export function Constructor({ claude }: { claude: boolean }) {
+  const design = useDesign();
+  const { spec, selection, reason, room, undo, redo } = design;
+  const wide = useWide();
+  const [view, setView] = useState<View>("ready");
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<{ section: number; shelf: number | null }>({ section: 0, shelf: null });
+  const [sheet, setSheet] = useState<"variants" | "share" | "order" | null>(null);
+  const [talking, setTalking] = useState(false);
+  const [choosingRoom, setChoosingRoom] = useState(false);
+  const [flat, setFlat] = useState(false);
+  const [lite, setLite] = useState(false);
+  const stage = useRef<StageHandle | null>(null);
+  const assistant = useAssistant(design, claude);
+  const slug = design.maker ?? HOME_MAKER;
+  const maker = useMaker(slug);
+
+  useEffect(() => queueMicrotask(() => setLite(weakDevice())), []);
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || document.querySelector("dialog[open]")) return;
+      // While something is being typed the browser undoes the typing.
+      if (event.target instanceof HTMLInputElement && event.target.type === "text") return;
+      const key = event.key.toLowerCase();
+      if (key !== "z" && key !== "y") return;
+      event.preventDefault();
+      if (key === "y" || event.shiftKey) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [undo, redo]);
+
+  const build = buildOf(spec);
+  const covered = useMemo(() => buildOf(specForSelection(spec, selection)), [spec, selection]);
+  const settled = useSettled(spec, 120);
+  const { quotes: answer, error, reload } = useQuotes(slug, design.restored ? settled : null);
+  const quotes = settled === spec ? answer : null;
+  // The last price stays, dimmed, while the next one is on its way.
+  const [before, setBefore] = useState<Quotes | null>(null);
+  if (quotes && quotes !== before) setBefore(quotes);
+  const quote = quotes?.[selectionKey(selection)] ?? null;
+  const shown = (quotes ?? before)?.[selectionKey(selection)] ?? null;
+
+  const section = Math.min(picked.section, spec.sections.length - 1);
+  const pick = (next: number, shelf: number | null) => setPicked({ section: next, shelf });
+  const inside = view !== "ready";
+  const hasDoors = build.parts.some((part) => part.name === "door") && covered.parts.some((part) => part.name === "door");
+  const inset = useMemo(() => {
+    if (wide) return { top: 92, right: 24, bottom: inside ? 40 : 84, left: 24 };
+    return { top: 58, right: 0, bottom: inside ? 26 : 34, left: 0 };
+  }, [wide, inside]);
+  const pad = useMemo(() => {
+    if (!inside) return undefined;
+    return wide ? { x: 260, top: 20, bottom: 330 } : { x: 170, top: 10, bottom: 380 };
+  }, [wide, inside]);
+  const size = `${spec.width} × ${spec.height} × ${spec.depth} mm`;
+  const why = reason ? [reason.message, reason.fix].filter(Boolean).join(". ") : null;
+
+  const show = (next: View) => {
+    setView(next);
+    setTalking(false);
+    setChoosingRoom(false);
+  };
+  const rooms = (
+    <fieldset className="flex gap-1 lg:gap-0.5">
+      <legend className="sr-only">{text.stage.roomLegend}</legend>
+      {ROOM_STYLES.map((style) => (
+        <RoomDot key={style} style={style} checked={style === room} onSelect={() => design.setRoom(style)} />
+      ))}
+    </fieldset>
+  );
+  const liteBox = (
+    <label className="flex min-h-11 items-center gap-3 text-sm">
+      <input type="checkbox" className="size-5 shrink-0 accent-graphite" checked={lite} onChange={(event) => setLite(event.target.checked)} />
+      {text.stage.lite}
+    </label>
+  );
+
+  return (
+    <div className={cx("flex h-dvh flex-col overflow-hidden", LOW.page)}>
+      {dataMode === "demo" ? <DemoBanner /> : null}
+      <header className="flex h-14 shrink-0 items-center border-b border-line px-4 lg:px-6">
+        <Link href="/" className="display mr-4 text-3xl">
+          {t.common.brand}
+        </Link>
+        <h1 className="font-sans text-base font-normal tracking-normal text-graphite-soft max-lg:sr-only">
+          {text.metaTitle(text.kinds.wardrobe)}. <span className="max-xl:hidden">{design.saved ? text.top.saved : null}</span>
+        </h1>
+        <div className="-mr-2.5 ml-auto flex items-center lg:mr-0 lg:gap-1">
+          <IconButton label={text.top.undo} disabled={!design.canUndo} onClick={undo}>
+            <ArrowIcon />
+          </IconButton>
+          <IconButton label={text.top.redo} disabled={!design.canRedo} onClick={redo}>
+            <ArrowIcon flip />
+          </IconButton>
+          <button type="button" onClick={() => setSheet("variants")} className="min-h-11 rounded-md px-2.5 font-semibold hover:bg-paper-deep lg:px-4">
+            {text.top.variants}
+          </button>
+          <button type="button" onClick={() => setSheet("share")} className="min-h-11 rounded-md px-2.5 font-semibold hover:bg-paper-deep lg:border lg:border-graphite lg:px-4">
+            {text.top.share}
+          </button>
+        </div>
+      </header>
+
+      <main id="main" className="flex min-h-0 grow flex-col lg:flex-row">
+        <div className={cx("relative h-[43svh] shrink-0 lg:h-auto lg:min-w-0 lg:shrink lg:grow", LOW.stage)}>
+          <RoomStage
+            className="h-full"
+            handleRef={stage}
+            label={text.stage.label(text.kinds.wardrobe, size)}
+            build={covered}
+            selection={selection}
+            style={room}
+            doors={inside ? "off" : open ? "open" : "closed"}
+            view={view === "inside" ? "front" : "room"}
+            turnable={view !== "inside"}
+            inset={inset}
+            pad={pad}
+            lite={lite}
+            onMode={(mode) => setFlat(mode === "flat")}
+          />
+          {inside ? (
+            <Overlay stageRef={stage} build={build} design={design} editable={view === "inside"} wide={wide} section={section} shelf={picked.shelf} onPick={pick} />
+          ) : null}
+
+          <Tabs view={view} onView={show} />
+          {why && wide ? (
+            <p role="status" className="absolute left-8 top-26 max-w-sm rounded-md bg-clay-pale px-4 py-3 font-medium">
+              {why}
+            </p>
+          ) : null}
+          {!inside && hasDoors ? (
+            <button type="button" onClick={() => setOpen(!open)} className="absolute right-8 top-5 min-h-11 rounded-md bg-paper px-4 font-semibold hover:bg-white max-lg:hidden">
+              {open ? text.stage.close : text.stage.open}
+            </button>
+          ) : null}
+
+          <span className="absolute bottom-3 left-3 rounded-sm bg-paper px-1.5 py-0.5 text-[13px] lg:bottom-6 lg:left-8">{flat ? text.stage.flat : text.stage.render}</span>
+          {!inside ? (
+            <>
+              <div className="absolute bottom-2.5 right-2.5 flex gap-1.5 text-sm font-semibold lg:hidden">
+                {hasDoors ? (
+                  <button type="button" aria-label={open ? text.stage.close : text.stage.open} onClick={() => setOpen(!open)} className="min-h-11 rounded-md bg-paper px-3">
+                    {open ? text.stage.closeShort : text.stage.openShort}
+                  </button>
+                ) : null}
+                <button type="button" aria-expanded={choosingRoom} onClick={() => setChoosingRoom(!choosingRoom)} className="min-h-11 rounded-md bg-paper px-3">
+                  {text.stage.room}
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={talking}
+                  onClick={() => {
+                    setTalking(!talking);
+                    setChoosingRoom(false);
+                  }}
+                  className="min-h-11 rounded-md bg-graphite px-3 text-paper"
+                >
+                  {text.assistant.open}
+                </button>
+              </div>
+              {choosingRoom && !wide ? <div className="absolute bottom-16 right-2.5 rounded-md bg-paper p-1.5">{rooms}</div> : null}
+              {wide ? (
+                <div className="pointer-events-none absolute inset-x-8 bottom-6 flex items-end justify-between gap-6 pl-24 *:pointer-events-auto">
+                  {rooms}
+                  <AssistantBar assistant={assistant} onUndo={undo} className="w-[27rem] min-w-0 shrink" />
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+
+        <div className="flex min-h-0 grow flex-col lg:w-[27.5rem] lg:shrink-0 lg:grow-0 lg:border-l lg:border-line">
+          {talking && !wide && !inside ? (
+            <AssistantPanel assistant={assistant} onUndo={undo} onClose={() => setTalking(false)} />
+          ) : (
+            <div
+              role="tabpanel"
+              aria-label={text.views[view]}
+              className="grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain px-4 py-3.5 lg:gap-7 lg:px-7 lg:py-7"
+            >
+              <Notices design={design} flat={flat} makerMissing={maker.state === "missing"} />
+              {why && !wide ? (
+                <p role="status" className="sticky top-0 z-10 rounded-md bg-clay-pale px-3 py-2 text-sm font-medium">
+                  {why}
+                </p>
+              ) : null}
+              {view === "sizes" ? null : <SizeHeader design={design} />}
+              {view === "ready" ? (
+                <>
+                  <LookPanel design={design} quotes={quotes ?? before} leadDays={shown?.leadDays ?? null} onInside={() => show("inside")} />
+                  {liteBox}
+                </>
+              ) : null}
+              {view === "inside" ? <InsidePanel design={design} section={section} shelf={picked.shelf} onPick={pick} /> : null}
+              {view === "sizes" ? <SizesPanel design={design} build={covered} /> : null}
+            </div>
+          )}
+
+          <section
+            aria-label={text.price.label}
+            className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 border-t border-line bg-paper px-4 py-3 lg:grid lg:justify-stretch lg:px-7 lg:py-5"
+          >
+            {error ? (
+              <div className="flex flex-wrap items-center gap-x-3 text-sm">
+                <p role="alert">{error}</p>
+                <button type="button" onClick={reload} className="min-h-11 font-semibold underline underline-offset-4">
+                  {t.common.retry}
+                </button>
+              </div>
+            ) : (
+              <div aria-live="polite" aria-busy={quote === null} className="lg:flex lg:items-end lg:justify-between">
+                <p data-testid="total" className={cx("display text-4xl transition-opacity lg:text-6xl", quote === null && "opacity-45")}>
+                  {shown ? formatNumber(shown.total) : "0"}
+                  <span className="ml-1.5 text-xl lg:text-2xl">{t.common.som}</span>
+                </p>
+                <p className="mt-1 flex items-center gap-2 text-sm lg:block lg:text-right">
+                  <SamplePriceTag />
+                  <span className="lg:mt-1 lg:block">{shown ? text.price.days(shown.leadDays) : text.price.loading}</span>
+                </p>
+              </div>
+            )}
+            <Button onClick={() => setSheet("order")} disabled={maker.state === "missing"} aria-label={text.price.order} className="min-h-13 shrink-0 lg:text-lg">
+              <span className="lg:hidden">{text.price.orderShort}</span>
+              <span className="max-lg:hidden">{text.price.order}</span>
+            </Button>
+          </section>
+        </div>
+      </main>
+
+      <VariantsSheet open={sheet === "variants"} onClose={() => setSheet(null)} design={design} slug={slug} />
+      <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} work={{ spec, selection }} maker={design.maker} />
+      <OrderSheet
+        open={sheet === "order"}
+        onClose={() => setSheet(null)}
+        design={design}
+        slug={slug}
+        maker={maker.maker}
+        sampleOnly={dataMode !== "demo" && slug === DEMO_MAKER_SLUG}
+        quote={quote}
+        onStale={reload}
+      />
+    </div>
+  );
+}
+
+/** Who gets the order. */
+function useMaker(slug: string) {
+  const [found, setFound] = useState<{ slug: string; maker: PublicMaker | null } | null>(null);
+  useEffect(() => {
+    let live = true;
+    // A failure is told by the prices, which come from the same place.
+    void Promise.resolve()
+      .then(() => getRepository().getPublicMaker(slug))
+      .then(
+        (maker) => live && setFound({ slug, maker }),
+        () => {},
+      );
+    return () => {
+      live = false;
+    };
+  }, [slug]);
+  const now = found?.slug === slug ? found : null;
+  return { maker: now?.maker ?? null, state: now === null ? "loading" : now.maker ? "ready" : "missing" } as const;
+}
+
+function Notices({ design, flat, makerMissing }: { design: ReturnType<typeof useDesign>; flat: boolean; makerMissing: boolean }) {
+  const { arrival } = design;
+  return (
+    <>
+      {arrival ? (
+        <Message tone={arrival === "bad-link" ? "error" : "info"} className="grid justify-items-start gap-1">
+          {arrival === "bad-link" ? <p className="font-semibold">{text.badLink.title}</p> : null}
+          <p>{arrival === "bad-link" ? text.badLink.text : text.shared.text}</p>
+          <button type="button" onClick={design.dismiss} className="min-h-11 font-semibold underline underline-offset-4">
+            {text.badLink.action}
+          </button>
+        </Message>
+      ) : null}
+      {makerMissing ? (
+        <Message tone="error">
+          <p className="font-semibold">{t.configurator.makerNotFound.title}</p>
+          <p>{t.configurator.makerNotFound.text}</p>
+        </Message>
+      ) : null}
+      {!design.saved ? <Message tone="warning">{text.top.notSaved}</Message> : null}
+      {flat ? <p className="text-sm text-graphite-soft">{text.stage.flatNote}</p> : null}
+    </>
+  );
+}
+
+function IconButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="grid size-11 place-items-center rounded-md hover:bg-paper-deep disabled:opacity-35">
+      {children}
+    </button>
+  );
+}
+
+/** Large words on a plate that grows out of the corner of the picture. */
+function Tabs({ view, onView }: { view: View; onView: (view: View) => void }) {
+  const list = useRef<HTMLDivElement>(null);
+  const keys = (event: ReactKey) => {
+    const by = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (by === 0) return;
+    event.preventDefault();
+    const next = (VIEWS.indexOf(view) + by + VIEWS.length) % VIEWS.length;
+    onView(VIEWS[next]!);
+    list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+  };
+  return (
+    <div ref={list} role="tablist" aria-label={text.views.label} onKeyDown={keys} className="absolute left-0 top-0 flex gap-5 rounded-br-lg bg-paper px-4 pt-0.5 lg:gap-8 lg:px-8 lg:pt-3">
+      {VIEWS.map((name) => (
+        <button
+          key={name}
+          type="button"
+          role="tab"
+          aria-selected={name === view}
+          tabIndex={name === view ? 0 : -1}
+          onClick={() => onView(name)}
+          className={cx("display min-h-11 border-b-4 pb-1.5 pt-2 text-3xl lg:pb-2 lg:text-5xl", name === view ? "border-graphite" : "border-transparent hover:border-line")}
+        >
+          {text.views[name]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function RoomDot({ style, checked, onSelect }: { style: RoomStyle; checked: boolean; onSelect: () => void }) {
+  const look = ROOM_LOOKS[style];
+  return (
+    <label title={text.rooms[style]} className="grid size-12 cursor-pointer place-items-center rounded-full has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-measure">
+      <input type="radio" name="room" aria-label={text.rooms[style]} className="sr-only" checked={checked} onChange={onSelect} />
+      <span
+        className={cx("size-10 rounded-full border-[3px]", checked ? "border-graphite" : "border-paper")}
+        style={{ background: `linear-gradient(90deg, ${look.back} 50%, ${look.floor.color} 50%)` }}
+      />
+    </label>
+  );
+}

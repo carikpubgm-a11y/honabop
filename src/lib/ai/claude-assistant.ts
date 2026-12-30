@@ -1,4 +1,5 @@
 import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { sectionKindSchema, type Assistant, type FurnitureSpec } from "@/lib/contracts";
 import { defaultSpec } from "@/lib/engine";
@@ -68,37 +69,21 @@ function messagesFor(turns: { role: "customer" | "assistant"; text: string }[], 
   const from = turns.findIndex((turn) => turn.role === "customer");
   const recent = turns.slice(Math.max(from, 0));
   return recent.map((turn, index) => ({
-    role: turn.role === "customer" ? "user" : "assistant",
+    role: turn.role === "customer" ? ("user" as const) : ("assistant" as const),
     content: index === recent.length - 1 ? `<current_furniture>${JSON.stringify(spec)}</current_furniture>\n<customer>${turn.text.replace(/[<>]/g, " ")}</customer>` : turn.text,
   }));
 }
 
-const responseSchema = z.object({
-  stop_reason: z.string(),
-  content: z.array(z.looseObject({ type: z.string(), text: z.string().optional() })),
-});
-
-async function ask(key: string, turns: Parameters<typeof messagesFor>[0], spec: FurnitureSpec) {
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": key,
-      "anthropic-version": "2026-10-21",
-      "anthropic-beta": "server-side-fallback-2026-07-01",
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 16_000,
-      system: SYSTEM,
-      messages: messagesFor(turns, spec),
-      output_config: { effort: "low", format: { type: "json_schema", schema: FORMAT } },
-      fallbacks: "default",
-    }),
-    signal: AbortSignal.timeout(PATIENCE_MS),
+async function ask(client: Anthropic, turns: Parameters<typeof messagesFor>[0], spec: FurnitureSpec) {
+  const { stop_reason, content } = await client.beta.messages.create({
+    model: MODEL,
+    max_tokens: 16_000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    system: SYSTEM,
+    messages: messagesFor(turns, spec),
+    output_config: { effort: "low", format: { type: "json_schema", schema: FORMAT } },
   });
-  if (!response.ok) throw new Error(`status ${response.status}`);
-  const { stop_reason, content } = responseSchema.parse(await response.json());
   // A refusal, a cut or a broken schema all arrive with status 200.
   if (stop_reason !== "end_turn") throw new Error(`stopped: ${stop_reason}`);
   return answerSchema.parse(JSON.parse(content.findLast((block) => block.type === "text")?.text ?? ""));
@@ -110,12 +95,14 @@ async function ask(key: string, turns: Parameters<typeof messagesFor>[0], spec: 
  * have been talked into, ever reaches the page.
  */
 export function claudeAssistant(key: string): Assistant {
+  // A second try would outlast the patience of the person waiting.
+  const client = new Anthropic({ apiKey: key, timeout: PATIENCE_MS, maxRetries: 0 });
   return {
     name: "claude",
     async reply(input) {
       const spec = input.current ?? defaultSpec(input.kind);
       try {
-        const { about, wish, ask: next } = await ask(key, input.turns, spec);
+        const { about, wish, ask: next } = await ask(client, input.turns, spec);
         const question = next ? { text: text.ask[next], answers: [...text.answers[next]] } : undefined;
         if (about === "price") return { text: text.price };
         if (about === "material") return { text: text.material };
@@ -129,7 +116,7 @@ export function claudeAssistant(key: string): Assistant {
         };
       } catch (error) {
         // Never the customer's words, never the key.
-        console.error("assistant", error instanceof Error ? error.message.slice(0, 80) : "unknown");
+        console.error("assistant", error instanceof Anthropic.APIError ? error.status : error instanceof Error ? error.name : "unknown");
         return ruleAssistant.reply(input);
       }
     },

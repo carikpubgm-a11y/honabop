@@ -88,6 +88,12 @@ export const konstruktor = {
     tier: "Daraja",
     from: (price: string) => `${price} mln dan`,
     delivery: "Narxga yetkazish va oʻrnatish kiradi.",
+    inside: "Ichida",
+    parts: "Detallar",
+    pieces: (count: number) => `${count} ta`,
+    ready: "Tayyor",
+    by: (date: string) => `${date}gacha`,
+    change: "Ichini oʻzgartirish",
   },
 
   inside: {
@@ -124,6 +130,9 @@ export const konstruktor = {
     title: "Variantlar",
     intro: "Hozirgi holatni saqlang, keyin oʻzgartirib, yonma-yon solishtiring.",
     save: "Hozirgisini saqlash",
+    known: "Saqlangan",
+    dearer: (sum: string) => `${sum} soʻm qimmat`,
+    cheaper: (sum: string) => `${sum} soʻm arzon`,
     now: "Hozirgi",
     name: (n: number) => `Variant ${n}`,
     rename: (name: string) => `${name}: nomini oʻzgartirish`,
@@ -194,6 +203,9 @@ export const konstruktor = {
     measure: {
       title: "Joyingizga sigʻadimi?",
       intro: "Ruletka oling. Devor qiyshiq boʻlishi mumkin, shuning uchun en va boʻy uch joydan olinadi.",
+      piece: (size: string) => `Siz yigʻgan mebel: ${size}`,
+      heights: "Mebel qayergacha chiqishi mumkin boʻlsa, poldan oʻsha yergacha uch marta oʻlchang.",
+      depthHint: "Devordan oldinga qancha joy bor? Eshik ochilishi uchun ham joy qoldiring.",
       fits: "Sigʻadi. Mebel joyga mos.",
       fix: (size: string) => `Joyga moslash: ${size}`,
       cannot: "Bu joyga shu mebel sigʻmaydi. Oʻlchamlarni qayta tekshiring yoki boshqa joyni oʻlchang.",
@@ -202,6 +214,7 @@ export const konstruktor = {
     },
     review: {
       title: "Tekshirib chiqing",
+      intro: "Har raqamni ruletkadagi oʻlchov bilan solishtiring. Kesilgan taxtani uzaytirib boʻlmaydi.",
       piece: "Mebelning oʻzi",
       next: "Manzil va telefonni yozish",
       back: "Oʻlchovlarga qaytish",

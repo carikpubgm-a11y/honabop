@@ -1,0 +1,123 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { cx } from "@/lib/cx";
+import { t } from "@/lib/i18n";
+import { keyed, STEP } from "./Overlay";
+
+const text = t.konstruktor;
+
+interface NumberInputProps {
+  label: string;
+  value: number;
+  read: (raw: string) => number | null;
+  onChange: (value: number) => void;
+  /** Keys come one by one and are undone together. */
+  onStep: (value: number) => void;
+  onSettle: () => void;
+  onFocus?: () => void;
+  className?: string;
+}
+
+/** A number that is typed, or moved with the arrow keys. It counts when Enter is pressed or the field is left. */
+export function NumberInput({ label, value, read, onChange, onStep, onSettle, onFocus, className }: NumberInputProps) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
+  const take = () => {
+    if (typed === null) return;
+    const next = read(typed);
+    setBad(next === null && typed.trim() !== "");
+    setTyped(null);
+    if (next !== null) onChange(next);
+  };
+  return (
+    <span className="relative inline-block">
+      <input
+        type="text"
+        inputMode="decimal"
+        enterKeyHint="done"
+        autoComplete="off"
+        maxLength={16}
+        aria-label={label}
+        aria-invalid={bad ? true : undefined}
+        value={typed ?? String(value)}
+        onFocus={(event) => {
+          event.target.select();
+          onFocus?.();
+        }}
+        onChange={(event) => {
+          setBad(false);
+          setTyped(event.target.value);
+        }}
+        onBlur={take}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") return take();
+          if (event.key === "Escape") return setTyped(null);
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          event.preventDefault();
+          const next = keyed(event, (typed === null ? null : read(typed)) ?? value);
+          setTyped(null);
+          if (next !== null) onStep(next);
+        }}
+        onKeyUp={(event) => (event.key === "ArrowUp" || event.key === "ArrowDown") && onSettle()}
+        className={cx(
+          "display min-h-11 rounded-none border-b-2 border-graphite bg-transparent hover:bg-paper-deep focus:bg-white aria-invalid:border-danger",
+          className,
+        )}
+      />
+      {bad ? (
+        <span role="alert" className="absolute left-0 top-full z-10 mt-1 w-max max-w-56 rounded-sm bg-white px-2 py-1 text-sm font-medium text-danger outline outline-line">
+          {text.size.notNumber}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+interface StepperProps extends Omit<NumberInputProps, "className"> {
+  /** Smallest change of the buttons. */
+  step?: number;
+  size?: "md" | "lg";
+}
+
+export function Stepper({ step = STEP, size = "lg", ...input }: StepperProps) {
+  const button = (sign: 1 | -1) => (
+    <button
+      type="button"
+      aria-label={(sign > 0 ? text.size.more : text.size.less)(input.label)}
+      onClick={() => input.onChange(input.value + sign * step)}
+      className="grid size-11 place-items-center rounded-md bg-paper-deep text-xl font-semibold hover:bg-line"
+    >
+      {sign > 0 ? "+" : "−"}
+    </button>
+  );
+  return (
+    <span className="flex items-center gap-1.5">
+      {button(-1)}
+      <NumberInput {...input} className={cx("w-24 text-center", size === "lg" ? "text-4xl" : "text-3xl border-transparent")} />
+      {button(1)}
+    </span>
+  );
+}
+
+/** A plain button that reads as part of the text. */
+export function TextButton({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="min-h-11 font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite disabled:opacity-45"
+    >
+      {children}
+    </button>
+  );
+}
+
+export function ArrowIcon({ flip }: { flip?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={cx("size-5", flip && "-scale-x-100")} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3" />
+    </svg>
+  );
+}
