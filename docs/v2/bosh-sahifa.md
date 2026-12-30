@@ -22,14 +22,26 @@ Bitta kamera yo'li (`story/camera.ts`): kamera doim gorizontal, tik chiziqlar ti
 - Xavf: raqam noto'g'ri detalni ko'rsatadi. Chora: belgi joyi kameradan hisoblanadi va detal shu nuqtada ko'rinib turgani testda tekshiriladi.
 
 ## 5. Bo'limlar, har biri boshqa tuzilishda
-1. Hikoya: to'liq ekran, xona → terrakota → xona.
-2. Mebel turlari: yirik nomlar ro'yxati va bitta katta rasm.
-3. Jonli bo'lak: 3D xona va enini suradigan chizg'ich.
-4. Chizma: raqamlangan ajratilgan chizma va jadval.
-5. Materiallar: butun enga yoyilgan yuzalar.
-6. Namunalar: notekis joylashgan katta rasmlar.
-7. Ustalar: to'q fonda haqiqiy kesish listi.
-8. Savollar.
+1. Hikoya: to'liq ekran, xona → terrakota → xona. Birinchi ekranda shkafning eni va bo'yi chizig'i, pastda 7 tur havolasi. Balandligi 360 svh, telefonda 300 svh, istalgan payt "Oʻtkazib yuborish".
+2. Mebel turlari: 7 turning hammasi rasm va eng past narxi bilan, har xil o'lchamli mozaika.
+3. Jonli bo'lak: 3D xona, ustida en chizig'i, enini suradigan chizg'ich, ostida olti yuza. Yuza tanlansa, shkaf shu zahoti o'zgaradi.
+4. Namunalar: bitta katta, ikkita kichik rasm.
+5. Buyurtma qanday bo'ladi: to'rt qadam, har biri haqiqiy rasm (2-qadam: konstruktorning o'z skrinshoti).
+6. Ustalar: to'q fonda chizma, jadval va kesish listi bitta raqamlash bilan.
+7. Savollar, keyin oxirgi tugma.
+
+### Ekran shakllari
+| Ekran | Hikoya qanday turadi |
+|---|---|
+| Tik telefon | Tik kadr butun ekranga, matn tepada |
+| Kompyuter | Yotiq kadr butun ekranga, matn chapda |
+| Planshet (600 px dan keng, tomonlari 5:8 dan 3:2 gacha) | Kadr kattalashib matn detallar ustiga chiqardi. Endi kadr menyu va turlar qatori orasidagi o'z joyida, tik holatda matn kadr tepasida |
+| Yotiq telefon | Matn chapda, butun kadr o'ngda |
+
+### Jahon namunalari ro'yxati (`solishtirish/bosh-sahifa.md`)
+11 bandning hammasi qo'llandi. O'zgacha qilingan joylari:
+- Turlar qatori planshet va yotiq telefonda hikoya davomida qoladi, chunki u yerda bo'sh joy bor.
+- Belgilar "bir ustunda" emas, har biri o'z detali yonida: chiziq qisqa va kesishmaydi.
 
 ## 6. Qayerda nima
 | Fayl | Vazifasi |
@@ -39,6 +51,7 @@ Bitta kamera yo'li (`story/camera.ts`): kamera doim gorizontal, tik chiziqlar ti
 | `story/player.ts` | Kadrlarni yuklash va canvas'ga chizish |
 | `story/labels.ts` | Detal belgisi qayerga tegishini kameradan hisoblaydi |
 | `scripts/home-frames.ts` → `scripts/home-web.py` | Kadrlarni chizish, keyin `public/hero` va `bosh-*` rasmlarga aylantirish |
+| `scripts/home-screen.cjs` | Konstruktor skrinshoti, `public/hero/konstruktor.webp` |
 | `scripts/home-drawing.ts` | Raqamlangan chizma, `public/hero/chizma.svg` |
 
 Kadr yoki shkaf o'zgarsa: `npx tsx scripts/home-frames.ts && scripts/render/.cache/venv/bin/python scripts/home-web.py scripts/render/.cache/home && npx tsx scripts/home-drawing.ts`.
@@ -49,6 +62,8 @@ Eski testlar divan sahnasini tekshirardi. Ma'nosi saqlandi, faqat nishon almashd
 | Test | Oldin | Endi | Nega |
 |---|---|---|---|
 | Orqaga skroll aynan o'sha rasm | 3 nuqta, WebGL canvas | **9 nuqta**, kadrlar canvas'i | Topshiriq 9 nuqta so'raydi |
+| Hikoya sarlavhalari va tugma nomi | "Bitta shkaf, N ta detal", "Shkaf yigʻish" | "Siz faqat oʻlcham kiritasiz", "Mebel yigʻish" | Matn namunalar ro'yxati bo'yicha o'zgardi |
+| Yangi | | Hikoya 3,6 ekrandan qisqa, matnsiz uzoq joyi yo'q, "Oʻtkazib yuborish" ishlaydi; birinchi ekranda 7 tur havolasi, pastda 7 rasm va narx; yuza tanlansa narx o'zgaradi | Namunalar ro'yxati |
 | Matnlar ikkitasi birga ko'rinmaydi | bor | o'zgarmadi, canvas'ni yashirish olib tashlandi | Kadrlar yengil |
 | Harakatsiz rejim: 4 ta rasm | `[data-copy] img` | `[data-scene] img`, yangi sarlavhalar | Rasm endi matn ichida emas, ostida |
 | WebGL'siz: 4 ta statik rasm | WebGL'siz hikoya to'xtardi | Kadrlar kelmasa 4 ta rasm (yangi test). WebGL'siz hikoya to'liq ishlaydi, jonli bo'lak tekis chizma bo'ladi | Hikoyaga WebGL kerak emas |

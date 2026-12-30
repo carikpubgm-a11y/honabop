@@ -1,6 +1,6 @@
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { HeroStory } from "./story/HeroStory";
-import { copies, labels, sizes } from "./story/Words";
+import { copies, kinds, labels, sizes } from "./story/Words";
 import { Faq, Final } from "./sections/Faq";
 import { Kinds } from "./sections/Kinds";
 import { LiveWidth } from "./sections/LiveWidth";
@@ -13,7 +13,7 @@ export function HomePage() {
     <>
       <SiteHeader floating />
       <main id="main">
-        <HeroStory copies={copies} labels={labels} sizes={sizes} />
+        <HeroStory copies={copies} labels={labels} sizes={sizes} kinds={kinds} />
         <Kinds />
         <LiveWidth />
         <Samples />

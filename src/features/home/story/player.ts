@@ -1,5 +1,5 @@
 import { FRAME, type Shape } from "./camera";
-import { anchorOf, APART_FRAMES, DOOR_FRAMES, frameOrder, framePath, type FrameName } from "./files";
+import { APART_FRAMES, DOOR_FRAMES, frameOrder, framePath, type FrameName } from "./files";
 import type { StoryState } from "./timeline";
 
 /** Opened pictures kept in memory. One of a phone takes 4 MB, so only the neighbours of the current frame stay. */
@@ -46,6 +46,7 @@ export class Player {
   private wanted: Layer[] = [];
   private painted = "";
   private first = false;
+  private anchor = { x: 0.5, y: 0.5 };
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -79,7 +80,8 @@ export class Player {
     else this.options.onComplete();
   }
 
-  resize(width: number, height: number, ratio: number) {
+  resize(width: number, height: number, ratio: number, anchor: { x: number; y: number }) {
+    this.anchor = anchor;
     this.canvas.width = Math.round(width * ratio);
     this.canvas.height = Math.round(height * ratio);
     this.painted = "";
@@ -157,8 +159,7 @@ export class Player {
     const frame = FRAME[this.options.shape];
     const scale = Math.max(canvas.width / frame.width, canvas.height / frame.height);
     const [w, h] = [frame.width * scale, frame.height * scale];
-    const anchor = anchorOf(this.options.shape, canvas.width / canvas.height);
-    const [x, y] = [(canvas.width - w) * anchor.x, (canvas.height - h) * anchor.y];
+    const [x, y] = [(canvas.width - w) * this.anchor.x, (canvas.height - h) * this.anchor.y];
     for (const { name, alpha } of layers) {
       context.globalAlpha = alpha;
       context.drawImage(this.open.get(name!)!, x, y, w, h);

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import { FRAME, type Shape } from "./camera";
-import { STILLS, TALL } from "./files";
+import { anchorOf, STILLS, TALL } from "./files";
 import { Player } from "./player";
 import { StoryPicture } from "./StoryPicture";
 import { REST_POINTS, storyAt } from "./timeline";
@@ -22,6 +22,8 @@ interface HeroStoryProps {
   labels: ReactNode;
   /** Width and height of the wardrobe in the first scene. */
   sizes: ReactNode;
+  /** The kinds of furniture as links, at the foot of the first screen. */
+  kinds: ReactNode;
 }
 
 /**
@@ -29,7 +31,7 @@ interface HeroStoryProps {
  * fetched at the first movement; until then, without JavaScript, with reduced
  * motion or saved data, the four scenes are four pictures.
  */
-export function HeroStory({ copies, labels, sizes }: HeroStoryProps) {
+export function HeroStory({ copies, labels, sizes, kinds }: HeroStoryProps) {
   const root = useRef<HTMLElement>(null);
   const [mode, setMode] = useState<"moving" | "static">("moving");
 
@@ -50,6 +52,8 @@ export function HeroStory({ copies, labels, sizes }: HeroStoryProps) {
     if (mode === "static") return;
     const section = root.current!;
     const canvas = section.querySelector("canvas")!;
+    const stage = canvas.parentElement!;
+    const strip = section.querySelector<HTMLElement>("[data-kinds]");
     const words = [...section.querySelectorAll<HTMLElement>("[data-copy]")];
     const marks = section.querySelector<HTMLElement>("[data-labels]");
     const measures = section.querySelector<HTMLElement>("[data-sizes]");
@@ -62,7 +66,7 @@ export function HeroStory({ copies, labels, sizes }: HeroStoryProps) {
 
     const target = () => {
       const { top, height } = section.getBoundingClientRect();
-      return Math.min(1, Math.max(0, -top / Math.max(1, height - canvas.clientHeight)));
+      return Math.min(1, Math.max(0, -top / Math.max(1, height - stage.clientHeight)));
     };
     const show = (p: number) => {
       const state = storyAt(p);
@@ -72,6 +76,10 @@ export function HeroStory({ copies, labels, sizes }: HeroStoryProps) {
       });
       if (marks) marks.style.opacity = String(state.labels);
       if (measures) measures.style.opacity = String(state.copies[0]);
+      if (strip) {
+        strip.style.opacity = String(state.copies[0]);
+        strip.dataset.on = String(state.copies[0]! > 0.5);
+      }
       section.dataset.first = String(state.copies[0] > 0);
       if (skip) skip.dataset.on = String(state.copies[1] + state.copies[2] > 0.5);
       player?.show(state);
@@ -100,7 +108,7 @@ export function HeroStory({ copies, labels, sizes }: HeroStoryProps) {
       const { width, height } = FRAME[shapeOf(upright)];
       // More pixels than the frames have would only cost memory.
       const enough = Math.max(1, 1 / Math.max(w / width, h / height));
-      player?.resize(w, h, Math.min(devicePixelRatio, enough));
+      player?.resize(w, h, Math.min(devicePixelRatio, enough), anchorOf(shapeOf(upright), stage.clientWidth / stage.clientHeight));
     };
     const start = () => {
       player?.dispose();
@@ -137,9 +145,10 @@ export function HeroStory({ copies, labels, sizes }: HeroStoryProps) {
 
     /** A button reached with the keyboard brings its scene. */
     const focus = (event: FocusEvent) => {
-      const i = words.findIndex((copy) => copy.contains(event.target as Node));
+      const target = event.target as Node;
+      const i = strip?.contains(target) ? 0 : words.findIndex((copy) => copy.contains(target));
       if (i < 0 || words[i]!.dataset.on === "true") return;
-      const room = section.offsetHeight - canvas.clientHeight;
+      const room = section.offsetHeight - stage.clientHeight;
       scrollTo({ top: section.getBoundingClientRect().top + scrollY + room * REST_POINTS[i]! });
     };
     section.addEventListener("focusin", focus);
@@ -155,6 +164,7 @@ export function HeroStory({ copies, labels, sizes }: HeroStoryProps) {
       words.forEach((copy) => copy.removeAttribute("style"));
       marks?.removeAttribute("style");
       measures?.removeAttribute("style");
+      strip?.removeAttribute("style");
       delete section.dataset.canvas;
       delete section.dataset.complete;
       delete section.dataset.moving;
@@ -184,10 +194,15 @@ export function HeroStory({ copies, labels, sizes }: HeroStoryProps) {
             <div data-copy className={s.words}>
               {copies[i]}
             </div>
-            <p className={cx(s.tag, i === 0 ? "bottom-18 lg:bottom-20" : "bottom-3", "right-3 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper")}>{t.common.render}</p>
+            {i === 0 ? (
+              <div data-kinds className={s.strip}>
+                {kinds}
+              </div>
+            ) : null}
+            <p className={cx(s.tag, i === 0 && s.above, "right-3 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper")}>{t.common.render}</p>
           </div>
         ))}
-        <a href="#turlar" data-skip data-on="false" className={cx(s.skip, "min-h-11 items-center rounded-md px-3 font-semibold text-paper underline underline-offset-4 focus-visible:outline-paper")}>
+        <a href="#turlar" data-skip data-on="false" className={cx(s.skip, "min-h-11 items-center rounded-md px-3 font-semibold underline underline-offset-4 focus-visible:outline-paper")}>
           {text.story.skip}
         </a>
         {mode === "moving" ? <canvas aria-hidden className={s.canvas} /> : null}

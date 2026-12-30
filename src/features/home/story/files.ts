@@ -5,9 +5,9 @@ export const APART_FRAMES = 48;
 /** Steps in which the doors open in the finished room: one frame more than steps. */
 export const DOOR_FRAMES = 4;
 
-/** A phone, or anything held upright. The same border as in story.module.css. */
-export const TALL = "(max-aspect-ratio: 1/1)";
-/** Where a picture is held that is larger than the screen: shares of what is cut off left and above. As .cover in story.module.css. */
+/** A phone held upright. A tablet has the wide picture in a box of its own. The same border as in story.module.css. */
+export const TALL = "(max-aspect-ratio: 5/8), (max-aspect-ratio: 1/1) and (max-width: 599px)";
+/** Where a picture is held that is larger than its place: shares of what is cut off left and above, by the shape of the screen. As .cover in story.module.css. */
 export function anchorOf(shape: Shape, aspect: number): { x: number; y: number } {
   if (shape === "tall") return { x: 0.5, y: 1 };
   return { x: aspect <= 1.5 ? 0.9 : 0.75, y: 0.55 };
