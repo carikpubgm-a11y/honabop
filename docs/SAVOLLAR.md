@@ -16,3 +16,18 @@
 9. Mijoz narx tarkibini ko'rsinmi yoki faqat jamini? Hozir faqat jami.
 10. Yangi buyurtma haqida ustaga xabar qanday borsin: Telegram, SMS? Hozir xabar yo'q.
 11. Mijozning telefoni va manzili qancha vaqt saqlansin? Hozir o'zi o'chmaydi.
+
+## V2: mahkamlagichlar va yangi turlar, mebel ustasidan so'rang
+Javob kelguncha saytda "tasdiqlanmagan" yozuvi turadi.
+12. Konfirmat 7×50 va 300 mm oraliq to'g'rimi? Oraliq devorga konfirmat boshi ko'rinsa ham maylimi?
+13. Eksentrik qo'yasizmi yoki hammasi konfirmatmi? Ko'rinadigan boshga qopqoq yopasizmi?
+14. Petlya soni qaysi bo'ydan oshganda ko'payadi? 5 ta petlyali eshik yasaysizmi?
+15. Relslar qaysi uzunliklarda sotiladi, yonida 13 mm yetadimi? 45 mm balandlikdagisi bormi?
+16. Oshxona oyog'i 100 mm mi, tsokol qisqichi bilanmi?
+17. Osma shkafga oddiy burchak yetadimi yoki ilgich-reyka (navesnoy) kerakmi? 560 mm oraliq odatiymi?
+18. Stol usti 38 mm mi, 28 mm mi? Uzunligi 4 metr bittada keladimi?
+19. HDF orqani mix bilanmi, vint bilanmi, yoki pazgami?
+20. Tortma old paneli balandligi eng ko'pi 400 mm to'g'rimi?
+21. Televizor tumbasi devorga osilsa, qaysi mahkamlagich va eng katta yuk qancha?
+22. Shkafning devor burchagi alohida pul bo'lsinmi?
+23. Yozuv stoli ustki taxtasi 16 mm yetadimi yoki 32 mm (ikki qavat) kerakmi?
