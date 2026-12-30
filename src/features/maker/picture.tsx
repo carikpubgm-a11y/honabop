@@ -17,6 +17,9 @@ const isDark = (finish: string) => {
   return 0.299 * r + 0.587 * g + 0.114 * b < 96;
 };
 
+/** Filled with a gradient. */
+const shiny = (finish: string) => finish in MATERIALS && ["mirror", "glass"].includes(MATERIALS[finish as MaterialId].look);
+
 /** A steady pseudo-random number, so that no two doors show the same grain. */
 const spread = (id: string) => [...id].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 7) / 997;
 
@@ -83,7 +86,7 @@ export const FrontPicture = memo(function FrontPicture({ build, selection, open 
           <stop offset="1" stopColor="#000" stopOpacity="0.2" />
         </linearGradient>
       </defs>
-      {pieces.map(({ part, finish }) => {
+      {pieces.map(({ part, finish }, i) => {
         const glass = finish === "glass-alu";
         const inset = glass ? 14 : 0;
         const tone = isDark(finish) ? "dark" : "light";
@@ -92,7 +95,13 @@ export const FrontPicture = memo(function FrontPicture({ build, selection, open 
         const dark = Math.min(0.5, ((front - part.z - part.d) / Math.max(1, build.spec.depth)) * 0.42);
         const box = { x: part.x + inset, y: H - part.y - part.h + inset, width: Math.max(1, part.w - 2 * inset), height: Math.max(1, part.h - 2 * inset) };
         return (
-          <g key={part.id}>
+          <g key={part.id} clipPath={shiny(finish) ? `url(#${uid}own-${i})` : undefined}>
+            {/* Without a clip of its own, some PDF readers (poppler) lose every second mirror in a row. */}
+            {shiny(finish) ? (
+              <clipPath id={`${uid}own-${i}`}>
+                <rect x={part.x - 5} y={H - part.y - part.h - 5} width={part.w + 10} height={part.h + 10} />
+              </clipPath>
+            ) : null}
             <g transform={`translate(${shift} 0)`}>
               <rect
                 {...box}
