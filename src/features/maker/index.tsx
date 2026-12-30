@@ -9,3 +9,7 @@ export { MakerDocuments } from "./documents";
 export { MakerExplode } from "./explode-page";
 export { MakerRules } from "./rules";
 export { MakerRemnants } from "./remnants";
+export { MakerCalendar } from "./calendar";
+export { MakerCustomers } from "./customers";
+export { MakerReport } from "./report";
+export { MakerSitePage } from "./site";

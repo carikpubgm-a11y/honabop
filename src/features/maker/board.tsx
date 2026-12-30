@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useState } from "react";
 import { Button, Message, SamplePriceTag } from "@/components/ui";
 import { ORDER_STATUSES, type CalendarEvent, type Order, type OrderStatus } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
@@ -15,24 +15,14 @@ import { Furniture } from "./picture";
 import { Page, PageHeading, UndoNote, type Undoable } from "./pieces";
 import { Loading, useCabinet } from "./shell";
 import { useAction, useNote } from "./use-data";
+import { useDrag, type Drag, type Dragging } from "./use-drag";
 import { useShop } from "./use-shop";
 
 const text = t.maker.board;
 /** A finished column grows for ever: older work opens with a button. */
 const SHOWN = 8;
-/** A mouse that moved less than this has clicked. */
-const DRAG_FROM_PX = 6;
 
-interface Drag {
-  order: Order;
-  /** Pointer inside the card. */
-  dx: number;
-  dy: number;
-  x: number;
-  y: number;
-  width: number;
-  over: OrderStatus | null;
-}
+type LaneDrag = Drag<Order, OrderStatus>;
 
 /** All orders by stage. Moved with a mouse, a finger or a button: the same function behind all three. */
 export function MakerBoard() {
@@ -55,7 +45,7 @@ export function MakerBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` is stable, the rest of `action` changes on every press
     [repo, reload, setNote, action.run],
   );
-  const drag = useDrag(move);
+  const drag = useDrag<Order, OrderStatus>("lane", canMove, move);
 
   if (error && !data) return <Page><Message tone="error">{error}</Message></Page>;
   if (!data) return <Page><PageHeading title={text.title} /><Loading /></Page>;
@@ -99,7 +89,7 @@ export function MakerBoard() {
                 onClick={() => setStage(status)}
                 className={cx(
                   "flex min-h-14 min-w-0 items-center justify-between gap-1 px-2.5 text-left text-[15px] leading-tight",
-                  drag.active?.over === status && canMove(drag.active.order, status) ? "bg-oak-pale outline-2 -outline-offset-2 outline-graphite" : status === open ? "bg-graphite font-semibold text-paper" : "bg-paper",
+                  drag.active?.over === status && canMove(drag.active.item, status) ? "bg-oak-pale outline-2 -outline-offset-2 outline-graphite" : status === open ? "bg-graphite font-semibold text-paper" : "bg-paper",
                 )}
               >
                 <span className="min-w-0 break-words">{t.maker.statuses[status]}</span>
@@ -132,7 +122,7 @@ interface CardProps {
   today: string;
   busy: boolean;
   onMove: (order: Order, to: OrderStatus) => void;
-  drag: ReturnType<typeof useDrag>;
+  drag: Dragging<Order, OrderStatus>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -140,8 +130,8 @@ interface CardProps {
 function Lane({ status, list, ...rest }: CardProps & { status: OrderStatus; list: Order[] }) {
   const [all, setAll] = useState(false);
   const { active } = rest.drag;
-  const target = active !== null && active.over === status && active.order.status !== status;
-  const allowed = target && canMove(active.order, status);
+  const target = active !== null && active.over === status && active.item.status !== status;
+  const allowed = target && canMove(active.item, status);
   const shown = all ? list : list.slice(0, SHOWN);
   return (
     <section
@@ -157,7 +147,7 @@ function Lane({ status, list, ...rest }: CardProps & { status: OrderStatus; list
           <p className="min-h-56 rounded-md border-2 border-dashed border-graphite px-2 pt-2 text-center text-[15px]">{allowed ? text.dropHere : text.measureFirst}</p>
         ) : null}
         {shown.map((order) =>
-          active?.order.id === order.id ? (
+          active?.item.id === order.id ? (
             <div key={order.id} className="grid min-h-56 place-items-center rounded-md border-2 border-dashed border-line text-graphite-soft">{order.number}</div>
           ) : (
             <Card key={order.id} order={order} {...rest} />
@@ -261,7 +251,7 @@ function PhoneList({ status, list, events, today, busy, onMove, drag }: CardProp
         const next = forward(order);
         const back = previousStatus(order.status);
         return (
-          <article key={order.id} data-testid="board-card" className={cx("rounded-md bg-white p-3", lateDays(order, today) > 0 && "outline-2 outline-clay", drag.active?.order.id === order.id && "opacity-40")}>
+          <article key={order.id} data-testid="board-card" className={cx("rounded-md bg-white p-3", lateDays(order, today) > 0 && "outline-2 outline-clay", drag.active?.item.id === order.id && "opacity-40")}>
             <div className="flex gap-3">
               <Link href={orderPath(order.id)} className="flex min-w-0 grow gap-4">
                 <span className="flex h-[9.4rem] w-[8.8rem] shrink-0 items-end justify-center overflow-hidden rounded-sm bg-paper-deep pb-3 sm:h-[10.4rem] sm:w-[10.4rem]">
@@ -322,7 +312,7 @@ function PhoneList({ status, list, events, today, busy, onMove, drag }: CardProp
   );
 }
 
-function Ghost({ drag: { order, x, y, dx, dy, width }, today }: { drag: Drag; today: string }) {
+function Ghost({ drag: { item: order, x, y, dx, dy, width }, today }: { drag: LaneDrag; today: string }) {
   return (
     <div aria-hidden className="pointer-events-none fixed left-0 top-0 z-40" style={{ width, transform: `translate(${x - dx}px, ${y - dy}px) rotate(-2deg)` }}>
       <div className="rounded-md bg-white p-2.5 shadow-[0_22px_44px_rgb(23_25_28/0.34)] outline-2 outline-graphite">
@@ -330,84 +320,4 @@ function Ghost({ drag: { order, x, y, dx, dy, width }, today }: { drag: Drag; to
       </div>
     </div>
   );
-}
-
-/* ------------------------------------------------------------------ */
-
-const laneAt = (x: number, y: number) =>
-  (document.elementsFromPoint(x, y).find((element) => element instanceof HTMLElement && element.dataset.lane) as HTMLElement | undefined)?.dataset.lane as OrderStatus | undefined;
-
-/** Pointer events only: one code path for a mouse, a finger and a pen. Esc puts the card back. */
-function useDrag(onDrop: (order: Order, to: OrderStatus) => void) {
-  const [active, setActive] = useState<Drag | null>(null);
-  const stop = useRef<(() => void) | null>(null);
-  useEffect(() => () => stop.current?.(), []);
-
-  const start = useCallback(
-    (event: ReactPointerEvent<HTMLElement>, order: Order) => {
-      if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
-      const card = event.currentTarget.closest("article")!;
-      const box = card.getBoundingClientRect();
-      const touch = event.pointerType !== "mouse";
-      if (touch) event.preventDefault();
-      const from = { x: event.clientX, y: event.clientY };
-      const width = Math.min(box.width, 220);
-      const grip = { dx: touch ? width / 2 : Math.min(from.x - box.left, width - 12), dy: touch ? 60 : from.y - box.top };
-      let last = from;
-      let state: Drag | null = null;
-      let frame = 0;
-
-      const show = () => {
-        state = { order, ...grip, ...last, width, over: laneAt(last.x, last.y) ?? null };
-        setActive(state);
-      };
-      /** Near the top or bottom edge the page moves by itself. */
-      const scroll = () => {
-        const edge = 72;
-        const speed = last.y < edge ? last.y - edge : last.y > innerHeight - edge ? last.y - innerHeight + edge : 0;
-        if (speed) {
-          scrollBy(0, speed / 5);
-          show();
-        }
-        frame = requestAnimationFrame(scroll);
-      };
-      const move = (e: PointerEvent) => {
-        if (e.pointerId !== event.pointerId) return;
-        last = { x: e.clientX, y: e.clientY };
-        if (!state) {
-          if (Math.hypot(last.x - from.x, last.y - from.y) < DRAG_FROM_PX) return;
-          frame = requestAnimationFrame(scroll);
-        }
-        show();
-      };
-      const end = (drop: boolean) => {
-        stop.current?.();
-        if (!state) return;
-        // The click that ends a drag must not open the order.
-        const swallow = (e: MouseEvent) => (e.preventDefault(), e.stopPropagation());
-        window.addEventListener("click", swallow, { capture: true, once: true });
-        setTimeout(() => window.removeEventListener("click", swallow, true), 0);
-        setActive(null);
-        const to = laneAt(last.x, last.y);
-        if (drop && to && canMove(order, to)) onDrop(order, to);
-      };
-      const up = (e: PointerEvent) => e.pointerId === event.pointerId && end(true);
-      const cancel = (e: PointerEvent) => e.pointerId === event.pointerId && end(false);
-      const key = (e: KeyboardEvent) => e.key === "Escape" && end(false);
-      window.addEventListener("pointermove", move);
-      window.addEventListener("pointerup", up);
-      window.addEventListener("pointercancel", cancel);
-      window.addEventListener("keydown", key);
-      stop.current = () => {
-        cancelAnimationFrame(frame);
-        window.removeEventListener("pointermove", move);
-        window.removeEventListener("pointerup", up);
-        window.removeEventListener("pointercancel", cancel);
-        window.removeEventListener("keydown", key);
-        stop.current = null;
-      };
-    },
-    [onDrop],
-  );
-  return useMemo(() => ({ active, start }), [active, start]);
 }
