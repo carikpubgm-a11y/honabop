@@ -35,6 +35,7 @@ const CAMERA = { x: 1500, y: 1430, z: 3700 };
 export const VIEWS = {
   wide: { left: -2950, right: 2330, bottom: -200, width: 1920, height: 1080 },
   tall: { left: -210, right: 2130, bottom: -135, width: 1200, height: 1500 },
+  low: { left: 700, right: 2080, bottom: -110, width: 1320, height: 1100 },
 } as const;
 export type ViewName = keyof typeof VIEWS;
 

@@ -1,5 +1,27 @@
 [
   {
+    "id": "olchash-tokcha",
+    "width": 1200,
+    "height": 1500,
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "color": "#cebfaf"
+  },
+  {
+    "id": "olchash-xona",
+    "width": 1920,
+    "height": 1080,
+    "widths": [
+      640,
+      1280,
+      1920
+    ],
+    "color": "#dcd1c6"
+  },
+  {
     "id": "ustalar-hero",
     "width": 1920,
     "height": 1080,

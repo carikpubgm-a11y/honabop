@@ -41,7 +41,7 @@ export function Savings() {
 
   return (
     <>
-      <div className="grid items-end gap-x-14 gap-y-10 md:grid-cols-2 md:gap-y-12">
+      <div className="grid items-start gap-x-14 gap-y-10 md:grid-cols-2 md:gap-y-12">
         <div>
           <h2 className="text-title">{text.title}</h2>
           <p className="mt-5 max-w-[48ch] text-balance text-lg">{text.text}</p>
@@ -115,10 +115,11 @@ export function Savings() {
             type="button"
             aria-pressed={shown === which}
             onClick={() => setShown(which)}
-            className={cx("rounded-md border px-4 py-3 text-left", shown === which ? "border-graphite bg-graphite text-paper" : "border-line")}
+            className={cx("flex flex-col items-start gap-1 rounded-md border px-4 pb-3 pt-4 text-left", shown === which ? "border-graphite bg-graphite text-paper" : "border-line")}
           >
             <span className="display block text-poster">{result[which]}</span>
             {which === "shared" ? text.together : text.separately}
+            <span className={cx("mt-auto pt-1 text-sm", shown === which ? "opacity-75" : "underline underline-offset-4")}>{shown === which ? text.shown : text.show}</span>
           </button>
         ))}
       </div>

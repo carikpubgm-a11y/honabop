@@ -20,6 +20,8 @@ export const ustalar = {
     choose: "Birga kesiladigan shkaflar",
     option: (id: string, size: string) => `${id} shkaf, ${size}`,
     compare: "Qaysi listlar koʻrsatilsin",
+    show: "Listlarini koʻrish",
+    shown: "Listlari pastda",
     separately: "Har biri alohida kesilsa",
     together: "Birga kesilsa",
     sheets: "list",

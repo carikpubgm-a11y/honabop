@@ -92,13 +92,16 @@ function Hero() {
   );
 }
 
+/** The status is a line in time and takes the whole width, the cutting plan is worth more room than its words. */
+const ROW = { size: "md:grid-cols-[1.2fr_1fr]", parts: "md:grid-cols-[1.2fr_1fr]", sheet: "md:grid-cols-[1fr_2fr]", status: "md:gap-y-9" };
+
 function Change() {
   return (
     <section className="page-x py-20 md:py-32">
       <h2 className="text-title lg:text-poster">{text.change.title}</h2>
       <dl className="mt-10 md:mt-16">
         {text.change.rows.map(({ topic, now, then, proof }) => (
-          <div key={topic} className="grid gap-x-14 gap-y-6 border-t border-graphite py-8 md:grid-cols-[1.2fr_1fr] md:py-10">
+          <div key={topic} className={cx("grid gap-x-14 gap-y-6 border-t border-graphite py-8 md:py-10", ROW[proof])}>
             <div>
               <dt className="display text-head">{topic}</dt>
               <dd className="mt-4 text-lg text-graphite-soft">
@@ -186,9 +189,20 @@ function Proof({ kind }: { kind: (typeof text.change.rows)[number]["proof"] }) {
   if (kind === "sheet") return <BusySheet rank={0} />;
   const at = ORDER_STATUSES.indexOf("cut");
   return (
-    <ol className="grid grid-cols-2 gap-x-6 gap-y-2 text-lg sm:grid-cols-3">
+    <ol className="grid text-lg md:grid-cols-6">
       {ORDER_STATUSES.map((status, i) => (
-        <li key={status} className={cx("border-t-4 pt-2", i <= at ? "border-graphite" : "border-line text-graphite-soft", i === at && "font-semibold")}>
+        <li
+          key={status}
+          className={cx(
+            "relative pb-6 pl-8 last:pb-0 md:pb-0 md:pl-0 md:pt-7",
+            // The line to the next step.
+            "before:absolute before:left-[7px] before:top-3 before:h-full before:w-0.5 last:before:hidden md:before:left-0 md:before:top-[7px] md:before:h-0.5 md:before:w-full",
+            i < at ? "before:bg-graphite" : "before:bg-line",
+            i > at && "text-graphite-soft",
+            i === at && "font-semibold",
+          )}
+        >
+          <span aria-hidden className={cx("absolute left-0 top-1.5 size-4 rounded-full border-2 md:top-0", i <= at ? "border-graphite" : "border-graphite-soft", i < at ? "bg-graphite" : i === at ? "bg-paper ring-4 ring-graphite" : "bg-paper")} />
           {t.configurator.status.statuses[status].title}
         </li>
       ))}
