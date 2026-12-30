@@ -1,6 +1,6 @@
 import { DRAWER_HANDLE_SPACE_MM, MATERIALS, type FurnitureBuild, type MaterialId, type TierSelection } from "@/lib/contracts";
 import { materialCutList } from "@/lib/engine";
-import { formatMm } from "@/lib/format";
+import { formatMm, formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { formatDecimal } from "./describe";
 import { edgeText, grainText, materialsOf, pairText, type PartRow } from "./parts";
@@ -12,7 +12,7 @@ const text = t.maker.parts;
 const MAX_HANDLE_DEPTH_MM = DRAWER_HANDLE_SPACE_MM - 5;
 
 /** A rail has only a length. */
-const sizeOf = (a: number, b: number) => (b > 0 ? pairText(a, b) : formatMm(a));
+export const sizeOf = (a: number, b: number) => (b > 0 ? pairText(a, b) : formatMm(a));
 
 export function PartsLegend() {
   return <p className="mb-4 max-w-3xl text-graphite-soft print:text-black">{text.legend}</p>;
@@ -60,35 +60,40 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
         ))}
       </table>
 
+      {/* A phone shows the size to saw; a tap on the row opens the rest. */}
       <div className="grid gap-6 md:hidden print:hidden">
         {materials.map((material) => (
           <div key={material}>
-            <h3 className="mb-2">
+            <h3 className="font-sans text-base font-semibold leading-snug tracking-normal">
               <MaterialName material={material} />
               <NotOnPlan material={material} />
             </h3>
-            <ul className="border-b border-line">
+            <ul className="mt-2 border-b border-line">
               {rows
                 .filter((row) => row.material === material)
                 .map((row) => (
-                  <li key={row.no} className="grid grid-cols-[2rem_1fr_auto] gap-x-2 border-t border-line py-3 tabular-nums">
-                    <span className="text-xl font-semibold">{row.no}</span>
-                    <span className="min-w-0">
-                      <span className="block">{row.name}</span>
-                      <span className="block text-xl font-semibold">{sizeOf(row.item.cutA, row.item.cutB)}</span>
-                      <span className="block text-graphite-soft">
-                        {text.finishedShort}: {sizeOf(row.item.a, row.item.b)}
-                      </span>
-                      <span className="block text-graphite-soft">
-                        {text.edges}: {edgeText(row.item.edges)}
-                      </span>
-                      {material !== null && MATERIALS[material].grain ? (
-                        <span className="block text-graphite-soft">
-                          {text.grain}: {grainText(material)}
+                  <li key={row.no} className="border-t border-line">
+                    <details className="group">
+                      <summary className="grid cursor-pointer list-none grid-cols-[2.25rem_minmax(0,1fr)_auto_1rem] items-baseline gap-x-2 py-2 tabular-nums [&::-webkit-details-marker]:hidden">
+                        <b className="display text-[1.5rem]">{row.no}</b>
+                        <span>
+                          <span className="block text-xl font-semibold leading-tight">{sizeOf(row.item.cutA, row.item.cutB)}</span>
+                          <span className="text-graphite-soft">{row.name}</span>
                         </span>
-                      ) : null}
-                    </span>
-                    <span className="text-xl font-semibold">{text.pieces(row.item.qty)}</span>
+                        <b className="text-xl font-semibold">{text.pieces(row.item.qty)}</b>
+                        <span aria-hidden className="text-graphite-soft transition-transform group-open:rotate-90">
+                          ›
+                        </span>
+                      </summary>
+                      <dl className="mb-3 ml-[2.75rem] grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-1 tabular-nums">
+                        <dt className="text-graphite-soft">{text.finishedShort}</dt>
+                        <dd>{sizeOf(row.item.a, row.item.b)}</dd>
+                        <dt className="text-graphite-soft">{text.edges}</dt>
+                        <dd>{edgeText(row.item.edges)}</dd>
+                        <dt className="text-graphite-soft">{text.grain}</dt>
+                        <dd>{grainText(material)}</dd>
+                      </dl>
+                    </details>
                   </li>
                 ))}
             </ul>
@@ -108,34 +113,37 @@ function NotOnPlan({ material }: { material: MaterialId | null }) {
   );
 }
 
-export function HardwareList({ build, selection }: { build: FurnitureBuild; selection: TierSelection }) {
-  const { cutList, edgeMm } = materialCutList(build, selection);
-  const drawersBehindDoors = cutList.some((item) => item.name === "drawer-liner");
-  const items = [
-    ...(["hinges", "slides", "handles", "rails"] as const)
-      .filter((key) => build.hardware[key] > 0)
-      .map((key) => [text.hardware[key], text.pieces(build.hardware[key])]),
-    ...(
-      [
-        [text.edgeBody, edgeMm.body],
-        [text.edgeFront, edgeMm.front],
-      ] as const
-    )
-      .filter(([, mm]) => mm > 0)
-      .map(([name, mm]) => [name, text.metres(formatDecimal(mm / 1000))]),
+/** Every fastener the engine placed, and the metres of banding. The page, the documents and the tests read this. */
+export function hardwareRows(build: FurnitureBuild, selection: TierSelection) {
+  const { edgeMm } = materialCutList(build, selection);
+  return [
+    ...build.hardwareItems.map(({ key, qty, type, size }) => ({ key, qty: formatNumber(qty), name: t.engine.hardware[type], size: size.replace(".", ",") })),
+    ...([["body", text.edgeBody], ["front", text.edgeFront]] as const)
+      .filter(([key]) => edgeMm[key] > 0)
+      .map(([key, name]) => ({ key, qty: formatDecimal(edgeMm[key] / 1000), name, size: text.metre })),
   ];
+}
+
+export function HardwareList({ build, selection }: { build: FurnitureBuild; selection: TierSelection }) {
+  const drawersBehindDoors = materialCutList(build, selection).cutList.some((item) => item.name === "drawer-liner");
+  const rows = hardwareRows(build, selection);
+  // Edging is measured in metres and is not one of the counted fasteners.
+  const isEdge = ({ key }: { key: string }) => key === "body" || key === "front";
+  const items = rows.filter((row) => !isEdge(row));
+  const edges = rows.filter(isEdge);
   return (
-    <div className="mt-8 max-w-md print:mt-3 print:max-w-none print:break-inside-avoid">
-      <h3 className="mb-2 text-lg print:mb-1">{text.hardwareTitle}</h3>
-      <dl className="border-b border-line tabular-nums print:grid print:grid-cols-2 print:gap-x-8 print:border-0">
-        {items.map(([name, value]) => (
-          <div key={name} className="flex justify-between gap-4 border-t border-line py-2 print:border-graphite-soft print:py-0.5">
-            <dt>{name}</dt>
-            <dd className="font-semibold">{value}</dd>
-          </div>
+    <>
+      <ul className="grid gap-x-10 sm:grid-cols-2 xl:grid-cols-3 print:grid-cols-2 print:gap-x-8">
+        {items.map(({ key, qty, name, size }) => (
+          <li key={key} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-x-1 border-t border-line py-2.5 tabular-nums print:border-graphite-soft print:py-0.5">
+            <b className="display text-[1.9rem] print:text-[12pt]">{qty}</b>
+            <span>{name}</span>
+            <span className="text-graphite-soft print:text-black">{size}</span>
+          </li>
         ))}
-      </dl>
-      {drawersBehindDoors ? <p className="mt-3 print:mt-1">{text.handleDepth(formatMm(MAX_HANDLE_DEPTH_MM))}</p> : null}
-    </div>
+      </ul>
+      {edges.length ? <p className="mt-5 tabular-nums print:mt-1">{edges.map(({ name, qty, size }) => `${name}: ${qty} ${size}`).join(", ")}.</p> : null}
+      {drawersBehindDoors ? <p className="mt-2 max-w-3xl print:mt-1">{text.handleDepth(formatMm(MAX_HANDLE_DEPTH_MM))}</p> : null}
+    </>
   );
 }
