@@ -147,7 +147,7 @@ export function partPatterns(input: DrawingInput, no: number): { variants: Varia
   const { plans, variants } = named(input, row);
   return plans.map((plan, i) => {
     const half = scaleFor([plan.U, plan.V], [HALF.width - sidesOf(plan), HALF.height]) <= SMALLEST;
-    return { variants: variants[i]!, half, drawing: drawPart(input, no, [i, i + 1], { width: half ? HALF.width : PAPER.width, height: half ? HALF.height : 47, alone: true }) };
+    return { variants: variants[i]!, half, drawing: drawPart(input, no, [i, i + 1], { width: half ? HALF.width : PAPER.width, height: half ? HALF.height : 38, alone: true }) };
   });
 }
 /** Words and numbers left and right of a board that has the page for itself, mm. Heights stand in two columns. */
@@ -237,7 +237,7 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   const [us, vs] = small && crowdedCard(plan) ? [[], []] : distances(plan);
   const [w, h] = [U * s, V * s];
   const ox = LEFT;
-  let y0 = top + 12;
+  let y0 = top + (alone ? 10.8 : 12);
   if (several) {
     const words = variants.map((own) => text.variant(own.name, own.partIds.length, own.where, own.mirrored)).join("  ·  ");
     const note = fold(words, page - 16);
@@ -344,7 +344,7 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   if (marks.length > 0 && !crowded) bottom = legend(sheet, marks, alone ? 0 : ox, bottom + 3.5, page);
   if (several) return bottom + 5;
   sheet.text(scaleText(1 / s), page, bottom + 3, { anchor: "end", color: soft, weight: 560 });
-  return summary(sheet, plan, row, alone ? 0 : ox, bottom + 3, page - 15) + 3;
+  return summary(sheet, plan, row, alone ? 0 : ox, bottom + 3, page - 15, alone) + 3;
 }
 
 /**
@@ -403,17 +403,18 @@ const edgeSign = (depth: number, x: number, y: number) =>
 function legend(sheet: Sheet, marks: Mark[], x: number, y: number, page: number): number {
   const groups = new Map<string, { mark: Mark; count: number }>();
   for (const mark of marks) {
-    const side = mark.from === "near" || mark.from === "far" ? mark.from : "edge";
+    // Through is through, from whichever face it was drilled: one sign, one line.
+    const side = mark.from === "near" || mark.from === "far" ? (mark.through ? "near" : mark.from) : "edge";
     const key = [side, mark.diameter, mark.depth, mark.through].join();
     const known = groups.get(key);
     if (known) known.count++;
     else groups.set(key, { mark, count: 1 });
   }
   let [cx, cy] = [x, y];
-  const order = (m: Mark) => (m.from === "near" ? 0 : m.from === "far" ? 1 : 2);
+  const order = (m: Mark) => (m.from === "near" || (m.from === "far" && m.through) ? 0 : m.from === "far" ? 1 : 2);
   for (const { mark, count } of [...groups.values()].sort((a, b) => order(a.mark) - order(b.mark) || b.mark.diameter - a.mark.diameter)) {
     const { from, diameter, depth, through } = mark;
-    const words = text.hole(mmHalf(diameter), through ? null : mmHalf(Math.round(depth * 2) / 2), count, from === "near" ? "near" : from === "far" ? "far" : "edge");
+    const words = text.hole(mmHalf(diameter), through ? null : mmHalf(Math.round(depth * 2) / 2), count, from === "near" || (from === "far" && through) ? "near" : from === "far" ? "far" : "edge");
     const flat = from === "near" || from === "far";
     const gap = (flat ? 2.2 : edgeWidth(depth)) + 1.2;
     const wide = textWidth(words) + gap + 0.8;
@@ -439,12 +440,12 @@ function fold(words: string, room: number): string[] {
 
 const mmHalf = (value: number) => (Number.isInteger(value) ? mm(value) : `${mm(Math.floor(value))},5`);
 
-/** How the board is cut out of the sheet and what is glued on. */
-function summary(sheet: Sheet, { grainAlong, bands, seen }: Plan, row: NumberedPart, x: number, y: number, page: number): number {
+/** How the board is cut out of the sheet and what is glued on. `short`: what a thick line means is said once on the page. */
+function summary(sheet: Sheet, { grainAlong, bands, seen }: Plan, row: NumberedPart, x: number, y: number, page: number, short = false): number {
   const words = [`A ${grainAlong ? "↔" : "↕"} ${mm(row.a)}, B ${grainAlong ? "↕" : "↔"} ${mm(row.b)}`, `${row.thickness} mm`, seen];
   const banded = [...new Set(Object.values(bands).filter((b) => b > 0))];
   if (MATERIALS[row.material!].grain) words.push(text.grain(grainAlong ? "↔" : "↕"));
-  if (banded.length > 0) words.push(text.band(banded.map((b) => String(b).replace(".", ",")).join(", ")));
+  if (banded.length > 0) words.push((short ? text.bandShort : text.band)(banded.map((b) => String(b).replace(".", ",")).join(", ")));
   const lines = fold(words.join("  ·  "), page - x);
   lines.forEach((line, i) => sheet.text(line, x, y + i * 4.6, { anchor: "start", weight: 560 }));
   return y + (lines.length - 1) * 4.6;

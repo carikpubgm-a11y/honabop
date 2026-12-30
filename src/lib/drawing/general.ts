@@ -1,7 +1,7 @@
 import type { Drawing, DrawingInput, HardwareItem, HardwarePlace, NumberedPart, Part } from "@/lib/contracts";
 import { appliancesOf } from "@/lib/engine";
 import { t } from "@/lib/i18n";
-import { colorOf } from "./exploded";
+import { colorOf, GLASS, isGlass, plainView } from "./exploded";
 import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, scaleText, textWidth } from "./svg";
 import { BLOCK, drawBlock, type DocumentInfo } from "./title-block";
 
@@ -194,7 +194,7 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
     const y = (v: number) => floor - v * s;
     sheet.add(`<g data-view="${view}">`);
     for (const p of all.filter((p) => closed || p.name !== "door").sort((a, b) => a.z + a.d - (b.z + b.d))) {
-      sheet.add(box(x(p.x), y(p.y + p.h), p.w * s, p.h * s, `data-part="${p.id}" fill="${fill(p)}" stroke="${INK}" stroke-width="${LINE * 0.75}"`));
+      sheet.add(box(x(p.x), y(p.y + p.h), p.w * s, p.h * s, `data-part="${p.id}" fill="${fill(p)}"${isGlass(rowOf.get(p.id)) ? GLASS : ""} stroke="${INK}" stroke-width="${LINE * 0.75}"`));
       for (const { item, place } of handles.get(p.id) ?? []) {
         const b = place.box;
         sheet.add(box(x(b.x), y(b.y + b.h), b.w * s, b.h * s, `data-place="${place.id}" data-key="${item.key}" fill="${INK}"`));
@@ -335,6 +335,15 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
     const own = cutout ? { x: first.x(a.x), y: d(a.z), w: a.w * s, h: a.d * s } : { x: first.x(a.x), y: first.y(a.y + a.h), w: a.w * s, h: a.h * s };
     sheet.add(box(own.x, own.y, own.w, own.h, `data-appliance="${type}" stroke="#565b61" stroke-width=".16" stroke-dasharray="1.6 1"`));
     inscribe(words, own.x, own.y, own.w, own.h, cutout && cover[0] ? fill(cover[0]) : undefined);
+  }
+
+  /* How it stands, where the paper is free: nobody has to put three views together in their head. */
+  const [fx, room] = [wall + HATCH + 9, { width: LYING.width - PAD - (wall + HATCH + 9), height: layout.floor - PAD - 6 }];
+  if (room.width >= 46) {
+    const view = plainView({ ...input, plan: { moves: {}, bounds: { min: [X[0], 0, Z[0]], max: [X[1], H, Z[1]] }, steps: [] } }, room);
+    const [w, h] = [view.width, view.height];
+    sheet.add(view.svg.replace("<svg ", `<svg data-view="space" x="${n(fx + (room.width - w) / 2)}" y="${n(floor - h)}" width="${n(w)}" height="${n(h)}" `).replace(/ role="img" aria-label="[^"]*"| data-(part|place|no|key)="[^"]*"/g, ""));
+    caption(text.space, fx + room.width / 2, floor + layout.under - 4.5);
   }
 
   /* 5. Notes and the block in the lower right corner. */

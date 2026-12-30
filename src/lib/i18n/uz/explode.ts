@@ -85,6 +85,7 @@ export const explode = {
     upperRow: "Tepa qator",
     twins: (list: string) => `Xuddi shunday: ${list}.`,
     variants: "Bir raqamli detallarning oʻlchami bir xil, teshigi har xil boʻlsa harf qoʻshiladi: 2a, 2b. Harfni teshishdan oldin detal chetiga yozing.",
+    thickLine: "Chizmadagi qalin chiziq: shu chetga kromka yopishtiriladi, qalinligi mm da yozilgan.",
     mirrored: "koʻzgudagidek teskari",
     apartSaw: "alohida",
     notNested: "HDF, stol usti va shtanga bu sxemada yoʻq, ular oʻlchamiga alohida kesiladi. List oʻlchami oʻzgarsa, sxema ham oʻzgaradi.",
@@ -112,7 +113,14 @@ export const explode = {
     hang: (many: boolean, height: string) => `${many ? "Korpuslarni" : "Korpusni"} oʻrniga qoʻying va burchaklaridan devorga mahkamlang: vintlar poldan ${height} mm balandda.`,
     join: "Korpuslarni yonma-yon qoʻyib, bir-biriga torting.",
     cover: "Stol ustini qoʻying va pastdan mahkamlang.",
-    panels: "Tsokol, devor paneli va toʻldirgichlarni oʻrnating.",
+    plinth: "tsokol",
+    backsplash: "devor paneli",
+    filler: "toʻldirgich",
+    /** "Tsokol va toʻldirgichni oʻrnating": only what this order has. */
+    panels: (names: string[]) => {
+      const words = names.length > 1 ? `${names.slice(0, -1).join(", ")} va ${names.at(-1)!}` : (names[0] ?? "panel");
+      return `${words[0]!.toUpperCase()}${words.slice(1)}ni oʻrnating.`;
+    },
     doors: "Eshiklarni petlyaga osing, tirqishini tekislang, tutqichini mahkamlang.",
   },
   drawing: {
@@ -128,10 +136,12 @@ export const explode = {
     hole: (diameter: string, depth: string | null, count: number, side: "near" | "far" | "edge") =>
       `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
     signs: { through: "teshib oʻtadi", blind: "chuqurcha", far: "orqa yuzidan", edge: "chetidan" },
+    alike: (count: number) => `${count} tasi bir xil`,
     grain: (arrow: string) => `naqsh ${arrow}`,
     handles: (size: string, count: number) => `Tutqich ${size}: ${count} ta`,
     morePatterns: (count: number) => `Teshigi boshqacha yana ${count} xili bor, ular alohida varaqlarda.`,
     variant: (name: string, count: number, where: string, mirrored: boolean) => `${name}: ${count} ta${where ? `, ${where}` : ""}${mirrored ? " (koʻzgudagidek teskari)" : ""}`,
+    bandShort: (thickness: string) => `kromka ${thickness}`,
     band: (thickness: string) => `qalin chiziq: kromka ${thickness} mm`,
   },
   unit: (name: string) => `${name}-korpus`,
@@ -142,6 +152,7 @@ export const explode = {
     inside: "Ichi, eshiksiz",
     cut: "A–A kesim",
     above: "Tepadan koʻrinish",
+    space: "Fazoviy koʻrinish",
     notes: "Izohlar",
     units: "Hamma oʻlcham mm da. Oʻlcham yozuvdan olinadi, chizgʻichdan emas.",
     hinge: "Eshikdagi punktir uchi petlya tomonini koʻrsatadi.",

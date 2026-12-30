@@ -141,5 +141,10 @@ function titleOf(stage: Exclude<Stage, "hang">, parts: Part[], types: ReadonlySe
     const boxes = new Set(parts.map((p) => `${p.unit ?? ""}/${p.section ?? ""}/${p.drawer ?? ""}`)).size;
     return boxes === 1 ? text.box : text.boxes(boxes);
   }
+  if (stage === "panels") {
+    const has = (name: PartName) => parts.some((p) => p.name === name);
+    const names = [has("plinth") && text.plinth, has("backsplash") && text.backsplash, has("filler") && text.filler].filter((name) => name !== false);
+    return text.panels(names);
+  }
   return text[stage];
 }

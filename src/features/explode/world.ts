@@ -175,7 +175,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const { min, max } = plan.bounds;
   const middle = new Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
   const reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 + 50;
-  const lamp = new DirectionalLight("#fff4e6", 4.1);
+  const lamp = new DirectionalLight("#fffaf4", 3.9);
   lamp.position.copy(middle).add(new Vector3(-0.6, 0.95, 0.5).multiplyScalar(reach * 2));
   lamp.target.position.copy(middle);
   lamp.castShadow = true;
@@ -185,13 +185,13 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   lamp.shadow.bias = -0.0006;
   lamp.shadow.normalBias = lite ? 14 : 8;
   Object.assign(lamp.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: reach * 4 });
-  const rim = new DirectionalLight("#ffe6cf", 1.25);
+  const rim = new DirectionalLight("#fff5ec", 2.1);
   rim.position.copy(middle).add(new Vector3(1.4, 0.25, -0.5).multiplyScalar(reach));
   rim.target.position.copy(middle);
   // Close by, so every board is brighter at the end that is nearer to it: flat white would look like paper.
   const near = new PointLight("#fff7ec", 1.15, 0, 0);
   near.position.set(min[0] - reach * 0.1, max[1] + reach * 0.12, max[2] + reach * 0.1);
-  scene.add(near, lamp, lamp.target, rim, rim.target, new AmbientLight("#fbf8f4", 0.2));
+  scene.add(near, lamp, lamp.target, rim, rim.target, new AmbientLight("#f6f8fb", 0.42));
 
   /* Boards: one batch per finish, so fifty boards are a handful of draw calls. */
   const surfaces = createSurfaces({ lite, onChange });
@@ -213,7 +213,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const white = new Color("#ffffff");
   /** What is not the subject now: boards that stand already in a step. */
   const quiet = new Color("#e3e0db");
-  /** Behind the fasteners the boards lose their colour: wood made only darker looks like mud. */
+  /** Behind the fasteners the boards step back a little and stay the same wood. */
   const fade = { value: 0 };
   /** The thin back is raw board: darker than the white ones, as on paper. */
   const raw = new Color("#d3c5b2");
@@ -247,7 +247,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       // The band on the narrow side is a tone deeper: white before white keeps its thickness.
       shader.fragmentShader = `uniform float fade;\nvarying float vRim;\n${shader.fragmentShader}`.replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\n diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .775, .75), vRim);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))) * vec3(.6, .57, .53) + vec3(.22, .205, .185), fade);",
+        "#include <color_fragment>\n diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .775, .75), vRim);\n diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))), .25) * .5 + vec3(.2, .195, .185), fade);",
       );
     };
     const batch = new BatchedMesh(own.length, vertices, indices, material);
@@ -587,7 +587,9 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
         const [x, y] = [((v.x + 1) / 2) * width - cx, ((1 - v.y) / 2) * height - cy];
         [l, r, t, b] = [Math.min(l, x), Math.max(r, x), Math.min(t, y), Math.max(b, y)];
       }
-      const best = Math.min(most, Math.max(1, Math.min((clear.w * FILL) / Math.max(1, r - l), (clear.h * FILL) / Math.max(1, b - t))));
+      const fit = Math.min(most, Math.max(1, Math.min((clear.w * FILL) / Math.max(1, r - l), (clear.h * FILL) / Math.max(1, b - t))));
+      // A little closer shows no more of small things and cuts off what stands at the sides.
+      const best = state.hardware !== null && state.step === null && fit < 1.4 ? 1 : fit;
       // Never past the edge of the furniture: some of it always stays around the subject.
       const hold = (value: number, half: number) => Math.min((goal.zoom - 1) * half, Math.max((1 - goal.zoom) * half, value));
       const all = words ? extent() : null;
@@ -713,7 +715,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       size = { width: Math.max(1, width), height: Math.max(1, height), inset };
       renderer.setPixelRatio(ratio);
       renderer.setSize(size.width, size.height, false);
-      blur?.resize(size.width, size.height);
+      blur?.resize(size.width, size.height, Math.max(2, ratio));
     },
     zoom: () => auto.zoom,
     draw(next, look, close = { most: 1, since: Infinity }) {
@@ -867,8 +869,8 @@ function createBlur(renderer: WebGLRenderer) {
       void main(){
         vec4 sum = vec4(0.);
         // Points on a sunflower: an even disc without rings or stairs.
-        for (int i = 0; i < 40; i++) { float a = float(i) * 2.39996; sum += texture2D(picture, at + vec2(cos(a), sin(a)) * step * sqrt((float(i) + .5) / 40.)); }
-        sum /= 40.;
+        for (int i = 0; i < 72; i++) { float a = float(i) * 2.39996; sum += texture2D(picture, at + vec2(cos(a), sin(a)) * step * sqrt((float(i) + .5) / 72.)); }
+        sum /= 72.;
         // Colours are bent without their transparency, or a red rim grows around the soft edge.
         gl_FragColor = vec4(sum.rgb / max(sum.a, 1e-4), sum.a);
         #include <tonemapping_fragment>
@@ -883,16 +885,16 @@ function createBlur(renderer: WebGLRenderer) {
   const still = new OrthographicCamera();
   let size = { width: 1, height: 1 };
   return {
-    resize(width: number, height: number) {
+    resize(width: number, height: number, sharp: number) {
       size = { width, height };
-      target.setSize(Math.ceil(width), Math.ceil(height));
+      target.setSize(Math.ceil(width * sharp), Math.ceil(height * sharp));
     },
     draw(scene: Scene, camera: PerspectiveCamera, amount: number) {
       renderer.setRenderTarget(target);
       renderer.clear();
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
-      const radius = 2.8 * amount;
+      const radius = 5 * amount;
       material.uniforms.step!.value.set(radius / size.width, radius / size.height);
       renderer.autoClear = false;
       renderer.render(flat, still);

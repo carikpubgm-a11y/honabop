@@ -368,7 +368,7 @@ const Parts = memo(function Parts({ rows, selected, onSelect, onHardware, drawCa
   const row = rows.find((own) => own.no === selected);
   return (
     <>
-      {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="min-h-0 px-6 pb-3 lg:overflow-y-auto" /> : null}
+      {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="mb-3.5 min-h-0 px-6 lg:overflow-y-auto" /> : null}
       {row ? null : <p className="px-4 pb-3 text-graphite-soft lg:px-6">{rows.length > (wide ? MANY : FEW) ? `${text.list.hint} ${text.closer}` : text.list.hint}</p>}
       <div ref={list} className={cx(SCROLL, row && "lg:min-h-[8.75rem]! lg:shrink-0 lg:basis-[8.75rem]")} onKeyDown={walk}>
         <div aria-hidden hidden={row !== undefined && wide} data-head="" className={cx(LINE, "sticky top-0 z-[1] bg-paper py-1.5 text-sm text-graphite-soft max-lg:static")}>
@@ -485,8 +485,11 @@ const Steps = memo(function Steps({ build, plan, table, step, goTo, wide }: { bu
   useEffect(() => {
     if (!wide) card.current?.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
   }, [step, wide]);
+  // There only the steps around this one: forty lines that begin with the first say nothing about where one is.
+  const [all, setAll] = useState(false);
   const now = plan.steps[step - 1];
   if (!now) return null;
+  const close = (no: number) => all || (no >= step - 1 && no <= step + 3);
   return (
     <>
       <div ref={card} className="scroll-mt-[calc(var(--stage)+4.75rem)] px-4 pb-5 lg:px-6 lg:pt-4" aria-live="polite">
@@ -502,8 +505,8 @@ const Steps = memo(function Steps({ build, plan, table, step, goTo, wide }: { bu
         <ol>
           {plan.steps.map(({ no, title, unit }, i) => (
             <Fragment key={no}>
-            {unit !== plan.steps[i - 1]?.unit ? <li className="border-t border-line bg-paper-deep px-4 py-1.5 font-semibold first:lg:border-t-0 lg:px-6">{unit ?? text.assembly.whole}</li> : null}
-            <li data-on={no === step ? "" : undefined} className={cx("border-t border-line first:lg:border-t-0", no === step && "max-lg:hidden")}>
+            {unit !== plan.steps[i - 1]?.unit ? <li className={cx("border-t border-line bg-paper-deep px-4 py-1.5 font-semibold first:lg:border-t-0 lg:px-6", !plan.steps.some((own) => own.unit === unit && own.no !== step && close(own.no)) && "max-lg:hidden")}>{unit ?? text.assembly.whole}</li> : null}
+            <li data-on={no === step ? "" : undefined} className={cx("border-t border-line first:lg:border-t-0", (no === step || !close(no)) && "max-lg:hidden")}>
               <button
                 type="button"
                 data-row={no}
@@ -518,6 +521,11 @@ const Steps = memo(function Steps({ build, plan, table, step, goTo, wide }: { bu
             </Fragment>
           ))}
         </ol>
+        {all || plan.steps.length < 7 ? null : (
+          <button type="button" onClick={() => setAll(true)} className="min-h-12 w-full border-t border-line px-4 py-2 text-left font-semibold text-measure lg:hidden">
+            {`${text.assembly.all}, ${plan.steps.length}`}
+          </button>
+        )}
       </div>
     </>
   );
@@ -545,7 +553,7 @@ export function Needed({ step, table, input, children }: { step: ExplodePlan["st
       {rows.map(({ row, count }) => (
         <li key={row.no} className="flex items-center gap-1.5">
           <Num>{row.no}</Num>
-          {[row.name, named(row, count) || row.place, text.pieces(count)].filter(Boolean).join(", ")}
+          {[row.name, named(row, count) || (step.unit ? "" : row.place), text.pieces(count)].filter(Boolean).join(", ")}
         </li>
       ))}
       {step.hardware.map(({ key, qty }) => {

@@ -132,7 +132,7 @@
   .paper-steps {
     display: grid;
     grid-template-columns: 90mm 90mm;
-    gap: 5mm 6mm;
+    gap: 3.5mm 6mm;
   }
   .paper-steps > li {
     break-inside: avoid;
@@ -142,7 +142,7 @@
   .paper-step {
     display: flex;
     gap: 2.5mm;
-    min-height: 9mm;
+    min-height: 8.5mm;
   }
   .paper-step > b {
     color: #2b59e0;
@@ -151,13 +151,13 @@
   .paper-patterns {
     display: grid;
     grid-template-columns: 90mm 90mm;
-    gap: 5mm 6mm;
+    gap: 3.5mm 6mm;
   }
   .paper-patterns > section {
     grid-column: span 2;
     break-inside: avoid;
     border-top: 0.15mm solid #a9aba9;
-    padding-top: 1.5mm;
+    padding-top: 1mm;
   }
   .paper-patterns > [data-half] {
     grid-column: span 1;
@@ -175,9 +175,11 @@
   }
   .paper-patterns small {
     margin-left: 1.5mm;
-    display: inline-block;
     font-size: 8.5pt;
     font-weight: 400;
+  }
+  .paper-patterns + .paper-part {
+    margin-top: 6mm;
   }
   .paper-part {
     break-inside: avoid;

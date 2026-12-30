@@ -296,7 +296,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
           )}
         </svg>
         {height ? (
-          <span data-height="" style={{ left: (height.from[0] + height.to[0]) / 2, top: (height.from[1] + height.to[1]) / 2 }} className="display absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm bg-paper px-1.5 py-0.5 text-[1.125rem] leading-none text-measure">
+          <span data-height="" style={{ left: `min(${(height.from[0] + height.to[0]) / 2}px, 100% - 3rem)`, top: (height.from[1] + height.to[1]) / 2 }} className="display absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm bg-paper px-1.5 py-0.5 text-[1.125rem] leading-none text-measure">
             {`${mm(height.mm)} mm`}
           </span>
         ) : null}

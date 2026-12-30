@@ -76,7 +76,7 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
                   {step.title}
                 </span>
               </p>
-              <Figure drawing={stepDrawing({ ...input, plan }, step.no, { width: 90, height: step.unit ? 72 : 80 })} />
+              <Figure drawing={stepDrawing({ ...input, plan }, step.no, { width: 90, height: step.unit ? 53 : 80 })} />
               <Needed step={step} table={table} input={input} />
               {twinsOf.has(step.no) ? <p className="paper-note">{text.paper.twins(twinsOf.get(step.no)!.map(({ unit, no }) => text.paper.twin(unit!, no)).join(", "))}</p> : null}
             </li>
@@ -84,8 +84,7 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
         </ol>
       </Page>
       <Page {...head} name={text.paper.details}>
-        {plain.length > 0 ? <PlainTable rows={plain} /> : null}
-        {drilled.some((row) => variantsOf(input, row.item).length > 1) ? <p className="paper-note">{text.paper.variants}</p> : null}
+        <p className="paper-note">{[drilled.some((row) => variantsOf(input, row.item).length > 1) ? text.paper.variants : "", text.paper.thickLine].filter(Boolean).join(" ")}</p>
         <div className="paper-patterns">
           {inPairs(drilled.flatMap((row) => partPatterns(input, row.no).map((pattern) => ({ row, ...pattern })))).map(({ row, variants, half, drawing }) => (
             <section key={variants[0]!.name} data-half={half ? "" : undefined}>
@@ -103,6 +102,7 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
             </section>
           ))}
         </div>
+        {plain.length > 0 ? <PlainTable rows={plain} /> : null}
       </Page>
       {cutting.some((own) => own.nest.sheets.length > 0) ? (
         <Page {...head} name={text.paper.sheets}>

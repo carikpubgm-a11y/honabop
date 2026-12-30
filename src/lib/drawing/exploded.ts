@@ -1,4 +1,4 @@
-import { MATERIALS, offsetAt, type Drawing, type Drawings, type HardwareItem, type HardwarePlace, type NumberedPart, type Vec3 } from "@/lib/contracts";
+import { MATERIALS, offsetAt, type Drawing, type Drawings, type HardwareItem, type HardwarePlace, type NumberedPart, type Part, type Vec3 } from "@/lib/contracts";
 import { VIEW } from "@/lib/explode/parts";
 import { assembly } from "@/lib/explode/assembly";
 import { boxesOf, isRound, letterOf } from "@/lib/explode/shapes";
@@ -19,6 +19,10 @@ export const shade = (hex: string, k: number) =>
   `#${[1, 3, 5].map((i) => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, "0")).join("")}`;
 
 export const colorOf = (row: NumberedPart | undefined) => (row?.material ? MATERIALS[row.material].color : "#b4b8bb");
+
+export const isGlass = (row: NumberedPart | undefined) => !!row?.material && MATERIALS[row.material].look === "glass";
+/** Glass on a drawing is a tint: what stands behind it is seen. */
+export const GLASS = ' fill-opacity=".3"';
 
 const add = (p: readonly number[], o: readonly number[]): Vec3 => [p[0]! + o[0]!, p[1]! + o[1]!, p[2]! + o[2]!];
 
@@ -51,12 +55,76 @@ const WALL = 160;
  * already is pale, the pieces of this step wait beside it with their numbers.
  */
 export function stepDrawing(input: Input, no: number, page: { width: number; height: number }): Drawing {
+  const boxes = boxesIn(input, no);
+  if (!boxes) return drawStep(input, no, page);
+  // Four boxes in a wardrobe are a smudge: one of each kind is drawn large, where they go stands small beside it.
+  const main = drawStep(input, no, { width: page.width - INSET - 2, height: page.height }, { only: boxes.shown });
+  return beside(main, drawStep(input, no, { width: INSET, height: page.height }, { bare: true }), page.width, boxes.times > 1 ? t.explode.drawing.alike(boxes.times) : "");
+}
+
+/** Width of the small picture beside the large one, mm. */
+const INSET = 27;
+
+/**
+ * One drawer of each kind that is put together in this step, with everything that is screwed to it.
+ * The same for their fronts, and for doors when all of them are of one size.
+ */
+function boxesIn({ build, parts, plan }: Input, no: number): { shown: Set<string>; times: number } | null {
+  const step = plan.steps[no - 1];
+  const ids = new Set(step?.partIds);
+  const own = build.parts.filter((p) => ids.has(p.id));
+  const doors = own.length > 1 && own.every((p) => p.name === "door");
+  if (!doors && !own.some((p) => p.name === "drawer-side") && !own.every((p) => p.name === "drawer-front")) return null;
+  const noOf = new Map(parts.flatMap((row) => row.partIds.map((id) => [id, row.no] as const)));
+  const boxes = new Map<string, Part[]>();
+  for (const p of own) {
+    const key = doors ? p.id : [p.unit, p.section, p.drawer].join("/");
+    boxes.set(key, [...(boxes.get(key) ?? []), p]);
+  }
+  const kinds = new Map<string, Part[]>();
+  for (const box of boxes.values()) {
+    const key = box.map((p) => noOf.get(p.id)).sort().join();
+    if (!kinds.has(key)) kinds.set(key, box);
+  }
+  if (own.length === 0 || (doors && kinds.size > 1)) return null;
+  const shown = new Set([...kinds.values()].flat().map((p) => p.id));
+  const places = build.hardwareItems.flatMap((item) => item.places);
+  const now = new Set(step!.hardware.flatMap((line) => line.placeIds));
+  // A runner is on the box, its screws are on the runner.
+  for (let grown = true; grown; ) {
+    grown = false;
+    for (const place of places) {
+      if (!now.has(place.id) || shown.has(place.id) || !place.joins.some((a) => (a.kind === "part" || a.kind === "place") && shown.has(a.id))) continue;
+      shown.add(place.id);
+      grown = true;
+    }
+  }
+  return { shown, times: kinds.size === 1 ? boxes.size : 1 };
+}
+
+/** Two drawings as one: the small one stands to the right of the large one, on its floor. */
+function beside(main: Drawing, small: Drawing, width: number, times: string): Drawing {
+  const height = Math.max(main.height, small.height);
+  const inset = small.svg.replace("<svg ", `<svg x="${n(width - small.width)}" y="${n(height - small.height)}" width="${n(small.width)}" height="${n(small.height)}" `).replace(/ role="img" aria-label="[^"]*"| data-(part|place|no|key)="[^"]*"/g, "");
+  const words = new Sheet();
+  if (times) words.text(times, 1, 4, { anchor: "start", weight: 720 });
+  const svg = main.svg
+    .replace(/viewBox="[^"]*"/, `viewBox="0 0 ${n(width)} ${n(height)}"`)
+    .replace(/--w:[\d.]+mm/, `--w:${n(width)}mm`)
+    .replace(/<\/svg>$/, `${words.out.join("")}${inset}</svg>`);
+  return { ...main, svg, width, height, labels: [...main.labels, ...words.labels] };
+}
+
+/** Only a picture, without numbers: how it stands, for a free corner of the general sheet. */
+export const plainView = (input: Input, page: { width: number; height: number }): Drawing => draw(input, { t: 0, bare: true }, page);
+
+function drawStep(input: Input, no: number, page: { width: number; height: number }, { only, bare }: { only?: ReadonlySet<string>; bare?: boolean } = {}): Drawing {
   const { build, plan, parts } = input;
   const { at, stepOf } = assembly(build, plan);
   // While one carcass is built the others would only make it small.
   const own = plan.steps[no - 1]?.unit === undefined ? undefined : new Set(unitsIn(input, no));
   const unitOf = new Map([...build.parts, ...build.hardwareItems.flatMap((item) => item.places)].map((piece) => [piece.id, piece.unit]));
-  const here = (id: string) => (stepOf.get(id) ?? 1) <= no && (!own || own.has(unitOf.get(id)));
+  const here = (id: string) => (!only || only.has(id)) && (stepOf.get(id) ?? 1) <= no && (!own || own.has(unitOf.get(id)));
   const now = new Set([...stepOf].filter(([, step]) => step === no).map(([id]) => id));
   return draw(
     {
@@ -70,7 +138,7 @@ export function stepDrawing(input: Input, no: number, page: { width: number; hei
       parts: parts.map((row) => ({ ...row, partIds: row.partIds.filter(here) })).filter((row) => row.partIds.length > 0),
       plan: { ...plan, moves: Object.fromEntries(Object.entries(plan.moves).map(([id, move]) => [id, { ...move, offset: at(id, no, 1) ?? move.offset, from: 0, to: 1 }])) },
     },
-    { now },
+    { now, bare },
     page,
   );
 }
@@ -80,9 +148,9 @@ const unitsIn = ({ build, plan }: Input, no: number) => {
   return [...build.parts, ...build.hardwareItems.flatMap((item) => item.places)].filter((piece) => ids.has(piece.id)).map((piece) => piece.unit);
 };
 
-function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: number; now?: Set<string>; aligned?: boolean }, page: { width: number; height: number } = { width: PAPER.width, height: HEIGHT }): Drawing {
-  const { t: share = 1, highlight, now, aligned = false } = options;
-  const margin = aligned ? 4 * BUBBLE : MARGIN;
+function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: number; now?: Set<string>; aligned?: boolean; bare?: boolean }, page: { width: number; height: number } = { width: PAPER.width, height: HEIGHT }): Drawing {
+  const { t: share = 1, highlight, now, aligned = false, bare = false } = options;
+  const margin = bare ? 1 : aligned ? 4 * BUBBLE : MARGIN;
   const rowOf = new Map(parts.flatMap((row) => row.partIds.map((id) => [id, row] as const)));
   const offset = (id: string) => (plan.moves[id] ? offsetAt(plan.moves[id], share) : ([0, 0, 0] as const));
 
@@ -136,16 +204,19 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
       const open = `<g data-part="${solid.id}" data-no="${row.no}" stroke="${pale ? "#a9aba9" : INK}" stroke-width="${n(LINE * 0.62)}" stroke-linejoin="round">`;
       if (row.role === "metal") sheet.add(`${open}${rod(solid, color)}</g>`);
       else {
-        const faces = facesOf(solid, view).map(({ key, corners }) => `<path d="${path(corners.map((c) => view.project(c)))}" fill="${shade(color, SHADE[key as keyof typeof SHADE] ?? 0.9)}"/>`);
+        const faces = facesOf(solid, view).map(({ key, corners }) => `<path d="${path(corners.map((c) => view.project(c)))}" fill="${shade(color, SHADE[key as keyof typeof SHADE] ?? 0.9)}"${isGlass(row) && !pale ? GLASS : ""}/>`);
         sheet.add(open + faces.join("") + "</g>");
       }
       continue;
     }
     const { item, place } = places.get(solid.id)!;
     // Driven in already: what can still be seen of it only crowds a small picture.
-    if (now && !now.has(solid.id)) continue;
-    sheet.add(`<g data-place="${solid.id}" data-key="${item.key}">${isRound(item.type) ? fastener(item, place, offset(solid.id)) : fitting(solid)}</g>`);
+    const done = now && !now.has(solid.id);
+    if ((done && !item.type.startsWith("leg")) || (bare && !now && isRound(item.type))) continue;
+    sheet.add(`<g data-place="${solid.id}" data-key="${item.key}">${isRound(item.type) ? fastener(item, place, offset(solid.id)) : fitting(solid, done ? "#d9dbd8" : undefined, done ? "#a9aba9" : INK)}</g>`);
   }
+
+  if (bare) return sheet.done(width, height, scale, t.explode.drawing.exploded(boards.length));
 
   // Numbers. A place in front of a board hides it too, so the picture is looked at as a whole,
   // and round things take the room they are drawn with, not that of their box.
@@ -225,9 +296,9 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
     return `<g stroke="${item.type === "dowel" ? "#a8763f" : "#4b5157"}"><path d="${path([at(0), at(item.length)], false)}" stroke-width="${n(thick)}"/>${head}</g>`;
   }
 
-  function fitting(solid: Solid) {
+  function fitting(solid: Solid, color = "#aeb4b8", line: string = INK) {
     return facesOf(solid, view)
-      .map(({ key, corners }) => `<path d="${path(corners.map((c) => view.project(c)))}" fill="${shade("#aeb4b8", SHADE[key as keyof typeof SHADE] ?? 0.9)}" stroke="${INK}" stroke-width=".12"/>`)
+      .map(({ key, corners }) => `<path d="${path(corners.map((c) => view.project(c)))}" fill="${shade(color, SHADE[key as keyof typeof SHADE] ?? 0.9)}" stroke="${line}" stroke-width=".12"/>`)
       .join("");
   }
 }
