@@ -1,0 +1,124 @@
+import type { AssemblyStep, FurnitureBuild, Part, PartName } from "@/lib/contracts";
+import { t } from "@/lib/i18n";
+
+const text = t.explode.steps;
+
+/** Order of assembly inside one carcass, then of the whole. */
+const STAGES = ["base", "dividers", "top", "back", "stand", "runners", "inside", "boxes", "join", "cover", "panels", "fronts", "doors"] as const;
+type Stage = (typeof STAGES)[number];
+
+const STAGE_OF: Record<PartName, Stage> = {
+  side: "base",
+  bottom: "base",
+  plinth: "base",
+  stretcher: "base",
+  divider: "dividers",
+  modesty: "dividers",
+  top: "top",
+  back: "back",
+  "drawer-liner": "runners",
+  shelf: "inside",
+  rail: "inside",
+  "drawer-side": "boxes",
+  "drawer-inner-front": "boxes",
+  "drawer-back": "boxes",
+  "drawer-bottom": "boxes",
+  worktop: "cover",
+  backsplash: "panels",
+  filler: "panels",
+  "drawer-front": "fronts",
+  door: "doors",
+};
+
+interface Spot {
+  stage: Stage;
+  unit: string | undefined;
+}
+
+/** Stages done on every carcass on its own, before the carcasses meet. */
+const PER_UNIT = new Set<Stage>(["base", "dividers", "top", "back", "stand", "runners", "inside", "boxes"]);
+
+/** Part ids and fasteners in the order they are put together. A fastener waits for the last thing it holds. */
+export function assemblySteps(build: FurnitureBuild): AssemblyStep[] {
+  const units = [...new Set(build.parts.flatMap((p) => (p.unit === undefined ? [] : [p.unit])))];
+  const several = units.length > 1;
+  const rank = (stage: Stage, unit: string | undefined) => {
+    const s = STAGES.indexOf(stage);
+    if (!several || !PER_UNIT.has(stage)) return 1000 + s;
+    return (unit === undefined ? units.length : units.indexOf(unit)) * STAGES.length + s - 1000 * units.length;
+  };
+
+  interface Slot {
+    stage: Stage;
+    unit: string | undefined;
+    parts: Part[];
+    hardware: Map<string, { key: string; placeIds: string[] }>;
+  }
+  const slots = new Map<number, Slot>();
+  const slot = (stage: Stage, unit: string | undefined) => {
+    const key = rank(stage, unit);
+    let found = slots.get(key);
+    if (!found) slots.set(key, (found = { stage, unit: several && PER_UNIT.has(stage) ? unit : undefined, parts: [], hardware: new Map() }));
+    return found;
+  };
+
+  const at = new Map<string, Spot>();
+  for (const part of build.parts) {
+    const stage = STAGE_OF[part.name];
+    at.set(part.id, { stage, unit: part.unit });
+    slot(stage, part.unit).parts.push(part);
+  }
+
+  const places = new Map(build.hardwareItems.flatMap((item) => item.places.map((place) => [place.id, { item, place }] as const)));
+  const later = (a: Spot, b: Spot) => (rank(b.stage, b.unit) > rank(a.stage, a.unit) ? b : a);
+  for (const [id, { item, place }] of places) {
+    const held = place.joins.flatMap((a) => (a.kind === "part" ? (at.get(a.id) ?? []) : []));
+    let spot = held.length > 0 ? held.reduce(later) : { stage: "base" as Stage, unit: place.unit };
+    // Things that come after the boards they hold are already together.
+    if (item.type === "unit-bolt") spot = later(spot, { stage: "join", unit: spot.unit });
+    if (item.type.startsWith("leg") || item.type.startsWith("wall-bracket")) spot = later(spot, { stage: "stand", unit: spot.unit });
+    at.set(id, spot);
+  }
+  // A fitting and its screws name each other: pass the latest step along until nothing changes.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const [id, { place }] of places)
+      for (const a of place.joins) {
+        const own = at.get(id)!;
+        const other = a.kind === "place" ? at.get(a.id) : undefined;
+        if (!other || later(own, other) === own) continue;
+        at.set(id, other);
+        changed = true;
+      }
+  }
+  for (const [id, { item }] of places) {
+    const { stage, unit } = at.get(id)!;
+    const { hardware } = slot(stage, unit);
+    const line = hardware.get(item.key) ?? { key: item.key, placeIds: [] };
+    line.placeIds.push(id);
+    hardware.set(item.key, line);
+  }
+
+  const items = new Map(build.hardwareItems.map((item) => [item.key, item]));
+  return [...slots]
+    .sort(([a], [b]) => a - b)
+    .map(([, { stage, unit, parts, hardware }], i) => ({
+      no: i + 1,
+      title: titleOf(stage, parts),
+      ...(unit !== undefined && { unit: t.explode.unit(String(units.indexOf(unit) + 1)) }),
+      partIds: parts.map((p) => p.id),
+      hardware: [...hardware.values()].map(({ key, placeIds }) => {
+        const { type, size } = items.get(key)!;
+        return { key, type, size, qty: placeIds.length, placeIds };
+      }),
+    }));
+}
+
+function titleOf(stage: Stage, parts: Part[]): string {
+  if (stage === "base") return parts.some((p) => p.name === "plinth") ? text.base : text.baseOnly;
+  if (stage === "boxes") {
+    const boxes = new Set(parts.map((p) => `${p.unit ?? ""}/${p.section ?? ""}/${p.drawer ?? ""}`)).size;
+    return boxes === 1 ? text.box : text.boxes(boxes);
+  }
+  return text[stage];
+}
