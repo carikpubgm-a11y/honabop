@@ -64,3 +64,21 @@ Topilgan va tuzatilgan:
 - Stul stolning oldini yopardi, karavot tumbani yopardi: yonga surildi. Noutbuk ekrani o'chiq.
 - Bir xil puf va savat takrorlanardi: kreslo, chiroq, skameyka almashib turadi, 4 ta kadr deyarli to'g'ridan.
 - To'q shkaf to'q devorda yo'qolardi: u endi och beton xonada.
+
+### 3-aylana: O'TMADI, o'rtacha 7,6
+| Mezon | Baho |
+|---|---|
+| Birinchi taassurot | 8 |
+| Tasvir sifati | 7 |
+| Ierarxiya | 8 |
+| Bo'shliq va ritm | 8 |
+| Aniqlik | 7 |
+| O'ziga xoslik | 8 |
+| Telefon | 7 |
+
+Topilgan va tuzatilgan:
+- Deraza romi burchagida qora dog': ikki bo'lak bir tekislikda ustma-ust tushgan edi, endi yotiq bo'lak tiklar orasida.
+- Gilam charmga o'xshardi: endi ip qatorlari ko'rinadi. Katta barglar silliq, tuvakda tuproq, kiyim yelkasi yumaloq.
+- Tortma tutqichlari old panel ortida qolardi. Sababi ajratish rejasida edi (B2 tuzatdi), sahnada ham tekshiruv bor.
+- Bosh sahifaning telefon kadrida tortmalar endi eshiklardan ajralib turadi.
+- Oq fasadlar pushti ko'rinardi: terrakota xonadagi nur neytralroq.

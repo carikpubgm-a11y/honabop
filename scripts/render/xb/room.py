@@ -85,9 +85,9 @@ class Room:
             depth = self.d + 60 if self.h > 1300 else 0
             if depth:
                 # Two short walls and a bulkhead: the furniture is built in.
-                box("pier", x0 - 1, 0, back, -5 - x0 + 1, top, depth - back, wall, 0)
+                box("pier", x0 - 1, 0, back, -4 - x0, top, depth - back, wall, 0)
                 box("pier", self.w + 5, 0, back, x1 - self.w - 4, top, depth - back, wall, 0)
-                box("bulkhead", -6, self.h + 8, back, self.w + 12, top - self.h - 8, depth - back, wall, 0)
+                box("bulkhead", -5, self.h + 8, back, self.w + 10, top - self.h - 8, depth - back, wall, 0)
                 for a, b in ((x0, -5), (self.w + 5, x1)):
                     box("skirting", a, 0, depth, b - a, 90, 14, trim, 2)
                 gaps = []
@@ -586,7 +586,7 @@ def throw(x, top, edge, w, lie, drop, material, rng):
     def at(i, j):
         t, u = i / (rows - 1) * (lie + drop), j / (cols - 1)
         xx = x + u * w + 6 * math.sin(t / 90 + phase)
-        wave = math.sin(u * 11 + phase) * 6 + math.sin(u * 23 + phase * 2) * 2
+        wave = math.sin(u * 9 + phase + 0.8 * math.sin(t / 130)) * 9 + math.sin(u * 21 + phase * 2) * 4
         end = edge(xx)
         if t < lie:
             return (xx, top + 5 + 0.25 * abs(wave), end - (lie - t))
@@ -598,7 +598,7 @@ def throw(x, top, edge, w, lie, drop, material, rng):
 
     obj = grid("throw", rows, cols, at, material, (w, lie + drop))
     m = obj.modifiers.new("thick", "SOLIDIFY")
-    m.thickness = 5 * MM
+    m.thickness = 9 * MM
     m.offset = 1
     return subdivide(obj, 1)
 
