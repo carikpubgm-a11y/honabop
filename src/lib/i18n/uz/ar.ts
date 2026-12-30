@@ -1,5 +1,7 @@
 export const ar = {
   open: "Kamerada koʻrish",
+  /** On a phone, the beginning of the same name. */
+  short: "Kamerada",
   title: "Kamerada koʻrish",
   text: (size: string) => `Mebel telefon kamerasida, xonangizning oʻzida turadi. Oʻlchami haqiqiy: ${size}.`,
   how: ["Telefonni polga qarating va sekin aylantiring.", "Mebel chiqqach, uni barmoq bilan devor yoniga suring.", "Atrofida yurib koʻring."],

@@ -28,7 +28,7 @@ import { OptionsPanel } from "./options";
 import { PERSON_MM } from "./Person";
 import { OrderSheet } from "./OrderSheet";
 import { Overlay } from "./Overlay";
-import { InsidePanel, LookPanel, SizeHeader, SizesPanel } from "./panels";
+import { InsidePanel, LookPanel, Mini, SizeHeader, SizesPanel } from "./panels";
 import { ShareSheet, VariantsSheet } from "./sheets";
 import { useAssistant } from "./useAssistant";
 import { useDesign } from "./useDesign";
@@ -238,8 +238,10 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
                   {open ? text.stage.close : text.stage.open}
                 </button>
               ) : null}
-              <button type="button" aria-haspopup="dialog" onClick={() => setSheet("ar")} className="min-h-11 rounded-md bg-paper px-3 hover:bg-white lg:px-4">
-                {t.ar.open}
+              <button type="button" aria-haspopup="dialog" aria-label={t.ar.open} onClick={() => setSheet("ar")} className="min-h-11 rounded-md bg-paper px-3 hover:bg-white lg:px-4">
+                {/* A phone shows the short name: the long one covered the corner of the furniture. */}
+                <span className="lg:hidden">{t.ar.short}</span>
+                <span className="max-lg:hidden">{t.ar.open}</span>
               </button>
             </div>
           ) : null}
@@ -364,7 +366,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
       <KindSheet open={sheet === "kinds"} onClose={() => setSheet(null)} kind={kind} maker={design.maker} />
       <VariantsSheet open={sheet === "variants"} onClose={() => setSheet(null)} design={design} slug={slug} />
       <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} work={{ spec, selection }} maker={design.maker} />
-      <ArSheet open={sheet === "ar"} onClose={closeAr} work={{ spec, selection }} build={covered} name={text.kinds[kind]} maker={design.maker} />
+      <ArSheet open={sheet === "ar"} onClose={closeAr} work={{ spec, selection }} build={covered} name={text.kinds[kind]} maker={design.maker} picture={<Mini spec={spec} selection={selection} className="h-full max-h-50 w-full" />} />
       <OrderSheet
         open={sheet === "order"}
         onClose={() => setSheet(null)}

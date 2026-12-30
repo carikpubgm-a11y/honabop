@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import type { Design, FurnitureBuild } from "@/lib/contracts";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { designPath } from "@/lib/share";
 import { AR_HASH, AR_MISSING_HASH, arWay, openQuickLook, sceneViewerUrl } from "./launch";
@@ -18,6 +19,8 @@ interface Props {
   build: FurnitureBuild;
   name: string;
   maker: string | null;
+  /** What the phone will show; on a computer it stands under the QR code. */
+  picture: ReactNode;
 }
 
 /** The furniture in the customer's own room, through the camera of the phone. */
@@ -35,7 +38,7 @@ const onHash = (changed: () => void) => {
 };
 
 /** Drawn only after a tap, so there is always a window. */
-function Content({ work, build, name, maker }: Omit<Props, "open" | "onClose">) {
+function Content({ work, build, name, maker, picture }: Omit<Props, "open" | "onClose">) {
   const { spec } = work;
   const [way] = useState(arWay);
   // The phone comes back to this very sheet, so the address is watched.
@@ -43,14 +46,14 @@ function Content({ work, build, name, maker }: Omit<Props, "open" | "onClose">) 
   const link = `${window.location.origin}${designPath(work)}${maker ? `&usta=${maker}` : ""}${AR_HASH}`;
   return (
     <div className="grid gap-5 px-5 pb-8">
-      <p>{text.text(`${spec.width} × ${spec.height} × ${spec.depth} mm`)}</p>
+      <p>{text.text(`${[spec.width, spec.height, spec.depth].map(formatNumber).join(" × ")} mm`)}</p>
       {missing ? (
         <p role="alert" className="rounded-md bg-clay-pale px-4 py-3 font-medium">
           {text.missing}
         </p>
       ) : null}
       {way === "none" ? (
-        <OnPhone link={link} />
+        <OnPhone link={link} picture={picture} name={name} />
       ) : (
         <>
           <ol className="grid list-decimal gap-1.5 pl-5">
@@ -115,7 +118,7 @@ function Android({ work, title }: { work: Design; title: string }) {
   return <Button onClick={start}>{text.start}</Button>;
 }
 
-function OnPhone({ link }: { link: string }) {
+function OnPhone({ link, picture, name }: { link: string; picture: ReactNode; name: string }) {
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
   const [handheld] = useState(() => window.matchMedia("(pointer: coarse)").matches);
@@ -153,6 +156,12 @@ function OnPhone({ link }: { link: string }) {
       <p role="status" className="text-sm empty:hidden">
         {copied === "failed" ? text.copyFailed : ""}
       </p>
+      {handheld ? null : (
+        <figure className="hidden md:block">
+          <div className="grid h-60 place-items-center rounded-lg bg-clay-pale p-5">{picture}</div>
+          <figcaption className="mt-1.5 text-sm text-graphite-soft">{name}, {t.konstruktor.stage.flat.toLowerCase()}</figcaption>
+        </figure>
+      )}
     </>
   );
 }
