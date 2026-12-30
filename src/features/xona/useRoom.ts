@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { commit, redo, settle, startHistory, undo, type History } from "@/features/konstruktor/logic/history";
-import { kindOf } from "@/lib/contracts";
+import { FURNITURE_KINDS, kindOf, type Design } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
-import { MAX_ROOMS, loadAway, loadRooms, loadWork, sameDesign, saveRoom, setAway, split, type Plan } from "@/lib/projects";
+import { MAX_ROOMS, loadAway, loadProjects, loadRooms, loadWork, sameDesign, saveRoom, setAway, split, type Plan } from "@/lib/projects";
 import { problemsOf } from "./logic/issues";
-import { replaceDesign } from "./logic/place";
+import { addItem, replaceDesign } from "./logic/place";
 import { emptyPlan, samplePlan } from "./logic/start";
 
 const text = t.xona;
@@ -14,6 +14,16 @@ const text = t.xona;
 function blank(): Plan {
   const plan = emptyPlan(text.newName);
   return { ...plan, id: "start", updatedAt: "", openings: plan.openings.map((one, i) => ({ ...one, id: `start-${i}` })) };
+}
+
+/** A saved piece by its id, or the unfinished work of a kind. */
+function pieceOf(id: string | null): (Design & { name: string }) | null {
+  if (id === null) return null;
+  const project = loadProjects().find((one) => one.id === id);
+  if (project) return project;
+  const kind = FURNITURE_KINDS.find((one) => one === id);
+  const work = kind && loadWork(kind).work;
+  return work ? { ...work, name: t.konstruktor.kinds[kind] } : null;
 }
 
 export interface Note {
@@ -28,6 +38,8 @@ export function useRoom() {
   const [note, setNote] = useState<Note | null>(null);
   const [restored, setRestored] = useState(false);
   const [state, setState] = useState<"saved" | "full" | "blocked" | "untouched">("untouched");
+  /** A piece sent here from the account. */
+  const [arrived, setArrived] = useState<string | null>(null);
   const opened = useRef(false);
   /** Nothing is written until the customer has changed something, or opened a plan that is written already. */
   const mine = useRef(false);
@@ -56,13 +68,17 @@ export function useRoom() {
       const { plan, lost } = split(found ?? (wanted === "namuna" ? samplePlan(text.sampleName) : emptyPlan(text.newName)));
       mine.current = found !== undefined;
       const back = comeBack(plan);
-      setHistory(back ? commit(startHistory(plan), back.plan) : startHistory(plan));
+      const brought = pieceOf(address.searchParams.get("mebel"));
+      const added = brought && addItem(plan, brought.name, brought);
+      const next = back?.plan ?? added?.plan;
+      setHistory(next ? commit(startHistory(plan), next) : startHistory(plan));
+      if (added && !back) setArrived(added.id);
       if (back) setNote(back.note);
       else if (lost.length > 0) setNote({ text: text.back.lost(lost.length) });
       else if (wanted !== null && !fresh && !asked) setNote({ text: text.back.missing });
-      if (wanted !== null) {
+      if (address.search !== "") {
         // A reload goes on with this plan, it does not start another one.
-        address.searchParams.delete("reja");
+        for (const name of ["reja", "mebel", "qaytdi"]) address.searchParams.delete(name);
         window.history.replaceState(window.history.state, "", address);
       }
       setRestored(true);
@@ -111,6 +127,7 @@ export function useRoom() {
     state,
     note,
     say: setNote,
+    arrived,
     edit,
     settle: useCallback(() => setHistory((old) => settle(old)), []),
     undo: useCallback(() => step(undo), [step]),

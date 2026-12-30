@@ -375,12 +375,12 @@ function Label({ body: { name, rect }, n, u, print, quiet }: { body: Body; n: nu
 }
 
 /** A line with ticks at both ends and its length on it. */
-export function Dimension({ from, to, at, axis, u, value, chip = false, side = -1 }: { from: number; to: number; at: number; axis: "x" | "y"; u: number; value: number; chip?: boolean; side?: 1 | -1 }) {
+export function Dimension({ from, to, at, axis, u, value, chip = false, side = -1, small = false }: { from: number; to: number; at: number; axis: "x" | "y"; u: number; value: number; chip?: boolean; side?: 1 | -1; small?: boolean }) {
   const tick = 5 * u;
   const middle = (from + to) / 2;
   const [x, y] = axis === "x" ? [middle, at] : [at, middle];
   const text = String(value);
-  const size = (chip ? 15 : 22) * u;
+  const size = (small ? 13 : chip ? 15 : 22) * u;
   const path = axis === "x" ? `M${from} ${at}H${to}M${from} ${at - tick}V${at + tick}M${to} ${at - tick}V${at + tick}` : `M${at} ${from}V${to}M${at - tick} ${from}H${at + tick}M${at - tick} ${to}H${at + tick}`;
   // A short gap has its number beside the line.
   const beside = chip && Math.abs(to - from) < (axis === "x" ? text.length * 9 + 14 : 24) * u;
@@ -391,13 +391,13 @@ export function Dimension({ from, to, at, axis, u, value, chip = false, side = -
       <path d={path} stroke={BLUE} strokeWidth={1.5 * u} fill="none" />
       {chip ? <rect x={tx - (text.length * 4.5 + 5) * u} y={ty - 11 * u} width={(text.length * 9 + 10) * u} height={22 * u} rx={4 * u} fill="#fff" /> : null}
       <text
-        transform={chip ? `translate(${tx} ${ty})` : axis === "x" ? `translate(${x} ${y + side * 14 * u})` : `translate(${x + side * 14 * u} ${y}) rotate(-90)`}
+        transform={chip ? `translate(${tx} ${ty})` : axis === "x" ? `translate(${x} ${y + side * (small ? 9 : 14) * u})` : `translate(${x + side * (small ? 9 : 14) * u} ${y}) rotate(-90)`}
         dy="0.355em"
         textAnchor="middle"
         fontSize={size}
         fontWeight="700"
         fill={BLUE}
-        fontFamily={chip ? "var(--font-sans)" : "var(--font-display)"}
+        fontFamily={chip || small ? "var(--font-sans)" : "var(--font-display)"}
       >
         {text}
       </text>
@@ -430,7 +430,7 @@ function solidMiddle(plan: Plan, wall: number): number {
 }
 
 /** Size of the room along two sides and the letters of the walls. */
-export function RoomLines({ plan, u, near, letter }: { plan: Plan; u: number; /** Distance of the lines and the letters from the inside of the wall, px. */ near: number; letter: number }) {
+export function RoomLines({ plan, u, near, letter, dark = false }: { plan: Plan; u: number; /** Distance of the lines and the letters from the inside of the wall, px. */ near: number; letter: number; /** The letters stand in circles of their own, for thin walls on paper. */ dark?: boolean }) {
   const { width: W, length: L } = plan;
   const out = [-letter * u, W + letter * u, L + letter * u, -letter * u] as const;
   const places = out.map((at, wall) => (wall % 2 === 0 ? [solidMiddle(plan, wall), at] : [at, solidMiddle(plan, wall)]) as [number, number]);
@@ -439,9 +439,12 @@ export function RoomLines({ plan, u, near, letter }: { plan: Plan; u: number; /*
       <Dimension axis="x" at={L + near * u} from={0} to={W} u={u} value={W} side={1} />
       <Dimension axis="y" at={-near * u} from={0} to={L} u={u} value={L} />
       {places.map(([x, y], i) => (
-        <text key={i} x={x} y={y} dy="0.355em" textAnchor="middle" fontSize={11 * u} fontWeight="700" fill="#fff">
-          {t.xona.walls[i]}
-        </text>
+        <g key={i}>
+          {dark ? <circle cx={x} cy={y} r={8.5 * u} fill="#fff" stroke={INK} strokeWidth={1.5 * u} /> : null}
+          <text x={x} y={y} dy="0.355em" textAnchor="middle" fontSize={11 * u} fontWeight="700" fill={dark ? INK : "#fff"}>
+            {t.xona.walls[i]}
+          </text>
+        </g>
       ))}
     </g>
   );

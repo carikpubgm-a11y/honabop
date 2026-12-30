@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKey, type ReactNode } from "react";
 import { Button, DemoBanner, Message, SamplePriceTag } from "@/components/ui";
 import { selectionKey, useQuotes, type Quotes } from "@/features/configurator/logic/quotes";
 import { RoomStage, type StageHandle } from "@/features/viewer3d/room-stage";
@@ -44,6 +44,10 @@ const LOW = {
   stage: "[@media(max-height:560px)_and_(max-width:1023.98px)]:h-[78svh]",
 };
 
+/** The room planner opens a piece here with ?xona=1 and waits for it to come back. */
+const cameFromRoom = () => new URLSearchParams(window.location.search).has("xona");
+const never = () => () => {};
+
 /** `claude`: the server has a key. Without one the assistant answers by rules. */
 export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boolean }) {
   const design = useDesign(kind);
@@ -64,6 +68,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
   const assistant = useAssistant(design, claude);
   const slug = design.maker ?? HOME_MAKER_SLUG;
   const maker = useMaker(slug);
+  const fromRoom = useSyncExternalStore(never, cameFromRoom, () => false);
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
@@ -133,9 +138,15 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
     <div className={cx("flex h-dvh flex-col overflow-hidden", LOW.page)}>
       {dataMode === "demo" ? <DemoBanner /> : null}
       <header className="flex h-14 shrink-0 items-center border-b border-line px-4 lg:px-6">
-        <Link href="/" className="display mr-2 text-3xl sm:mr-4">
+        <Link href="/" className={cx("display mr-2 text-3xl sm:mr-4", fromRoom && "max-sm:hidden")}>
           {t.common.brand}
         </Link>
+        {fromRoom ? (
+          <Link href="/xona" aria-label={t.xona.back.link} className="min-h-11 content-center whitespace-nowrap font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite sm:mr-4">
+            <span className="sm:hidden">{t.xona.back.short}</span>
+            <span className="max-sm:hidden">{t.xona.back.link}</span>
+          </Link>
+        ) : null}
         <h1 className="font-sans text-base font-normal tracking-normal text-graphite-soft max-lg:sr-only">
           {text.metaTitle(text.kinds[kind])}. <span className="max-xl:hidden">{design.saved ? text.top.saved : null}</span>
         </h1>

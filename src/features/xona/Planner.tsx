@@ -17,6 +17,7 @@ import { AddSheet, KINDS, startOf, type Pick } from "./AddSheet";
 import { MAX_ITEMS, addItem, addOpening, addTaken } from "./logic/place";
 import { samplePlan } from "./logic/start";
 import { BodyEditor, BodyList, OpeningEditor, OpeningList, OwnForm, RoomSize, Verdict } from "./panels";
+import { PrintSheet } from "./PrintSheet";
 import { Stage } from "./Stage";
 import { useRoom, type RoomState } from "./useRoom";
 import { View3d } from "./View3d";
@@ -43,7 +44,9 @@ export function Planner() {
   const wide = useWide();
   const weak = useWeakDevice();
   const [view, setView] = useState<View>("plan");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [picked, setSelected] = useState<string | null | undefined>(undefined);
+  // Until something else is chosen, a piece brought from the account is.
+  const selected = picked === undefined ? room.arrived : picked;
   const [sheet, setSheet] = useState<"furniture" | "own" | null>(null);
   const { priceOf, error, reload } = usePrices(HOME_MAKER_SLUG, room.restored ? plan.items : []);
 
@@ -181,6 +184,7 @@ export function Planner() {
         </main>
       </div>
 
+      {room.restored ? <PrintSheet plan={plan} problems={problems} priceOf={priceOf} total={total} /> : null}
       <AddSheet open={sheet === "furniture"} onClose={() => setSheet(null)} onPick={put} />
       <Sheet open={sheet === "own"} onClose={() => setSheet(null)} title={text.taken.title}>
         <OwnForm

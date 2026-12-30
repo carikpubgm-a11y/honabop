@@ -1,0 +1,35 @@
+import { findSample } from "../../src/content/samples";
+import type { SavedProject } from "../../src/lib/contracts";
+import { emptyPlan, samplePlan } from "../../src/features/xona/logic/start";
+import { addItem } from "../../src/features/xona/logic/place";
+import type { Plan } from "../../src/lib/projects";
+
+const AT = "2026-12-28T10:00:00.000Z";
+
+/** Furniture as the constructor saves it. */
+export const saved = (list: [slug: string, name: string][]): SavedProject[] =>
+  list.map(([slug, name], i) => {
+    const { spec, selection } = findSample(slug)!;
+    return { id: `p${i + 1}`, name, spec, selection, createdAt: AT, updatedAt: AT };
+  });
+
+export const PROJECTS = saved([
+  ["eman-yotoqxona-shkafi", "Yotoqxona shkafi"],
+  ["mat-yashil-shkaf", "Yashil variant"],
+  ["sakkiz-tortmali-komod", "Komod"],
+  ["ish-stoli-tortmali", "Ish stoli"],
+  ["tokchali-tv-devor", "TV devor"],
+]);
+
+export function roomPlans(): Plan[] {
+  const bedroom = { ...samplePlan("Yotoqxona"), id: "bedroom", updatedAt: AT };
+  const hall = { ...emptyPlan("Mehmonxona"), id: "hall", width: 5200, length: 3600, updatedAt: "2026-12-27T10:00:00.000Z" };
+  const { spec, selection } = PROJECTS[4]!;
+  return [bedroom, addItem(hall, "TV devor", { spec, selection })!.plan];
+}
+
+/** What the browser of a customer with work in it holds. */
+export const storage = (projects: SavedProject[] = PROJECTS, plans: Plan[] = roomPlans()): Record<string, string> => ({
+  "xonabop.projects.v2": JSON.stringify(projects),
+  "xonabop.projects.rooms.v1": JSON.stringify(plans),
+});

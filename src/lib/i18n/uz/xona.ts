@@ -100,6 +100,9 @@ export const xona = {
   },
 
   back: {
+    /** Link in the constructor's header, the short one for a phone. */
+    link: "Xonaga qaytish",
+    short: "Xonaga",
     updated: (name: string, size: string) => `${name} konstruktordagidek yangilandi: ${size}.`,
     same: (name: string) => `${name} oʻzgarmadi.`,
     undo: "Bekor qilish",

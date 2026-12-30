@@ -31,8 +31,8 @@ export const hisobim = {
     broken: "Bu mebel hozirgi qoidalar bilan yasalmaydi.",
   },
   compare: {
+    mark: "Taqqoslash",
     add: "Taqqoslashga qoʻshish",
-    out: "Taqqoslashdan olish",
     title: "Yonma-yon",
     one: "Yana bittasini belgilang, yonma-yon turadi.",
     max: "Bir vaqtda 3 tasi taqqoslanadi.",
@@ -46,7 +46,7 @@ export const hisobim = {
     days: "Tayyor boʻladi",
     cheapest: "eng arzoni",
     fastest: "eng tezi",
-    more: (sum: string) => `+${sum}`,
+    more: (sum: string) => `+${sum} soʻm`,
   },
   rooms: {
     title: "Xona rejalarim",
