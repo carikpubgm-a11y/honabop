@@ -25,7 +25,7 @@ export const explode = {
     fronts: "Tortmalarni relsga qoʻying, old taxtasi va tutqichini mahkamlang.",
     join: "Korpuslarni yonma-yon qoʻyib, bir-biriga torting.",
     cover: "Stol ustini qoʻying va pastdan mahkamlang.",
-    panels: "Devor paneli va toʻldirgichlarni oʻrnating.",
+    panels: "Tsokol, devor paneli va toʻldirgichlarni oʻrnating.",
     doors: "Eshiklarni petlyaga osing, tirqishini tekislang, tutqichini mahkamlang.",
   },
   drawing: {

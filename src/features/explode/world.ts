@@ -32,6 +32,7 @@ import {
 } from "three";
 import { offsetAt, type ExplodePlan, type FurnitureBuild, type TierSelection, type Vec3 } from "@/lib/contracts";
 import { VIEW } from "@/lib/explode/parts";
+import { assembly } from "@/lib/explode/assembly";
 import { boardGeometry, centreOf } from "@/features/viewer3d/boards";
 import { hardwareGroups, type HardwareGroup } from "@/features/viewer3d/hardware";
 import { piecesOf, type Piece } from "@/features/viewer3d/pieces";
@@ -226,11 +227,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   scene.add(ground);
   free.push(ground.geometry, ground.material);
 
-  const stepOf = new Map<string, number>();
-  for (const step of plan.steps) {
-    for (const id of step.partIds) stepOf.set(id, step.no);
-    for (const line of step.hardware) for (const id of line.placeIds) stepOf.set(id, step.no);
-  }
+  const together = assembly(build, plan);
 
   let size = { width: 1, height: 1, inset: { top: 0, right: 0, bottom: 0, left: 0 } };
   let shown = "";
@@ -244,9 +241,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     const move = plan.moves[id];
     if (!move) return [0, 0, 0];
     if (state.step === null) return offsetAt(move, state.t);
-    const own = stepOf.get(id) ?? 1;
-    if (own > state.step) return null;
-    return own < state.step ? [0, 0, 0] : offsetAt({ offset: move.offset, from: 0, to: 1 }, state.t);
+    return together.at(id, state.step, state.t);
   };
 
   function place() {

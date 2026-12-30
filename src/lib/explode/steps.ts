@@ -42,8 +42,12 @@ const PER_UNIT = new Set<Stage>(["base", "dividers", "top", "back", "stand", "ru
 export function assemblySteps(build: FurnitureBuild): AssemblyStep[] {
   const units = [...new Set(build.parts.flatMap((p) => (p.unit === undefined ? [] : [p.unit])))];
   const several = units.length > 1;
+  // A shelf standing on a desk top is built after the top is on.
+  const cover = build.parts.find((p) => p.name === "worktop");
+  const onTop = new Set(cover ? units.filter((unit) => Math.min(...build.parts.filter((p) => p.unit === unit).map((p) => p.y)) === cover.y + cover.h) : []);
   const rank = (stage: Stage, unit: string | undefined) => {
     const s = STAGES.indexOf(stage);
+    if (unit !== undefined && onTop.has(unit) && PER_UNIT.has(stage)) return 1000 + STAGES.indexOf("cover") + (s + 1) / 100;
     if (!several || !PER_UNIT.has(stage)) return 1000 + s;
     return (unit === undefined ? units.length : units.indexOf(unit)) * STAGES.length + s - 1000 * units.length;
   };
@@ -64,7 +68,8 @@ export function assemblySteps(build: FurnitureBuild): AssemblyStep[] {
 
   const at = new Map<string, Spot>();
   for (const part of build.parts) {
-    const stage = STAGE_OF[part.name];
+    // One plinth under several cabinets goes on when they stand together.
+    const stage = several && part.unit === undefined && part.name === "plinth" ? "panels" : STAGE_OF[part.name];
     at.set(part.id, { stage, unit: part.unit });
     slot(stage, part.unit).parts.push(part);
   }
