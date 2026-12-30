@@ -150,7 +150,7 @@ function grainAxis(role: PartRole, w: number, h: number, d: number): Part["grain
   return w === longest ? "x" : h === longest ? "y" : "z";
 }
 
-/** Direction of the one visible edge of a body part. */
+/** Direction of the front edge of a body part. */
 const VISIBLE_EDGE: Partial<Record<PartName, Part["grain"]>> = {
   side: "y",
   divider: "y",
@@ -158,12 +158,37 @@ const VISIBLE_EDGE: Partial<Record<PartName, Part["grain"]>> = {
   "drawer-side": "z",
 };
 
-function edgesOf(part: Part): Edges {
+/**
+ * A top that lies on the sides shows its sawn ends, except where another board
+ * stands against them. A top between the sides never does.
+ */
+function openEnds(part: Part, parts: Part[]): number {
+  const shown = (end: number, side: -1 | 1) =>
+    !parts.some(
+      (other) =>
+        other !== part &&
+        other.role !== "metal" &&
+        (side < 0 ? other.x + other.w : other.x) === end &&
+        other.y < part.y + part.h &&
+        part.y < other.y + other.h &&
+        other.z < part.z + part.d &&
+        part.z < other.z + other.d,
+    );
+  return Number(shown(part.x, -1)) + Number(shown(part.x + part.w, 1));
+}
+
+function edgesOf(part: Part, parts: Part[]): Edges {
   if (part.role === "front" || part.role === "door" || part.role === "worktop")
     return { a1: FRONT_EDGE, a2: FRONT_EDGE, b1: FRONT_EDGE, b2: FRONT_EDGE };
   if (part.role === "back") return { a1: 0, a2: 0, b1: 0, b2: 0 };
   const alongGrain = (VISIBLE_EDGE[part.name] ?? "x") === part.grain;
-  return { a1: alongGrain ? BODY_EDGE : 0, a2: 0, b1: alongGrain ? 0 : BODY_EDGE, b2: 0 };
+  const front = BODY_EDGE;
+  if (part.name === "top") {
+    const open = openEnds(part, parts);
+    const [one, two] = [open > 0 ? BODY_EDGE : 0, open > 1 ? BODY_EDGE : 0];
+    return alongGrain ? { a1: front, a2: 0, b1: one, b2: two } : { a1: one, a2: two, b1: front, b2: 0 };
+  }
+  return { a1: alongGrain ? front : 0, a2: 0, b1: alongGrain ? 0 : front, b2: 0 };
 }
 
 function toCutList(parts: Part[]): CutItem[] {
@@ -175,8 +200,8 @@ function toCutList(parts: Part[]): CutItem[] {
     const across = (["x", "y", "z"] as const).find((axis) => axis !== thickness && axis !== part.grain)!;
     const a = size[part.grain];
     const b = size[across];
-    const edges = edgesOf(part);
-    const key = `${part.name}|${a}|${b}|${edges.a1}`;
+    const edges = edgesOf(part, parts);
+    const key = `${part.name}|${a}|${b}|${edges.a1}|${edges.a2}|${edges.b1}|${edges.b2}`;
     const existing = items.get(key);
     if (existing) {
       existing.qty++;
