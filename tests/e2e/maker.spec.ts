@@ -1,0 +1,186 @@
+import type { Page } from "@playwright/test";
+import { amountIn, button, expect, heading, test } from "./helpers";
+
+/* The maker's cabinet with the six sample orders that the maker adds by hand. */
+
+const isPhone = (page: Page) => page.viewportSize()!.width < 1024;
+
+async function addSamples(page: Page) {
+  await page.goto("/usta");
+  await button(page, "Namuna buyurtmalar qoʻshish").click();
+  await expect(heading(page, "Navbatdagi ishlar")).toBeVisible({ timeout: 30_000 });
+}
+const orders = (page: Page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("xonabop.demo.orders")!) as { id: string; number: string; status: string; quote: { total: number }; customer: { name: string } }[]);
+const statusOf = async (page: Page, number: string) => (await orders(page)).find((order) => order.number === number)!.status;
+const card = (page: Page, number: string) => page.getByTestId("board-card").filter({ hasText: number }).locator("visible=true");
+
+test("the board moves an order with a mouse or a thumb, and takes it back", async ({ page }) => {
+  await addSamples(page);
+  await page.goto("/usta/buyurtmalar");
+  if (isPhone(page)) {
+    await page.getByRole("group", { name: "Bosqichlar" }).getByRole("button", { name: /Yigʻildi/ }).click();
+    await card(page, "X-1002").getByRole("button", { name: "Yoʻlda deb belgilash" }).click();
+  } else {
+    const from = (await card(page, "X-1002").boundingBox())!;
+    const to = (await page.locator('section[data-lane="delivering"]').boundingBox())!;
+    await page.mouse.move(from.x + 40, from.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 60, to.y + 120, { steps: 8 });
+    await page.mouse.up();
+  }
+  await expect.poll(() => statusOf(page, "X-1002")).toBe("delivering");
+  await button(page, "Qaytarish").locator("visible=true").click();
+  await expect.poll(() => statusOf(page, "X-1002")).toBe("assembled");
+});
+
+test("the board works from the keyboard and never cuts what is not measured", async ({ page }) => {
+  await addSamples(page);
+  await page.goto("/usta/buyurtmalar");
+  if (isPhone(page)) await page.getByRole("group", { name: "Bosqichlar" }).getByRole("button", { name: /Yigʻildi/ }).press("Enter");
+  await card(page, "X-1002").getByRole("button", { name: /Yoʻlda|→/ }).first().press("Enter");
+  await expect.poll(() => statusOf(page, "X-1002")).toBe("delivering");
+  if (isPhone(page)) return;
+  const from = (await card(page, "X-1005").boundingBox())!;
+  const to = (await page.locator('section[data-lane="cut"]').boundingBox())!;
+  await page.mouse.move(from.x + 40, from.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 60, to.y + 120, { steps: 8 });
+  await page.mouse.up();
+  expect(await statusOf(page, "X-1005")).toBe("accepted");
+});
+
+test("two windows: the later one is told, nothing is lost", async ({ page, context }) => {
+  await addSamples(page);
+  const id = (await orders(page)).find(({ number }) => number === "X-1006")!.id;
+  await page.goto(`/usta/buyurtma/${id}`);
+  await expect(button(page, "Qabul qilish")).toBeEnabled();
+  const other = await context.newPage();
+  // The old window does not hear of the change.
+  await page.evaluate(() => window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true));
+  await other.goto(`/usta/buyurtma/${id}`);
+  await button(other, "Qabul qilish").click();
+  await expect(button(other, "Kesildi deb belgilash")).toBeEnabled();
+  if (await button(page, "Qabul qilish").isVisible()) await button(page, "Qabul qilish").click();
+  await expect(button(page, "Kesildi deb belgilash")).toBeVisible();
+  expect(await statusOf(page, "X-1006")).toBe("accepted");
+});
+
+test("joint cutting takes a shelf piece, saves a sheet and puts the new offcuts away", async ({ page }) => {
+  await addSamples(page);
+  await page.goto("/usta/qoldiqlar");
+  await button(page, "Qoldiq qoʻshish").click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Material").selectOption({ label: "Yogʻoch naqshli LDSP" });
+  await form.getByLabel("A, naqsh boʻylab").fill("2300");
+  await form.getByLabel("B, koʻndalang").fill("800");
+  await button(page, "Saqlash").click();
+  await expect(page.getByRole("button", { name: /Tuzatish: 2\s300 × 800/ })).toBeVisible();
+
+  await page.goto("/usta/kesish");
+  for (const box of await page.getByRole("checkbox", { name: /X-100[34]/ }).all()) await box.check();
+  const figures = page.locator("dl").first();
+  await expect(figures).toContainText("Ombordagi qoldiq bilan");
+  const [alone, joined, withShelf] = (await figures.locator("dd").allInnerTexts()).map((text) => parseInt(text, 10)) as [number, number, number];
+  expect(joined).toBeLessThanOrEqual(alone);
+  expect(withShelf).toBeLessThan(joined);
+  await expect(page.locator('[data-sheet]:not([data-sheet*="shelf"])')).toHaveCount(withShelf);
+  await expect(page.locator('[data-sheet*="shelf"]')).toHaveCount(1);
+
+  await button(page, "Kesildi deb belgilash").locator("visible=true").click();
+  await expect(page.getByText(/Kesildi: X-100\d, X-100\d/)).toBeVisible();
+  expect([await statusOf(page, "X-1003"), await statusOf(page, "X-1004")]).toEqual(["cut", "cut"]);
+  await page.goto("/usta/qoldiqlar");
+  await expect(page.getByRole("button", { name: /^Tuzatish/ }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Tuzatish: 2\s300 × 800/ })).toHaveCount(0);
+});
+
+test("the calendar gives waiting work a day and takes it back", async ({ page }) => {
+  await addSamples(page);
+  await page.goto("/usta/kalendar");
+  if (isPhone(page)) await page.getByRole("button", { name: /kun kutmoqda/ }).click();
+  await page.getByRole("button", { name: /X-1004.*Yetkazish/ }).locator("visible=true").click();
+  const day = await page.evaluate(() => new Date(Date.now() + 5 * 3_600_000 + 2 * 86_400_000).toISOString().slice(0, 10));
+  await page.getByRole("dialog").getByLabel("Kun").fill(day);
+  await page.getByRole("dialog").getByLabel("Soat").fill("11:30");
+  await button(page, "Saqlash").click();
+  const cell = page.locator(`[data-day="${day}"]`).locator("visible=true");
+  await expect(cell).toContainText("11:30");
+  await cell.getByRole("button", { name: /11:30/ }).click();
+  await button(page, "Oʻchirish").click();
+  await expect(cell.filter({ hasText: "11:30" })).toHaveCount(0);
+  await button(page, "Qaytarish").click();
+  await expect(cell).toContainText("11:30");
+});
+
+test("the printed set, the table and the fastener rules agree", async ({ page }) => {
+  await addSamples(page);
+  const { id } = (await orders(page)).find(({ number }) => number === "X-1004")!;
+  await page.goto(`/usta/buyurtma/${id}`);
+  await expect(heading(page, "Detallar roʻyxati")).toBeVisible();
+  const said = await page.getByRole("main").innerText();
+  await page.goto(`/usta/buyurtma/${id}/hujjatlar`);
+  await expect(page.locator("[data-part-row]").first()).toBeAttached();
+  const rows = await page.locator("[data-part-row]").count();
+  expect(said).toMatch(new RegExp(`${rows} xil`));
+  await expect(page.getByRole("main")).toContainText("tasdiqlanmagan");
+
+  await page.goto("/usta/qoidalar");
+  await page.getByRole("switch", { name: "Qoidalarni tasdiqlayman" }).click();
+  await expect(page.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: /^Mixlar orasi.*koʻpaytirish/ }).click();
+  await expect(page.getByText("Saqlandi", { exact: true })).toBeVisible();
+  await page.goto(`/usta/buyurtma/${id}`);
+  await expect(heading(page, "Detallar roʻyxati")).toBeVisible();
+  await expect(page.getByText("tasdiqlanmagan")).toHaveCount(0);
+});
+
+test("the report is exactly the sum of the orders, and a customer is found by phone", async ({ page }) => {
+  await addSamples(page);
+  const total = (await orders(page)).reduce((sum, order) => sum + order.quote.total, 0);
+  await page.goto("/usta/hisobot");
+  await expect(page.locator("dl")).toBeVisible();
+  expect(amountIn(await page.locator("dl").innerText())).toBe(total);
+  await page.goto("/usta/mijozlar");
+  await page.getByRole("searchbox").fill("000 00 04");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Nodira, namuna"]);
+});
+
+test("the maker's own page is kept with its colour and samples", async ({ page }) => {
+  await page.goto("/usta/sahifa");
+  await page.getByLabel("Sarlavha").fill("Oshxona va shkaf");
+  await page.locator('label[title="Koʻk"]').click();
+  await page.getByRole("checkbox", { name: /Mat yashil oshxona/ }).check();
+  await button(page, "Saqlash").click();
+  await expect(page.getByText("Saqlandi", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Sarlavha")).toHaveValue("Oshxona va shkaf");
+  await expect(page.getByRole("radio", { name: "Koʻk" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /Mat yashil oshxona/ })).toBeChecked();
+});
+
+const PAGES = ["", "/buyurtmalar", "/kalendar", "/kesish", "/qoldiqlar", "/narxlar", "/qoidalar", "/mijozlar", "/hisobot", "/sahifa", "/havola"];
+for (const full of [false, true])
+  test(`no page of the ${full ? "full" : "empty"} cabinet is wider than its screen`, async ({ page }) => {
+    const paths = PAGES.map((path) => `/usta${path}`);
+    if (full) {
+      await addSamples(page);
+      const { id } = (await orders(page)).find(({ number }) => number === "X-1004")!;
+      paths.push(`/usta/buyurtma/${id}`, `/usta/buyurtma/${id}/hujjatlar`);
+    }
+    for (const path of paths) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      for (const width of isPhone(page) ? [360, 390, 430] : [768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
+test("/admin does not exist in production without a login", async ({ request }) => {
+  const answer = await request.get("/admin");
+  expect(answer.status()).toBe(404);
+  const html = await answer.text();
+  for (const secret of ["Sayt egasi", "Demo soʻrovlar"]) expect(html).not.toContain(`>${secret}<`);
+});
