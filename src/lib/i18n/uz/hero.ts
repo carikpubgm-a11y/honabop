@@ -34,7 +34,8 @@ export const hero = {
   kinds: {
     title: "Nima yigʻamiz?",
     all: "Hamma turlar",
-    from: (price: string) => `${price}dan`,
+    /** Rounded up to ten thousand: the cheapest one never costs more than this. */
+    from: (som: number) => `${(Math.ceil(som / 10_000) / 100).toFixed(2).replace(/0+$/, "").replace(/\.$/, "").replace(".", ",")}\u00A0mln\u00A0soʻmdan`,
   },
   sample: {
     title: "Enini oʻzgartirib koʻring",
@@ -61,7 +62,6 @@ export const hero = {
   },
   steps: {
     title: "Buyurtma qanday boʻladi",
-    sizes: ["Eni", "Boʻyi", "Chuqurligi"],
     items: (demo: boolean) => [
       { title: "Joyni oʻlchaysiz", about: "Eni, boʻyi va chuqurligi. Qayerdan oʻlchashni rasm bilan koʻrsatamiz." },
       { title: "Yigʻasiz va narxini koʻrasiz", about: "Ichini va yuzasini tanlaysiz. Narx har oʻzgarishda yangilanadi." },

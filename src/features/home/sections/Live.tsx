@@ -43,7 +43,8 @@ export default function Live({ heading }: { heading: ReactNode }) {
   const design: Design = { spec, selection };
   return (
     <div className="lg:grid lg:min-h-[max(42rem,calc(100svh-3.75rem))] lg:grid-cols-[minmax(0,1.5fr)_minmax(29rem,1fr)]">
-      <div className={s.stage}>
+      <div className={s.pin}>
+        <div className={s.stage}>
         <RoomStage
           build={build}
           selection={selection}
@@ -59,6 +60,14 @@ export default function Live({ heading }: { heading: ReactNode }) {
           <SizeOver stage={stage} width={width} height={spec.height} depth={spec.depth} />
         </RoomStage>
         <p className="pointer-events-none absolute bottom-2 right-2 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.common.render}</p>
+        </div>
+        {/* On a phone the sum stays beside the wardrobe while a finger moves its size. */}
+        <p aria-hidden className="flex items-center justify-between gap-3 border-b border-line bg-paper px-5 py-2 tabular-nums md:px-8 lg:hidden">
+          <span className="flex items-center gap-2 text-sm">
+            {text.price} {offer.isSample ? <SamplePriceTag /> : null}
+          </span>
+          <span className="display text-[1.8rem]">{formatSom(offer.total)}</span>
+        </p>
       </div>
       <div className="flex flex-col gap-y-6 px-5 pb-16 pt-7 md:px-8 lg:justify-center lg:py-10 xl:px-12">
         {heading}
@@ -71,7 +80,7 @@ export default function Live({ heading }: { heading: ReactNode }) {
             {boards.map((item) => (
               <label key={item.id} className="group cursor-pointer">
                 <input type="radio" name="yuza" className="peer sr-only" checked={item === board} onChange={() => setBoard(item)} />
-                <span className="relative block aspect-[8/5] overflow-hidden rounded-sm outline-offset-3 outline-measure peer-checked:outline-3 peer-focus-visible:outline-3">
+                <span className="relative block aspect-[8/5] overflow-hidden rounded-sm outline-offset-3 outline-measure after:absolute after:inset-0 after:rounded-sm after:border-0 after:border-measure peer-checked:after:border-4 peer-focus-visible:outline-3">
                   <RenderImage id={`material-${item.id}`} alt="" sizes="(max-width: 1023px) 32vw, 13vw" cover className={s.board} />
                 </span>
                 <span className="mt-1.5 block text-sm font-semibold leading-tight group-hover:underline">{item.name}</span>
@@ -83,7 +92,7 @@ export default function Live({ heading }: { heading: ReactNode }) {
         <dl aria-live="polite" className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 tabular-nums">
           <Fact term={text.parts}>{text.partsCount(build.parts.length)}</Fact>
           <Fact term={text.lead}>{text.leadDays(offer.leadDays)}</Fact>
-          <Fact term={text.price} note={offer.isSample ? <SamplePriceTag /> : null}>
+          <Fact className="max-lg:sr-only" term={text.price} note={offer.isSample ? <SamplePriceTag /> : null}>
             {formatSom(offer.total)}
           </Fact>
         </dl>
@@ -96,9 +105,9 @@ export default function Live({ heading }: { heading: ReactNode }) {
 }
 const PAD = { x: 200, top: 300, bottom: 130 };
 
-function Fact({ term, note, children }: { term: string; note?: ReactNode; children: ReactNode }) {
+function Fact({ term, note, className, children }: { term: string; note?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <div>
+    <div className={className}>
       <dt className="flex items-center gap-2 text-sm">
         {term} {note}
       </dt>

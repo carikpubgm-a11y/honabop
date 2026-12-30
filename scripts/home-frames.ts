@@ -21,10 +21,13 @@ const draft = args.includes("--draft");
 const words = args.filter((arg) => !arg.startsWith("--"));
 
 function run(script: string, ...params: string[]) {
-  const result = spawnSync(python, [path.join(tools, script), ...params], { encoding: "utf8", env: { ...process.env, PYTHONWARNINGS: "ignore" } });
+  const result = spawnSync(python, [path.resolve(tools, script), ...params], { encoding: "utf8", env: { ...process.env, PYTHONWARNINGS: "ignore" } });
   if (result.status !== 0) throw new Error(`${script} failed\n${result.stdout}\n${result.stderr}`);
   return result.stdout;
 }
+
+/** A frame is made again when its scene changes, one of the warm stage also when its lamp does. */
+const look = readFileSync(path.join(root, "scripts/home-render.py"), "utf8");
 
 mkdirSync(path.join(cache, "draft"), { recursive: true });
 run("textures.py");
@@ -34,13 +37,13 @@ const frames = allFrames().sort((a, b) => Number(first.test(b.id)) - Number(firs
 for (const { id, scene } of frames) {
   if (words.length > 0 && !words.includes(id) && !words.some((word) => word.endsWith("*") && id.startsWith(word.slice(0, -1)))) continue;
   const json = JSON.stringify(scene());
-  const hash = createHash("sha256").update(json).digest("hex");
+  const hash = createHash("sha256").update(json).update(id.includes("apart") ? look : "").digest("hex");
   const png = path.join(cache, draft ? "draft" : ".", `${id}.png`);
   const mark = `${png}.hash`;
   if (existsSync(png) && existsSync(mark) && readFileSync(mark, "utf8") === hash) continue;
   const file = path.join(cache, `${id}.json`);
   writeFileSync(file, json);
-  const log = run("render.py", file, png, ...(draft ? ["--scale", "0.4", "--samples", "20"] : []));
+  const log = run("../home-render.py", file, png, ...(draft ? ["--scale", "0.4", "--samples", "20"] : []));
   writeFileSync(mark, hash);
   console.log(log.split("\n").find((line) => line.startsWith(id)) ?? id);
 }

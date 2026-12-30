@@ -93,13 +93,10 @@ describe("sizes beside the pieces", () => {
     const aspect = FRAME[shape].width / FRAME[shape].height;
     const solids = placed(storyBuild, shape);
     for (const label of labelsOf(shape)) {
-      const rows = storyParts.filter((part) => label.nos.includes(part.no));
-      expect(rows.reduce((sum, row) => sum + row.qty, 0)).toBe(label.qty);
-      for (const row of rows) {
-        expect(row).toMatchObject({ name: label.name, a: label.a });
-        expect(label.b).toContain(row.b);
-      }
-      const ids = rows.flatMap((row) => row.partIds);
+      const row = storyParts.find((part) => part.no === label.no)!;
+      expect(row).toMatchObject({ name: label.name, a: label.a, b: label.b });
+      if (label.qty !== null) expect(row.qty).toBe(label.qty);
+      const ids = row.partIds;
       // The end of the line and the pixels around it all lie on that piece.
       const [dx, dz] = [camera.to[0] - camera.at[0], camera.to[2] - camera.at[2]];
       const flat = Math.hypot(dx, dz);

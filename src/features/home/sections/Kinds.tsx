@@ -3,7 +3,6 @@ import { RenderImage, SamplePriceTag } from "@/components/ui";
 import { cheapestOf } from "@/features/katalog/facts";
 import type { FurnitureKind } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { kindItems } from "./pictures";
 
@@ -41,7 +40,7 @@ export function Kinds() {
                     <span className="display text-[1.75rem] decoration-2 underline-offset-4 group-hover:underline lg:text-[2rem]">{name}</span>
                     {cheapest ? (
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="whitespace-nowrap font-semibold">{text.from(formatSom(cheapest.total))}</span>
+                        <span className="whitespace-nowrap font-semibold">{text.from(cheapest.total)}</span>
                         {cheapest.isSample ? <SamplePriceTag /> : null}
                       </span>
                     ) : null}

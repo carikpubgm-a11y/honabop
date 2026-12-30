@@ -1,19 +1,24 @@
 /* On a phone the wardrobe stays in sight while its size and surface are chosen under it. */
-.stage {
+.pin {
   position: sticky;
   top: 3.75rem;
   z-index: 1;
-  height: clamp(15rem, round(40svh, 1px), 22rem);
+}
+.stage {
+  position: relative;
+  height: clamp(14rem, round(36svh, 1px), 20rem);
 }
 @media (min-width: 1024px) {
-  .stage {
+  .pin {
     position: relative;
     top: 0;
-    height: auto;
+  }
+  .stage {
+    height: 100%;
   }
 }
 @media (max-height: 540px) and (max-width: 1023px) {
-  .stage {
+  .pin {
     position: relative;
     top: 0;
   }

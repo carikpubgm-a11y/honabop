@@ -5,13 +5,13 @@ import { storyBuild, storyDesign, storyPlan } from "./scenes";
 
 /** A size beside one piece of the wardrobe. Everything but the place of the words comes from the engine. */
 export interface StoryLabel {
-  /** Two numbers where doors differ by a millimetre: to the eye they are one thing. */
-  nos: number[];
+  no: number;
   name: PartName;
   /** Finished size, mm. */
   a: number;
-  b: [number] | [number, number];
-  qty: number;
+  b: number;
+  /** Pieces of this size, or null where others that look the same have another number. */
+  qty: number | null;
   /** Middle of the words, share of the picture. */
   x: number;
   y: number;
@@ -71,7 +71,7 @@ export function labelsOf(shape: Shape): StoryLabel[] {
   return PICKS[shape].map(({ name, near, at }) => {
     const rows = rowsOf(name);
     const ids = rows.flatMap((row) => row.partIds);
-    let best = { x: 0, y: 0 };
+    let best = { x: 0, y: 0, id: "" };
     let gap = Infinity;
     for (const solid of solids.filter((item) => ids.includes(item.id)))
       for (const point of faceOf(solid)) {
@@ -79,24 +79,15 @@ export function labelsOf(shape: Shape): StoryLabel[] {
         const distance = Math.hypot(seen.x - near[0], seen.y - near[1]);
         if (distance >= gap || firstHit(solids, camera.at, point) !== solid.id) continue;
         gap = distance;
-        best = { x: seen.x, y: seen.y };
+        best = { x: seen.x, y: seen.y, id: solid.id };
       }
     if (gap === Infinity) throw new Error(`no visible spot on ${name} (${shape})`);
-    const [least, most] = [Math.min(...rows.map((row) => row.b)), Math.max(...rows.map((row) => row.b))];
-    return {
-      nos: rows.map((row) => row.no),
-      name,
-      a: rows[0]!.a,
-      b: least === most ? [least] : [least, most],
-      qty: rows.reduce((sum, row) => sum + row.qty, 0),
-      x: at[0],
-      y: at[1],
-      target: best,
-    };
+    const row = rows.find(({ partIds }) => partIds.includes(best.id))!;
+    return { no: row.no, name, a: row.a, b: row.b, qty: rows.length > 1 ? null : row.qty, x: at[0], y: at[1], target: { x: best.x, y: best.y } };
   });
 }
 
-/** The first row of this name and those that look the same. */
+/** The first row of this name and those that look the same: doors differ by a millimetre. */
 export function rowsOf(name: PartName): NumberedPart[] {
   const rows = storyParts.filter((part) => part.name === name);
   return rows.filter((row) => row.a === rows[0]!.a && Math.abs(row.b - rows[0]!.b) <= 1);

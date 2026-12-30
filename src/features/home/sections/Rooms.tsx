@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ButtonLink, RenderImage, SamplePriceTag } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
@@ -18,8 +18,8 @@ export interface Room {
   href: string;
 }
 
-/** One picture across the whole page and a row of names that changes it. */
-export function Rooms({ rooms }: { rooms: Room[] }) {
+/** The names stand beside the picture on a large screen and under it on a phone: the furniture is never cut and never covered. */
+export function Rooms({ heading, rooms }: { heading: ReactNode; rooms: Room[] }) {
   const [at, setAt] = useState(0);
   /** Rooms once looked at stay, so that going back shows them at once. */
   const [seen, setSeen] = useState<readonly number[]>([0]);
@@ -29,50 +29,51 @@ export function Rooms({ rooms }: { rooms: Room[] }) {
     setSeen((before) => (before.includes(i) ? before : [...before, i]));
   };
   return (
-    <>
-      <div className="relative h-[clamp(20rem,96vw,30rem)] overflow-hidden bg-paper-deep md:h-[clamp(26rem,min(90svh,62vw),62rem)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(24rem,1fr)_minmax(0,min(69vw,calc(150svh-5.6rem)))] xl:grid-rows-[auto_1fr]">
+      <div className="px-5 pb-7 pt-16 md:px-8 md:pt-24 xl:pb-0 xl:pt-10 xl:pl-[clamp(1.25rem,4vw,4rem)]">{heading}</div>
+      <div className="relative aspect-[5/4] overflow-hidden bg-paper-deep md:aspect-[3/2] xl:aspect-auto xl:min-h-[calc(min(69vw,150svh-5.6rem)/1.5)] xl:col-start-2 xl:row-span-2 xl:row-start-1">
         {rooms.map(({ slug, render, title, size }, i) =>
           seen.includes(i) ? (
             <RenderImage
               key={slug}
               id={render}
               alt={i === at ? text.alt(title, size) : ""}
-              sizes="max(100vw, 45rem)"
+              sizes="(max-width: 1279px) 120vw, 69vw"
               cover
               className={cx("!absolute inset-0 transition-opacity duration-500 [&_img]:object-[62%_50%]", i === at ? "opacity-100" : "opacity-0")}
             />
           ) : null,
         )}
       </div>
-      <div className="page-x grid gap-x-12 gap-y-5 pb-16 pt-5 md:pb-24 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
-        <div>
-          <fieldset className="noscript:hidden">
-            <legend className="sr-only">{text.pick}</legend>
-            <div className="-mx-5 flex gap-x-7 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:gap-x-10 md:px-0">
-              {rooms.map(({ slug, name }, i) => (
-                <label key={slug} className="shrink-0 cursor-pointer">
-                  <input type="radio" name="xona" className="peer sr-only" checked={i === at} onChange={() => choose(i)} />
-                  <span className="display block border-b-4 border-transparent pb-1.5 pt-2 text-[1.9rem] text-graphite-soft hover:text-graphite peer-checked:border-graphite peer-checked:text-graphite peer-focus-visible:outline-3 peer-focus-visible:-outline-offset-3 peer-focus-visible:outline-measure lg:text-[2.6rem]">
-                    {name}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <p aria-live="polite" className="mt-4 text-lg md:text-xl">
-            {room.title}. <span className="whitespace-nowrap">{room.size}</span>
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 lg:flex-col lg:items-end lg:pt-3">
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {room.isSample ? <SamplePriceTag /> : null}
-            <span className="display text-[2rem] tabular-nums lg:text-[2.6rem]">{room.price}</span>
-          </p>
-          <ButtonLink href={room.href} prefetch={false} className="min-h-13 px-7 text-lg max-sm:w-full">
+      <div className="flex flex-col gap-y-5 px-5 pb-10 pt-4 md:px-8 md:pb-16 xl:justify-between xl:gap-y-8 xl:pb-10 xl:pt-6 xl:pl-[clamp(1.25rem,4vw,4rem)]">
+        <fieldset className="min-w-0 noscript:hidden">
+          <legend className="sr-only">{text.pick}</legend>
+          <div className="-mx-5 flex gap-x-7 overflow-x-auto px-5 [scrollbar-width:none] md:-mx-8 md:gap-x-10 md:px-8 xl:mx-0 xl:grid xl:px-0">
+            {rooms.map(({ slug, name }, i) => (
+              <label key={slug} className="relative shrink-0 cursor-pointer">
+                <input type="radio" name="xona" className="peer sr-only" checked={i === at} onChange={() => choose(i)} />
+                <span className="display block border-b-4 border-transparent pb-1.5 pt-2 text-[1.9rem] text-graphite-soft hover:text-graphite peer-checked:border-graphite peer-checked:text-graphite peer-focus-visible:outline-3 peer-focus-visible:-outline-offset-3 peer-focus-visible:outline-measure xl:border-b-0 xl:border-l-4 xl:py-2 xl:pl-4 xl:text-[clamp(1.75rem,2.3vw,2.5rem)]">
+                  {name}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="grid gap-y-4">
+          <div aria-live="polite">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="display text-[2rem] tabular-nums xl:text-[2.6rem]">{room.price}</span>
+              {room.isSample ? <SamplePriceTag /> : null}
+            </p>
+            <p className="mt-2 text-lg leading-snug">
+              {room.title}. <span className="whitespace-nowrap">{room.size}</span>
+            </p>
+          </div>
+          <ButtonLink href={room.href} prefetch={false} className="min-h-13 px-7 text-lg">
             {t.hero.adapt}
           </ButtonLink>
         </div>
       </div>
-    </>
+    </div>
   );
 }

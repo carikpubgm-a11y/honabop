@@ -1,7 +1,7 @@
 import { findSample } from "@/content/samples";
-import { type Design, type Vec3 } from "@/lib/contracts";
+import { type Design } from "@/lib/contracts";
 import { explode } from "@/lib/explode";
-import { emberScene, madeOf, roomScene, type Camera, type Scene, type SceneFitting } from "@/lib/scene";
+import { emberScene, madeOf, roomScene, type Scene, type SceneFitting } from "@/lib/scene";
 import { APART_FRAMES, DOOR_FRAMES } from "./files";
 import { cameraAt, FRAME, placeOf, smooth, SPREAD, type Shape } from "./camera";
 
@@ -22,9 +22,8 @@ const image = (shape: Shape, samples: number, scale = 1) => {
 /** `s`, 0..1: share of the way from the room to all pieces in the air. */
 export function apartScene(id: string, shape: Shape, s: number): Scene {
   const camera = { ...cameraAt(storyBuild, storyPlan, shape, s), aperture: 8 };
-  const last = cameraAt(storyBuild, storyPlan, shape, 1);
   const base = emberScene({ id, design: storyDesign, plan: storyPlan, t: s, seed: SEED, spread: SPREAD[shape], shape: image(shape, 32) });
-  return { ...base, camera, fittings: flyPast(base.fittings, s, last, shape), image: image(shape, 32) };
+  return { ...base, camera, fittings: atHome(base.fittings, s, shape), image: image(shape, 32) };
 }
 
 /** Right edge of the first section: a leaf open further right would keep the window light off the closed doors. */
@@ -52,46 +51,7 @@ export function homeScene(id: string, shape: Shape, open: number): Scene {
   return { ...base, camera, pieces: base.pieces.map(swing), fittings: base.fittings.map(swing), things, image: image(shape, 44, shape === "wide" ? 1.2 : 1) };
 }
 
-/** Places in the last frame without words or sizes, -1..1 from its middle, and the share of the way to the furniture. */
-const SPOTS: Record<Shape, readonly (readonly [number, number, number])[]> = {
-  wide: [[-0.66, -0.8, 0.11]],
-  tall: [[-0.76, -0.62, 0.13]],
-};
-
-/**
- * One of the real screws travels on towards the viewer and is out of focus
- * there. It is moved, not added: every frame holds the counts of the list.
- */
-function flyPast(fittings: SceneFitting[], s: number, last: Camera, shape: Shape): SceneFitting[] {
-  const long = fittings.filter((item) => item.type === "confirmat");
-  const spots = SPOTS[shape];
-  const chosen = new Map(spots.map((spot, i) => [long[Math.floor(((i + 0.5) * long.length) / spots.length)]!.id, { spot, i }]));
-  const way = smooth(Math.min(1, Math.max(0, (s - 0.3) / 0.7)));
-  const back = [last.at[0] - last.to[0], last.at[2] - last.to[2]] as const;
-  const distance = Math.hypot(...back);
-  const [nx, nz] = [back[0] / distance, back[1] / distance];
-  const half = 18 / last.lens;
-  const shift = (last.to[1] - last.at[1]) / distance;
-  const { width, height } = FRAME[shape];
-  return fittings.map((item) => {
-    const pick = chosen.get(item.id);
-    if (!pick && !item.tumble) return item;
-    // The scene builder sends some screws ahead for its own camera: those go back to their boards.
-    const { tumble: _, ...plain } = item;
-    const offset = placeOf(storyPlan, item.id, shape, s);
-    if (!pick) return { ...plain, offset };
-    const [u, v, share] = pick.spot;
-    const depth = distance * share;
-    const goal: Vec3 = [
-      last.at[0] - nx * depth + nz * u * half * depth,
-      last.at[1] + (shift + v * half * (height / width)) * depth,
-      last.at[2] - nz * depth - nx * u * half * depth,
-    ];
-    const moved = offset.map((from, a) => {
-      const middle = item.at[a]! + (item.axis[a]! * item.length) / 2;
-      return Math.round((from + (goal[a]! - middle - from) * way) * 100) / 100;
-    }) as unknown as Vec3;
-    const turn = (n: number) => Math.round(way * n * 10) / 10;
-    return { ...plain, offset: moved, tumble: [turn(130 + 37 * pick.i), turn(-80 + 61 * pick.i), turn(60 - 45 * pick.i)] };
-  });
+/** Every screw stays with its board: the scene builder sends some ahead for its own camera, and near this one they are only blots. */
+function atHome(fittings: SceneFitting[], s: number, shape: Shape): SceneFitting[] {
+  return fittings.map(({ tumble, ...item }) => (tumble ? { ...item, offset: placeOf(storyPlan, item.id, shape, s) } : item));
 }

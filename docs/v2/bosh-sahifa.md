@@ -24,10 +24,10 @@ Bitta kamera yo'li (`story/camera.ts`): kamera doim gorizontal, tik chiziqlar ti
 ## 5. Bo'limlar, har biri boshqa tuzilishda
 1. Hikoya: to'liq ekran, xona → terrakota → xona. Birinchi ekranda shkafning eni va bo'yi chizig'i, pastda 7 tur havolasi. Balandligi 360 svh, telefonda 300 svh, istalgan payt "Oʻtkazib yuborish".
 2. Mebel turlari: 7 turning hammasi rasm va eng past narxi bilan, har xil o'lchamli mozaika.
-3. Jonli bo'lak: 3D xona, ustida en chizig'i, enini suradigan chizg'ich, ostida olti yuza. Yuza tanlansa, shkaf shu zahoti o'zgaradi.
-4. Namunalar: bitta katta, ikkita kichik rasm.
-5. Buyurtma qanday bo'ladi: to'rt qadam, har biri haqiqiy rasm (2-qadam: konstruktorning o'z skrinshoti).
-6. Ustalar: to'q fonda chizma, jadval va kesish listi bitta raqamlash bilan.
+3. Jonli bo'lak: chapda 3D xona, o'ngda chizg'ich, olti yuza va narx, hammasi bitta ekranda. Telefonda 3D va narx tepada turadi, chizg'ich surilganda ikkalasi ko'rinib o'zgaradi.
+4. Tayyor loyihalar: to'rt xona, bitta katta rasm. Nomlar rasm yonida (telefonda ostida), mebel hech qachon kesilmaydi.
+5. Buyurtma qanday bo'ladi: bitta chiziq ustida to'rt qadam. Bo'sh joy rasmi, o'lchamli old ko'rinish va narx, eshiklar kesish listi, tayyor xona rasmi. 2 va 3-qadam hikoyadagi shkafdan hisoblanadi.
+6. Ustalar: to'q fonda chizma, jadval va kesish listi bitta raqamlash bilan. Telefonda chizma korpusga yaqinlashadi (raqam doirasi 25 px), eshik raqami bosilsa eshiklarga o'tadi.
 7. Savollar, keyin oxirgi tugma.
 
 ### Ekran shakllari
@@ -42,6 +42,7 @@ Bitta kamera yo'li (`story/camera.ts`): kamera doim gorizontal, tik chiziqlar ti
 11 bandning hammasi qo'llandi. O'zgacha qilingan joylari:
 - Turlar qatori planshet va yotiq telefonda hikoya davomida qoladi, chunki u yerda bo'sh joy bor.
 - Belgilar "bir ustunda" emas, har biri o'z detali yonida: chiziq qisqa va kesishmaydi.
+- Oldinda uchib turgan xira vint olib tashlandi: katta qilinsa ham dog'dek ko'rindi. Vintlar o'z detali yonida turadi.
 
 ## 6. Qayerda nima
 | Fayl | Vazifasi |
@@ -50,6 +51,8 @@ Bitta kamera yo'li (`story/camera.ts`): kamera doim gorizontal, tik chiziqlar ti
 | `story/camera.ts`, `scenes.ts`, `frames.ts` | Kadr sahnasi va kamera, Blender uchun ham, belgilar uchun ham bitta manba |
 | `story/player.ts` | Kadrlarni yuklash va canvas'ga chizish |
 | `story/labels.ts` | Detal belgisi qayerga tegishini kameradan hisoblaydi |
+| `scripts/home-render.py` | Render skripti, lampasi to'rt barobar katta: oq detallarda iflos soya qolmaydi |
+| `sections/cutting.ts` | Kesish rejasi: ustalar bo'limi va 3-qadam uchun bitta manba |
 | `scripts/home-frames.ts` → `scripts/home-web.py` | Kadrlarni chizish, keyin `public/hero` va `bosh-*` rasmlarga aylantirish |
 | `scripts/home-drawing.ts` | Raqamlangan chizma, `public/hero/chizma.svg` |
 
@@ -62,7 +65,7 @@ Eski testlar divan sahnasini tekshirardi. Ma'nosi saqlandi, faqat nishon almashd
 |---|---|---|---|
 | Orqaga skroll aynan o'sha rasm | 3 nuqta, WebGL canvas | **9 nuqta**, kadrlar canvas'i | Topshiriq 9 nuqta so'raydi |
 | Hikoya sarlavhalari va tugma nomi | "Bitta shkaf, N ta detal", "Shkaf yigʻish" | "Siz faqat oʻlcham kiritasiz", "Mebel yigʻish" | Matn namunalar ro'yxati bo'yicha o'zgardi |
-| Yangi | | Hikoya 3,6 ekrandan qisqa, matnsiz uzoq joyi yo'q, "Oʻtkazib yuborish" ishlaydi; birinchi ekranda 7 tur havolasi, pastda 7 rasm va narx; yuza tanlansa narx o'zgaradi | Namunalar ro'yxati |
+| Yangi | | Hikoya 3,6 ekrandan qisqa, matnsiz uzoq joyi yo'q, "Oʻtkazib yuborish" ishlaydi; birinchi ekranda 7 tur havolasi, pastda 7 rasm va narx; yuza tanlansa narx o'zgaradi; tayyor loyiha nomi klaviatura bilan tanlansa rasm, narx va tugma manzili o'zgaradi | Namunalar ro'yxati |
 | Matnlar ikkitasi birga ko'rinmaydi | bor | o'zgarmadi, canvas'ni yashirish olib tashlandi | Kadrlar yengil |
 | Harakatsiz rejim: 4 ta rasm | `[data-copy] img` | `[data-scene] img`, yangi sarlavhalar | Rasm endi matn ichida emas, ostida |
 | WebGL'siz: 4 ta statik rasm | WebGL'siz hikoya to'xtardi | Kadrlar kelmasa 4 ta rasm (yangi test). WebGL'siz hikoya to'liq ishlaydi, jonli bo'lak tekis chizma bo'ladi | Hikoyaga WebGL kerak emas |

@@ -27,12 +27,15 @@ const POSES: Record<Shape, { room: Pose; apart: Pose }> = {
   },
   tall: {
     room: { yaw: -22, rise: 1.5, lens: 38, window: { x0: 0.12, x1: 0.88, y0: 0.455, y1: 0.85 } },
-    apart: { yaw: -58, rise: 22, lens: 60, window: { x0: 0.05, x1: 0.95, y0: 0.31, y1: 0.95 } },
+    apart: { yaw: -58, rise: 22, lens: 60, window: { x0: 0.085, x1: 0.94, y0: 0.31, y1: 0.95 } },
   },
 };
 
 /** Shares of the way the boards fly: a phone has height to give and no width. */
 export const SPREAD: Record<Shape, Vec3> = { wide: [1, 1, 0.66], tall: [0.85, 2, 0.42] };
+
+/** Share of the way in which the camera has turned: on a phone early, or the doors would hide the shelves for long. */
+const TURNED: Record<Shape, number> = { wide: 1, tall: 0.55 };
 
 const SENSOR = 36;
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -48,7 +51,7 @@ export function cameraAt(build: FurnitureBuild, plan: ExplodePlan, shape: Shape,
   const k = smooth(s);
   const { room, apart } = POSES[shape];
   const pose: Pose = {
-    yaw: lerp(room.yaw, apart.yaw, k),
+    yaw: lerp(room.yaw, apart.yaw, smooth(Math.min(1, s / TURNED[shape]))),
     rise: lerp(room.rise, apart.rise, k),
     lens: lerp(room.lens, apart.lens, k),
     window: {

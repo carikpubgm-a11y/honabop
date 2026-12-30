@@ -47,7 +47,7 @@ export function Final() {
   return (
     <section className="bg-clay-pale">
       <div className="page-x flex flex-wrap items-center justify-between gap-x-12 gap-y-6 py-16 md:py-24">
-        <p className="display text-[clamp(3.25rem,8vw,7.5rem)]">{t.hero.final.title}</p>
+        <p className="display text-[clamp(2.75rem,6vw,5.5rem)]">{t.hero.final.title}</p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <ButtonLink href={PAGES.build.href} className="min-h-14 px-8 text-lg">
             {PAGES.build.label}
