@@ -9,12 +9,14 @@ import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { rowsOf, type Piece } from "./logic";
 import { Front, hasDoors, heightOf } from "./Front";
+import { SHADOW, Standing } from "./Wall";
 import { useScreenWidth } from "./useScreenWidth";
 
 const text = t.hisobim.compare;
 
 /** A light wall, so that a white plinth does not vanish. */
-const SCENE = "bg-[linear-gradient(to_top,#cbb192_0_12px,#f4f2ea_12px_16px,#d3cec2_16px)] pb-1.5";
+const SCENE =
+  "bg-[linear-gradient(104deg,transparent_22%,rgb(255_250_235/0.32)_22.2%,rgb(255_250_235/0.22)_44%,transparent_44.2%,transparent_47%,rgb(255_250_235/0.22)_47.2%,rgb(255_250_235/0.12)_68%,transparent_68.2%),linear-gradient(to_top,#c6a987_0_17px,#ab8d6c_17px_18px,#cdb495_18px_31px,#b1946f_31px_32px,#c9ae8e_32px_40px,#f4f2ea_40px_46px,#cfcabd_46px)] pb-5";
 /** What this one is better at. */
 const NOTE = "inline-block whitespace-nowrap rounded-sm bg-paper-deep px-2 py-0.5 text-sm font-medium max-lg:mt-1.5 ml-2 lg:ml-3";
 /** Between the closed and the open picture of one piece, mm. */
@@ -71,7 +73,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                 {pieces.map(({ id, design }) => (
                   <td key={id} className={cx(SCENE, "px-2 pt-4 align-bottom")}>
                     <span className="@container block [--tall:11rem]">
-                      <Front design={design} scale={metre} />
+                      <Standing><Front design={design} scale={metre} className={SHADOW} /></Standing>
                     </span>
                   </td>
                 ))}
@@ -85,11 +87,11 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                     <span className="@container grid items-end justify-items-start">
                       {twice && hasDoors(design) ? (
                         <span className="flex items-end" style={{ gap: `calc(${metre} * ${BETWEEN / 1000})` }}>
-                          <Front design={design} scale={metre} />
-                          <Front design={design} scale={metre} doors="open" />
+                          <Standing><Front design={design} scale={metre} className={SHADOW} /></Standing>
+                          <Standing><Front design={design} scale={metre} doors="open" className={SHADOW} /></Standing>
                         </span>
                       ) : (
-                        <Front design={design} scale={metre} doors={hasDoors(design) ? "open" : "closed"} />
+                        <Standing><Front design={design} scale={metre} doors={hasDoors(design) ? "open" : "closed"} className={SHADOW} /></Standing>
                       )}
                     </span>
                   </span>

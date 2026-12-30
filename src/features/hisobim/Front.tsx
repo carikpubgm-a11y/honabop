@@ -1,13 +1,13 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import { buildOf } from "@/features/konstruktor/logic/edit";
 import { FlatFront } from "@/features/viewer3d/room-flat";
 import { topOf } from "@/features/viewer3d/room-shape";
 import { hash01 } from "@/features/viewer3d/boards";
 import { piecesOf } from "@/features/viewer3d/pieces";
 import { handleBars } from "@/features/viewer3d/room-furniture-handles";
-import { MATERIALS, type Design, type FurnitureBuild, type MaterialId } from "@/lib/contracts";
+import { MATERIALS, kindOf, type Design, type FurnitureBuild, type MaterialId } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { appliancesOf, specForSelection } from "@/lib/engine";
 
@@ -39,6 +39,7 @@ export function Front({ design, scale, doors = "closed", full = false, className
       style={{ width: `calc(${scale} * ${width / 1000})`, height: `calc(${scale} * ${top / 1000})` }}
     >
       <FlatFront build={build} selection={design.selection} doors={open ? "off" : "closed"} />
+      {kindOf(design.spec) === "desk" ? <Knees build={build} /> : null}
       <Depth build={build} open={open} />
       {full && open ? <Things build={build} /> : null}
       <Faces build={build} selection={design.selection} open={open} />
@@ -50,6 +51,35 @@ export function Front({ design, scale, doors = "closed", full = false, className
         </g>
       ))}
     </svg>
+  );
+}
+
+/** The place for the legs is as deep as the table: it is darker at the top and behind, and one looks at the inner side of the leg. */
+function Knees({ build }: { build: FurnitureBuild }) {
+  const uid = useId();
+  const H = build.spec.height;
+  const ups = build.parts.filter(({ name, h }) => (name === "side" || name === "divider") && h > 300).sort((a, b) => a.x - b.x);
+  const gaps = ups.slice(1).map((next, i) => ({ x: ups[i]!.x + ups[i]!.w, w: next.x - ups[i]!.x - ups[i]!.w }));
+  const drawers = build.parts.filter(({ name }) => name === "drawer-front");
+  const free = gaps.filter(({ x, w }) => w > 250 && !drawers.some((one) => one.x < x + w / 2 && one.x + one.w > x + w / 2));
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`${uid}knees`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1d150c" stopOpacity="0.5" />
+          <stop offset="0.5" stopColor="#1d150c" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#1d150c" stopOpacity="0.36" />
+        </linearGradient>
+      </defs>
+      {free.map(({ x, w }) => (
+        <g key={x}>
+          <rect x={x} y={26} width={w} height={H - 26} fill={`url(#${uid}knees)`} />
+          <path d={`M${x} 26L${x + 74} 74V${H - 46}L${x} ${H}z`} fill="#d9d5ca" />
+          <path d={`M${x + 74} 74V${H - 46}`} stroke="#2a2016" strokeOpacity="0.35" strokeWidth="4" />
+          <path d={`M${x + w} 26L${x + w - 40} 74V${H - 46}L${x + w} ${H}z`} fill="#a39d90" />
+        </g>
+      ))}
+    </g>
   );
 }
 
@@ -67,34 +97,75 @@ function Things({ build }: { build: FurnitureBuild }) {
     <g>
       {build.parts.filter(({ name }) => name === "rail").flatMap((rail) => {
         const drop = rail.y - under(rail.x + rail.w / 2, rail.y);
-        const count = Math.floor((rail.w * 0.78) / 62);
-        return Array.from({ length: count }, (_, i) => {
-          const x = rail.x + rail.w * 0.06 + i * 62;
-          const long = Math.min(drop - 160, 780 + 420 * hash01(`${rail.id}${Math.floor(i / 3)}`));
-          const top = H - rail.y + 46;
-          return (
+        const top = H - rail.y + 40;
+        const list: ReactNode[] = [];
+        // Each covers the edge of the one before it, as on a real rail. Similar ones hang together.
+        for (let x = rail.x + rail.w * 0.05, i = 0; x < rail.x + rail.w; i++) {
+          const [a, b, group] = [hash01(`${rail.id}w${i}`), hash01(`${rail.id}l${i}`), hash01(`${rail.id}g${Math.floor(i / 3)}`)];
+          const w = 78 + 60 * a;
+          if (x + w > rail.x + rail.w * 0.96) break;
+          const long = Math.min(drop - 110, 620 + 560 * group + 120 * b);
+          const [neck, low] = [x + w * 0.52, top + long];
+          list.push(
             <g key={`${rail.id}${i}`}>
-              <path d={`M${x + 27} ${top - 60}v64`} stroke="#5d5f61" strokeWidth="6" />
-              <path d={`M${x + 22} ${top}Q${x} ${top + 24} ${x - 2} ${top + 70}L${x - 4} ${top + long}H${x + 56}L${x + 56} ${top + 70}Q${x + 54} ${top + 24} ${x + 32} ${top}z`} fill={CLOTHES[Math.floor(hash01(`${rail.id}c${i}`) * CLOTHES.length)]} stroke="#2a2016" strokeOpacity="0.28" strokeWidth="4" />
-            </g>
+              <path d={`M${neck} ${top + 8}V${top - 30}q0 -26 -16 -22`} fill="none" stroke="#5d5f61" strokeWidth="6" />
+              <path
+                d={`M${neck - 12} ${top}Q${x + w * 0.2} ${top + 12} ${x} ${top + 66}L${x - 6} ${low - 14}Q${x + w * 0.25} ${low + 12} ${x + w * 0.5} ${low - 4}T${x + w + 6} ${low - 10}L${x + w} ${top + 58}Q${x + w * 0.82} ${top + 10} ${neck + 12} ${top}Q${neck} ${top + 18} ${neck - 12} ${top}z`}
+                fill={CLOTHES[(i * 3 + Math.floor(hash01(rail.id) * CLOTHES.length)) % CLOTHES.length]}
+                stroke="#2a2016"
+                strokeOpacity="0.32"
+                strokeWidth="4"
+              />
+              {/* A sleeve and two folds. */}
+              <path d={`M${x + w * 0.3} ${top + 74}Q${x + w * 0.38} ${top + long * 0.32} ${x + w * 0.26} ${top + Math.min(long * 0.62, 520)}`} fill="none" stroke="#2a2016" strokeOpacity="0.26" strokeWidth="5" />
+              <path d={`M${x + w * 0.58} ${top + long * 0.42}L${x + w * 0.54} ${low - 16}M${x + w * 0.8} ${top + long * (0.24 + 0.2 * b)}L${x + w * 0.84} ${low - 22}`} stroke="#2a2016" strokeOpacity="0.16" strokeWidth="9" strokeLinecap="round" />
+              <path d={`M${x + w * 0.44} ${top + long * 0.3}L${x + w * 0.42} ${low - 26}`} stroke="#fff" strokeOpacity="0.2" strokeWidth="9" strokeLinecap="round" />
+            </g>,
           );
-        });
+          x += w * (0.5 + 0.2 * b);
+        }
+        return list;
       })}
       {flat.map((board) => {
         const [middle, top] = [board.x + board.w / 2, board.y + board.h];
         const clear = over(middle, top) - top;
         const pick = hash01(`${board.id}s`);
         if (clear < 200 || clear > 700 || pick < 0.25 || drawers.some((one) => middle > one.x && middle < one.x + one.w && one.y < top + clear && one.y + one.h > top)) return null;
-        const wide = Math.min(board.w * 0.42, 260);
-        const layers = 3 + Math.floor(pick * 3);
-        const stack = (x: number, n: number, key: string) =>
-          Array.from({ length: Math.min(n, Math.floor((clear * 0.72) / 42)) }, (_, i) => (
-            <rect key={`${key}${i}`} x={x + 6 * hash01(`${key}${i}`)} y={H - top - (i + 1) * 42} width={wide - 12 * hash01(`${i}${key}`)} height="40" rx="16" fill={CLOTHES[Math.floor(hash01(`${board.id}${key}${i}`) * CLOTHES.length)]} stroke="#2a2016" strokeOpacity="0.22" strokeWidth="3" />
-          ));
+        const wide = Math.min(board.w * 0.46, 270);
+        const stack = (x: number, n: number, key: string) => {
+          let y = H - top;
+          return Array.from({ length: n }, (_, i) => {
+            const [a, b] = [hash01(`${board.id}${key}${i}`), hash01(`${i}${key}${board.id}`)];
+            const h = 34 + 22 * a;
+            const w = wide - 46 * b;
+            y -= h;
+            if (H - top - y > clear * 0.8) return null;
+            const left = x + (wide - w) * a;
+            return (
+              <g key={`${key}${i}`}>
+                <rect x={left} y={y} width={w} height={h - 2} rx={h * 0.4} fill={CLOTHES[Math.floor(hash01(`${board.id}${key}c${i}`) * CLOTHES.length)]} stroke="#2a2016" strokeOpacity="0.26" strokeWidth="3" />
+                <path d={`M${left + w * 0.05} ${y + h * 0.52}H${left + w * 0.9}`} stroke="#2a2016" strokeOpacity="0.22" strokeWidth="4" strokeLinecap="round" />
+              </g>
+            );
+          });
+        };
+        const at = (share: number) => board.x + board.w * 0.05 + (board.w * 0.9 - wide) * share;
+        // A box with a handle hole on some of them.
+        if (pick < 0.36) {
+          const [bw, bh] = [Math.min(board.w * (0.55 + pick), 400), Math.min(clear * (0.4 + 0.7 * pick), 230)];
+          const x = board.x + (board.w - bw) / 2;
+          return (
+            <g key={board.id}>
+              <rect x={x} y={H - top - bh} width={bw} height={bh} rx="10" fill="#b79c78" stroke="#2a2016" strokeOpacity="0.35" strokeWidth="4" />
+              <path d={`M${x} ${H - top - bh * 0.78}H${x + bw}`} stroke="#2a2016" strokeOpacity="0.25" strokeWidth="5" />
+              <rect x={x + bw / 2 - 40} y={H - top - bh * 0.56} width="80" height="24" rx="12" fill="#5b4a35" />
+            </g>
+          );
+        }
         return (
           <g key={board.id}>
-            {stack(board.x + board.w * 0.06, layers, "a")}
-            {pick > 0.6 ? stack(board.x + board.w * 0.94 - wide, 7 - layers, "b") : null}
+            {stack(at(pick < 0.7 ? 0.08 : pick < 0.85 ? 0.92 : 0), 3 + Math.floor(pick * 4), "a")}
+            {pick > 0.85 ? stack(at(1), 3, "b") : null}
           </g>
         );
       })}

@@ -71,7 +71,7 @@ export const xona = {
     depth: "Uzunligi",
     height: "Balandligi",
     add: "Rejaga qoʻyish",
-    own: "band joy",
+    own: "oʻzingizniki",
     range: (min: number, max: number) => `${min} dan ${max} mm gacha yozing`,
   },
   opening: {
@@ -163,7 +163,7 @@ export const xona = {
     away: "Devordan",
     price: "Narxi, soʻm",
     total: "Jami",
-    own: "band joy",
+    own: "oʻzingizniki",
     free: "oʻrtada",
     checked: "Tekshiruv",
     note: "Oʻlchamlar millimetrda, xona ichidan. Chap burchak: devorga qarab turganda chap tomonda.",

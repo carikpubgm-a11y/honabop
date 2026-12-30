@@ -113,6 +113,8 @@ export function ProblemList({ room, problems, nameOf, onSelect }: ProblemListPro
     setStuck(same ? id : null);
     if (!same) room.edit(() => next);
   };
+  // The way out of the first mistake is the next thing to do.
+  const first = problems.findIndex(({ level, code }) => level === "error" && code !== "too-high");
   return (
     <ul className="divide-y divide-line border-y border-line">
       {problems.map((problem, i) => {
@@ -137,7 +139,7 @@ export function ProblemList({ room, problems, nameOf, onSelect }: ProblemListPro
               ) : null}
             </div>
             {id && problem.code !== "too-high" ? (
-              <button type="button" aria-label={text.problems.fixFor(nameOf(id))} onClick={() => place(id)} className="-my-1.5 min-h-11 shrink-0 rounded-md bg-paper-deep px-3 text-sm font-semibold hover:bg-line">
+              <button type="button" aria-label={text.problems.fixFor(nameOf(id))} onClick={() => place(id)} className={cx("-my-1.5 min-h-11 shrink-0 rounded-md px-3.5 text-sm font-semibold", i === first ? "bg-measure text-white hover:bg-measure-deep" : "border border-graphite hover:bg-paper-deep")}>
                 {text.problems.fix}
               </button>
             ) : null}
@@ -161,7 +163,7 @@ export function Verdict({ room, nameOf, onSelect }: Omit<ProblemListProps, "prob
       {problems.length === 0 ? (
         <p className="mt-1 text-graphite-soft max-lg:text-sm">{door ? text.problems.goodText : text.problems.goodNoDoor}</p>
       ) : (
-        <div className="mt-3">
+        <div className="mt-2 lg:mt-3">
           <ProblemList room={room} problems={problems} nameOf={nameOf} onSelect={onSelect} />
         </div>
       )}
@@ -182,7 +184,7 @@ export function BodyList({ room, priceOf, onSelect }: ListProps) {
   for (const { code, bodies, level } of problems) for (const id of code === "overlap" ? bodies : bodies.slice(0, 1)) if (wrong.get(id) !== "error") wrong.set(id, level);
   const row = (id: string, n: number, picture: ReactNode, name: string, size: string, price: ReactNode) => (
     <li key={id}>
-      <button type="button" onClick={() => onSelect(id)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-paper-deep">
+      <button type="button" onClick={() => onSelect(id)} className={cx("flex w-full items-center gap-3 text-left hover:bg-paper-deep", problems.length > 0 ? "py-1" : "py-2.5")}>
         <Badge n={n} />
         <span className="grid h-14 w-16 shrink-0 place-items-center">{picture}</span>
         <span className="min-w-0 grow">

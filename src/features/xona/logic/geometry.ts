@@ -116,6 +116,22 @@ export function pillowsOf(plan: Plan, rect: Rect): Rect[] {
     return along === "y" ? { x: rect.x + across, y: rect.y + from, w: size, h: deep } : { x: rect.x + from, y: rect.y + across, w: deep, h: size };
   });
 }
+/** The blanket of a bed from its pillows down, and the part of it that is folded back. */
+export function blanketOf(plan: Plan, rect: Rect): { cover: Rect; fold: Rect } | null {
+  const [pillow] = pillowsOf(plan, rect);
+  if (!pillow) return null;
+  const [gap, folded] = [40, 230];
+  if (rect.h >= rect.w) {
+    const atTop = pillow.y - rect.y < rect.h / 2;
+    const h = atTop ? bottom(rect) - bottom(pillow) - gap : pillow.y - rect.y - gap;
+    const y = atTop ? bottom(pillow) + gap : rect.y;
+    return { cover: { x: rect.x, y, w: rect.w, h }, fold: { x: rect.x, y: atTop ? y : y + h - folded, w: rect.w, h: folded } };
+  }
+  const atLeft = pillow.x - rect.x < rect.w / 2;
+  const w = atLeft ? right(rect) - right(pillow) - gap : pillow.x - rect.x - gap;
+  const x = atLeft ? right(pillow) + gap : rect.x;
+  return { cover: { x, y: rect.y, w, h: rect.h }, fold: { x: atLeft ? x : x + w - folded, y: rect.y, w: folded, h: rect.h } };
+}
 /** Only the size of an own thing is known, but a bed has a mattress and pillows. */
 const LOW_MM = 300;
 export interface Sofa { back: Rect; arms: Rect[]; cushions: Rect[] }

@@ -10,7 +10,7 @@ import { appliancesOf } from "@/lib/engine";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Opening, Plan, PlanItem } from "@/lib/projects";
-import { alongWall, bodiesOf, bottom, builtOf, doorEnds, extentOf, fromFront, hits, isBed, itemRect, pillowsOf, sofaOf, right, roomRect, swingOf, turnOf, wallLength, type Body, type Rect } from "./logic/geometry";
+import { alongWall, blanketOf, bodiesOf, bottom, builtOf, doorEnds, extentOf, fromFront, hits, isBed, itemRect, pillowsOf, sofaOf, right, roomRect, swingOf, turnOf, wallLength, type Body, type Rect } from "./logic/geometry";
 import type { Problem } from "./logic/issues";
 import { doorSides, gapsOf, type Gaps } from "./logic/place";
 
@@ -152,7 +152,8 @@ export const isKnown = (plan: Plan, body: Thing) => isBed(body) || sofaOf(plan, 
 export function Known({ plan, body, print = false, u }: { plan: Plan; body: Thing; print?: boolean; u: number }) {
   const { rect } = body;
   const sofa = sofaOf(plan, body);
-  const soft = (r: Rect, color: string, round: number) => <rect key={`${r.x} ${r.y} ${r.w}`} x={r.x} y={r.y} width={r.w} height={r.h} rx={round} fill={print ? "#fff" : color} />;
+  const blanket = sofa ? null : blanketOf(plan, rect);
+  const soft = (r: Rect, color: string, round: number) => <rect key={`${r.x} ${r.y} ${r.w} ${r.h}`} x={r.x} y={r.y} width={r.w} height={r.h} rx={round} fill={print ? "#fff" : color} />;
   return (
     <g stroke={INK} strokeOpacity={print ? 0.6 : 0.3} strokeWidth={1.1 * u}>
       {soft(rect, "#cfc8b9", 0)}
@@ -166,6 +167,12 @@ export function Known({ plan, body, print = false, u }: { plan: Plan; body: Thin
         <>
           {soft({ x: rect.x + 45, y: rect.y + 45, w: rect.w - 90, h: rect.h - 90 }, "#f1ede3", 60)}
           {pillowsOf(plan, rect).map((r) => soft(r, "#fffdf8", 70))}
+          {blanket ? (
+            <>
+              {soft({ x: blanket.cover.x + 12, y: blanket.cover.y + 12, w: blanket.cover.w - 24, h: blanket.cover.h - 24 }, "#d9cfbb", 50)}
+              {soft({ x: blanket.fold.x + 12, y: blanket.fold.y + 12, w: blanket.fold.w - 24, h: blanket.fold.h - 24 }, "#f3ecdd", 40)}
+            </>
+          ) : null}
         </>
       )}
     </g>
@@ -349,6 +356,8 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
         );
       })}
       {low === order.length ? sunlight : null}
+      {/* Light on the floor does not make a mistake any paler. */}
+      {small ? null : order.filter(({ id }) => wrong.get(id) === "error").map(({ id, rect }) => <rect key={id} x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill="none" stroke={RED} strokeWidth={3 * u} pointerEvents="none" />)}
 
       <Walls plan={plan} wall={wall} u={u} print={print} />
       {/* Over the walls, so that a piece at a wall does not grow into it. */}
@@ -360,7 +369,7 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
       ) : null}
 
       <g pointerEvents="none">
-        {small ? null : problems.map((problem, i) => (problem.area ? <Wrong key={i} area={problem.area} fill={`url(#${uid}${problem.level === "warning" ? "tight" : "wrong"})`} u={u} soft={problem.level === "warning"} tight={problem.code === "passage" || problem.code === "overlap" ? problem.has : undefined} bodies={bodies} /> : null))}
+        {small ? null : problems.map((problem, i) => (problem.area ? <Wrong key={i} area={problem.area} fill={`url(#${uid}${problem.level === "warning" ? "tight" : "wrong"})`} u={u} soft={problem.level === "warning"} room={problem.code === "overlap" ? plan : undefined} tight={problem.code === "passage" || problem.code === "overlap" ? problem.has : undefined} bodies={bodies} /> : null))}
         {lines.map(({ axis, at }) => (
           <path key={`${axis}${at}`} d={axis === "x" ? `M${at} 0V${L}` : `M0 ${at}H${W}`} stroke={BLUE} strokeWidth={1.4 * u} strokeDasharray={`${5 * u} ${4 * u}`} />
         ))}
@@ -463,7 +472,7 @@ function Walls({ plan, wall, u, print }: { plan: Plan; wall: number; u: number; 
 }
 
 /** Thin problems, like one centimetre of overlap, still have to be seen. */
-function Wrong({ area, fill, u, soft, bodies, tight = 0 }: { area: Rect; fill: string; u: number; soft: boolean; bodies: Body[]; /** Width of the passage or of the overlap, mm. */ tight?: number }) {
+function Wrong({ area, fill, u, soft, bodies, room, tight = 0 }: { area: Rect; /** The number stands next to the place and not on it, where names are. */ room?: Plan; fill: string; u: number; soft: boolean; bodies: Body[]; /** Width of the passage or of the overlap, mm. */ tight?: number }) {
   const least = 12 * u;
   const w = Math.max(area.w, least);
   const h = Math.max(area.h, least);
@@ -477,7 +486,9 @@ function Wrong({ area, fill, u, soft, bodies, tight = 0 }: { area: Rect; fill: s
     .filter(({ x: cx, y: cy }) => (across ? cx > area.x - 60 * u && cx < right(area) + 60 * u : cy > area.y - 20 * u && cy < bottom(area) + 20 * u))
     .map(({ x: cx, y: cy }) => (across ? cy : cx));
   const free = (at: number) => words.every((middle) => Math.abs(at - (across ? 12 * u : 0) - middle) > 35 * u);
-  const at = [0.7, 0.3, 0.85, 0.15, 0.95, 0.05].map((share) => start + length * share).find(free) ?? start + length * 0.7;
+  const inside = [0.7, 0.3, 0.85, 0.15, 0.95, 0.05].map((share) => start + length * share).find(free) ?? start + length * 0.7;
+  const after = start + length + 14 * u;
+  const at = !room ? inside : after + 34 * u < (across ? room.length : room.width) ? after : start - 14 * u;
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} fill={PAPER} fillOpacity="0.55" />

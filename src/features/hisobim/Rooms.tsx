@@ -76,13 +76,13 @@ export function Rooms() {
             </div>
           )}
           {example ? (
-            <div className="grid items-start gap-x-16 gap-y-8 lg:grid-cols-2 lg:pb-20">
+            <div className="grid items-center gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:pb-20">
               <div className="grid justify-items-start gap-5">
                 {title}
                 <p className="max-w-[40ch] text-lg">{text.empty}</p>
                 <ButtonLink href="/xona" tone="secondary">{text.start}</ButtonLink>
               </div>
-              <Link href="/xona?reja=namuna" className={cx(PAPER, "group block max-lg:-mx-5 max-lg:px-5 max-lg:py-8 lg:-mr-[min(4rem,4vw)] lg:overflow-hidden lg:px-6 lg:py-9")}>
+              <Link href="/xona?reja=namuna" className={cx(PAPER, "group block max-lg:-mx-5 max-lg:px-5 max-lg:py-8 lg:-mr-[min(4rem,4vw)] lg:grid lg:justify-items-center lg:overflow-hidden lg:px-6 lg:py-9")}>
                 <Picture plan={example} u={u} />
                 <span className="ml-9 mt-3 block font-semibold underline-offset-4 group-hover:underline">{t.xona.sampleName}</span>
               </Link>

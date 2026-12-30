@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, CanvasTexture, Color, DirectionalLight, EdgesGeometry, ExtrudeGeometry, Group, HalfFloatType, HemisphereLight, LinearFilter, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  BoxGeometry, CanvasTexture, Color, DirectionalLight, ExtrudeGeometry, Group, HalfFloatType, HemisphereLight, LinearFilter, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
   NoBlending, NoToneMapping, OrthographicCamera, Path, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RepeatWrapping, RingGeometry, Scene, ShaderMaterial, Shape, SRGBColorSpace, Vector3,
   WebGLRenderTarget, WebGLRenderer, type BufferGeometry, type Material, type Texture,
 } from "three";
@@ -12,7 +12,7 @@ import { createThings } from "@/features/viewer3d/room-things";
 import { createSurfaces, type Surfaces } from "@/features/viewer3d/surfaces";
 import { kindOf } from "@/lib/contracts";
 import type { Opening, Plan } from "@/lib/projects";
-import { bodiesOf, builtOf, fromFront, isBed, itemRect, pillowsOf, sofaOf, roomRect, swingOf, turnOf, wallLength, type Body } from "./logic/geometry";
+import { blanketOf, bodiesOf, builtOf, fromFront, isBed, itemRect, pillowsOf, sofaOf, roomRect, swingOf, turnOf, wallLength, type Body } from "./logic/geometry";
 
 /**
  * The whole room as a model on a table, seen over its near walls. The stage of
@@ -284,8 +284,6 @@ export class RoomModel {
     const glass = keep(new MeshPhysicalMaterial({ color: "#cfe3ea", roughness: 0.06, transparent: true, opacity: 0.35, depthWrite: false }));
     const nothing = keep(new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
     const sky = keep(new MeshBasicMaterial({ map: keep(skyTexture()) }));
-    const veil = keep(new MeshBasicMaterial({ color: "#f6f3ea", transparent: true, opacity: 0.5, depthWrite: false }));
-    const edge = keep(new LineBasicMaterial({ color: "#4a4d52" }));
     const window = plan.openings.find(({ kind }) => kind === "window");
 
     for (const wall of [0, 1, 2, 3]) {
@@ -341,11 +339,6 @@ export class RoomModel {
         add(foot, box(x0, 0, -20, door.width - 12, STUB_MM, 40), trim, false);
         // The doorway is a gap in the cut wall, light as on the plan.
         add(stub, box(door.offset, -2, -WALL_MM, door.width, 4, WALL_MM), trim, false).receiveShadow = false;
-        // The rest of the leaf is only its outline, so that nothing behind it is lost.
-        const pane = box(x0, STUB_MM, -20, door.width - 12, door.height - 12 - STUB_MM, 40);
-        add(foot, pane, veil, false).receiveShadow = false;
-        const outline = new LineSegments(keep(new EdgesGeometry(pane)), edge);
-        foot.add(outline);
         stub.add(foot);
         if (swing !== "out") {
           // Dashed, as on the plan.
@@ -388,6 +381,7 @@ export class RoomModel {
     const own = paint("#e4e0d5", 0.9);
     const frame = paint("#b7b1a3", 0.9);
     const soft = paint("#f3f0e8", 0.95);
+    const blanket = paint("#c9bda6", 0.98);
     // The same hatching as on the plan: this place is taken, nobody has drawn what stands here.
     const hatched = keep(hatchTexture());
     const lid = keep(new MeshStandardMaterial({ map: hatched, roughness: 0.9, envMapIntensity: 0.5 }));
@@ -415,6 +409,10 @@ export class RoomModel {
         if (bed) add(this.root, boardGeometry({ id: `${body.id}m`, w: body.rect.w - 60, h: body.high * 0.55, d: body.rect.h - 60, grain: "x" }, 36).translate(body.rect.x + body.rect.w / 2, body.high * 0.725, body.rect.y + body.rect.h / 2), own);
         add(this.root, boardGeometry({ id: body.id, w: body.rect.w, h: bed ? body.high * 0.42 : body.high, d: body.rect.h, grain: "x" }, 10).translate(body.rect.x + body.rect.w / 2, bed ? body.high * 0.21 : body.high / 2, body.rect.y + body.rect.h / 2), bed ? frame : own);
         if (bed) {
+          const over = blanketOf(plan, body.rect);
+          // It hangs a little over the mattress, and its upper end is folded back.
+          for (const [id, r, material, wide, from, to] of over ? ([["k", over.cover, blanket, 36, body.high * 0.36, body.high + 34], ["f", over.fold, soft, 44, body.high * 0.44, body.high + 62]] as const) : [])
+            add(this.root, boardGeometry({ id: `${body.id}${id}`, w: r.w + wide, h: to - from, d: r.h + (id === "k" ? wide : 0), grain: "x" }, 44).translate(r.x + r.w / 2, (from + to) / 2, r.y + r.h / 2), material);
           for (const [i, pillow] of pillowsOf(plan, body.rect).entries())
             add(this.root, boardGeometry({ id: `${body.id}p${i}`, w: pillow.w, h: 110, d: pillow.h, grain: "x" }, 48).translate(pillow.x + pillow.w / 2, body.high + 45, pillow.y + pillow.h / 2), soft);
           continue;

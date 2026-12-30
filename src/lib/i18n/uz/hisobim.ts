@@ -103,6 +103,7 @@ export const hisobim = {
       installed: (what: string) => `${what} oʻrnatildi`,
     } satisfies Record<OrderStatus, (what: string) => string>,
     number: (number: string) => `Buyurtma ${number}`,
+    trial: "Bu sinov buyurtmasi, haqiqiy ustaga bormaydi.",
     after: (what: string) => `Keyingisi: ${what}`,
     next: {
       new: "",

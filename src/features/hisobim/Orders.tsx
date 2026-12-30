@@ -8,6 +8,7 @@ import { Mini } from "@/features/konstruktor/panels";
 import { ORDER_STATUSES, kindOf, type PublicOrder } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { getRepository } from "@/lib/data";
+import { dataMode } from "@/lib/data/mode";
 import { addWorkingDays } from "@/lib/engine";
 import { formatDate, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -111,8 +112,8 @@ export function Orders({ orders: { state, current, again }, first }: { orders: O
   const nothing = typeof state === "object" && list.length === 0;
   const Heading = first ? "h1" : "h2";
   return (
-    <section aria-labelledby="orders" className={cx("page-x", first ? "pb-12 pt-5 lg:pb-16 lg:pt-10" : nothing ? "py-10 lg:grid lg:grid-cols-2 lg:items-baseline lg:gap-x-16 lg:py-14" : "py-12 lg:py-20")}>
-      <Heading id="orders" className={first ? "text-poster" : "text-title"}>
+    <section aria-labelledby="orders" className={cx("page-x", first ? "pb-12 pt-5 lg:pb-16 lg:pt-10" : nothing ? "py-8 lg:flex lg:items-baseline lg:gap-x-10 lg:py-9" : "py-12 lg:py-20")}>
+      <Heading id="orders" className={first ? "text-poster" : nothing ? "text-head" : "text-title"}>
         {text.title}
       </Heading>
       {state === "loading" ? (
@@ -127,7 +128,7 @@ export function Orders({ orders: { state, current, again }, first }: { orders: O
       ) : nothing ? null : (
         others
       )}
-      <div className={nothing ? "max-lg:mt-3" : "mt-6"}>
+      <div className={nothing ? "max-lg:mt-2 lg:flex lg:grow lg:flex-wrap lg:items-baseline lg:justify-between lg:gap-x-10" : "mt-6"}>
         {nothing ? <p className="text-lg">{text.empty}</p> : null}
         {more}
       </div>
@@ -192,6 +193,7 @@ function Current({ order, children }: { order: PublicOrder; children: ReactNode 
           {text.now[order.status](t.konstruktor.kinds[kindOf(order.spec)])}
         </h1>
         <p className="mt-3 lg:text-xl">{whenOf(order)}.</p>
+        {dataMode === "demo" ? <p className="mt-2 font-semibold">{text.trial}</p> : null}
       </div>
       {/* Closed, as it will stand, and open, as it was ordered. */}
       <Corner className="px-5 pt-7 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:px-9 lg:pt-10">

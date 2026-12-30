@@ -107,16 +107,36 @@ function Mine() {
     setMarked(marked.filter((id) => id !== project.id));
   };
 
+  const panel = chosen ? (
+    <Chosen
+      key={chosen.id}
+      piece={chosen}
+      calm={ordered}
+      total={priceOf(chosen.design)?.total ?? null}
+      full={loadProjects().length >= MAX_PROJECTS}
+      onRename={(name) => keep((all) => all.map((one) => (one.id === chosen.id ? { ...one, name, updatedAt: new Date().toISOString() } : one)))}
+      onCopy={() => {
+        const next = copied(loadProjects(), chosen.id);
+        if (next && keep(() => next.projects)) setPicked(next.id);
+      }}
+      onSave={() => {
+        const project = newProject(chosen.name, chosen.design);
+        if (keep((all) => [...all, project])) setPicked(project.id);
+      }}
+      onRemove={() => chosen.project && remove(chosen.project)}
+    />
+  ) : null;
+
   return (
     <>
       {ordered ? <Orders orders={orders} first /> : null}
       <Title empty={pieces.length === 0} count={pieces.length} under={ordered} />
-      {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} />}
+      {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} panel={panel} />}
       <div className="page-x">
         <div aria-live="polite">
           {/* The table stands further down: this says that it is there. */}
           {compared.length > 0 ? (
-            <p className="flex min-h-11 flex-wrap items-center gap-x-4 border-b border-line py-1 font-medium">
+            <p className="flex min-h-11 flex-wrap items-center gap-x-4 py-1.5 font-medium">
               {compared.length === 1 ? (
                 text.compare.one
               ) : (
@@ -154,25 +174,6 @@ function Mine() {
             </Message>
           ) : null}
         </div>
-        {chosen ? (
-          <Chosen
-            key={chosen.id}
-            piece={chosen}
-            calm={ordered}
-            total={priceOf(chosen.design)?.total ?? null}
-            full={loadProjects().length >= MAX_PROJECTS}
-            onRename={(name) => keep((all) => all.map((one) => (one.id === chosen.id ? { ...one, name, updatedAt: new Date().toISOString() } : one)))}
-            onCopy={() => {
-              const next = copied(loadProjects(), chosen.id);
-              if (next && keep(() => next.projects)) setPicked(next.id);
-            }}
-            onSave={() => {
-              const project = newProject(chosen.name, chosen.design);
-              if (keep((all) => [...all, project])) setPicked(project.id);
-            }}
-            onRemove={() => chosen.project && remove(chosen.project)}
-          />
-        ) : null}
         {broken.map((project) => (
           <p key={project.id} className="flex flex-wrap items-center gap-x-4 border-t border-line py-2">
             <span>
@@ -205,7 +206,7 @@ interface ChosenProps {
 function Chosen({ piece, calm, total, full, onRename, onCopy, onSave, onRemove }: ChosenProps) {
   const { name, design, project } = piece;
   return (
-    <section aria-label={name} className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-12 pt-3 lg:pb-18 lg:pt-9">
+    <section aria-label={name} className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-5 pt-1 lg:pb-9 lg:pt-7">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4 max-lg:w-full">
         <div className="w-full lg:w-88">
           <p className="flex justify-between gap-4 text-sm text-graphite-soft">
@@ -234,7 +235,9 @@ function Chosen({ piece, calm, total, full, onRename, onCopy, onSave, onRemove }
           <span className="display text-5xl lg:text-[3.375rem]" data-testid="piece-total">
             {total === null ? "..." : formatNumber(total)} <span className="text-xl">{t.common.som}</span>
           </span>
-          <SamplePriceTag />
+          <span className="rounded-sm outline outline-clay/40">
+            <SamplePriceTag />
+          </span>
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 max-lg:w-full lg:gap-x-5">

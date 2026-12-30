@@ -103,10 +103,12 @@ interface WallProps {
   onSelect: (id: string) => void;
   marked: string[];
   onMark: (id: string) => void;
+  /** What can be done with the selected piece: it belongs to it, so it grows out of its words. */
+  panel: ReactNode;
 }
 
 /** Everything the customer has made, side by side at one scale, as it would stand in a room. */
-export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) {
+export function Wall({ pieces, selected, onSelect, marked, onMark, panel }: WallProps) {
   const narrow = useScreenWidth() < 1024;
   const compare = ({ id, name }: Piece) => (
     <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-sm font-medium">
@@ -116,7 +118,7 @@ export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) 
   );
   return (
     <>
-    <Row className="[--words:0rem] lg:[--words:8.25rem]" metre={metreFor(pieces.map(({ design }) => design.spec.width), useScreenWidth())} selected={selected} onRest={onSelect}>
+    <Row className="[--words:0rem] lg:[--words:8.75rem]" metre={metreFor(pieces.map(({ design }) => design.spec.width), useScreenWidth())} selected={selected} onRest={onSelect}>
       {pieces.map((piece) => {
         const on = piece.id === selected;
         return (
@@ -132,13 +134,13 @@ export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) 
                 <Front design={piece.design} scale="var(--m)" className={SHADOW} />
               </span>
             </button>
-            <div className={cx("grid w-full min-w-42 content-start justify-items-center text-center", WORDS_SEEN, FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
+            <div className={cx("w-full min-w-42 text-center", WORDS_SEEN, FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
               {narrow ? null : (
-              <>
-              <p className={cx("max-w-42 truncate rounded-md px-2.5 py-0.5 font-semibold", on && "lg:bg-graphite lg:text-paper")}>{piece.name}</p>
+              <div className={cx("grid h-full w-full content-start justify-items-center rounded-t-lg pt-2", on && "bg-paper-deep")}>
+              <p className={cx("max-w-42 truncate px-2.5 py-0.5", on ? "font-bold" : "font-semibold")}>{piece.name}</p>
               <p className="mt-0.5 whitespace-nowrap text-sm text-graphite-soft">{piece.project ? `${sizeOf(piece.design)} mm` : text.unfinished}</p>
               {compare(piece)}
-              </>
+              </div>
               )}
             </div>
           </li>
@@ -147,12 +149,22 @@ export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) 
     </Row>
     {/* A phone shows one or two of them at a time, so their names stand in a list. */}
     {narrow ? (
-      <ul aria-label={text.list} className="page-x mt-1">
+      <ul aria-label={text.list} className="page-x">
         {pieces.map((piece) => {
           const on = piece.id === selected;
           return (
-            <li key={piece.id} className="flex items-center gap-3 border-b border-line">
-              <button type="button" aria-pressed={on} onClick={() => onSelect(piece.id)} className="flex min-h-14 min-w-0 grow items-center gap-3 text-left">
+            <li key={piece.id} className={cx("border-b border-line", on && "-mx-5 bg-paper-deep px-5")}>
+              <div className="flex items-center gap-3">
+              <button
+                type="button"
+                aria-pressed={on}
+                aria-expanded={on}
+                onClick={({ currentTarget }) => {
+                  onSelect(piece.id);
+                  // The panel above it closes, and the row moves up with it.
+                  requestAnimationFrame(() => currentTarget?.closest("li")?.scrollIntoView({ block: "nearest" }));
+                }}
+                className="flex min-h-14 min-w-0 grow items-center gap-3 text-left">
                 <span aria-hidden className={cx("h-9 w-1 shrink-0 rounded-full", on ? "bg-graphite" : "bg-transparent")} />
                 <span className="min-w-0">
                   <span className={cx("block truncate", on ? "font-bold" : "font-medium")}>{piece.name}</span>
@@ -160,11 +172,17 @@ export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) 
                 </span>
               </button>
               {compare(piece)}
+              </div>
+              {on ? panel : null}
             </li>
           );
         })}
       </ul>
-    ) : null}
+    ) : (
+      <div className="bg-paper-deep">
+        <div className="page-x">{panel}</div>
+      </div>
+    )}
     </>
   );
 }
@@ -278,7 +296,7 @@ function Row({ className, metre, selected = null, onRest, children }: RowProps) 
             type="button"
             aria-label={text.scroll[side]}
             onClick={() => go(side === "left" ? -1 : 1)}
-            className={cx("absolute top-2 grid size-11 lg:top-3 lg:size-12 place-items-center rounded-full bg-paper text-graphite shadow-[0_2px_10px_rgb(35_30_20/0.3)] hover:bg-white", side === "left" ? "left-2 lg:left-4" : "right-2 lg:right-4")}
+            className={cx("absolute top-[calc((100%-var(--words)-3rem)/2)] grid size-11 lg:size-12 place-items-center rounded-full bg-paper text-graphite shadow-[0_2px_10px_rgb(35_30_20/0.3)] hover:bg-white", side === "left" ? "left-2 lg:left-4" : "right-2 lg:right-4")}
           >
             <svg aria-hidden viewBox="0 0 24 24" className={cx("size-6", side === "left" && "-scale-x-100")} fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="m9 5 7 7-7 7" />

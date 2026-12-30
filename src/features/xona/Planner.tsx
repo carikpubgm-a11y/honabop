@@ -149,17 +149,17 @@ export function Planner() {
             {/* In the middle of the bare floor, where one looks first. */}
             {view === "plan" && empty && !opening ? (
               <div className="pointer-events-none absolute inset-x-0 top-1/2 grid -translate-y-1/2 justify-items-center">
-                <div className="pointer-events-auto grid justify-items-center rounded-lg bg-white px-3 pb-1 pt-2.5 text-center lg:px-8 lg:pb-3 lg:pt-5">
+                <div className="pointer-events-auto grid justify-items-center text-center">
                   <p className="display text-[1.75rem] lg:text-head">{text.empty.room}</p>
                   <p className="mt-1 max-lg:text-sm lg:mt-2">{text.empty.how}</p>
-                  <Button tone="secondary" onClick={furnish} className="my-1.5 whitespace-nowrap max-lg:px-3 max-lg:text-sm lg:my-2">{text.empty.sample}</Button>
+                  <Button tone="secondary" onClick={furnish} className="mt-2.5 whitespace-nowrap bg-white! max-lg:px-3 max-lg:text-sm lg:mt-4">{text.empty.sample}</Button>
                 </div>
               </div>
             ) : null}
           </div>
 
           <div className="flex min-h-0 grow flex-col lg:w-[27.5rem] lg:shrink-0 lg:grow-0 lg:border-l lg:border-line">
-            <div key={chosen ?? "room"} className="grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain px-4 py-3.5 lg:gap-5 lg:px-7 lg:py-5">
+            <div key={chosen ?? "room"} className={cx("grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain px-4 py-3.5 lg:px-7 lg:py-5", problems.length > 0 ? "lg:gap-3.5" : "lg:gap-5")}>
               <Notices room={room} />
               {opening ? (
                 <OpeningEditor room={room} opening={opening} onSelect={setSelected} />
@@ -176,19 +176,14 @@ export function Planner() {
                       </Link>
                     </p>
                   ) : null}
+                  {empty ? null : <div className="lg:hidden">{adders}</div>}
                   {empty ? null : <Verdict room={room} nameOf={nameOf} onSelect={setSelected} />}
-                  {empty ? null : (
-                    <div className="lg:hidden">
-                      {adders}
-                      {hint}
-                    </div>
-                  )}
                   {empty ? (
                     <Empty onPick={put} onOwn={() => setSheet("own")} />
                   ) : (
                     <BodyList room={room} priceOf={priceOf} onSelect={setSelected} />
                   )}
-                  {empty ? <div className="lg:hidden">{adders}</div> : null}
+                  <div className="lg:hidden">{empty ? adders : hint}</div>
                   {plan.openings.length > 0 ? <OpeningList room={room} onSelect={setSelected} /> : null}
                 </>
               )}
@@ -344,7 +339,7 @@ function Empty({ onPick, onOwn }: { onPick: Pick; onOwn: () => void }) {
             </li>
           );
         })}
-        <li>
+        <li className="max-[419px]:col-span-2 lg:col-span-2">
           <button type="button" onClick={onOwn} className="group grid w-full gap-1.5 text-center text-sm font-semibold">
             <span className="grid h-20 place-items-center rounded-md bg-paper-deep group-hover:bg-line lg:h-28">
               <span aria-hidden className="block h-9 w-12 border border-dashed border-graphite-soft bg-[repeating-linear-gradient(-45deg,var(--color-line)_0_1.5px,#fff_1.5px_7px)]" />

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FURNITURE_KINDS, type Design } from "@/lib/contracts";
 import { defaultSpec } from "@/lib/engine";
 import { planSchema, type Plan } from "@/lib/projects";
-import { TURNS, bodiesOf, builtOf, fromFront, itemRect, pillowsOf, right, bottom, toFront, type Rect, type Turn } from "./geometry";
+import { TURNS, blanketOf, bodiesOf, builtOf, fromFront, itemRect, pillowsOf, right, bottom, toFront, type Rect, type Turn } from "./geometry";
 import { PASSAGE_MM, frontProblem, problemsOf } from "./issues";
 import { addItem, addOpening, addTaken, doorSides, gapsOf, moveTo, nudge, rectIn, replaceDesign, resizeRoom, setGap, setOpening, settle, snap, stepped, turnRound, turnTo } from "./place";
 import { reachable, widestWays, type Edge } from "./reach";
@@ -288,5 +288,19 @@ describe("a bed from above", () => {
     // In the middle of the room it does not turn round while it is being moved.
     expect(ends({ x: 1000, y: 1200, w: 1600, h: 2000 }).every(({ y }) => y === 90)).toBe(true);
     expect(ends({ x: 0, y: 0, w: 600, h: 600 })).toEqual([]);
+  });
+  it("has its blanket from the pillows to the other end", () => {
+    const at = { x: 1000, y: 0, w: 1600, h: 2000 };
+    const { cover, fold } = blanketOf(plan, at)!;
+    const pillow = pillowsOf(plan, at)[0]!;
+    expect(cover.y).toBeGreaterThan(bottom(pillow));
+    expect(bottom(cover)).toBe(bottom(at));
+    expect(fold.y).toBe(cover.y);
+    const other = { x: 1000, y: 1400, w: 1600, h: 2000 };
+    const turned = blanketOf(plan, other)!;
+    expect(turned.cover.y).toBe(other.y);
+    expect(bottom(turned.cover)).toBeLessThan(pillowsOf(plan, other)[0]!.y);
+    expect(bottom(turned.fold)).toBe(bottom(turned.cover));
+    expect(blanketOf(plan, { x: 0, y: 0, w: 600, h: 600 })).toBeNull();
   });
 });
