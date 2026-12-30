@@ -224,6 +224,15 @@ describe("general sheet without the face of the site", () => {
   });
 });
 
+describe("the note about unconfirmed fastener rules", () => {
+  const { build } = cases[0]!;
+  const says = (confirmed?: boolean) =>
+    generalSheet({ build, selection, parts: numberParts(build, selection) }, { ...info, confirmed }).labels.some(({ text }) => text.includes("tasdiqlamagan"));
+  it("goes only when the maker confirmed them", () => {
+    expect([says(), says(false), says(true)]).toEqual([true, true, false]);
+  });
+});
+
 describe("title block", () => {
   it("leaves what is not known empty", () => {
     const names = titleBlock({}).labels.map((l) => l.text);
