@@ -2,10 +2,13 @@
 export const DEMO_MAKER_SLUG = "namuna-usta";
 
 /**
- * Where "Buyurtma berish" on the landing page leads. On a real server the open
- * sample cannot take orders, so the owner names the maker who receives them.
+ * Who receives the orders made on our own pages. On a real server the open
+ * sample cannot take orders, so the owner names a maker.
  */
-export const ORDER_PATH = process.env.NEXT_PUBLIC_HOME_MAKER_SLUG ? `/m/${process.env.NEXT_PUBLIC_HOME_MAKER_SLUG}` : "/demo";
+export const HOME_MAKER_SLUG = process.env.NEXT_PUBLIC_HOME_MAKER_SLUG || DEMO_MAKER_SLUG;
+
+/** Where "Buyurtma berish" on our own pages leads. */
+export const ORDER_PATH = "/konstruktor/shkaf";
 
 /** Absolute origin for links and QR codes. */
 export const siteUrl = () =>

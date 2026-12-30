@@ -1,4 +1,12 @@
 [
+  {"id":"aloqa-stol","width":1920,"height":1900,"widths":[768,1440,1920],"color":"#c8a687"},
+  {"id":"aloqa-stol-telefon","width":1200,"height":4800,"widths":[480,800,1200],"color":"#c8a789"},
   {"id":"namuna-eman-yotoqxona-shkafi","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b8a58f"},
-  {"id":"namuna-eman-yotoqxona-shkafi-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b1683b"}
+  {"id":"namuna-eman-yotoqxona-shkafi-ajratilgan","width":1920,"height":1280,"widths":[640,1280,1920],"color":"#b1683b"},
+  {"id":"olchash-pastki","width":1320,"height":1100,"widths":[480,800,1320],"color":"#9f8e71"},
+  {"id":"olchash-tokcha","width":1200,"height":1500,"widths":[480,800,1200],"color":"#a1937a"},
+  {"id":"olchash-xona","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#c0b5a4"},
+  {"id":"savollar-kesim","width":1920,"height":900,"widths":[640,1280,1920],"color":"#aa937f"},
+  {"id":"ustalar-hero","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#554b41"},
+  {"id":"ustalar-hero-phone","width":1200,"height":1320,"widths":[480,800,1200],"color":"#574c41"}
 ]
