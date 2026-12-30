@@ -81,6 +81,14 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
     expect(seen).toBeGreaterThan(5);
   });
 
+  it("numbers the cabinets the parts list speaks of, each once and in its own place", () => {
+    for (const { name, build, drawing } of sheets) {
+      const units = [...new Set(build.parts.flatMap((p) => p.unit ?? []))];
+      const drawn = [...drawing.svg.matchAll(/data-unit="(\d+)"/g)].map((m) => Number(m[1])).sort((a, b) => a - b);
+      expect(drawn, name).toEqual(units.length > 1 ? units.map((_, i) => i + 1) : []);
+    }
+  });
+
   it("does not call a door with a mirror a mirror of 16 mm", () => {
     const build = buildFurniture(defaultSpec("wardrobe"));
     const looks = [{ tier: "medium", variant: 3 }, { tier: "premium", variant: 3 }] as const;
@@ -102,7 +110,10 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
       const reach = new Set(build.parts.flatMap((p) => (p.name === "door" ? [p.w] : p.name === "drawer-side" ? [p.d] : [])));
       const dims = [...drawing.svg.matchAll(/data-dim="(.)" data-from="([^"]+)" data-to="([^"]+)" data-paper="([^"]+)"/g)];
       expect(dims.length, name).toBeGreaterThan(4);
-      const written = drawing.labels.map((l) => l.text).filter((words) => /^[\d\s\u00a0,]+$/.test(words) && words !== String(info.revision));
+      // The number in a cabinet's circle names it, it measures nothing.
+      const circles = [...drawing.svg.matchAll(/data-unit="(\d+)" cx="([^"]+)" cy="([^"]+)"/g)].map((m) => ({ no: m[1], x: Number(m[2]), y: Number(m[3]) }));
+      const inCircle = (l: (typeof drawing.labels)[number]) => circles.some((c) => c.no === l.text && Math.hypot(c.x - l.x, c.y - l.y) < 0.02);
+      const written = drawing.labels.filter((l) => !inCircle(l)).map((l) => l.text).filter((words) => /^[\d\s\u00a0,]+$/.test(words) && words !== String(info.revision));
       for (const [, axis, a, b, paper] of dims) {
         const [from, to] = [Number(a), Number(b)];
         const known = edges[axis as "x"];

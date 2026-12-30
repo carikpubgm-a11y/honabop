@@ -46,6 +46,16 @@ describe("the furniture where it is put together", () => {
       }
   });
 
+  it.each(cases)("$kind: screws that go in under the bottom are seen from under it", ({ build, plan }) => {
+    const together = onsite(build, plan);
+    const bottoms = new Set(build.parts.filter((p) => p.name === "bottom").map((p) => p.id));
+    for (const { no, hardware } of plan.steps)
+      for (const line of hardware.filter((own) => own.type === "confirmat")) {
+        const places = build.hardwareItems.find((item) => item.key === line.key)!.places.filter((p) => line.placeIds.includes(p.id));
+        if (places.every((p) => p.axis[1] !== 0 && p.joins.some((a) => a.kind === "part" && bottoms.has(a.id)))) expect(together.view(no)!.pitch, `step ${no}`).toBeLessThan(0);
+      }
+  });
+
   it.each(cases)("$kind: no guide line ends in the air", ({ build, plan }) => {
     const together = onsite(build, plan);
     for (const { no } of plan.steps)

@@ -47,6 +47,7 @@ export const explode = {
   forDrawer: (name: string) => `${name}, tortma uchun`,
   fromLeft: (range: string) => `chapdan ${range}`,
   closer: "Yaqinlashtirsangiz, qolgan raqamlar ham chiqadi.",
+  closerLetters: "Yaqinlashtirsangiz, qolgan harflar ham chiqadi.",
   live: "3D tasvir",
   inUnit: (list: string) => `${list}-korpus`,
   inSection: (list: string) => `${list}-boʻlim`,
@@ -142,6 +143,7 @@ export const explode = {
     seen: { x: ["chap yuzi", "oʻng yuzi"], y: ["ostki yuzi", "ustki yuzi"], z: ["orqa yuzi", "old yuzi"] },
     hole: (diameter: string, depth: string | null, count: number, side: "near" | "far" | "edge") =>
       `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
+    saw: (kerf: string, trim: string) => `Arra izi ${kerf} mm, list chetidan ${trim} mm kesiladi (punktir)`,
     andEdges: (face: string) => `${face}, chetlar`,
     signs: { through: "teshib oʻtadi", blind: "chuqurcha", far: "orqa yuzidan", edge: "chetidan" },
     behind: "Orqadan",
@@ -175,6 +177,8 @@ export const explode = {
     roomHeight: (height: string) => `boʻyi ${height}`,
     check: "Kesishdan oldin joyida oʻlchab tekshiriladi.",
     place: (name: string) => `${name} oʻrni`,
+    /** After the note about units of measure. */
+    cabinets: "Doiradagi raqam: korpus.",
     /** Ordered as a finished door: the thickness is of all of it, not of the glass alone. */
     panel: (name: string, thickness: string) => `${name}, tayyor panel, umumiy qalinligi ${thickness} mm`,
     whole: (thickness: string) => `umumiy qalinligi ${thickness} mm`,

@@ -415,6 +415,7 @@ describe("cutting sheets", () => {
           const drawing = drawings.sheet({ ...input, plan }, i + 1);
           readable(drawing);
           noOverlaps(drawing, input.build.spec);
+          expect(drawing.labels.some((l) => l.text.includes(`${mm(plan.nest.sheet.kerf)} mm`) && l.text.includes(`${mm(plan.nest.sheet.trim)} mm`))).toBe(true);
           for (const [, id, no] of drawing.svg.matchAll(/data-part="([^"]+)" data-no="(\d+)"/g)) {
             seen.push(id!);
             expect(input.parts[Number(no) - 1]!.partIds).toContain(id);

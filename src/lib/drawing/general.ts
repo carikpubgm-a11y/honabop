@@ -253,6 +253,25 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
   for (const span of levels) dim({ axis: "y", span }, inside.y(span[0]), inside.y(span[1]), edge + right - 1, { upright: true, edge });
   caption(both ? text.inside : text.front, ox + (W * s) / 2, floor + layout.under - 4.5);
 
+  // The parts list and the steps speak of "7-korpus": here is which one that is.
+  const units = [...new Set(build.parts.flatMap((p) => (p.unit === undefined ? [] : [p.unit])))];
+  if (units.length > 1)
+    units.forEach((unit, i) => {
+      const own = all.filter((p) => p.unit === unit && (UPRIGHT.has(p.name) || LEVEL.has(p.name)));
+      if (own.length === 0) return;
+      const [[x1, x2], [y1, y2]] = [around(own.map(xOf)), around(own.map(yOf))];
+      const [cx, over, under] = [inside.x((x1 + x2) / 2), inside.y(y2), inside.y(y1)];
+      const [r, words] = [2.35, String(i + 1)];
+      const free = (x: number, y: number) => !sheet.labels.some((l) => Math.abs(l.x - x) < l.w / 2 + r + 0.3 && Math.abs(l.y - y) < l.h / 2 + r + 0.3);
+      // In the lower left corner of its carcass, or as near to it as no number stands.
+      const wide = Math.max(0, (inside.x(x2) - inside.x(x1)) / 2 - r - 1);
+      const spots = Array.from({ length: Math.max(1, Math.ceil(under - over - 2 * r - 1.4)) }, (_, k) => under - r - 1.4 - k).flatMap((y) => [-1, -0.5, 0, 0.5, 1].map((k) => [cx + k * wide, y] as const));
+      // A carcass too narrow for both has it under itself.
+      const [x, y] = spots.find(([x, y]) => free(x, y)) ?? [0, 1, 2, 3].map((k) => [cx, under + r + 1 + k * 3] as const).find(([x, y]) => free(x, y)) ?? spots[0]!;
+      sheet.add(`<circle data-unit="${i + 1}" cx="${n(x)}" cy="${n(y)}" r="${r}" fill="#fff" stroke="${INK}" stroke-width=".3"/>`);
+      sheet.text(words, x, y, { weight: 760 });
+    });
+
   /* 3. The cut, seen towards the left: the front is on the left. */
   const { cut, from: behind } = cutAt(all, tiers);
   const sx = edge + right + 15;
@@ -418,6 +437,7 @@ function notesOf({ build, parts }: DrawingInput, { room }: DocumentInfo, doors: 
   const screws = build.hardwareItems.filter((item) => item.type === "wall-bracket-screw").flatMap((item) => item.places.filter((place) => place.joins.some((a) => a.kind === "wall")));
   const at = [...new Set(screws.map((place) => place.at[1]))].sort((a, b) => a - b);
   if (at.length > 0) notes.push(text.wall(screws.length, at.map(mm).join(", ")));
+  if (new Set(build.parts.flatMap((p) => p.unit ?? [])).size > 1) notes[0] += ` ${text.cabinets}`;
   notes.push(t.explode.hardwareList.unconfirmed);
   return notes.map((words, i) => `${i + 1}. ${words}`);
 }
