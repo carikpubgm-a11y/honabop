@@ -55,7 +55,7 @@
   {"id":"tur-kiyim-xonasi","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#afa08f"},
   {"id":"tur-kiyim-xonasi-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#97826c"},
   {"id":"tur-komod","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#a79e82"},
-  {"id":"tur-komod-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#9f977b"},
+  {"id":"tur-komod-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#9f977c"},
   {"id":"tur-oshxona","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#b4aa9b"},
   {"id":"tur-oshxona-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#bb8a71"},
   {"id":"tur-shkaf","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#a59c8c"},
