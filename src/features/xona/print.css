@@ -17,9 +17,8 @@
     display: block;
     page: room-sheet;
     color: var(--color-graphite);
-    font-size: 9.5pt;
+    font-size: 10.5pt;
     line-height: 1.35;
-    font-variant-numeric: tabular-nums;
     print-color-adjust: exact;
   }
   .room-sheet tr,

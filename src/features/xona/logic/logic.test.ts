@@ -4,7 +4,7 @@ import { defaultSpec } from "@/lib/engine";
 import { planSchema, type Plan } from "@/lib/projects";
 import { TURNS, bodiesOf, builtOf, fromFront, itemRect, right, bottom, toFront, type Rect, type Turn } from "./geometry";
 import { PASSAGE_MM, frontProblem, problemsOf } from "./issues";
-import { addItem, addOpening, addTaken, gapsOf, moveTo, nudge, replaceDesign, resizeRoom, setGap, setOpening, settle, snap, stepped, turnRound, turnTo } from "./place";
+import { addItem, addOpening, addTaken, doorSides, gapsOf, moveTo, nudge, rectIn, replaceDesign, resizeRoom, setGap, setOpening, settle, snap, stepped, turnRound, turnTo } from "./place";
 import { reachable, widestWays, type Edge } from "./reach";
 import { emptyPlan, samplePlan } from "./start";
 
@@ -250,5 +250,28 @@ describe("doors and windows", () => {
       expect(codes(plan)).not.toContain("openings");
       expect(planSchema.safeParse(plan).success).toBe(true);
     }
+  });
+});
+
+describe("a door that opens into the room", () => {
+  const plan = samplePlan("Namuna");
+  const desk = plan.items[1]!.id;
+  it("ends the free space beside a piece, and a typed number is measured from it", () => {
+    // The wall is 1500 away, the open leaf 500.
+    expect(gapsOf(plan, desk).right).toBe(500);
+    expect(doorSides(plan, desk)).toEqual(["right"]);
+    const near = setGap(plan, desk, "right", 120);
+    expect(gapsOf(near, desk)).toMatchObject({ right: 120, down: 0 });
+    expect(rectIn(near, desk)!.x - rectIn(plan, desk)!.x).toBe(380);
+    expect(problemsOf(near).some(({ code }) => code === "door")).toBe(false);
+    // Where the leaf does not reach, the wall counts again.
+    expect(doorSides(moveTo(plan, desk, { x: 1500, y: 1900 }), desk)).toEqual([]);
+  });
+  it("says how far the piece in its way has to go, and that is enough", () => {
+    const blocked = nudge(plan, desk, 1100, 0);
+    const problem = problemsOf(blocked).find(({ code }) => code === "door")!;
+    expect(problem.shift).toEqual({ side: "left", by: 600 });
+    expect(problemsOf(nudge(blocked, desk, -600, 0)).some(({ code }) => code === "door")).toBe(false);
+    expect(problemsOf(nudge(blocked, desk, -590, 0)).some(({ code }) => code === "door")).toBe(true);
   });
 });

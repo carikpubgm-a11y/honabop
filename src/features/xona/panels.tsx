@@ -14,14 +14,14 @@ import { t } from "@/lib/i18n";
 import { TAKEN_LIMITS, type Opening, type PlanItem, type Swing, type Taken } from "@/lib/projects";
 import { designPath } from "@/lib/share";
 import type { Problem } from "./logic/issues";
-import { OPENING_LIMITS, ROOM_LIMITS, copyOf, gapsOf, remove, rename, resizeRoom, resizeTaken, setGap, setOpening, settle, turnRound, type Gaps } from "./logic/place";
+import { OPENING_LIMITS, ROOM_LIMITS, copyOf, doorSides, gapsOf, remove, rename, resizeRoom, resizeTaken, setGap, setOpening, settle, turnRound, type Gaps } from "./logic/place";
 import type { RoomState } from "./useRoom";
 
 const text = t.xona;
 
-export const sizeText = ({ spec }: Pick<PlanItem, "spec">) => `${spec.width} × ${spec.height} × ${spec.depth} mm`;
+export const sizeText = ({ spec }: Pick<PlanItem, "spec">) => `${sizeIn(spec)} mm`;
 /** Without the unit: the head of the list has it. */
-const sizeIn = ({ width, height, depth }: { width: number; height: number; depth: number }) => `${width} × ${height} × ${depth}`;
+const sizeIn = ({ width, height, depth }: { width: number; height: number; depth: number }) => [width, height, depth].map(formatNumber).join(" × ");
 
 export const Badge = ({ n, className }: { n: number; className?: string }) => (
   <span aria-hidden className={cx("grid size-7 shrink-0 place-items-center rounded-full bg-measure text-[15px] font-bold tabular-nums text-white", className)}>
@@ -70,7 +70,7 @@ export function RoomSize({ room }: { room: RoomState }) {
 
 /* What is wrong, in words. */
 
-export function wordsOf({ code, bodies, has = 0, needs = 0, text: own }: Problem, nameOf: (id: string) => string): { title: string; more: string } {
+export function wordsOf({ code, bodies, has = 0, needs = 0, text: own, shift }: Problem, nameOf: (id: string) => string): { title: string; more: string } {
   const words = text.problems;
   const name = nameOf(bodies[0] ?? "");
   switch (code) {
@@ -79,7 +79,7 @@ export function wordsOf({ code, bodies, has = 0, needs = 0, text: own }: Problem
     case "outside":
       return { title: words.outside(name, formatMm(has)), more: "" };
     case "door":
-      return { title: words.door(name), more: words.doorNeeds(formatMm(needs)) };
+      return { title: words.door(name), more: shift ? words.doorShift(formatMm(shift.by), words.ways[shift.side]) : words.doorNeeds(formatMm(needs)) };
     case "too-high":
       return { title: words.tooHigh(name), more: own ?? words.tooHighText(formatMm(needs), formatMm(has)) };
     case "window":
@@ -154,7 +154,10 @@ export function Verdict({ room, nameOf, onSelect }: Omit<ProblemListProps, "prob
   const door = plan.openings.some(({ kind }) => kind === "door");
   return (
     <section aria-live="polite">
-      <h2 className={cx("text-head", errors > 0 && "text-danger")}>{problems.length === 0 ? text.problems.good : text.problems.count(errors, problems.length - errors)}</h2>
+      <h2 className={cx("flex items-center gap-3 text-head", errors > 0 && "text-danger")}>
+        {problems.length > 0 && errors === 0 ? <span aria-hidden className={cx("size-6 shrink-0 border-2", HATCH)} /> : null}
+        {problems.length === 0 ? text.problems.good : text.problems.count(errors, problems.length - errors)}
+      </h2>
       {problems.length === 0 ? (
         <p className="mt-1 text-graphite-soft max-lg:text-sm">{door ? text.problems.goodText : text.problems.goodNoDoor}</p>
       ) : (
@@ -187,7 +190,7 @@ export function BodyList({ room, priceOf, onSelect }: ListProps) {
             <span className="truncate">{name}</span>
             {wrong.has(id) ? <span aria-hidden className={cx("size-3.5 shrink-0 border-2", wrong.get(id) === "error" ? "border-danger bg-danger" : HATCH)} /> : null}
           </span>
-          <span className="block text-sm tabular-nums text-graphite-soft">{size}</span>
+          <span className="block text-sm text-graphite-soft">{size}</span>
         </span>
         <span className="shrink-0 text-right font-semibold tabular-nums">{price}</span>
       </button>
@@ -231,8 +234,8 @@ export function OpeningList({ room, onSelect }: { room: RoomState; onSelect: (id
         <li key={one.id}>
           <button type="button" onClick={() => onSelect(one.id)} className="w-full py-2 text-left hover:bg-paper-deep">
             <span className="block font-semibold underline decoration-line decoration-2 underline-offset-4">{text.opening.of(text.opening[one.kind], text.walls[one.wall]!)}</span>
-            <span className="block text-sm tabular-nums text-graphite-soft">
-              {one.width} × {one.height} mm
+            <span className="block text-sm text-graphite-soft">
+              {formatNumber(one.width)} × {formatNumber(one.height)} mm
             </span>
           </button>
         </li>
@@ -259,11 +262,13 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
   const body = item ?? taken;
   if (!body) return null;
   const gaps = gapsOf(plan, id);
+  const toDoor = doorSides(plan, id);
   const mine = room.problems.filter(({ bodies }) => bodies.includes(id));
   const gap = (side: keyof Gaps, className: string) => (
-    <span className={cx("grid justify-items-center", className)}>
-      <span aria-hidden className="text-[13px] text-graphite-soft">
-        {text.edit.sides[side]}
+    <span className={cx("grid justify-items-center self-end lg:self-center", className)}>
+      <span aria-hidden className="text-center text-[13px] leading-tight text-graphite-soft">
+        <span className={cx(toDoor.includes(side) && "max-lg:hidden")}>{text.edit.sides[side]}</span>
+        {toDoor.includes(side) ? <span className="block font-medium text-graphite max-lg:first-letter:uppercase">{text.edit.toDoor}</span> : null}
       </span>
       <NumberInput
         label={`${text.edit.sides[side]}, mm`}
@@ -324,7 +329,7 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
       </fieldset>
 
       {item ? (
-        <p className="flex flex-wrap items-baseline justify-between gap-x-4 tabular-nums">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-4">
           <span>{sizeText(item)}</span>
           <span className="font-semibold">{price ? `${formatNumber(price.total)} ${t.common.som}` : null}</span>
         </p>

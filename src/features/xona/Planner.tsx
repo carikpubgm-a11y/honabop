@@ -29,7 +29,7 @@ const VIEWS: View[] = ["plan", "room"];
 /** What tabs and buttons cover of the picture, px. */
 const INSET = {
   plan: { wide: { top: 84, right: 28, bottom: 88, left: 16 }, phone: { top: 54, right: 0, bottom: 4, left: 0 } },
-  model: { wide: { top: 64, right: 40, bottom: 40, left: 40 }, phone: { top: 44, right: 12, bottom: 16, left: 12 } },
+  model: { wide: { top: 48, right: 40, bottom: 84, left: 40 }, phone: { top: 44, right: 12, bottom: 16, left: 12 } },
 } as const;
 
 /** Lying phones and large text: there is no height to share, so the page scrolls as usual. */
@@ -115,7 +115,8 @@ export function Planner() {
   );
 
   // Until something has been moved nobody knows that it can be.
-  const hint = empty || room.canUndo || chosen ? null : <p className="text-sm max-lg:mt-2 lg:rounded-sm lg:bg-white lg:px-1.5">{text.stage.hint}</p>;
+  const hint = view === "plan" && (empty || room.canUndo || chosen) ? null : <p className={cx("text-sm max-lg:mt-2 lg:rounded-sm lg:bg-white lg:px-1.5", view === "room" && "lg:hidden")}>{view === "plan" ? text.stage.hint : text.stage.turnHint}</p>;
+  const furnish = () => edit((old) => ({ ...samplePlan(text.sampleName), id: old.id }));
 
   return (
     <>
@@ -131,7 +132,7 @@ export function Planner() {
                 plan={plan}
                 inset={wide ? INSET.model.wide : INSET.model.phone}
                 lite={weak}
-                label={text.stage.label(`${plan.width} × ${plan.length} mm`, bodies.length)}
+                label={text.stage.label(`${formatNumber(plan.width)} × ${formatNumber(plan.length)} mm`, bodies.length)}
                 selected={chosen}
                 onSelect={setSelected}
                 className="h-full"
@@ -141,10 +142,20 @@ export function Planner() {
             <div className="absolute right-1.5 top-0.5 flex lg:hidden">
               <Steps room={room} />
             </div>
-            {view === "plan" ? <div className="absolute bottom-6 left-8 flex items-center gap-5 max-lg:hidden">
-                {adders}
-                {hint}
-              </div> : null}
+            <div className="absolute bottom-6 left-8 flex items-center gap-5 max-lg:hidden">
+              {adders}
+              {hint}
+            </div>
+            {/* In the middle of the bare floor, where one looks first. */}
+            {view === "plan" && empty && !opening ? (
+              <div className="pointer-events-none absolute inset-x-0 top-1/2 grid -translate-y-1/2 justify-items-center">
+                <div className="pointer-events-auto grid justify-items-center rounded-lg bg-white px-5 pb-1.5 pt-3 text-center lg:px-8 lg:pb-3 lg:pt-5">
+                  <p className="display text-[1.75rem] lg:text-head">{text.empty.room}</p>
+                  <p className="mt-1 max-lg:text-sm lg:mt-2">{text.empty.how}</p>
+                  <TextButton onClick={furnish}>{text.empty.sample}</TextButton>
+                </div>
+              </div>
+            ) : null}
           </div>
 
           <div className="flex min-h-0 grow flex-col lg:w-[27.5rem] lg:shrink-0 lg:grow-0 lg:border-l lg:border-line">
@@ -157,6 +168,14 @@ export function Planner() {
               ) : (
                 <>
                   <RoomSize room={room} />
+                  {empty ? (
+                    <p className="-mt-2 text-sm lg:-mt-3">
+                      {text.size.hint}{" "}
+                      <Link href="/olchash" className="whitespace-nowrap font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
+                        {text.size.how}
+                      </Link>
+                    </p>
+                  ) : null}
                   {empty ? null : <Verdict room={room} nameOf={nameOf} onSelect={setSelected} />}
                   {empty ? null : (
                     <div className="lg:hidden">
@@ -165,7 +184,7 @@ export function Planner() {
                     </div>
                   )}
                   {empty ? (
-                    <Empty onPick={put} onOwn={() => setSheet("own")} onSample={() => edit((old) => ({ ...samplePlan(text.sampleName), id: old.id }))} />
+                    <Empty onPick={put} onOwn={() => setSheet("own")} />
                   ) : (
                     <BodyList room={room} priceOf={priceOf} onSelect={setSelected} />
                   )}
@@ -304,20 +323,20 @@ function Notices({ room }: { room: RoomState }) {
   );
 }
 
-function Empty({ onPick, onOwn, onSample }: { onPick: Pick; onOwn: () => void; onSample: () => void }) {
+function Empty({ onPick, onOwn }: { onPick: Pick; onOwn: () => void }) {
   return (
     <section className="grid gap-3">
       <div>
         <h2 className="text-head">{text.empty.title}</h2>
         <p className="mt-1 text-graphite-soft">{text.empty.text}</p>
       </div>
-      <ul className="grid grid-cols-3 gap-x-3 gap-y-4 min-[420px]:grid-cols-4">
+      <ul className="grid grid-cols-3 gap-x-3 gap-y-4 min-[420px]:max-lg:grid-cols-4 lg:mt-2 lg:gap-y-5">
         {KINDS.map((kind) => {
           const design = startOf(kind);
           return (
             <li key={kind}>
               <button type="button" onClick={() => onPick(t.konstruktor.kinds[kind], design)} className="group grid w-full gap-1.5 text-center text-sm font-semibold">
-                <span className="grid h-20 place-items-end rounded-md bg-paper-deep p-2.5 group-hover:bg-line">
+                <span className="grid h-20 place-items-end rounded-md bg-paper-deep p-2.5 group-hover:bg-line lg:h-28 lg:p-3">
                   <Mini spec={design.spec} selection={design.selection} className="h-full w-full" />
                 </span>
                 {t.konstruktor.kinds[kind]}
@@ -327,16 +346,13 @@ function Empty({ onPick, onOwn, onSample }: { onPick: Pick; onOwn: () => void; o
         })}
         <li>
           <button type="button" onClick={onOwn} className="group grid w-full gap-1.5 text-center text-sm font-semibold">
-            <span className="grid h-20 place-items-center rounded-md bg-paper-deep group-hover:bg-line">
+            <span className="grid h-20 place-items-center rounded-md bg-paper-deep group-hover:bg-line lg:h-28">
               <span aria-hidden className="block h-9 w-12 border border-dashed border-graphite-soft bg-[repeating-linear-gradient(-45deg,var(--color-line)_0_1.5px,#fff_1.5px_7px)]" />
             </span>
             {text.add.taken}
           </button>
         </li>
       </ul>
-      <div>
-        <TextButton onClick={onSample}>{text.empty.sample}</TextButton>
-      </div>
     </section>
   );
 }

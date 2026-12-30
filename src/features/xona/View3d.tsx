@@ -107,7 +107,8 @@ export function View3d({ plan, inset, lite, label, selected, onSelect, className
               </button>
             ) : null;
           })}
-          <div className="absolute bottom-3 right-3 flex gap-1.5 lg:bottom-6 lg:right-8">
+          <div className="absolute bottom-3 right-3 flex items-center gap-1.5 lg:bottom-6 lg:right-8">
+            {turned ? null : <span className="pointer-events-none mr-2 text-sm max-lg:hidden">{text.turnHint}</span>}
             {([[text.turnLeft, TURN, "M15 5l-7 7 7 7"], [text.turnRight, -TURN, "M9 5l7 7-7 7"]] as const).map(([name, by, path]) => (
               <button key={name} type="button" aria-label={name} title={name} onClick={() => turn(by)} className="grid size-11 place-items-center rounded-md bg-paper hover:bg-white">
                 <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -116,8 +117,7 @@ export function View3d({ plan, inset, lite, label, selected, onSelect, className
               </button>
             ))}
           </div>
-          <span className="absolute bottom-3 left-3 rounded-sm bg-paper px-1.5 py-0.5 text-[13px] lg:bottom-6 lg:left-8">{text.render}</span>
-          {turned ? null : <span className="pointer-events-none absolute bottom-6 left-32 px-1.5 py-0.5 text-sm max-lg:hidden">{text.turnHint}</span>}
+          <span className="absolute bottom-3 left-3 rounded-sm bg-paper px-1.5 py-0.5 text-[13px] lg:bottom-auto lg:left-8 lg:top-24">{text.render}</span>
         </>
       ) : (
         <p role="status" className="absolute inset-0 grid place-items-center px-8 text-center font-medium">

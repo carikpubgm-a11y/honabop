@@ -44,7 +44,9 @@ export const xona = {
   empty: {
     title: "Nima turadi?",
     text: "Mebelni bosing, devor yoniga oʻzi turadi.",
-    sample: "Tayyor xonada koʻrish",
+    sample: "Tayyor xonadan boshlash",
+    room: "Boʻsh xona",
+    how: "Mebel tanlang yoki",
   },
   add: {
     furniture: "Mebel",
@@ -87,6 +89,7 @@ export const xona = {
   edit: {
     gaps: "Atrofida qancha joy bor, mm",
     sides: { up: "Yuqorida", right: "Oʻngda", down: "Pastda", left: "Chapda" },
+    toDoor: "eshikkacha",
     turn: "Burish",
     constructor: "Konstruktorda ochish",
     copy: "Nusxa",
@@ -125,6 +128,8 @@ export const xona = {
     outside: (name: string, mm: string) => `${name} devordan ${mm} chiqib ketgan`,
     door: (name: string) => `${name} eshik yoʻlida turibdi`,
     doorNeeds: (needs: string) => `Eshik ochilishi uchun ${needs} boʻsh joy kerak.`,
+    doorShift: (by: string, way: string) => `Eshik ochilishi uchun ${by} ${way} suring.`,
+    ways: { up: "yuqoriga", right: "oʻngga", down: "pastga", left: "chapga" },
     tooHigh: (name: string) => `${name} shiftga sigʻmaydi`,
     tooHighText: (needs: string, has: string) => `Boʻyi ${needs}, xona ${has}.`,
     window: (name: string, mm: string) => `${name} derazaning ${mm} qismini yopadi`,

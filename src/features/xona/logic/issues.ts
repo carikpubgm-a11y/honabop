@@ -28,6 +28,8 @@ export interface Problem {
   needs?: number;
   /** The engine's own words. */
   text?: string;
+  /** The shortest way to clear it, in the plan. */
+  shift?: { side: "up" | "right" | "down" | "left"; by: number };
   /** The piece to move, when it is not the first one. */
   mover?: string;
 }
@@ -85,6 +87,19 @@ function atOpening(plan: Plan, opening: Opening, body: Body): Problem | null {
   const from = Math.min(...covered.map(([a]) => a));
   const to = Math.max(...covered.map(([, b]) => b));
   return { code: "window", level: "warning", bodies: [body.id], opening: opening.id, area: back({ x: from, y: Math.max(0, rect.y), w: to - from, h: Math.min(rect.h, 200) }), has: to - from, needs: opening.width };
+}
+
+/** The least a piece has to be moved for the door to open, or null when it would only run into something else. */
+function wayOut(plan: Plan, door: Opening, body: Body, others: Body[]): Problem["shift"] {
+  const room = roomRect(plan);
+  const ways = [["left", -1, 0], ["right", 1, 0], ["up", 0, -1], ["down", 0, 1]] as const;
+  for (let by = 10; by <= Math.max(room.w, room.h); by += 10)
+    for (const [side, x, y] of ways) {
+      const moved = { ...body, rect: { ...body.rect, x: body.rect.x + x * by, y: body.rect.y + y * by } };
+      if (outBy(room, moved.rect) > 0 || atOpening(plan, door, moved) || others.some((other) => hits(other.rect, moved.rect) && sameHeight(other, moved))) continue;
+      return { side, by };
+    }
+  return undefined;
 }
 
 /** Doors and drawers of a piece need room in front of it. The tightest place counts. */
@@ -219,7 +234,10 @@ export function problemsOf(plan: Plan, options: { ways?: boolean } = {}): Proble
     ...outside,
     ...overlaps(bodies),
     ...openingProblems(plan),
-    ...bodies.flatMap((body) => plan.openings.filter(({ kind }) => kind === "door").flatMap((door) => atOpening(plan, door, body) ?? [])),
+    ...bodies.flatMap((body) => plan.openings.filter(({ kind }) => kind === "door").flatMap((door) => {
+      const problem = atOpening(plan, door, body);
+      return problem ? { ...problem, shift: wayOut(plan, door, body, bodies.filter((other) => other !== body)) } : [];
+    })),
     ...bodies.flatMap((body) => heightProblem(plan, body) ?? []),
   ];
   const broken = new Set(errors.flatMap((problem) => (problem.code === "too-high" ? [] : problem.bodies)));

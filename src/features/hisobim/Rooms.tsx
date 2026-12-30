@@ -7,6 +7,7 @@ import { TextButton } from "@/features/konstruktor/controls";
 import { Drawing } from "@/features/xona/Drawing";
 import { problemsOf } from "@/features/xona/logic/issues";
 import { samplePlan } from "@/features/xona/logic/start";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { useScreenWidth } from "./useScreenWidth";
 import { MAX_ROOMS, loadRooms, removeRoom, saveRoom, split, type Plan } from "@/lib/projects";
@@ -55,7 +56,10 @@ export function Rooms() {
         <div className="page-x py-12 lg:py-20">
           {example ? null : (
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-              {title}
+              <div>
+                {title}
+                {plans.length > 1 ? <p className="mt-2 w-fit bg-white pr-2">{text.scale}</p> : null}
+              </div>
               {plans.length >= MAX_ROOMS ? <p>{text.full(MAX_ROOMS)}</p> : null}
             </div>
           )}
@@ -63,7 +67,7 @@ export function Rooms() {
             <div className="grid items-center gap-x-16 gap-y-8 lg:grid-cols-[auto_auto] lg:justify-start lg:gap-x-24">
               <div className="grid justify-items-start gap-5">
                 {title}
-                <p className="max-w-[40ch] text-lg">{text.empty}</p>
+                <p className="max-w-[40ch] bg-white text-lg">{text.empty}</p>
                 <ButtonLink href="/xona" tone="secondary">{text.start}</ButtonLink>
               </div>
               <Link href="/xona?reja=namuna" className="group block">
@@ -81,8 +85,8 @@ export function Rooms() {
                       <Picture plan={plan} u={u} />
                       <span className="mt-3 block max-w-72 truncate text-lg font-semibold underline-offset-4 group-hover:underline">{plan.name}</span>
                     </Link>
-                    <p className="text-sm tabular-nums">
-                      {plan.width} × {plan.length} mm, {text.items(plan.items.length, plan.taken.map(({ name }) => name))}
+                    <p className="text-sm">
+                      {formatNumber(plan.width)} × {formatNumber(plan.length)} mm, {text.items(plan.items.length, plan.taken.map(({ name }) => name))}
                       {errors > 0 ? <span className="font-semibold text-danger">, {text.problems(errors)}</span> : null}
                     </p>
                     <div className="flex items-center gap-5">

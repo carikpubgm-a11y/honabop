@@ -5,7 +5,8 @@ import { useSyncExternalStore, useState } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { Button, ButtonLink, DemoBanner, Message, SamplePriceTag } from "@/components/ui";
 import { TextButton } from "@/features/konstruktor/controls";
-import type { SavedProject } from "@/lib/contracts";
+import { KIND_SLUGS, type SavedProject } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
 import { dataMode } from "@/lib/data/mode";
 import { formatDate, formatNumber, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -15,7 +16,7 @@ import { designPath } from "@/lib/share";
 import { HOME_MAKER_SLUG, ORDER_PATH } from "@/lib/site";
 import { Compare } from "./Compare";
 import { copied, loadPieces, putBack, type Piece } from "./logic";
-import { Orders } from "./Orders";
+import { Orders, useOrders } from "./Orders";
 import { Rooms } from "./Rooms";
 import { EmptyWall, Wall } from "./Wall";
 
@@ -36,21 +37,28 @@ export function Account() {
   );
 }
 
-function Title({ empty, count }: { empty: boolean; count: number | null }) {
+/** `under`: an order opens the page, so this is the title of its second part. */
+function Title({ empty, count, under = false }: { empty: boolean; count: number | null; under?: boolean }) {
+  const Heading = under ? "h2" : "h1";
   return (
-    <header className="page-x flex flex-wrap items-end justify-between gap-x-10 gap-y-3 pb-5 pt-5 lg:pb-9 lg:pt-10">
+    <header className={cx("page-x flex flex-wrap items-end justify-between gap-x-10 gap-y-3 pb-5 lg:pb-9", under ? "border-t border-line pt-10 lg:pt-14" : "pt-5 lg:pt-10")}>
       <div>
-        <h1 className="text-poster">{empty ? text.emptyTitle : text.title}</h1>
+        <Heading className={under ? "text-title" : "text-poster"}>{empty ? text.emptyTitle : text.title}</Heading>
         <p className="mt-3 max-w-[60ch] lg:text-lg">
-          {empty ? `${text.emptyText} ` : null}
+          {empty ? text.emptyText : text.scale}{" "}
           {text.device}{" "}
           <Link href="/maxfiylik" className="whitespace-nowrap font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
             {text.deviceMore}
           </Link>
         </p>
+        {empty ? (
+          <ButtonLink href={`/konstruktor/${KIND_SLUGS.wardrobe}`} tone={under ? "secondary" : "primary"} className="mt-5 min-h-12">
+            {text.startOne}
+          </ButtonLink>
+        ) : null}
       </div>
       {count === null || empty ? null : (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 max-lg:w-full max-lg:justify-between">
           <p className="text-graphite-soft">{text.count(count, MAX_PROJECTS)}</p>
           <ButtonLink href={ORDER_PATH} tone="secondary">
             {text.newOne}
@@ -62,6 +70,9 @@ function Title({ empty, count }: { empty: boolean; count: number | null }) {
 }
 
 function Mine() {
+  const orders = useOrders();
+  // Who has an order comes back to look at it.
+  const ordered = orders.current !== null || orders.expected;
   const [{ pieces, broken }, setState] = useState(loadPieces);
   const [picked, setPicked] = useState<string | null>(null);
   const [marked, setMarked] = useState<string[]>([]);
@@ -96,7 +107,8 @@ function Mine() {
 
   return (
     <>
-      <Title empty={pieces.length === 0} count={pieces.length} />
+      {ordered ? <Orders orders={orders} first /> : null}
+      <Title empty={pieces.length === 0} count={pieces.length} under={ordered} />
       {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} />}
       <div className="page-x">
         <div aria-live="polite">
@@ -144,6 +156,7 @@ function Mine() {
           <Chosen
             key={chosen.id}
             piece={chosen}
+            calm={ordered}
             total={priceOf(chosen.design)?.total ?? null}
             full={loadProjects().length >= MAX_PROJECTS}
             onRename={(name) => keep((all) => all.map((one) => (one.id === chosen.id ? { ...one, name, updatedAt: new Date().toISOString() } : one)))}
@@ -168,7 +181,7 @@ function Mine() {
         ))}
       </div>
       {compared.length >= 2 ? <Compare pieces={compared} quotes={compared.map(({ design }) => priceOf(design))} onClear={() => setMarked([])} /> : null}
-      <Orders />
+      {ordered ? null : <Orders orders={orders} first={false} />}
       <Rooms />
     </>
   );
@@ -176,6 +189,8 @@ function Mine() {
 
 interface ChosenProps {
   piece: Piece;
+  /** The main button of the page is somewhere else. */
+  calm: boolean;
   total: number | null;
   full: boolean;
   onRename: (name: string) => void;
@@ -185,10 +200,10 @@ interface ChosenProps {
 }
 
 /** What can be done with the piece that is picked on the wall. */
-function Chosen({ piece, total, full, onRename, onCopy, onSave, onRemove }: ChosenProps) {
+function Chosen({ piece, calm, total, full, onRename, onCopy, onSave, onRemove }: ChosenProps) {
   const { name, design, project } = piece;
   return (
-    <section aria-label={name} className="flex flex-wrap items-baseline-last justify-between gap-x-10 gap-y-4 pb-7 pt-3 lg:py-9">
+    <section aria-label={name} className="flex flex-wrap items-baseline-last justify-between gap-x-10 gap-y-4 pb-12 pt-3 lg:pb-18 lg:pt-9">
       <div className="flex flex-wrap items-baseline-last gap-x-10 gap-y-2 max-lg:w-full">
         <div className="w-full lg:w-88">
           <p className="flex justify-between gap-4 text-sm text-graphite-soft">
@@ -221,7 +236,7 @@ function Chosen({ piece, total, full, onRename, onCopy, onSave, onRemove }: Chos
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <ButtonLink href={designPath(design)}>{text.piece.open}</ButtonLink>
+        <ButtonLink href={designPath(design)} tone={calm ? "secondary" : "primary"}>{text.piece.open}</ButtonLink>
         <ButtonLink href={`/xona?mebel=${encodeURIComponent(piece.id)}`} tone="secondary">
           {text.piece.toRoom}
         </ButtonLink>

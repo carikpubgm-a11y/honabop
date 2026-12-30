@@ -139,9 +139,9 @@ test("a piece goes to the constructor and comes back with its new size and price
 
   await page.getByRole("link", { name: "Xonaga qaytish" }).click();
   await expect(page).toHaveURL(/\/xona$/);
-  await expect(page.getByText(/Shkaf konstruktordagidek yangilandi: 1900 × 2300 × 600/)).toBeVisible();
+  await expect(page.getByText(/Shkaf konstruktordagidek yangilandi: 1\s900 × 2\s300 × 600/)).toBeVisible();
   await body(page, 1).click();
-  await expect(page.getByRole("region", { name: "Shkaf" })).toContainText("1900 × 2300 × 600");
+  await expect(page.getByRole("region", { name: "Shkaf" })).toContainText(/1\s900 × 2\s300 × 600/);
   await expect.poll(async () => amountIn(await page.getByRole("region", { name: "Shkaf" }).innerText())).toBe(price);
 });
 

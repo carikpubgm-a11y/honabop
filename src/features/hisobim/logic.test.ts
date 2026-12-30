@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SavedProject } from "@/lib/contracts";
+import { formatNumber } from "@/lib/format";
 import { MAX_PROJECTS } from "@/lib/projects";
 import { KINDS, copied, counted, insideOf, putBack, rowsOf, sizeOf, startOf } from "./logic";
 
@@ -37,7 +38,7 @@ describe("account", () => {
   it("compares by the engine's sizes and marks the fastest only when they differ", () => {
     const quote = (leadDays: number) => ({ leadDays }) as Parameters<typeof rowsOf>[1][number];
     const [size, , , days] = rowsOf(three, [quote(7), quote(10), quote(10)]);
-    expect(size!.values).toEqual(three.map(({ spec }) => `${spec.width} × ${spec.height} × ${spec.depth}`));
+    expect(size!.values).toEqual(three.map(({ spec }) => `${formatNumber(spec.width)} × ${formatNumber(spec.height)} × ${spec.depth}`));
     expect(size!.values[0]).toBe(sizeOf(three[0]!));
     expect(days!.notes!.map(Boolean)).toEqual([true, false, false]);
     expect(rowsOf(three, [quote(7), quote(7), quote(7)])[3]!.notes!.some(Boolean)).toBe(false);

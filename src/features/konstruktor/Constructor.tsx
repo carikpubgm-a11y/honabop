@@ -111,7 +111,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
     if (!inside) return undefined;
     return wide ? { x: Math.max(260, spec.width * 0.12), top: 20, bottom: 330 } : { x: Math.max(170, spec.width * 0.16), top: 10, bottom: 380 };
   }, [wide, inside, spec.width]);
-  const size = `${spec.width} × ${spec.height} × ${spec.depth} mm`;
+  const size = `${[spec.width, spec.height, spec.depth].map(formatNumber).join(" × ")} mm`;
   const why = reason ? [reason.message, reason.fix].filter(Boolean).join(". ") : null;
 
   const show = (next: View) => {

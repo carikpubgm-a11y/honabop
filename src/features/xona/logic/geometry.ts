@@ -154,6 +154,24 @@ export function sweeps({ square, hinge, radius }: Leaf, rect: Rect): Rect | null
   return dx * dx + dy * dy < radius * radius ? inside : null;
 }
 
+/**
+ * How far a door reaches towards something beside it (`flat`) or in front of it, in the plan.
+ * The leaf sweeps a quarter circle, so away from the wall it takes less of the width.
+ */
+export function doorReach(plan: Pick<Plan, "width" | "length">, door: Opening, rect: Rect, flat: boolean, step: number): Rect | null {
+  const turn = turnOf(door.wall);
+  const back = (zone: Rect) => fromFront(roomRect(plan), turn, zone);
+  const { offset, width: radius } = door;
+  if (swingOf(door) === "out") return back({ x: offset, y: 0, w: radius, h: step });
+  const seen = toFront(roomRect(plan), turn, rect);
+  const left = swingOf(door) === "left";
+  const beside = flat === (door.wall % 2 === 0);
+  const from = beside ? seen.y : left ? seen.x - offset : offset + radius - right(seen);
+  const reach = from <= 0 ? radius : from < radius ? Math.ceil(Math.sqrt(radius * radius - from * from)) : 0;
+  if (reach === 0) return null;
+  return back(beside ? { x: left ? offset : offset + radius - reach, y: 0, w: reach, h: radius } : { x: offset, y: 0, w: radius, h: reach });
+}
+
 /** The hinge of a door that opens inwards, the end of its open leaf and the end of its shut one, in the plan. */
 export function doorEnds(plan: Pick<Plan, "width" | "length">, door: Opening) {
   const at = (x: number, y: number) => {

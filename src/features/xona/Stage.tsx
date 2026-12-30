@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cx } from "@/lib/cx";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Opening, Plan } from "@/lib/projects";
 import { Dimension, Drawing, RoomLines, WALL_PX, wallOf } from "./Drawing";
@@ -149,7 +150,7 @@ export function Stage({ room, selected, onSelect, inset, wide, className }: Stag
           <div aria-hidden className="mm-paper absolute inset-0" style={{ ["--mm" as string]: `${metre / 10}px`, backgroundPosition: `${origin.x}px ${origin.y}px` }} />
           <svg
             role="group"
-            aria-label={text.stage.label(`${plan.width} × ${plan.length} mm`, plan.items.length + plan.taken.length)}
+            aria-label={text.stage.label(`${formatNumber(plan.width)} × ${formatNumber(plan.length)} mm`, plan.items.length + plan.taken.length)}
             viewBox={`${-origin.x * u} ${-origin.y * u} ${size.w * u} ${size.h * u}`}
             width={size.w}
             height={size.h}
@@ -188,7 +189,7 @@ function Handle({ plan, opening, u, on, onDown, onKey }: HandleProps) {
       role="button"
       tabIndex={0}
       aria-pressed={on}
-      aria-label={`${text.opening.of(text.opening[opening.kind], text.walls[opening.wall]!)}, ${opening.width} mm`}
+      aria-label={`${text.opening.of(text.opening[opening.kind], text.walls[opening.wall]!)}, ${formatNumber(opening.width)} mm`}
       data-opening={opening.id}
       onPointerDown={(event) => onDown(event, opening.id)}
       onKeyDown={(event) => onKey(event, opening.id)}

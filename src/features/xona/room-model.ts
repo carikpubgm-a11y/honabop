@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, CanvasTexture, Color, DirectionalLight, ExtrudeGeometry, Group, HalfFloatType, HemisphereLight, LinearFilter, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  BoxGeometry, CanvasTexture, Color, DirectionalLight, EdgesGeometry, ExtrudeGeometry, Group, HalfFloatType, HemisphereLight, LinearFilter, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
   NoBlending, NoToneMapping, OrthographicCamera, Path, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RepeatWrapping, RingGeometry, Scene, ShaderMaterial, Shape, SRGBColorSpace, Vector3,
   WebGLRenderTarget, WebGLRenderer, type BufferGeometry, type Material, type Texture,
 } from "three";
@@ -21,7 +21,7 @@ import { bodiesOf, builtOf, fromFront, itemRect, roomRect, swingOf, turnOf, wall
  * together from the same parts: boards, surfaces, floor and light.
  */
 const LOOK = ROOM_LOOKS.sage;
-const WALL_MM = 120;
+const WALL_MM = 200;
 /** Near walls are cut down to this, so that one can look in. */
 const STUB_MM = 70;
 const FOV = 26;
@@ -285,6 +285,8 @@ export class RoomModel {
     const glass = keep(new MeshPhysicalMaterial({ color: "#cfe3ea", roughness: 0.06, transparent: true, opacity: 0.35, depthWrite: false }));
     const nothing = keep(new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
     const sky = keep(new MeshBasicMaterial({ map: keep(skyTexture()) }));
+    const veil = keep(new MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.2, depthWrite: false }));
+    const edge = keep(new LineBasicMaterial({ color: "#4a4d52" }));
     const window = plan.openings.find(({ kind }) => kind === "window");
 
     for (const wall of [0, 1, 2, 3]) {
@@ -312,11 +314,13 @@ export class RoomModel {
 
       for (const { kind, offset, width, height, sill } of openings.filter((one) => one.kind === "window")) {
         if (kind !== "window") continue;
-        const [t0, z] = [48, -80];
+        const [t0, z] = [48, -165];
         add(full, mergeGeometries([
           box(offset, sill, z, t0, height, 55), box(offset + width - t0, sill, z, t0, height, 55), box(offset, sill, z, width, t0, 55), box(offset, sill + height - t0, z, width, t0, 55),
-          box(offset + width / 2 - 30, sill, z, 60, height, 55), box(offset - 50, sill - 30, -30, width + 100, 30, 130),
+          box(offset + width / 2 - 30, sill, z, 60, height, 55), box(offset - 50, sill - 30, -WALL_MM + 40, width + 100, 30, WALL_MM + 60),
         ])!, trim);
+        // The sides of the opening are painted white, so that the depth of the wall is seen.
+        add(full, mergeGeometries([box(offset, sill, -110, 4, height, 112), box(offset + width - 4, sill, -110, 4, height, 112), box(offset, sill + height - 4, -110, width, 4, 112)])!, trim, false);
         add(full, new PlaneGeometry(width, height).translate(offset + width / 2, sill + height / 2, z + 6), sky, false);
         add(full, box(offset, sill, z + 20, width, height, 6), glass, false);
       }
@@ -338,6 +342,11 @@ export class RoomModel {
         add(foot, box(x0, 0, -20, door.width - 12, STUB_MM, 40), trim, false);
         // The doorway is a gap in the cut wall, light as on the plan.
         add(stub, box(door.offset, -2, -WALL_MM, door.width, 4, WALL_MM), trim, false).receiveShadow = false;
+        // The rest of the leaf is only its outline, so that nothing behind it is lost.
+        const pane = box(x0, STUB_MM, -20, door.width - 12, door.height - 12 - STUB_MM, 40);
+        add(foot, pane, veil, false).receiveShadow = false;
+        const outline = new LineSegments(keep(new EdgesGeometry(pane)), edge);
+        foot.add(outline);
         stub.add(foot);
         if (swing !== "out") {
           // Dashed, as on the plan.

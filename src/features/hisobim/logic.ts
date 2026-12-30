@@ -2,6 +2,7 @@ import { insideText, lookName } from "@/features/konstruktor/logic/words";
 import { KIND_SLUGS, kindOf, type Design, type FurnitureKind, type PublicQuote, type SavedProject } from "@/lib/contracts";
 import { defaultSpec, readyKinds } from "@/lib/engine";
 import { buildOf } from "@/features/konstruktor/logic/edit";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { MAX_PROJECTS, loadProjects, loadWork, newProject, sameDesign } from "@/lib/projects";
 
@@ -41,7 +42,7 @@ export function copied(projects: SavedProject[], id: string): { projects: SavedP
 export const putBack = (projects: SavedProject[], project: SavedProject, at: number): SavedProject[] =>
   projects.some(({ id }) => id === project.id) || projects.length >= MAX_PROJECTS ? projects : [...projects.slice(0, at), project, ...projects.slice(at)];
 
-export const sizeOf = ({ spec }: Design) => `${spec.width} × ${spec.height} × ${spec.depth}`;
+export const sizeOf = ({ spec }: Design) => [spec.width, spec.height, spec.depth].map(formatNumber).join(" × ");
 
 /** "Ilgich, Tokcha, Ilgich" is said as "2 ta ilgich, tokcha". */
 export function counted(list: string): string {

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { commit, redo, settle, startHistory, undo, type History } from "@/features/konstruktor/logic/history";
 import { FURNITURE_KINDS, kindOf, type Design } from "@/lib/contracts";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { MAX_ROOMS, loadAway, loadProjects, loadRooms, loadWork, sameDesign, saveRoom, setAway, split, type Plan } from "@/lib/projects";
 import { problemsOf } from "./logic/issues";
@@ -51,7 +52,7 @@ export function useRoom() {
     const work = item && loadWork(kindOf(item.spec)).work;
     if (!item || !work || sameDesign(work, item)) return null;
     const { width, height, depth } = work.spec;
-    return { plan: replaceDesign(plan, item.id, work), note: { text: text.back.updated(item.name, `${width} × ${height} × ${depth} mm`), undo: true } };
+    return { plan: replaceDesign(plan, item.id, work), note: { text: text.back.updated(item.name, `${[width, height, depth].map(formatNumber).join(" × ")} mm`), undo: true } };
   }, []);
 
   useLayoutEffect(() => {

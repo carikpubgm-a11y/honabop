@@ -13,6 +13,8 @@ import { useScreenWidth } from "./useScreenWidth";
 
 const text = t.hisobim.compare;
 
+/** A light wall, so that a white plinth does not vanish. */
+const SCENE = "bg-[#e3dfd4]";
 /** Between the closed and the open picture of one piece, mm. */
 const BETWEEN = 220;
 
@@ -42,6 +44,8 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
   const twice = useScreenWidth() >= 1024 && !three && designs.some(hasDoors);
   // One metre in a column: the widest fits beside the others, the tallest is no higher than the picture.
   const metre = `min(${(1000 / (twice ? 2 * widest + BETWEEN : widest)) * 100}cqw, ${1000 / tallest} * var(--tall))`;
+  // On a phone they stand one above the other: the colour of the doors and what is behind them are both worth seeing.
+  const stacked = !twice && !three && designs.every(hasDoors);
   const label = "max-lg:hidden w-40 pr-6 text-left align-baseline font-normal text-graphite-soft";
   return (
     <section aria-labelledby="compare" className="page-x scroll-mt-4 py-12 lg:py-20" id="yonma-yon">
@@ -54,10 +58,21 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
       <div className="-mx-5 mt-6 overflow-x-auto px-5 lg:mx-0 lg:px-0">
         <table className={cx("w-full table-fixed border-collapse", three && "max-lg:w-[36rem]")}>
           <thead>
-            <tr>
+            {stacked ? (
+              <tr className={cx(SCENE, "border-b-2 border-graphite")}>
+                {pieces.map(({ id, design }) => (
+                  <td key={id} className="px-2 pt-4 align-bottom">
+                    <span className="@container block [--tall:11rem]">
+                      <Front design={design} scale={metre} />
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ) : null}
+            <tr className={SCENE}>
               <td className="w-40 max-lg:hidden" />
               {pieces.map(({ id, design }) => (
-                <th key={id} scope="col" className="pr-3 text-left align-bottom font-normal lg:px-4">
+                <th key={id} scope="col" className="px-2 pt-4 text-left align-bottom font-normal lg:px-4 lg:pt-8">
                   <span className="block [--tall:11rem] lg:[--tall:21rem]">
                     <span className="@container grid items-end justify-items-start">
                       {twice && hasDoors(design) ? (
@@ -66,7 +81,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                           <Front design={design} scale={metre} doors="open" />
                         </span>
                       ) : (
-                        <Front design={design} scale={metre} doors="some" />
+                        <Front design={design} scale={metre} doors={hasDoors(design) ? "open" : "closed"} />
                       )}
                     </span>
                   </span>
@@ -77,7 +92,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
             <tr className="border-t-2 border-graphite">
               <td className="max-lg:hidden" />
               {pieces.map(({ id, name }) => (
-                <td key={id} className="pb-4 pr-3 pt-3 align-baseline lg:px-4">
+                <td key={id} className="px-2 pb-4 pt-3 align-baseline lg:px-4">
                   <span className="display block text-[1.75rem] leading-none lg:text-head">{name}</span>
                 </td>
               ))}
@@ -89,7 +104,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                 {text.price}
               </th>
               {quotes.map((quote, i) => (
-                <td key={pieces[i]!.id} className="py-4 pr-3 align-baseline lg:px-4">
+                <td key={pieces[i]!.id} className="px-2 py-4 align-baseline lg:px-4">
                   <span className="display block whitespace-nowrap text-[1.75rem] lg:text-5xl" data-testid={`compare-${i}`}>
                     {quote ? formatNumber(quote.total) : "..."} <span className="text-base lg:text-xl">{t.common.som}</span>
                   </span>
@@ -108,7 +123,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                     {name}
                   </th>
                   {values.map((value, i) => (
-                    <td key={pieces[i]!.id} className="py-3 pr-3 align-baseline tabular-nums max-lg:text-[15px] lg:px-4">
+                    <td key={pieces[i]!.id} className="px-2 py-3 align-baseline max-lg:text-[15px] lg:px-4">
                       <span className="block text-sm text-graphite-soft lg:hidden">{name}</span>
                       {fronts ? <Colour design={designs[i]!} /> : null}
                       {/* What is the same everywhere does not help to choose. */}
@@ -122,7 +137,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
             <tr>
               <td className="max-lg:hidden" />
               {pieces.map(({ id, name, design }) => (
-                <td key={id} className="pr-3 pt-5 lg:px-4">
+                <td key={id} className="px-2 pt-5 lg:px-4">
                   <ButtonLink href={designPath(design)} tone="secondary" aria-label={`${name}: ${t.hisobim.piece.open}`}>
                     {t.hisobim.piece.open}
                   </ButtonLink>

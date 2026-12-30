@@ -2,10 +2,10 @@ import type { Design } from "@/lib/contracts";
 import { newId } from "@/lib/data/random";
 import { TAKEN_LIMITS, type Opening, type Plan, type Taken } from "@/lib/projects";
 import {
-  TURNS, bodiesOf, bottom, builtOf, extentOf, fromFront, itemRect, middleOf, right, roomRect, takenRect, toFront, turnOf, wallLength,
+  TURNS, bodiesOf, bottom, builtOf, doorReach, extentOf, fromFront, itemRect, middleOf, right, roomRect, takenRect, toFront, turnOf, wallLength,
   type Rect, type Turn, type Wall,
 } from "./geometry";
-import { problemsOf, type Problem } from "./issues";
+import { PASSAGE_MM, problemsOf, type Problem } from "./issues";
 
 /**
  * Every change of a plan. A finger, the arrow keys and a typed number all end
@@ -105,24 +105,31 @@ export function turnRound(plan: Plan, id: string): Plan {
   return rect ? moveTo(next, id, { x: grid(rect.x), y: grid(rect.y) }) : plan;
 }
 
-/** Free space to the nearest wall or thing on each side, as in the plan: up, right, down, left. */
+/** Free space to the nearest wall, thing or swinging door on each side, as in the plan: up, right, down, left. */
 export interface Gaps {
   up: number;
   right: number;
   down: number;
   left: number;
 }
-export function gapsOf(plan: Plan, id: string): Gaps {
+function around(plan: Plan, id: string, doors: boolean): Gaps {
   const rect = rectIn(plan, id)!;
   const others = bodiesOf(plan).filter((body) => body.id !== id).map((body) => body.rect);
-  const beside = others.filter((other) => other.y < bottom(rect) && bottom(other) > rect.y);
-  const inLine = others.filter((other) => other.x < right(rect) && right(other) > rect.x);
+  const reach = (flat: boolean) => (doors ? plan.openings.filter(({ kind }) => kind === "door").flatMap((door) => doorReach(plan, door, rect, flat, PASSAGE_MM) ?? []) : []);
+  const beside = [...others, ...reach(true)].filter((other) => other.y < bottom(rect) && bottom(other) > rect.y);
+  const inLine = [...others, ...reach(false)].filter((other) => other.x < right(rect) && right(other) > rect.x);
   return {
     up: rect.y - Math.max(0, ...inLine.map(bottom).filter((v) => v <= rect.y)),
     right: Math.min(plan.width, ...beside.map(({ x }) => x).filter((v) => v >= right(rect))) - right(rect),
     down: Math.min(plan.length, ...inLine.map(({ y }) => y).filter((v) => v >= bottom(rect))) - bottom(rect),
     left: rect.x - Math.max(0, ...beside.map(right).filter((v) => v <= rect.x)),
   };
+}
+export const gapsOf = (plan: Plan, id: string): Gaps => around(plan, id, true);
+/** Sides on which a door, and not a wall or a thing, is the nearest. */
+export function doorSides(plan: Plan, id: string): (keyof Gaps)[] {
+  const [near, far] = [around(plan, id, true), around(plan, id, false)];
+  return (["up", "right", "down", "left"] as const).filter((side) => near[side] < far[side]);
 }
 /** Leaves exactly this much on one side. */
 export function setGap(plan: Plan, id: string, side: keyof Gaps, value: number): Plan {

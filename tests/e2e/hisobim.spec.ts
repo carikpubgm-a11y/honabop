@@ -24,7 +24,7 @@ test("the comparison has the constructor's own sizes and prices, drawn at one sc
   expect(scales).toHaveLength(3);
   for (const scale of scales) expect(scale / scales[0]!).toBeCloseTo(1, 2);
 
-  for (const [i, name, size] of [[0, "Yotoqxona shkafi", "2200 × 2300 × 600"], [1, "Yashil variant", "2400 × 2400 × 600"]] as const) {
+  for (const [i, name, size, width] of [[0, "Yotoqxona shkafi", "2 200 × 2 300 × 600", "2200"], [1, "Yashil variant", "2 400 × 2 400 × 600", "2400"]] as const) {
     await expect(table).toContainText(size);
     await page.goto("/hisobim");
     await page.getByRole("button", { name: `${name}ni tanlash` }).click();
@@ -32,7 +32,7 @@ test("the comparison has the constructor's own sizes and prices, drawn at one sc
     await page.getByRole("link", { name: "Ochish", exact: true }).click();
     await expect(page).toHaveURL(/\/konstruktor\/shkaf/);
     await expect.poll(async () => amountIn(await page.getByTestId("total").innerText()), { timeout: 20_000 }).toBe(prices[i]);
-    await expect(page.getByRole("textbox", { name: "Eni, mm", exact: true })).toHaveValue(size.slice(0, 4));
+    await expect(page.getByRole("textbox", { name: "Eni, mm", exact: true })).toHaveValue(width);
     await page.goto("/hisobim");
     for (const other of ["Yotoqxona shkafi", "Yashil variant"]) await page.getByRole("checkbox", { name: new RegExp(`^${other}`) }).check();
   }
@@ -91,7 +91,7 @@ test("a saved piece is put into a room, and a deleted room comes back", async ({
   await page.getByRole("button", { name: "Komodni tanlash" }).click();
   await page.getByRole("link", { name: "Xonaga qoʻyish" }).click();
   await expect(page).toHaveURL(/\/xona$/);
-  await expect(page.getByRole("region", { name: "Komod" })).toContainText("1400 × 850 × 450");
+  await expect(page.getByRole("region", { name: "Komod" })).toContainText("1 400 × 850 × 450");
   await page.goto("/hisobim");
   const rooms = page.getByRole("region", { name: "Xona rejalarim" });
   await expect(rooms).toContainText("4 ta mebel, karavot");

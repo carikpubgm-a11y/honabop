@@ -22,7 +22,7 @@ describe("A4", () => {
     const plan = samplePlan("Namuna");
     for (const body of bodiesOf(plan)) {
       const { wall, corner, away } = placeOf(plan, body);
-      const gaps = gapsOf({ ...plan, items: plan.items.filter(({ id }) => id === body.id), taken: plan.taken.filter(({ id }) => id === body.id) }, body.id);
+      const gaps = gapsOf({ ...plan, openings: [], items: plan.items.filter(({ id }) => id === body.id), taken: plan.taken.filter(({ id }) => id === body.id) }, body.id);
       expect([corner, away]).toEqual([[gaps.left, gaps.up], [gaps.up, gaps.right], [gaps.right, gaps.down], [gaps.down, gaps.left]][wall]);
     }
   });

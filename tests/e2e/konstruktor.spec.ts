@@ -157,8 +157,8 @@ test("variants are compared side by side", async ({ page }) => {
   await type(width(page), "1200");
   await button(page, "Variantlar").click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("1200 × 2300 × 600 mm");
-  await expect(dialog).toContainText("1800 × 2300 × 600 mm");
+  await expect(dialog).toContainText(/1\s200 × 2\s300 × 600 mm/);
+  await expect(dialog).toContainText(/1\s800 × 2\s300 × 600 mm/);
   await expect(dialog).toContainText(/soʻm qimmat/);
   await button(page, "Shuni ochish").click();
   await expect(width(page)).toHaveValue("1800");
@@ -170,7 +170,7 @@ test("the assistant builds from words and can be undone", async ({ page, isMobil
   const words = field(page, "Qanday mebel kerakligini yozing");
   await words.fill("2 metrli shkaf, ko'p kiyim uchun");
   await words.press("Enter");
-  await expect(page.getByText(/Hozir 2000 × 2300 × 600 mm/)).toBeVisible();
+  await expect(page.getByText(/Hozir 2\s000 × 2\s300 × 600 mm/)).toBeVisible();
   // The picture stays in sight while they talk.
   await expect(page.locator("canvas")).toBeInViewport({ ratio: 0.9 });
   await button(page, "Bekor qilish").click();

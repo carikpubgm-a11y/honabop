@@ -62,13 +62,13 @@ export function PrintSheet({ plan, problems, priceOf, total }: PrintSheetProps) 
         <p className="display text-[18pt]">{t.common.brand}</p>
       </div>
       <p className="mt-1.5">
-        {words.room(`${plan.width} × ${plan.length}`)}, {words.ceiling(String(plan.height))}. <strong>{words.scale(scale)}</strong>. {words.date(formatDate(todayIso()), todayIso().slice(0, 4))}.
+        {words.room(`${formatNumber(plan.width)} × ${formatNumber(plan.length)}`)}, {words.ceiling(formatNumber(plan.height))}. <strong>{words.scale(scale)}</strong>. {words.date(formatDate(todayIso()), todayIso().slice(0, 4))}.
       </p>
       <svg viewBox={`${-edge} ${-edge} ${w} ${h}`} style={{ width: `${w / scale}mm`, height: `${h / scale}mm` }} className="mx-auto mb-5 mt-1 block">
         <Drawing plan={plan} u={u} mode="print" problems={problems} />
         <Fronts plan={plan} u={u} />
         <OpeningChains plan={plan} u={u} />
-        <RoomLines plan={plan} u={u} near={LINES.room} letter={100 / u + 11} dark />
+        <RoomLines plan={plan} u={u} near={LINES.room} letter={100 / u + 13} dark />
       </svg>
 
       <table className="w-full border-collapse">
@@ -91,10 +91,10 @@ export function PrintSheet({ plan, problems, priceOf, total }: PrintSheetProps) 
               <tr key={body.id}>
                 <td className={`${cell} font-bold`}>{i + 1}</td>
                 <td className={`${cell} font-semibold`}>{body.name}</td>
-                <td className={cell}>{size.join(" × ")}</td>
+                <td className={cell}>{size.map(formatNumber).join(" × ")}</td>
                 <td className={cell}>{text.walls[wall]}</td>
-                <td className={cell}>{corner}</td>
-                <td className={cell}>{away}</td>
+                <td className={cell}>{formatNumber(corner)}</td>
+                <td className={cell}>{formatNumber(away)}</td>
                 <td className={`${cell} pr-0! text-right`}>{body.item ? (price ? formatNumber(price.total) : "") : words.own}</td>
               </tr>
             );
@@ -104,12 +104,12 @@ export function PrintSheet({ plan, problems, priceOf, total }: PrintSheetProps) 
               <td className={cell} />
               <td className={`${cell} font-semibold`}>{words[one.kind]}</td>
               <td className={cell}>
-                {one.width} × {one.height} <span className="text-graphite-soft">({words.openingSize})</span>
+                {formatNumber(one.width)} × {formatNumber(one.height)} <span className="text-graphite-soft">({words.openingSize})</span>
               </td>
               <td className={cell}>{text.walls[one.wall]}</td>
-              <td className={cell}>{one.offset}</td>
+              <td className={cell}>{formatNumber(one.offset)}</td>
               <td className={cell} colSpan={2}>
-                {one.kind === "window" ? words.sill(String(one.sill)) : text.opening.swings[one.swing ?? "left"]}
+                {one.kind === "window" ? words.sill(formatNumber(one.sill)) : text.opening.swings[one.swing ?? "left"]}
               </td>
             </tr>
           ))}
@@ -158,7 +158,7 @@ function OpeningChains({ plan, u }: { plan: Plan; u: number }) {
       return ((room + wide) / 2 + 5) * (i === 0 ? -1 : 1);
     };
     return marks.slice(1).map((to, i) => (
-      <Dimension key={`${wall}${i}`} small aside={aside(i)} axis={wall % 2 === 0 ? "x" : "y"} at={at} from={marks[i]!} to={to} u={u} value={to - marks[i]!} side={wall === 0 || wall === 3 ? -1 : 1} />
+      <Dimension key={`${wall}${i}`} small aside={aside(i)} axis={wall % 2 === 0 ? "x" : "y"} at={at} from={marks[i]!} to={to} u={u} value={to - marks[i]!} side={wall === 1 ? 1 : wall === 3 ? 1 : -1} />
     ));
   });
 }
