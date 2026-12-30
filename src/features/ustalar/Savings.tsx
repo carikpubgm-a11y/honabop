@@ -7,7 +7,7 @@ import { buildFurniture, samplePriceList } from "@/lib/engine";
 import { formatMm, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { Elevation } from "./Elevation";
-import { SheetMap } from "./SheetMap";
+import { SHEET_FILL, SheetMap } from "./SheetMap";
 import { ORDER_TONE } from "./logic/colors";
 import { EXAMPLES, FIRST_CHOICE, planAlone, savedMoney, savingsOf, type ExampleId } from "./logic/savings";
 
@@ -62,23 +62,26 @@ export function Savings() {
                 </span>
                 <span aria-hidden className="flex items-center justify-center gap-2 py-2.5 max-md:flex-col max-md:gap-0.5">
                   <span
-                    className="display grid size-9 place-items-center rounded-full border-2 border-graphite text-xl"
+                    className="display relative grid size-9 place-items-center rounded-full border-2 border-graphite text-xl"
                     style={on ? { background: ORDER_TONE[id].fill, color: ORDER_TONE[id].ink } : undefined}
                   >
                     {id}
+                    {on ? (
+                      <svg viewBox="0 0 16 16" className="absolute -right-2 -top-2 size-4.5 rounded-full bg-graphite text-paper">
+                        <path d="m4.4 8.3 2.5 2.5 4.8-5.3" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                      </svg>
+                    ) : null}
                   </span>
-                  <span className={cx("text-sm", !on && "text-graphite-soft")}>{width}</span>
+                  <span className={cx("whitespace-nowrap text-sm", !on && "text-graphite-soft")}>
+                    {formatNumber(width)}
+                    <span className="max-sm:hidden"> mm</span>
+                  </span>
                 </span>
               </label>
             );
           })}
         </div>
       </fieldset>
-
-      <div aria-busy={counted !== chosen} className="mt-10 grid gap-x-14 gap-y-10 md:mt-14 md:grid-cols-2">
-        <Stack title={text.separately} count={result.separately} plans={counted.flatMap(planAlone)} />
-        <Stack title={text.together} count={result.shared} plans={result.together} ghosts={Math.max(0, result.saved)} strong />
-      </div>
 
       <div className="mt-10 grid items-end gap-x-14 gap-y-8 md:mt-14 md:grid-cols-2">
         <div role="status">
@@ -89,7 +92,7 @@ export function Savings() {
               <p className="display text-title">{text.saved(result.saved)}</p>
               {Number.isNaN(money) ? null : (
                 <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg">
-                  {text.money}: <strong className="text-2xl tabular-nums">{formatSom(money)}</strong>
+                  {text.money}: <strong className="text-2xl">{formatSom(money)}</strong>
                   {ownPrices ? null : <SamplePriceTag />}
                 </p>
               )}
@@ -116,6 +119,20 @@ export function Savings() {
           ))}
         </div>
       </div>
+
+      <div aria-busy={counted !== chosen} className="mt-10 grid gap-x-14 gap-y-10 md:mt-14 md:grid-cols-2">
+        <Stack title={text.separately} count={result.separately} plans={counted.flatMap(planAlone)} />
+        <Stack title={text.together} count={result.shared} plans={result.together} ghosts={Math.max(0, result.saved)} strong />
+      </div>
+
+      <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-graphite-soft">
+        {PRICED.map((id) => (
+          <li key={id} className="flex items-center gap-2">
+            <span aria-hidden className="block h-4 w-6 border border-graphite" style={{ background: SHEET_FILL[MATERIALS[id].grain ? "grain" : "plain"] }} />
+            {text.rest(t.engine.materials[id])}
+          </li>
+        ))}
+      </ul>
       <p className="mt-8 max-w-[78ch] text-graphite-soft">
         {text.note(formatNumber(DEFAULT_SHEET.length), formatMm(DEFAULT_SHEET.width), DEFAULT_SHEET.kerf, DEFAULT_SHEET.trim)}
       </p>
@@ -129,12 +146,12 @@ function Stack({ title, count, plans, ghosts = 0, strong }: { title: string; cou
     <section>
       <div className="flex items-end gap-4">
         <span className={cx("display text-poster", !strong && "text-graphite-soft")}>{count}</span>
-        <h3 className="pb-2 text-lg leading-tight">
+        <h3 className="pb-2 text-lg leading-tight tracking-normal">
           {text.sheets}
           <span className="block font-normal">{title}</span>
         </h3>
       </div>
-      <ul className="mt-4 grid grid-cols-5 gap-1.5 md:gap-2">
+      <ul className="mt-4 grid grid-cols-3 gap-2 md:grid-cols-5">
         {sheets.map(({ material, sheet, placements }, i) => (
           <li key={i}>
             <SheetMap
@@ -147,7 +164,7 @@ function Stack({ title, count, plans, ghosts = 0, strong }: { title: string; cou
         ))}
         {Array.from({ length: ghosts }, (_, i) => (
           <li key={`ghost-${i}`} aria-hidden className="grid place-items-center border-2 border-dashed border-graphite-soft text-sm text-graphite-soft" style={{ aspectRatio: DEFAULT_SHEET.length / DEFAULT_SHEET.width }}>
-            <span className="hidden lg:block">{text.spared}</span>
+            {text.spared}
           </li>
         ))}
       </ul>

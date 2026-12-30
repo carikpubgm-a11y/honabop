@@ -33,7 +33,7 @@ export default function Cabinet() {
   }, [settled]);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-graphite bg-paper lg:grid lg:grid-cols-[1fr_1.25fr]">
+    <div className="overflow-hidden rounded-lg border border-graphite bg-paper lg:grid lg:grid-cols-[1fr_1.45fr]">
       <div className="flex flex-col bg-paper-deep">
         <WardrobeViewer
           build={build}
@@ -67,12 +67,19 @@ export default function Cabinet() {
             onChange={setView}
           />
         </div>
-        <div tabIndex={0} role="group" aria-label={text.scroll} className="h-[34rem] overflow-y-auto px-5 py-4 md:px-7 lg:h-[37rem]">
+        <div className="relative">
+          <div tabIndex={0} role="group" aria-label={text.scroll} className="h-[34rem] overflow-y-auto px-5 pb-20 pt-4 md:px-7 lg:h-[37rem]">
           {view === "parts" ? (
             <PartsTable rows={rows} />
           ) : (
             <CuttingPlan plans={plans} name={text.planName} labelOf={(piece) => String(labels.get(piece.id) ?? "")} />
           )}
+          </div>
+          {view === "parts" ? (
+            <p aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-paper via-paper/95 to-transparent px-5 pb-4 pt-14 font-semibold md:px-7">
+              {text.more(build.parts.length)}
+            </p>
+          ) : null}
         </div>
       </div>
     </div>

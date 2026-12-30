@@ -77,7 +77,7 @@ export function DemoForm() {
     );
 
   return (
-    <form ref={form} noValidate onSubmit={submit} className="grid gap-5 rounded-lg bg-paper p-6 text-graphite sm:grid-cols-2 md:p-10">
+    <form ref={form} noValidate onSubmit={submit} className="grid content-start self-start gap-5 rounded-lg bg-paper p-6 text-graphite sm:grid-cols-2 md:p-10">
       {demo ? <Message tone="warning" className="sm:col-span-2">{text.demoBefore}</Message> : null}
       <TextField label={text.name} name="name" autoComplete="name" maxLength={80} value={values.name} onChange={set("name")} error={tried ? errors.name : null} />
       <TextField
@@ -92,7 +92,7 @@ export function DemoForm() {
         onBlur={() => setValues((v) => ({ ...v, phone: tidyPhone(v.phone) ?? v.phone }))}
         error={tried ? errors.phone : null}
       />
-      <TextField label={text.city} name="city" autoComplete="address-level2" maxLength={80} value={values.city} onChange={set("city")} hint={text.optional} className="sm:col-span-2" />
+      <TextField label={text.city} name="city" autoComplete="address-level2" maxLength={80} value={values.city} onChange={set("city")} className="sm:col-span-2" />
       <Field label={text.note} hint={text.noteHint} className="sm:col-span-2">
         {(control) => <textarea {...control} name="note" rows={3} maxLength={1000} value={values.note} onChange={set("note")} className={inputClass} />}
       </Field>
