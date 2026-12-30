@@ -105,3 +105,20 @@ Har aylanishni sahifani birinchi marta ko'rgan alohida tanqidchi baholadi, shuni
 **11-aylanishdan keyin (qayta baholanmagan mayda tuzatishlar):** turlarda narx hamma qatorda nom ostida; telefonda o'lcham yorlig'i menyudan uzoqlashdi; ustalar matni sarlavha bilan bir balandlikda; ikkinchi sahna matni to'liq gap.
 
 **Ochiq qolgan mulohazalar:** ustalar chizmasida 12-15 raqamlar tig'iz va 9-raqam nuqtasi shtanga chetida (`src/lib/drawing`, B2); terrakota sahnada oq panellar tekisroq; ajralgan holatning tepasi menyuga yaqin.
+
+## 9. O'lchov va tekshiruvlar (2026-12-30)
+Ekranlar: `maket/bosh-1440-hikoya.webp`, `maket/bosh-1440-bolimlar.webp`, `maket/bosh-390-hikoya.webp`, `maket/bosh-390-bolimlar.webp`.
+
+**Lighthouse, telefon rejimi.** Shart: production build, `localhost:3100`, bulutdagi 4 yadroli mashina, headless Chromium, bitta yugurish. Haqiqiy telefonda o'lchanmagan.
+
+| Usul | LCP | CLS | TBT | Performance | Accessibility |
+|---|---|---|---|---|---|
+| Sekinlashtirish haqiqatan qo'llangan (`--throttling-method=devtools`) | **2,0 s** | 0 | 170 ms | 96 | |
+| Standart, sekin tarmoq hisoblab chiqilgan (`simulate`) | **3,6 s** | 0 | 70 ms | 90 | 100 |
+
+LCP mezoni (2,5 s dan kam) birinchi usulda bajarildi, standart usulda **bajarilmadi**. LCP elementi rasm emas, birinchi sarlavha. Standart hisob birinchi ko'rinishgacha yuklangan hamma skriptni ham qo'shadi, `localhost`da esa ular bir zumda keladi. Yakuniy javob saytga qo'yilgach haqiqiy telefonda chiqadi. Birinchi yuklash 452 KB, kadrlar birinchi harakatgacha so'ralmaydi.
+
+**Testlar.** Birlik testlari 1399/1399, tur tekshiruvi va lint toza. Brauzer: `hero` va `header` 30/30; `routes`dagi bitta test eski tugma nomini ("Oʻz oʻlchamimni kiritish") qidirardi, "Oʻzimga moslash"ga o'zgartirildi va o'tdi. `site`, `integrity`, `pages`, `order`, `katalog-a11y`: 82 o'tdi, 4 yiqildi, hammasi `/konstruktor/shkaf` va `/konstruktor/oshxona`da bitta sabab (`<dl>` ichida `<button>`), bu modulga tegishli emas. `konstruktor`, `maker`, `katalog`, `xona`, `hisobim`, `shop`, `explode` bu yerda yuritilmadi.
+Klaviatura: 1440 px da 60 to'xtash joyining hammasi ko'rinadi.
+
+**Bandlanish.** Xona kadrlariga juda mayda don qo'shildi (`home-web.py`, `GRAIN`): usiz chiroq yorug'i devorda pog'ona bo'lib ko'rinardi.

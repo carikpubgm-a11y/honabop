@@ -221,6 +221,7 @@
     position: static;
     height: auto;
     min-height: 0;
+    overflow: visible;
     container-type: normal;
   }
   .story[data-mode="moving"] .scene + .scene .cover:not(.labels) {
