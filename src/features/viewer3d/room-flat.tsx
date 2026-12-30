@@ -28,7 +28,10 @@ export function FlatFront({ build, selection, doors = "closed" }: FlatFrontProps
     [build, selection, doors],
   );
   const shown = new Set(pieces.map(({ part }) => part.id));
-  const bars = handleBars(build).filter(({ partId }) => shown.has(partId));
+  // Handles of drawers behind a closed door are not seen.
+  const doorIds = new Set(pieces.filter(({ part }) => part.name === "door").map(({ part }) => part.id));
+  const hidden = new Set(pieces.filter(({ part }) => part.name === "drawer-front" && pieces.some(({ part: door }) => door.name === "door" && door.section === part.section)).map(({ part }) => part.id));
+  const bars = handleBars(build).filter(({ partId }) => shown.has(partId) && (doorIds.has(partId) || !hidden.has(partId)));
   const woods = [...new Set(pieces.map((p) => p.finish))].filter((f): f is MaterialId => f in MATERIALS && MATERIALS[f as MaterialId].look === "wood");
   const fill = (finish: string) => {
     if (!(finish in MATERIALS)) return "#9da1a3";

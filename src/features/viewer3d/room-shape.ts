@@ -21,9 +21,9 @@ const NICHE_GAP = 5;
 
 export function roomAround({ spec }: Pick<FurnitureBuild, "spec">): RoomShape {
   const half = spec.width / 2;
-  // Enough floor on the left for the light to fall on, less on the right.
+  // Enough floor on the left for the light to fall on, on the right the wall runs out of the picture.
   const left = -(half + 1150);
-  const right = half + 1250;
+  const right = half + 3400;
   const height = Math.max(2750, spec.height + 60);
   return {
     left,

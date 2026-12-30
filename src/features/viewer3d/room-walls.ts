@@ -158,8 +158,8 @@ export function createRoom(shape: RoomShape, look: RoomLook, depth: number, lite
   for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / rugWidth + 0.5, at.getZ(i) / 1500 + 0.5);
   mesh(rug.translate(-180, 7, depth + 1420), keep(new MeshStandardMaterial({ map: rugMap, roughness: 0.98 })));
 
-  // A plant in the right corner.
-  const px = right - 470;
+  // A plant to the right of the furniture.
+  const px = right - 2620;
   const pz = 420 + (niche ? niche.depth : 0);
   const pot = new LatheGeometry([[0, 0], [125, 0], [150, 24], [176, 300], [186, 312], [186, 330], [168, 330], [160, 296], [0, 290]].map(([r, y]) => new Vector2(r, y)), 36);
   mesh(pot.translate(px, 0, pz), paint(look.pot, 0.7));

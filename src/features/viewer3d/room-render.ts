@@ -173,7 +173,8 @@ export class RoomRenderer {
           float mapped = peak < 0.62 ? peak : 1.0 - 0.38 * 0.38 / (peak - 0.62 + 0.38);
           c *= mapped / max(peak, 1e-4);
           gl_FragColor = vec4(mix(c, vec3(mapped), 0.5 * smoothstep(0.75, 1.0, mapped)), 1.0);
-          // A little more depth in the dark half.
+          // Daylight is calmer than a sum of lights; a little more depth in the dark half.
+          gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, 0.84);
           gl_FragColor.rgb = pow(gl_FragColor.rgb, vec3(1.07));
           #include <colorspace_fragment>
           gl_FragColor.rgb += (grain(gl_FragCoord.xy) - 0.5) / 160.0;
