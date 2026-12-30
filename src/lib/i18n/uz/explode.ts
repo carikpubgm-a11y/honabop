@@ -5,6 +5,12 @@ export const explode = {
   apart: "Ajratilgan",
   slider: "Qancha ajratilgan",
   percent: (value: number) => `${value} foiz ajratilgan`,
+  stage: (parts: number) => `Mebel 3D koʻrinishda, ${parts} ta detal. Detallar roʻyxati yonida.`,
+  zoomIn: "Yaqinlashtirish",
+  zoomOut: "Uzoqlashtirish",
+  turnLeft: "Chapga burish",
+  turnRight: "Oʻngga burish",
+  resetView: "Boshlangʻich koʻrinish",
   steps: {
     base: "Yon devor, tagi va tsokolni birlashtirib, korpus asosini yigʻing.",
     baseOnly: "Asosiy taxtalarni birlashtirib, korpusni yigʻing.",

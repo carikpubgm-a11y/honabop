@@ -1,0 +1,306 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FurnitureBuild, TierSelection } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
+import { drawings } from "@/lib/drawing";
+import { numberParts } from "@/lib/engine";
+import { explode } from "@/lib/explode";
+import { t as words } from "@/lib/i18n";
+import type { Label } from "./labels";
+import type { Inset, Look, World } from "./world";
+
+const text = words.explode;
+
+export interface ExplodeStageProps {
+  build: FurnitureBuild;
+  selection: TierSelection;
+  /** 0 assembled, 1 fully apart. */
+  t: number;
+  /** Part number, or null. */
+  selected: number | null;
+  onSelect: (no: number | null) => void;
+  /** Numbers over the picture. "hardware": letters of the fasteners instead. */
+  labels?: boolean | "hardware";
+  /** Key of a kind of fastener to light up. */
+  hardware?: string | null;
+  onHardware?: (key: string | null) => void;
+  /** 1-based step of the assembly: `t` then moves only the pieces of this step. */
+  step?: number | null;
+  /** Room for words over the picture, px. */
+  inset?: Partial<Inset>;
+  className?: string;
+}
+
+/** Phones and small computers get a lighter picture: no blur, simpler screws. */
+const isLite = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4 || window.matchMedia("(pointer: coarse) and (max-width: 1023px)").matches;
+
+/** The furniture in the air: turned with a finger, every piece can be touched. */
+export function ExplodeStage(props: ExplodeStageProps) {
+  const { build, t, selected, onSelect, labels = true, hardware = null, onHardware, step = null, inset, className } = props;
+  const { top = 24, right = 24, bottom = 24, left = 24 } = inset ?? {};
+  // By value: a parent may make a new object on every render.
+  const { tier, variant } = props.selection;
+  const selection = useMemo(() => ({ tier, variant }), [tier, variant]);
+  const plan = useMemo(() => explode(build), [build]);
+  const parts = useMemo(() => numberParts(build, selection), [build, selection]);
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const world = useRef<World | null>(null);
+  const eye = useRef<Look | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "flat">("loading");
+  const [bubbles, setBubbles] = useState<Label[]>([]);
+  const [turned, setTurned] = useState(false);
+  const mode: "parts" | "hardware" = labels === "hardware" ? "hardware" : "parts";
+
+  // The newest props for code that runs outside of React.
+  const now = useRef({ t, selected, hardware, step, labels, mode, inset: { top, right, bottom, left } });
+  const frame = useRef(0);
+  const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const label = useCallback(async () => {
+    const w = world.current;
+    const element = root.current;
+    if (!w || !element) return;
+    const { labels: on, mode: kind, selected: no, hardware: key, inset: free } = now.current;
+    if (!on) return setBubbles([]);
+    const { labelsFor } = await import("./labels");
+    if (world.current !== w) return;
+    const { clientWidth: width, clientHeight: height } = element;
+    const few = width < 640;
+    const area = { x: 6, y: free.top * 0.7, w: width - 12, h: height - free.top * 0.7 - free.bottom * 0.8 };
+    setBubbles(labelsFor(w, { build, parts, mode: kind, chosen: kind === "hardware" ? key : no, few, area }));
+  }, [build, parts]);
+
+  /** One picture at the next frame, however often it is asked for. */
+  const redraw = useCallback(() => {
+    clearTimeout(rest.current);
+    rest.current = setTimeout(() => {
+      root.current?.removeAttribute("data-moving");
+      void label();
+    }, 140);
+    if (frame.current) return;
+    root.current?.setAttribute("data-moving", "");
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      const { t: share, selected: no, hardware: key, step: at } = now.current;
+      if (world.current && eye.current) world.current.draw({ t: share, selected: no, hardware: key, step: at }, eye.current);
+    });
+  }, [label]);
+
+  useEffect(() => {
+    now.current = { t, selected, hardware, step, labels, mode, inset: { top, right, bottom, left } };
+    redraw();
+  }, [t, selected, hardware, step, labels, mode, top, right, bottom, left, redraw]);
+
+  useEffect(() => {
+    const element = root.current;
+    const surface = canvas.current;
+    if (!element || !surface) return;
+    let alive = true;
+    let made: World | null = null;
+    const watch = new ResizeObserver(() => fit());
+    const fit = () => {
+      if (!made) return;
+      made.resize(element.clientWidth, element.clientHeight, Math.min(window.devicePixelRatio || 1, isLite() ? 1.75 : 2), now.current.inset);
+      redraw();
+    };
+    const lost = () => alive && setStatus("flat");
+    surface.addEventListener("webglcontextlost", lost);
+    void import("./world")
+      .then(({ createWorld, START }) => {
+        if (!alive) return;
+        eye.current ??= { ...START, pan: [0, 0] };
+        made = createWorld(surface, build, selection, plan, { lite: isLite() });
+        world.current = made;
+        fit();
+        watch.observe(element);
+        element.dataset.counts = JSON.stringify(made.counts());
+        if (process.env.NODE_ENV !== "production" || location.search.includes("info")) Object.assign(window, { __explode: made });
+        setStatus("ready");
+      })
+      .catch(lost);
+    return () => {
+      alive = false;
+      watch.disconnect();
+      surface.removeEventListener("webglcontextlost", lost);
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      clearTimeout(rest.current);
+      world.current = null;
+      made?.dispose();
+    };
+  }, [build, selection, plan, redraw]);
+
+  useEffect(() => {
+    const element = root.current;
+    if (!element || !world.current) return;
+    world.current.resize(element.clientWidth, element.clientHeight, Math.min(window.devicePixelRatio || 1, isLite() ? 1.75 : 2), { top, right, bottom, left });
+    redraw();
+  }, [top, right, bottom, left, redraw]);
+
+  const change = useCallback(
+    (by: { yaw?: number; pitch?: number; zoom?: number; pan?: [number, number] }) => {
+      const own = eye.current;
+      if (!own) return;
+      own.yaw = Math.min(1.45, Math.max(-1.45, own.yaw + (by.yaw ?? 0)));
+      own.pitch = Math.min(1.1, Math.max(-0.12, own.pitch + (by.pitch ?? 0)));
+      own.zoom = Math.min(6, Math.max(1, own.zoom * (by.zoom ?? 1)));
+      const far = (own.zoom - 1) / 2;
+      const free = (value: number) => Math.min(far, Math.max(-far, value));
+      own.pan = [free(own.pan[0] + (by.pan?.[0] ?? 0)), free(own.pan[1] + (by.pan?.[1] ?? 0))];
+      setTurned(true);
+      redraw();
+    },
+    [redraw],
+  );
+  const reset = async () => {
+    const { START } = await import("./world");
+    eye.current = { ...START, pan: [0, 0] };
+    setTurned(false);
+    redraw();
+  };
+
+  /* One finger turns, two fingers zoom and move. */
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const moved = useRef(false);
+  const down = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.current.size === 1) moved.current = false;
+  };
+  const move = (e: React.PointerEvent<HTMLDivElement>) => {
+    const own = fingers.current.get(e.pointerId);
+    if (!own) return;
+    const [dx, dy] = [e.clientX - own.x, e.clientY - own.y];
+    if (!moved.current && Math.hypot(dx, dy) < 6) return;
+    if (!moved.current) {
+      moved.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    const { clientWidth: w, clientHeight: h } = e.currentTarget;
+    const other = [...fingers.current].find(([id]) => id !== e.pointerId)?.[1];
+    if (other) {
+      const before = Math.hypot(own.x - other.x, own.y - other.y);
+      const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      change({ zoom: after / Math.max(1, before), pan: [dx / 2 / w, dy / 2 / h] });
+    } else change({ yaw: -dx * 0.007, ...(e.pointerType === "touch" ? {} : { pitch: dy * 0.005 }) });
+    own.x = e.clientX;
+    own.y = e.clientY;
+  };
+  const up = (e: React.PointerEvent) => fingers.current.delete(e.pointerId);
+  const click = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (moved.current || !world.current) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const hit = world.current.pick(e.clientX - box.left, e.clientY - box.top);
+    if (hit && "key" in hit) (onHardware ?? (() => {}))(hit.key === hardware ? null : hit.key);
+    else onSelect(hit && hit.no !== selected ? hit.no : null);
+  };
+
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    // Pinch on a touchpad arrives as a wheel with ctrl; a plain wheel scrolls the page.
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      change({ zoom: Math.exp(-e.deltaY * 0.01) });
+    };
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, [change]);
+
+  const chosen = mode === "hardware" ? hardware : selected === null ? null : String(selected);
+
+  if (status === "flat") return <FlatStage {...props} parts={parts} plan={plan} />;
+  return (
+    <div
+      ref={root}
+      data-stage={status}
+      className={cx("group/stage ember-stage relative touch-pan-y select-none overflow-hidden", className)}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onClick={click}
+    >
+      <canvas ref={canvas} role="img" aria-label={text.stage(build.parts.length)} className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing" />
+      <div className="pointer-events-none absolute inset-0 transition-opacity duration-150 group-data-moving/stage:opacity-0" aria-hidden>
+        <svg className="absolute inset-0 h-full w-full" fill="none">
+          {bubbles.map(({ key, x, y, target }) =>
+            target ? (
+              <g key={key} className="stroke-paper">
+                <path d={`M${x} ${y}L${target.x} ${target.y}`} strokeWidth="1.5" />
+                <circle cx={target.x} cy={target.y} r="3" className="fill-paper stroke-none" />
+              </g>
+            ) : null,
+          )}
+        </svg>
+        {bubbles.map(({ key, text: name, no, hardware: item, x, y, radius }) => (
+          <button
+            key={key}
+            type="button"
+            tabIndex={-1}
+            data-label={name}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (no !== undefined) onSelect(no === selected ? null : no);
+              else onHardware?.(item === hardware ? null : item!);
+            }}
+            style={{ left: x, top: y, width: radius * 2, height: radius * 2 }}
+            className={cx(
+              "display pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2",
+              "after:absolute after:-inset-2",
+              key === chosen ? "border-paper bg-measure text-[1.5rem] text-white" : item ? "border-measure bg-paper text-[1.125rem] text-measure" : "border-paper bg-measure text-[1.125rem] text-white",
+            )}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="absolute right-3 top-1/2 flex -translate-y-1/2 flex-col gap-1.5" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+        <ViewButton name={text.zoomIn} path="M4 9h10M9 4v10" onClick={() => change({ zoom: 1.35 })} />
+        <ViewButton name={text.zoomOut} path="M4 9h10" onClick={() => change({ zoom: 1 / 1.35 })} />
+        <ViewButton name={text.turnLeft} path="M11 4 6 9l5 5" onClick={() => change({ yaw: -0.3 })} />
+        <ViewButton name={text.turnRight} path="M7 4l5 5-5 5" onClick={() => change({ yaw: 0.3 })} />
+        {turned ? <ViewButton name={text.resetView} path="M4 9a5 5 0 1 1 2 4M4 14V9h5" onClick={() => void reset()} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function ViewButton({ name, path, onClick }: { name: string; path: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={name}
+      title={name}
+      onClick={onClick}
+      className="flex size-11 items-center justify-center rounded-md bg-ember-night/45 text-paper hover:bg-ember-night/75 focus-visible:outline-paper"
+    >
+      <svg viewBox="0 0 18 18" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <path d={path} />
+      </svg>
+    </button>
+  );
+}
+
+/** Without WebGL: the exact drawing, with the same numbers to touch. */
+function FlatStage({ build, selection, t, selected, onSelect, parts, plan, className }: ExplodeStageProps & { parts: ReturnType<typeof numberParts>; plan: ReturnType<typeof explode> }) {
+  const share = Math.round(t * 20) / 20;
+  const svg = useMemo(
+    () => drawings.exploded({ build, selection, parts, plan }, { t: share, ...(selected !== null && { highlight: selected }) }).svg,
+    [build, selection, parts, plan, share, selected],
+  );
+  return (
+    <div
+      data-stage="flat"
+      className={cx("ember-stage relative flex items-center justify-center overflow-hidden p-4 [&_svg]:h-full [&_svg]:max-h-full [&_svg]:w-full", className)}
+      onClick={(e) => {
+        const no = Number((e.target as Element).closest("[data-no]")?.getAttribute("data-no"));
+        onSelect(no && no !== selected ? no : null);
+      }}
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+}
