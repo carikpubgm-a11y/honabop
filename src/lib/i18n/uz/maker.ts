@@ -169,6 +169,7 @@ export const maker = {
     waste: (percent: number) => `atxot ${percent}%`,
     sheetLabel: (material: string, index: number, pieces: number) => `${material}, ${index}-list: ${pieces} ta detal joylashuvi`,
     grain: "naqsh yoʻnalishi",
+    offcut: "Qoldiq",
     note: (trim: number, kerf: number) =>
       `Raqamlar detallar roʻyxatidagi № bilan bir xil. Oʻlchamlar kesish uchun. List chetidan ${trim} mm olinadi, kesish izi ${kerf} mm.`,
     scroll: "Sxemani toʻliq koʻrish uchun yonga suring.",
