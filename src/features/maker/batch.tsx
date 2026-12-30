@@ -7,7 +7,7 @@ import { DataError, MATERIALS, type NestPlacement, type Order, type Remnant } fr
 import { cx } from "@/lib/cx";
 import { formatDate, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { batchOf, batchSheets, blockedBy, groupByMaterials, isStale, letterOf, offcutKey, withShelf, type ShelfWork } from "./batch-work";
+import { batchOf, batchSheets, blockedBy, groupByBody, groupByMaterials, isStale, letterOf, offcutKey, withShelf, type ShelfWork } from "./batch-work";
 import { downloadCsv } from "./csv";
 import { sizeText, variantName } from "./describe";
 import { updateShelf } from "./logic/remnants";
@@ -87,8 +87,8 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const blocked = useMemo(() => new Map(orders.map((order) => [order.id, blockedBy(order, rules)])), [stamp]);
   const usable = orders.filter(({ id }) => blocked.get(id) === null);
-  // Until the maker chooses, the biggest group is chosen for them.
-  const selected = picked ?? new Set((groupByMaterials(usable)[0] ?? []).map(({ id }) => id));
+  // Until the maker chooses, the biggest group with the same body sheets is chosen for them.
+  const selected = picked ?? new Set((groupByBody(usable)[0] ?? []).map(({ id }) => id));
   const chosen = usable.filter(({ id }) => selected.has(id));
   const chosenKey = chosen.map(({ id }) => id).join();
   // eslint-disable-next-line react-hooks/exhaustive-deps

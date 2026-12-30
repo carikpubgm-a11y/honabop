@@ -13,6 +13,18 @@ const EFFORT = 1500;
 export const blockedBy = (order: Order, rules?: HardwareRules) =>
   !order.siteMeasured ? text.locked : buildFurniture(order.spec, rules).ok ? null : text.cannotBuild;
 
+const largest = (groups: Map<string, Order[]>) => [...groups.values()].sort((a, b) => b.length - a.length);
+
+/** Same sheets for the body: most of the material can be shared, whatever the doors are. The biggest group first. */
+export function groupByBody(orders: Order[]): Order[][] {
+  const groups = new Map<string, Order[]>();
+  for (const order of orders) {
+    const { body } = VARIANTS[order.selection.tier][order.selection.variant];
+    groups.set(body, [...(groups.get(body) ?? []), order]);
+  }
+  return largest(groups);
+}
+
 /** Same materials everywhere, so the sheets can be shared completely. The biggest group first. */
 export function groupByMaterials(orders: Order[]): Order[][] {
   const groups = new Map<string, Order[]>();
@@ -21,7 +33,7 @@ export function groupByMaterials(orders: Order[]): Order[][] {
     const key = `${body}/${front}/${door}`;
     groups.set(key, [...(groups.get(key) ?? []), order]);
   }
-  return [...groups.values()].sort((a, b) => b.length - a.length);
+  return largest(groups);
 }
 
 /** A, B, … Z, AA */
