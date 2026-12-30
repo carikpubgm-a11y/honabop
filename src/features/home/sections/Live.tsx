@@ -51,6 +51,7 @@ export default function Live({ heading }: { heading: ReactNode }) {
           className="h-full"
           label={text.viewerLabel(formatMm(width))}
         />
+        <p className="pointer-events-none absolute bottom-2 right-2 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.common.render}</p>
       </div>
       <div className="bg-paper">
         <div className="page-x flex flex-col gap-y-4 pb-8 pt-6">

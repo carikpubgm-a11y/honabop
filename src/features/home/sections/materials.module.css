@@ -12,7 +12,8 @@
 }
 .board {
   position: absolute;
-  inset: 0 0 14.5rem;
+  inset: 0 0 15.5rem;
+  overflow: hidden;
 }
 /* A narrow strip shows the handle, the sawn offcuts and the edge of the door. */
 .board img {
@@ -34,7 +35,7 @@
   left: 0;
   bottom: 0;
   width: 100%;
-  height: 14.5rem;
+  height: 15.5rem;
   padding: 1.1rem 1.25rem 1.4rem;
   background: var(--color-paper);
   color: var(--color-graphite);
@@ -48,6 +49,15 @@
   justify-content: space-between;
   gap: 0.25rem 1rem;
   margin-top: 0.6rem;
+}
+@media (min-width: 1024px) {
+  /* One line for all boards, however long their words are. */
+  .pick {
+    position: absolute;
+    inset: auto 1.25rem 1.1rem;
+    margin: 0;
+    flex-flow: column;
+  }
 }
 .about {
   margin-top: 0.5rem;
@@ -66,6 +76,11 @@
     position: relative;
     inset: auto;
     aspect-ratio: 1;
+  }
+  /* A small picture shows the grain and the sawn edge, not the whole door. */
+  .board img {
+    transform: scale(1.45);
+    transform-origin: 66% 74%;
   }
   .words {
     position: static;

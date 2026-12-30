@@ -28,13 +28,13 @@ const PICKS: Record<Shape, { name: PartName; near: [number, number]; at: [number
     { name: "top", near: [0.55, 0.085], at: [0.71, 0.05] },
     { name: "door", near: [0.84, 0.25], at: [0.8, 0.17] },
     { name: "side", near: [0.36, 0.58], at: [0.245, 0.57] },
-    { name: "bottom", near: [0.43, 0.84], at: [0.43, 0.955] },
+    { name: "bottom", near: [0.43, 0.84], at: [0.4, 0.955] },
     { name: "drawer-front", near: [0.72, 0.65], at: [0.68, 0.82] },
   ],
   tall: [
-    { name: "door", near: [0.85, 0.5], at: [0.71, 0.395] },
-    { name: "drawer-front", near: [0.64, 0.76], at: [0.765, 0.875] },
-    { name: "bottom", near: [0.4, 0.9], at: [0.3, 0.95] },
+    { name: "door", near: [0.85, 0.5], at: [0.71, 0.335] },
+    { name: "drawer-front", near: [0.66, 0.7], at: [0.765, 0.875] },
+    { name: "bottom", near: [0.4, 0.9], at: [0.27, 0.96] },
   ],
 };
 
@@ -90,11 +90,12 @@ export const placed = (build: FurnitureBuild, shape: Shape): Solid[] =>
     return { id: part.id, min, max: [min[0] + part.w, min[1] + part.h, min[2] + part.d] };
   });
 
-/** A net of points on all sides of a board, away from its edges. */
+/** A net of points on both broad sides of a board, away from its edges. */
 function faceOf({ min, max }: Solid): Vec3[] {
-  const steps = [0.12, 0.3, 0.5, 0.7, 0.88];
+  const steps = [0.08, 0.15, 0.3, 0.5, 0.7, 0.85, 0.92];
   const points: Vec3[] = [];
-  for (const axis of [0, 1, 2])
+  const thick = [0, 1, 2].reduce((a, b) => (max[b]! - min[b]! < max[a]! - min[a]! ? b : a));
+  for (const axis of [thick])
     for (const end of [min[axis]!, max[axis]!])
       for (const u of steps)
         for (const v of steps) {

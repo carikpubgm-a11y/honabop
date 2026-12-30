@@ -27,7 +27,10 @@ export function apartScene(id: string, shape: Shape, s: number): Scene {
   return { ...base, camera, fittings: flyPast(base.fittings, s, last, shape), image: image(shape, 32) };
 }
 
-/** `open`, 0..1: how far the doors of the middle section stand open. */
+/** Right edge of the first section: a leaf open further right would keep the window light off the closed doors. */
+const FIRST = storyBuild.spec.width / 3 + 20;
+
+/** `open`, 0..1: how far the doors of the first section stand open. */
 export function homeScene(id: string, shape: Shape, open: number): Scene {
   const camera = cameraAt(storyBuild, storyPlan, shape, 0);
   const base = roomScene({
@@ -35,15 +38,18 @@ export function homeScene(id: string, shape: Shape, open: number): Scene {
     design: storyDesign,
     shape: image(shape, 32),
     room: "light",
-    doors: open > 0 ? "some" : "closed",
+    doors: open > 0 ? "open" : "closed",
     window: "right",
     yaw: -27,
     seed: SEED,
     floor: shape === "wide" ? ["rug", "bench", "lamp"] : ["rug"],
   });
-  const swing = <T extends { turn?: { angle: number; x: number; z: number } }>(item: T): T =>
-    item.turn ? { ...item, turn: { ...item.turn, angle: Math.round(item.turn.angle * smooth(open) * 100) / 100 } } : item;
-  return { ...base, camera, pieces: base.pieces.map(swing), fittings: base.fittings.map(swing), image: image(shape, 44, shape === "wide" ? 1.2 : 1) };
+  const swing = <T extends { turn?: { angle: number; x: number; z: number } }>({ turn, ...item }: T) => {
+    const mine = turn && (turn.x < 20 || (turn.x < FIRST && turn.angle > 0));
+    return mine ? { ...item, turn: { ...turn, angle: Math.round(Math.sign(turn.angle) * 108 * smooth(open) * 100) / 100 } } : item;
+  };
+  const things = base.things.filter((thing) => thing.x < FIRST);
+  return { ...base, camera, pieces: base.pieces.map(swing), fittings: base.fittings.map(swing), things, image: image(shape, 44, shape === "wide" ? 1.2 : 1) };
 }
 
 /** Places in the last frame without words or sizes, -1..1 from its middle, and the share of the way to the furniture. */

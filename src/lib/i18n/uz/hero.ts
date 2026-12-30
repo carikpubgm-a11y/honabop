@@ -7,7 +7,7 @@ export const hero = {
     "Yorugʻ xonada turgan olti eshikli yogʻoch naqshli shkaf",
     "Shkafning eshiklari ajralgan, ichida tokchalar va tortmalar koʻrinadi",
     "Shkafning hamma detali havoda: yon devorlar, tokchalar, tortmalar va eshiklar",
-    "Shkaf yana yigʻilgan, xonada oʻrta eshiklari ochiq turibdi",
+    "Shkaf yana yigʻilgan, xonada chap eshiklari ochiq, ichida kiyimlar osilgan",
   ],
   story: {
     first: {
@@ -27,13 +27,14 @@ export const hero = {
       unconfirmed: "Soni hali usta tasdigʻidan oʻtmagan.",
     },
     fourth: {
-      title: "Usta yigʻadi, xonangizga qoʻyadi",
+      title: "Xonangizda shunday turadi",
       cta: "Oʻzimnikini boshlash",
     },
     label: (qty: number) => `${qty} ta`,
   },
   kinds: {
     title: "Nima yigʻamiz?",
+    all: "Hamma turlar",
     upTo: (width: string) => `eni ${width} gacha`,
     build: "Yigʻish",
     alt: (name: string, size: string) => `${name}, ${size}`,
@@ -50,7 +51,7 @@ export const hero = {
     toDemo: "Oʻz oʻlchamimni kiritish",
   },
   drawing: {
-    title: "Ustaga shu chizma boradi",
+    title: "Usta uchun chizma tayyor",
     text: (rows: number, parts: number) => `Yuqoridagi shkafning oʻzi: ${parts} ta detal, ${rows} ta raqam. Raqam chizmada, jadvalda va kesish listida bir xil.`,
     alt: (parts: number) => `Shkafning raqamlangan ajratilgan chizmasi, ${parts} ta detal`,
     pick: "Raqamni bosing, detal chizmada boʻyaladi.",
@@ -63,11 +64,12 @@ export const hero = {
   materials: {
     title: "Yuzasini tanlang",
     pick: "Shu yuzada koʻrish",
+    tier: (name: string) => `Byudjet: ${name.toLowerCase()}`,
     text: {
       "ldsp-white": "Eng arzoni. Silliq, tozalash oson.",
-      "ldsp-oak": "Yogʻoch naqshli taxta, narxi past.",
+      "ldsp-oak": "Yogʻochga oʻxshaydi, parvarishi oson.",
       "mdf-film-matte": "Yaltiramaydi, barmoq izi kam bilinadi.",
-      "mdf-film-oak": "Naqshli plyonka MDF ustida: LDSPʼdan silliq va chidamli.",
+      "mdf-film-oak": "LDSPʼdan silliq va chidamli.",
       "mdf-painted": "Tekis boʻyoq, chokisiz yuza.",
       "veneer-oak": "Haqiqiy eman, har taxtasi boshqacha.",
     } satisfies Partial<Record<MaterialId, string>>,
@@ -86,7 +88,7 @@ export const hero = {
     sheet: (no: number, count: number) => `${count} ta listdan ${no}-si`,
     used: (share: number) => `Listning ${share} foizi ishlatiladi`,
     sheetAlt: (pieces: number, size: string) => `Kesish sxemasi: ${size} listda ${pieces} ta boʻlak`,
-    cta: "Ustalar uchun",
+    cta: "Ustalarga",
     /** What the button opens depends on where the site keeps its data. */
     note: {
       demo: "Demo rejim: namuna kabinet roʻyxatdan oʻtmasdan ochiladi, buyurtmalar faqat shu qurilmada saqlanadi.",
@@ -98,7 +100,7 @@ export const hero = {
     all: "Hamma savollar",
     items: (facts: { kinds: string; days: readonly [number, number, number]; demo: boolean }) => [
       {
-        q: "Nimaga buyurtma bersa boʻladi?",
+        q: "Nimalarni buyurtma qilsa boʻladi?",
         a: `Hozir: ${facts.kinds}. Burchakli shkaf va yumshoq mebel yoʻq.${facts.demo ? " Sayt demo rejimda: buyurtma ustaga bormaydi, faqat shu qurilmada saqlanadi." : ""}`,
       },
       {

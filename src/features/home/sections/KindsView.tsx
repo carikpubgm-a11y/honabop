@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { RenderImage } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
@@ -16,12 +16,42 @@ export function KindsView({ items, children }: { items: KindItem[]; children: Re
     setAt(i);
     setSeen((old) => (old.includes(i) ? old : [...old, i]));
   };
+  const pages = useRef<HTMLUListElement>(null);
+  const [page, setPage] = useState(0);
+  const middles = () => [...(pages.current?.children ?? [])].map((card) => (card as HTMLElement).offsetLeft + (card as HTMLElement).offsetWidth / 2);
+  const turnTo = (i: number) => {
+    const list = pages.current;
+    if (list) list.scrollTo({ left: middles()[i]! - list.clientWidth / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const follow = () => {
+    const list = pages.current;
+    if (!list) return;
+    const [start, end] = [list.scrollLeft, list.scrollWidth - list.clientWidth];
+    const here = start + list.clientWidth / 2;
+    const far = middles().map((x) => Math.abs(x - here));
+    setPage(start < 8 ? 0 : start > end - 8 ? items.length - 1 : far.indexOf(Math.min(...far)));
+  };
   return (
     <>
       {/* A phone has no pointer to hover with: the pictures themselves are turned like pages. */}
       <div className="py-14 lg:hidden">
         <div className="px-5">{children}</div>
-        <ul className="mt-7 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
+        {/* All kinds at once; a tap brings the picture of one. */}
+        <ul aria-label={text.all} className="mt-3 flex flex-wrap gap-x-5 px-5">
+          {items.map((item, i) => (
+            <li key={item.kind}>
+              <button
+                type="button"
+                aria-pressed={i === page}
+                onClick={() => turnTo(i)}
+                className={cx("min-h-11 text-lg underline-offset-6 focus-visible:outline-paper", i === page ? "font-semibold underline decoration-2" : "text-paper/80")}
+              >
+                {item.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <ul ref={pages} onScroll={follow} className="relative mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
           {items.map((item) => (
             <li key={item.kind} className="relative aspect-[9/14] w-[78vw] max-w-[24rem] shrink-0 snap-center overflow-hidden rounded-md">
               <Link href={item.href} prefetch={false} className="block size-full focus-visible:outline-paper">

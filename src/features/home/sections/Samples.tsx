@@ -25,13 +25,13 @@ const COLUMNS: { className: string; places: Place[] }[] = [
     className: "md:w-[58%]",
     places: [
       { slug: "eman-oshxona-tosh-usti", place: "max-md:-mx-5", ratio: "aspect-[3/2]", sizes: "(max-width: 767px) 100vw, 56vw" },
-      { slug: "ish-stoli-tortmali", place: "max-md:-ml-5 max-md:mr-12 md:ml-[24%]", ratio: "aspect-[5/4]", sizes: "(max-width: 767px) 85vw, 42vw" },
+      { slug: "ish-stoli-tortmali", place: "max-md:-ml-5 max-md:mr-12 md:mr-[24%]", ratio: "aspect-[5/4]", sizes: "(max-width: 767px) 85vw, 42vw" },
     ],
   },
   {
-    className: "md:w-[42%] md:pt-44",
+    className: "md:w-[42%]",
     places: [
-      { slug: "kichik-kiyim-burchagi", place: "max-md:-mr-5 max-md:ml-12 md:mr-[14%]", ratio: "aspect-[4/5]", sizes: "(max-width: 767px) 85vw, 34vw" },
+      { slug: "kichik-kiyim-burchagi", place: "max-md:-mr-5 max-md:ml-12", ratio: "aspect-[4/5]", sizes: "(max-width: 767px) 85vw, 40vw" },
       { slug: "tokchali-tv-devor", place: "max-md:-mx-5", ratio: "aspect-[16/11]", sizes: "(max-width: 767px) 100vw, 40vw" },
     ],
   },
@@ -41,17 +41,23 @@ export function Samples() {
   return (
     <section aria-labelledby="namuna" className="bg-paper">
       <div className="page-x py-20 md:py-32">
-        <h2 id="namuna" className="text-title">
-          {text.title}
-        </h2>
-        <p className="mt-4 max-w-[44ch] text-lg md:text-xl">{text.text}</p>
-        <div className="mt-10 flex flex-col gap-x-10 gap-y-14 md:mt-14 md:flex-row">
+        <div className="flex flex-col gap-x-10 gap-y-14 md:flex-row">
           {COLUMNS.map(({ className, places }, i) => (
-            <ul key={i} className={cx("flex flex-col gap-y-14 md:gap-y-20", className)}>
-              {places.map((place) => (
-                <Sample key={place.slug} {...place} />
-              ))}
-            </ul>
+            <div key={i} className={className}>
+              {i === 0 ? (
+                <div className="mb-10 md:mb-16">
+                  <h2 id="namuna" className="text-title">
+                    {text.title}
+                  </h2>
+                  <p className="mt-4 max-w-[44ch] text-lg md:text-xl">{text.text}</p>
+                </div>
+              ) : null}
+              <ul className="flex flex-col gap-y-14 md:gap-y-20">
+                {places.map((place) => (
+                  <Sample key={place.slug} {...place} />
+                ))}
+              </ul>
+            </div>
           ))}
         </div>
         {PAGES.samples.ready ? (

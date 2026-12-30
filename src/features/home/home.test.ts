@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { findRender } from "@/content/renders";
 import { t } from "@/lib/i18n";
 import { kindItems } from "./sections/pictures";
-import { cameraAt, FRAME, project } from "./story/camera";
+import { cameraAt, FRAME } from "./story/camera";
 import { storyDrawing } from "./story/drawing";
 import { APART_FRAMES, DOOR_FRAMES, frameOrder, framePath, STILLS, tallId } from "./story/files";
 import { allFrames } from "./story/frames";
@@ -99,22 +99,19 @@ describe("sizes beside the pieces", () => {
         expect(label.b).toContain(row.b);
       }
       const ids = rows.flatMap((row) => row.partIds);
-      // Some spot of the board, looked at from the camera, is exactly under the end of the line.
-      const spots = solids.filter((solid) => ids.includes(solid.id)).flatMap((solid) =>
-        [0.12, 0.3, 0.5, 0.7, 0.88].flatMap((u) =>
-          [0.12, 0.3, 0.5, 0.7, 0.88].flatMap((v) =>
-            [0, 1, 2].flatMap((axis) =>
-              [0, 1].map((end) => {
-                const share = [0, 1, 2].map((i) => (i === axis ? end : i === (axis + 1) % 3 ? u : v));
-                const point = share.map((k, i) => solid.min[i]! + (solid.max[i]! - solid.min[i]!) * k) as unknown as typeof solid.min;
-                return { id: solid.id, point, seen: project(camera, aspect, point) };
-              }),
-            ),
-          ),
-        ),
-      );
-      const hit = spots.filter(({ seen }) => Math.hypot(seen.x - label.target.x, seen.y - label.target.y) < 1e-6);
-      expect(hit.some(({ id, point }) => firstHit(solids, camera.at, point) === id), label.name).toBe(true);
+      // The end of the line and the pixels around it all lie on that piece.
+      const [dx, dz] = [camera.to[0] - camera.at[0], camera.to[2] - camera.at[2]];
+      const flat = Math.hypot(dx, dz);
+      const [fx, fz] = [dx / flat, dz / flat];
+      const wide = 36 / camera.lens;
+      const shift = (camera.to[1] - camera.at[1]) / flat;
+      for (const [ox, oy] of [[0, 0], [-0.005, 0], [0.005, 0], [0, -0.004], [0, 0.004]] as const) {
+        const right = (label.target.x + ox - 0.5) * wide;
+        const up = ((0.5 - label.target.y - oy) * wide) / aspect + shift;
+        const far = 50_000;
+        const point = [camera.at[0] + (fx - fz * right) * far, camera.at[1] + up * far, camera.at[2] + (fz + fx * right) * far] as const;
+        expect(ids, `${label.name} ${ox} ${oy}`).toContain(firstHit(solids, camera.at, point));
+      }
     }
   });
 

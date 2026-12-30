@@ -22,7 +22,7 @@ const top = "pt-[clamp(1.25rem,calc((100svh-41rem)*0.45),7rem)]";
 /** The words of the four scenes. Counts are those of the wardrobe in the picture. */
 export const copies = [
   <div key="1" className={cx(box, "pb-3 pt-21 lg:justify-center lg:pb-16 lg:pt-24")}>
-    <h1 className="max-w-[9ch] text-[clamp(3.25rem,14.5vw,5rem)] leading-[0.86] md:max-lg:max-w-none md:max-lg:text-[4rem] lg:text-[clamp(4.25rem,8vw,8.5rem)]">{text.first.title}</h1>
+    <h1 className="max-w-[9ch] text-[clamp(3.25rem,14.5vw,5rem)] leading-[0.95] md:max-lg:max-w-none md:max-lg:text-[4rem] lg:text-[clamp(4.25rem,8vw,8.5rem)]">{text.first.title}</h1>
     <p className="mt-3 max-w-[36ch] text-[1.0625rem] leading-snug md:max-w-[34ch] md:text-xl lg:mt-7 lg:max-xl:max-w-[25ch]">{text.first.text(dataMode === "demo")}</p>
     <div className="mt-auto flex items-center gap-2 lg:mt-9 lg:gap-4">
       <ButtonLink href={PAGES.build.href} className="min-h-14 px-8 text-lg">
@@ -37,17 +37,17 @@ export const copies = [
     </div>
   </div>,
   <div key="2" className={cx(box, top, "text-paper lg:justify-center lg:pt-0")}>
-    <h2 className="max-w-[11ch] md:portrait:max-w-none text-[clamp(3.25rem,15vw,5.5rem)] leading-[0.86] lg:max-w-[8ch] md:portrait:text-[4.25rem] lg:text-[clamp(3.4rem,7.4vw,8rem)] lg:max-xl:text-[3.4rem]">{text.second.title(parts)}</h2>
+    <h2 className="max-w-[11ch] md:portrait:max-w-none text-[clamp(3.25rem,15vw,5.5rem)] leading-[0.95] lg:max-w-[8ch] md:portrait:text-[4.25rem] lg:text-[clamp(3.4rem,7.4vw,8rem)] lg:max-xl:text-[3.4rem]">{text.second.title(parts)}</h2>
     <p className="mt-4 max-w-[26ch] md:portrait:mt-2 md:portrait:max-w-none text-lg leading-snug md:text-xl lg:mt-7 lg:max-xl:max-w-[18ch] lg:max-xl:text-lg">{text.second.text}</p>
   </div>,
   <div key="3" className={cx(box, top, "text-paper md:portrait:justify-end md:portrait:pb-5 lg:justify-end lg:pb-16 lg:pt-0")}>
-    <h2 className="text-[clamp(2.75rem,12.6vw,5rem)] leading-[0.86] lg:max-w-[9ch] lg:text-[clamp(3rem,5.4vw,6rem)] lg:max-xl:text-[2.4rem]">{text.third.title}</h2>
+    <h2 className="text-[clamp(2.75rem,12.6vw,5rem)] leading-[0.95] lg:max-w-[9ch] lg:text-[clamp(3rem,5.4vw,6rem)] lg:max-xl:text-[2.4rem]">{text.third.title}</h2>
     <p className="mt-2 max-w-[46ch] leading-snug lg:mt-5 lg:max-w-[26ch] lg:text-lg lg:max-xl:max-w-[17ch] lg:max-xl:text-base">
       {text.third.text(fasteners)} {unconfirmed ? text.third.unconfirmed : null}
     </p>
   </div>,
   <div key="4" className={cx(box, top, "pb-3 lg:justify-center lg:pb-16 lg:pt-24")}>
-    <h2 className="max-w-[10ch] text-[clamp(3rem,13vw,4.75rem)] leading-[0.86] md:max-lg:max-w-none md:max-lg:text-[3.5rem] lg:text-[clamp(4.25rem,6.9vw,7.5rem)]">{text.fourth.title}</h2>
+    <h2 className="max-w-[10ch] text-[clamp(3rem,13vw,4.75rem)] leading-[0.95] md:max-lg:max-w-none md:max-lg:text-[3.5rem] lg:text-[clamp(4.25rem,6.9vw,7.5rem)]">{text.fourth.title}</h2>
     <div className="mt-auto lg:mt-9">
       <ButtonLink href={PAGES.build.href} className="min-h-14 px-8 text-lg">
         {text.fourth.cta}
@@ -83,7 +83,7 @@ const Labels = ({ shape, className }: { shape: Shape; className?: string }) => {
                 {label.qty > 1 ? <span className="font-normal">, {text.label(label.qty)}</span> : null}
               </span>
               <span>
-                {formatNumber(label.a)} × {label.b.join("–")} mm
+                {formatNumber(label.a)} × {label.b.map(formatNumber).join("–")} mm
               </span>
             </span>
           </li>

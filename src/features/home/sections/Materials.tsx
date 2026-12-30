@@ -47,7 +47,7 @@ export function Materials() {
                 <h3 className={`display ${s.name}`}>{name}</h3>
                 <p className={s.about}>{about}</p>
                 <p className={s.pick}>
-                  <span>{t.configurator.budget.tiers[selection.tier].title}</span>
+                  <span>{text.tier(t.configurator.budget.tiers[selection.tier].title)}</span>
                   <span className="font-semibold underline decoration-line decoration-2 underline-offset-4">{text.pick}</span>
                 </p>
               </Link>
