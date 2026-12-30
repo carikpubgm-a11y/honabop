@@ -221,7 +221,7 @@ function Current({ order, children }: { order: PublicOrder; children: ReactNode 
           <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 *:nth-[n+3]:col-span-2 lg:flex lg:flex-wrap lg:gap-x-6">
             <Facts order={order} />
           </div>
-          <ButtonLink href={`/b/${order.token}`} aria-label={`${order.number}: ${text.details}`} className="min-h-12 max-lg:w-full lg:justify-self-start lg:px-8">
+          <ButtonLink href={`/b/${order.token}`} aria-label={`${order.number}: ${text.see}`} className="min-h-12 max-lg:w-full lg:justify-self-start lg:px-8">
             {text.see}
           </ButtonLink>
         </li>

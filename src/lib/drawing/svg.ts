@@ -62,7 +62,7 @@ export class Sheet {
 
   text(text: string, x: number, y: number, options: { size?: number; color?: string; anchor?: "start" | "middle" | "end"; turn?: boolean; weight?: number; label?: Partial<DrawingLabel> } = {}) {
     const { size = FONT, color = INK, anchor = "middle", turn = false, weight = 640, label } = options;
-    const w = textWidth(text, size);
+    const w = Math.max(textWidth(text, size), lineWidth(text, size, weight));
     const h = size * LETTER;
     const shift = anchor === "middle" ? 0 : anchor === "start" ? w / 2 : -w / 2;
     // x, y is the middle of the letters, not the base line.
@@ -106,14 +106,14 @@ export class Sheet {
   }
 
   /** Dimension line with ticks across it and the size in its middle. */
-  dimension(from: number, to: number, at: number, value: number, options: { upright?: boolean; side?: 1 | -1; reach?: number } = {}) {
-    const { upright = false, side = -1, reach = 1.4 } = options;
+  dimension(from: number, to: number, at: number, value: number, options: { upright?: boolean; side?: 1 | -1; reach?: number; /** The size of the whole thing: larger than the places of its holes. */ strong?: boolean } = {}) {
+    const { upright = false, side = -1, reach = 1.4, strong = false } = options;
     const p = (along: number, across: number) => (upright ? ([across, along] as const) : ([along, across] as const));
     this.out.push(
       `<path d="${path([p(from, at), p(to, at)], false)}${path([p(from, at - reach), p(from, at + reach)], false)}${path([p(to, at - reach), p(to, at + reach)], false)}" stroke="${MEASURE}" stroke-width="${HAIR + 0.04}"/>`,
     );
     const [x, y] = p((from + to) / 2, at + side * 2.6);
-    this.text(mm(value), x, y, { color: MEASURE, turn: upright });
+    this.text(mm(value), x, y, { color: MEASURE, turn: upright, ...(strong && { size: WHOLE, weight: 760 }) });
   }
 
   done(width: number, height: number, scale: number, title: string): Drawing {
@@ -123,6 +123,9 @@ export class Sheet {
     return { svg, width, height, scale, labels: this.labels, minText: this.minText === Infinity ? FONT * LETTER : this.minText };
   }
 }
+
+/** Letters of the size of a whole board. */
+export const WHOLE = FONT * 1.28;
 
 export const tagSize = (no: number) => [Math.max(4.4, textWidth(String(no)) + 1.8), 4.4] as const;
 
