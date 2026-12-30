@@ -37,7 +37,7 @@ const crosses = (a: Point, b: Point, c: Point, d: Point) => {
  * be seen at all gets no bubble and is returned in `hidden`.
  */
 export function placeBubbles(seen: Seen, wishes: BubbleWish[], options: { gap?: number; minSpot?: number } = {}): { bubbles: Bubble[]; hidden: string[] } {
-  const gap = options.gap ?? 0.8;
+  const gap = options.gap ?? 0.6;
   const minSpot = options.minSpot ?? 0.6;
   const { columns, rows, cell, x0, y0, id, room } = seen;
   const xOf = (i: number) => x0 + ((i % columns) + 0.5) * cell;

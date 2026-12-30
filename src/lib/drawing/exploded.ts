@@ -10,7 +10,7 @@ export const PITCH = (17 * Math.PI) / 180;
 /** Around the furniture, for bubbles that stand beside it. */
 const MARGIN = 9;
 const HEIGHT = 158;
-export const BUBBLE = 3.3;
+export const BUBBLE = 3.1;
 
 /** Light on the three faces that are seen. */
 const SHADE = { "y+": 1, "z+": 0.95, "x+": 0.84 } as const;
