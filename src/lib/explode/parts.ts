@@ -189,11 +189,15 @@ function unitMoves(parts: Part[], moves: Map<string, Move>, near: number) {
   }
   // Side by side with others the doors stay close, or they hide the floor of the next carcass.
   let [z, aside] = [parts[0]!.unit !== undefined && drawers.length === 0 ? Math.min(doorZ, depth + 480) : doorZ, 0];
-  if (doors.length > 0 && drawers.length > 0 && (covered || Math.min(...doors.map((p) => p.x)) > Math.min(...drawers.map((p) => p.x)))) {
+  // Low doors hide only what is behind them: sent far away they would make everything else small.
+  const tall = doors.some((p) => p.h > height * 0.5);
+  if (doors.length > 0 && (tall ? parts[0]!.unit === undefined : drawers.length > 0 && covered)) {
     const [sin, cos] = [Math.sin(VIEW.yaw), Math.cos(VIEW.yaw)];
-    const drawerLeft = Math.min(...drawers.map((p) => (p.x + moves.get(p.id)!.offset[0]) * cos - (p.z + p.d + moves.get(p.id)!.offset[2]) * sin));
+    // Not only the drawers: the shelves behind the first door are worth seeing too.
+    const inner = parts.filter((p) => UPRIGHT.has(p.name) || inside.includes(p));
+    const left = Math.min(...inner.map((p) => (p.x + moves.get(p.id)!.offset[0]) * cos - (p.z + p.d + moves.get(p.id)!.offset[2]) * sin));
     const doorsRight = Math.max(...doors.map((p) => (p.x + p.w + ((columns - 1) / 2) * GAP.door) * cos - (p.z + z) * sin));
-    const missing = Math.max(0, doorsRight - drawerLeft + 40);
+    const missing = Math.max(0, doorsRight - left + 40);
     const forward = Math.min(missing, width * 0.45);
     z += forward / sin;
     aside = (missing - forward) / cos;
@@ -233,7 +237,9 @@ export function partMoves(build: FurnitureBuild): Map<string, Move> {
   }
   // How far floors go down where something hangs in front of them, also in front of the next carcass.
   const near = units.size > 2 && build.parts.some((p) => p.name === "drawer-front") ? 800 : 380;
-  for (const list of units.values()) unitMoves(list, moves, near);
+  // Cabinets on the wall have no drawers in front of them: their floors stay close.
+  const foot = Math.min(...build.parts.map((p) => p.y));
+  for (const list of units.values()) unitMoves(list, moves, Math.min(...list.map((p) => p.y)) > foot + 1000 ? 380 : near);
   const all = boxOf(build.parts);
   const height = all.y1 - all.y0;
   const depth = all.z1 - all.z0;

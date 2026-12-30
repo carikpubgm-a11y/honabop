@@ -23,6 +23,13 @@ describe("chest", () => {
     expect(parts.find((p) => p.name === "top")).toMatchObject({ x: 0, y: 834, z: 0, w: 1200, d: 450 });
   });
 
+  it("the top is banded on its visible ends too, the boards between the sides are not", () => {
+    const { cutList } = buildChest(base);
+    const edges = (name: string) => cutList.filter((item) => item.name === name).map((item) => Object.values(item.edges).filter((edge) => edge > 0).length);
+    expect(edges("top")).toEqual([3]);
+    for (const name of ["side", "divider", "bottom"]) expect(new Set(edges(name)), name).toEqual(new Set([1]));
+  });
+
   it("the advice in a refusal works", () => {
     const random = seeded(7);
     let tried = 0;
