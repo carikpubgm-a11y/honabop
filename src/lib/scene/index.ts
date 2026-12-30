@@ -86,8 +86,8 @@ function bandedFaces(build: FurnitureBuild, selection: TierSelection): Map<strin
       put(part.grain, item.edges.b1, item.edges.b2);
       faces.set(id, list);
     }
-  // Worktops are not sawn from a sheet: they are bought in lengths, their front edge comes finished.
-  for (const part of build.parts) if (part.name === "worktop" && !faces.get(part.id)?.length) faces.set(part.id, ["z+"]);
+  // Worktops are not sawn from a sheet: they are bought in lengths, their front edge comes finished and the open ends are closed with a strip.
+  for (const part of build.parts) if (part.name === "worktop" && !faces.get(part.id)?.length) faces.set(part.id, ["z+", "x-", "x+"]);
   return faces;
 }
 
@@ -272,6 +272,8 @@ export interface EmberOptions extends Common {
   pitch?: number;
   /** Share of the way the boards fly. The order stays, wide furniture stays bigger in the picture. */
   spread?: Vec3;
+  /** Past this many mm towards the viewer the way counts for less. The order stays, the gap before the doors shrinks. */
+  reach?: number;
   /** Keep the camera of the fully exploded picture, so a sequence does not jump. */
   steady?: boolean;
 }
@@ -284,21 +286,24 @@ export function emberScene(options: EmberOptions): Scene {
   const { id, design, shape, plan, t } = options;
   const build = madeOf(design);
   const seed = options.seed ?? seedOf(id);
-  const spread = options.spread ?? [1, 1, 1];
+  const { spread = [1, 1, 1], reach = Infinity } = options;
   const at = (key: string, when: number): Vec3 => {
     const move = plan.moves[key];
     const [x, y, z] = move ? offsetAt(move, when) : STILL;
-    return [x * spread[0], y * spread[1], z * spread[2]];
+    const forward = z * spread[2];
+    return [x * spread[0], y * spread[1], forward > reach ? Math.round(reach + (forward - reach) * 0.52) : forward];
   };
   const offset = (key: string) => at(key, t);
   const farthest = Math.max(...build.parts.map((part) => Math.max(...offset(part.id).map(Math.abs))));
   if (farthest > FAR) throw new Error(`${id}: a board moves ${farthest} mm, the explode plan is broken`);
   const { pieces, fittings } = furniture(build, design.selection, { offset, turn: () => undefined });
   const boards: Box[] = pieces.map((piece) => ({ ...piece, x: piece.x + piece.offset[0], y: piece.y + piece.offset[1], z: piece.z + piece.offset[2] }));
-  const apart = (t100: number): Vec3[] =>
-    build.parts.flatMap((part) => {
-      const [x, y, z] = at(part.id, t100);
-      return corners({ ...part, x: part.x + x, y: part.y + y, z: part.z + z });
+  // Legs hang lowest, so they count too. Without them the edge of the picture cuts them.
+  const legs = build.hardwareItems.filter((item) => item.type === "leg").flatMap((item) => item.places);
+  const apart = (when: number): Vec3[] =>
+    [...build.parts.map((part) => ({ id: part.id, box: part as Box })), ...legs].flatMap(({ id: key, box }) => {
+      const [x, y, z] = at(key, when);
+      return corners({ ...box, x: box.x + x, y: box.y + y, z: box.z + z });
     });
   const tall = shape.width < shape.height;
   const view = {

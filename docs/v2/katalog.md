@@ -25,9 +25,10 @@ Muvaffaqiyat: 30 soniyada bitta namuna sahifasi ochildi va "Shuni o'zimga moslas
 
 - **Katalog**: yetti tur yetti xil sahna, kattasi butun ekran.
 - **Galereya**: rasm nisbati namunaning eni va bo'yidan hisoblanadi. Oxirgi bo'sh joyni "o'zingiz yig'ing" taklifi to'ldiradi.
-- **Filtr gap**: tagi chizilgan so'zlar oddiy `select`. Klaviatura, ekran o'quvchi va telefon tanlagichi o'zidan ishlaydi. Har variant yonida natija soni.
-- **Namuna**: chapda xona, o'ngda narx va tugma. Keyin aniq chizma, terrakota sahna, uchta byudjet.
-- **Materiallar**: ikkita yuza yonma-yon, tagida bir xil savollarga ikki javob.
+- **Turlar yorliqlari** (ikkinchi bosqich, Tylko va IKEA dagidek): "Turlar", "Hammasi" va yetti tur. `/katalog`, `/namunalar` va `/katalog/[tur]` da bir xil turadi, shuning uchun menyuda alohida "Namunalar" kerak emas.
+- **Filtr**: oddiy tugmalar qatori. Birinchi bosqichdagi gap ko'rinishi olib tashlandi, chunki hech bir yetakchi saytda yo'q. Har tugma ichida oddiy `select`, tanlangani to'q va "×" bilan, rang doirachalarda. Telefonda qator yonga suriladi, tanlangani oldinga chiqadi. "Filtr" oynasi qilinmadi: 27 ta namuna va to'rtta savolga qo'shimcha qadam bo'lardi.
+- **Namuna**: chapda xona, tagida kichik rasmlar (ichi, detallari, 3D), o'ngda narx va tugma. Keyin aniq chizma, uchta byudjet, terrakota sahna. Terrakota sahnada rasm, raqamli chizma va qo'lda ajratish bor, harflar mahkamlagich ro'yxatida yozilgan.
+- **Materiallar**: ikkita yuza yonma-yon, o'rtasida narx farqi, tagida bir xil savollarga ikki javob. Yuzalar byudjet bo'yicha, bir xil kadrda. Oxirida shu yuzadagi haqiqiy shkaf.
 
 **Nima buzilishi mumkin:**
 - Rasm kelmagan namuna. Yechim: dvigatel detallaridan rangli old ko'rinish, "Chizma" belgisi bilan.
@@ -40,30 +41,34 @@ Muvaffaqiyat: 30 soniyada bitta namuna sahifasi ochildi va "Shuni o'zimga moslas
 
 ## 6. Dizayn bahosi
 
-`design-critic`, har sahifa 1440 va 390 px da. O'tish: o'rtacha 8 va hech bir mezon 7 dan past emas. 1-2-aylanani bitta baholovchi, 3- va 4-aylanani har safar yangi baholovchi qilgan. Rasmlar B3 yakuniy renderlari emas, shu sahnalarning qoralama (past sifatli) nusxasi edi.
+`design-critic`, har sahifa 1440 va 390 px da, har aylanada yangi baholovchi. O'tish: o'rtacha 8 va hech bir mezon 7 dan past emas, avtomatik rad qoidasi buzilmagan.
 
-| Sahifa | 1 | 2 | 3 | 4 (oxirgisi) | Natija |
-|---|---|---|---|---|---|
-| `/katalog` | 7,7 | 8,1 | 7,7 | 8,0 | O'tdi, zaxirasiz |
-| `/katalog/[tur]` (shkaf) | 7,7 | 8,0 | 8,0 | 8,0 | O'tdi, zaxirasiz |
-| `/namunalar` | 7,4 | 7,9 | 7,4 | 7,6 | **O'tmadi** |
-| `/namunalar/[slug]` (mat yashil shkaf) | 8,0, telefon 6 | 8,1 | 8,1 | 8,1 | O'tdi |
-| `/materiallar` | 7,1 | 7,6 | 7,1 | 7,4, tasvir 6 | **O'tmadi** |
+**Ikkinchi bosqich** (`solishtirish/katalog.md` bo'yicha). Baho B3 tarmog'idagi yangi xona rasmlari bilan olingan: 1-3-aylanada 27 namunadan 26 tasida, 4-aylanadan hammasida.
 
-4-aylanadan **keyin** tuzatildi, qayta baholanmagan (mustaqil baho D to'lqinda kerak):
-- Namunalar endi bitta katta sahna bilan ochiladi, filtr bir qatorda, "butun list" izohi ro'yxat oxirida. Kartada old tomon materiali yozilgan: narx farqi shundan. Telefonda "3D tasvir" yozuvi rasm ustida emas, tagida, yonma-yon narxlar bir chiziqda.
-- Materiallarda yog'och naqshi tiniq va butun, ikki rasmga bo'linmaydi. "Suvdan ehtiyot bo'ling" kabi javoblar katta, izohi tagida. Sahifa oxirida konstruktorga yo'l bor.
-- Uchta byudjet matni faqat shu buyumda bor narsani aytadi: tortmasi yo'q shkafda rels haqida gap yo'q. Detallar jadvalida ustun nomlari ko'rinadi.
-- Katalogda "N ta namunani ko'rish" narxning tagida.
+| Sahifa | 1 | 2 | 3 | 4 | 5 | 6 (oxirgisi) | Natija |
+|---|---|---|---|---|---|---|---|
+| `/katalog` | 7,9 | 8,0 | 8,1 | 8,1 | 8,2 | 8,1 | O'tdi |
+| `/katalog/[tur]` (shkaf) | 8,0 | 8,0 | 8,0 | 8,1 | 8,2 | 8,2 | O'tdi |
+| `/namunalar` | 7,7 | 8,1 | 8,0 | 8,0 | 8,1 | 8,1 | O'tdi, zaxirasi kam |
+| `/namunalar/[slug]` (mat yashil shkaf) | 8,1 | 8,1, qoida buzilgan | 8,3 | 8,3 | 8,3 | 8,3 | O'tdi |
+| `/materiallar` | 7,9 | 7,8 | 7,8, qoida buzilgan | 7,8 | 7,9 | 8,2 | O'tdi |
+
+Birinchi bosqichning oxirgi bahosi: 8,0, 8,0, 7,6, 8,1, 7,4 (shu tartibda).
+
+**Diqqat:** yangi rasmlar hali `feat/v2` da emas. Ular qo'shilmaguncha `/namunalar` da rasmsiz namunalar "Chizma" belgisi bilan turadi va baho pastroq bo'ladi.
+
+6-aylanadan keyin tuzatildi, qayta baholanmagan: kartalardagi narxlar bir chiziqda, "butun taxta" izohi sodda, tanlangan kichik rasmda ramka bor, telefonda raqamli chizma korpusdan ochiladi, TV zona matni bitta ustunda.
 
 Qolgan ma'lum kamchiliklar:
-- LDSP kesimi mato to'qimasiga o'xshaydi, plyonkali MDF va shpon bir-biriga yaqin. Bu B3 ning `material-*` renderlari, ularga yozildi.
-- "Aniq o'lchamlar"dagi old ko'rinishda tutqich chizilmagan, tokchalardagi "313" takrorlanadi (`src/lib/drawing`, B2).
-- Detal raqamlari ajratilgan renderda ko'rsatilmagan, faqat jadvalda va "O'zim ajratib ko'raman" sahnasida.
+- Rasmlar (B3): MDF va shpon bir-biriga yaqin, ko'zgu materiali xira, "Ichi" rasmida osma bo'lim ko'rinmaydi, ajratilgan rasmda eshiklar korpusdan uzoq va telefon uchun alohida kadr yo'q, `tur-shkaf` rasmida deraza romida qora kvadrat.
+- Chizma (B2): shisha eshik old ko'rinishda va raqamli chizmada yaxlit kulrang.
+- Tutqich rasmda kulrang, 3D da qora.
+- Menyuda "Katalog" va "Namunalar" hali yonma-yon (`src/lib/site-map.ts`, lead).
+- Telefonda sahifalar uzun: `/namunalar` va `/materiallar` taxminan 10 ekran.
 
-Yakuniy ko'rinish: `docs/v2/maket/katalog-*.jpg` (rasmlar qoralama render).
+Yakuniy ko'rinish: `docs/v2/maket/katalog-*.jpg` (B3 ning yangi rasmlari bilan).
 
 ## 7. Tekshirilgan
 - Har namunaning narxi, o'lchami, detal va mahkamlagich soni dvigatelga teng, filtr birikmalari: `src/features/katalog/katalog.test.ts`.
-- Filtr, "orqaga" tugmasi, natija sonini ekran o'quvchiga aytish, solishtirish, 404, sitemap, hamma havola, 360-1440 px: `tests/e2e/katalog.spec.ts`.
+- Yorliqlar, filtr, "orqaga" tugmasi (sahifa qayta ochilgandan keyin ham), natija sonini ekran o'quvchiga aytish, solishtirish, 404, sitemap, hamma havola, 360-1440 px: `tests/e2e/katalog.spec.ts`.
 - Qulaylik (axe, WCAG A/AA va tavsiyalar), yetti sahifa, ikki ekran, xato yo'q: `tests/e2e/katalog-a11y.spec.ts`.

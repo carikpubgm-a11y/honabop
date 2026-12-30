@@ -10,3 +10,9 @@ export function mixKinds(samples: readonly Sample[]): Sample[] {
   }
   return [...samples].sort((a, b) => place.get(a)! - place.get(b)!);
 }
+
+/** Spreads the big pictures evenly between the others: the first one opens the list. */
+export function withWide<T>(wide: readonly T[], rest: readonly T[]): T[] {
+  const step = Math.ceil(rest.length / Math.max(1, wide.length));
+  return [...wide.flatMap((item, i) => [item, ...rest.slice(i * step, (i + 1) * step)]), ...rest.slice(wide.length * step)];
+}
