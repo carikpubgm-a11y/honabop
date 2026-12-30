@@ -51,6 +51,8 @@ export const sheet: Drawings["sheet"] = ({ parts, plan }, no): Drawing => {
     const from = ox + textWidth(t.maker.plan.grain) + 3;
     paper.add(`<path d="${path([[from, end], [from + 16, end]], false)}M${n(from + 1.5)} ${n(end - 1)}l-1.5 1l1.5 1M${n(from + 14.5)} ${n(end - 1)}l1.5 1l-1.5 1" stroke="${INK}" stroke-width="${HAIR}"/>`);
   }
+  // What the saw takes, and what is cut off all around: without it nobody can check the sheet.
+  paper.text(t.explode.drawing.saw(mm(nest.sheet.kerf), mm(trim)), ox + (MATERIALS[material].grain ? textWidth(t.maker.plan.grain) + 24 : 0), end, { anchor: "start", color: "#565b61", weight: 520 });
   paper.text(scaleText(1 / s), PAPER.width, end, { anchor: "end", color: "#565b61", weight: 560 });
   let bottom = end;
   if (small.size > 0) {

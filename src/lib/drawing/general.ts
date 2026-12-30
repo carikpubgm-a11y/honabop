@@ -2,8 +2,9 @@ import type { Drawing, DrawingInput, HardwareItem, HardwarePlace, NumberedPart, 
 import { appliancesOf } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { colorOf, GLASS, isGlass, isPanel, nested, plainView } from "./exploded";
-import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, scaleText, textWidth } from "./svg";
+import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, scaleText, tagSize, textWidth } from "./svg";
 import { BLOCK, drawBlock, type DocumentInfo } from "./title-block";
+import { zonesNote, zonesOf } from "./where";
 
 const text = t.explode.general;
 
@@ -285,6 +286,25 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
     sheet.text("A", mark + 2.4, y + 1.8, { weight: 760 });
   }
 
+  // The lists speak of "7-korpus" and "2-boʻlim": here is which one that is.
+  for (const { by, no, parts, inner } of zonesOf(build)) {
+    const ids = new Set(parts.map((p) => p.id));
+    const mine = all.filter((p) => ids.has(p.id));
+    // A section with a door and nothing behind it is as wide as its door.
+    const own = by === "unit" ? mine.filter((p) => UPRIGHT.has(p.name) || LEVEL.has(p.name)) : mine.some((p) => p.name !== "door") ? mine.filter((p) => p.name !== "door") : mine;
+    if (own.length === 0) continue;
+    const [[x1, x2], [y1, y2]] = [around(own.map(xOf)), by === "section" ? [plinth?.[1] ?? 0, H] : around(own.map(yOf))];
+    const [cx, over, under] = [inside.x((x1 + x2) / 2), inside.y(y2), inside.y(y1)];
+    const [w, h] = tagSize(no);
+    const free = ([x, y]: readonly [number, number]) => !sheet.labels.some((l) => Math.abs(l.x - x) < (l.w + w) / 2 + 0.3 && Math.abs(l.y - y) < (l.h + h) / 2 + 0.3);
+    // In the lower left corner, or as near to it as no number stands.
+    const wide = Math.max(0, (inside.x(x2) - inside.x(x1) - w) / 2 - 1);
+    const spots = Array.from({ length: Math.max(1, Math.ceil(under - over - h - 1.4)) }, (_, k) => under - h / 2 - 1.2 - k).flatMap((y) => [-1, -0.5, 0, 0.5, 1].map((k) => [cx + k * wide, y] as const));
+    // One too narrow for both has it under itself.
+    const [x, y] = spots.find(free) ?? [0, 1, 2, 3, 4, 5, 6].map((k) => [cx, under + h / 2 + 1 + k * 3] as const).find(free) ?? spots[0]!;
+    sheet.tag(no, x, y, inner);
+  }
+
   /* 4. From above, under the front: the wall is at the top. */
   const wallAt = layout.plan + HATCH;
   const d = (v: number) => wallAt + (v - Z[0]) * s;
@@ -418,6 +438,7 @@ function notesOf({ build, parts }: DrawingInput, { room, confirmed }: DocumentIn
   const screws = build.hardwareItems.filter((item) => item.type === "wall-bracket-screw").flatMap((item) => item.places.filter((place) => place.joins.some((a) => a.kind === "wall")));
   const at = [...new Set(screws.map((place) => place.at[1]))].sort((a, b) => a - b);
   if (at.length > 0) notes.push(text.wall(screws.length, at.map(mm).join(", ")));
+  if (zonesNote(build)) notes[0] += ` ${zonesNote(build)}`;
   if (confirmed !== true) notes.push(t.explode.hardwareList.unconfirmed);
   return notes.map((words, i) => `${i + 1}. ${words}`);
 }
@@ -429,7 +450,8 @@ function wrap(notes: readonly string[], width: number): string[] {
   for (const note of notes) {
     let line = "";
     // The next lines stand under the words, not under the number: a space at the start says so.
-    for (const word of note.split(" ")) {
+    // A number stays with its unit.
+    for (const word of note.replace(/ (?=(mm|ta)(?!\p{L}))/gu, "\u00a0").split(" ")) {
       const next = line ? `${line} ${word}` : word;
       if (line && textWidth(next) > width - HANG) {
         out.push(line);

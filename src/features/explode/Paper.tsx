@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Drawing, DrawingInput, ExplodePlan, MaterialCutPlan, NumberedPart } from "@/lib/contracts";
-import { drawings, drillingPlans, explodedSheet, generalSheet, partPatterns, PAPER, stepDrawing, titleLine, variantsOf, type DocumentInfo } from "@/lib/drawing";
+import { drawings, drillingPlans, explodedSheet, generalSheet, partPatterns, PAPER, stepDrawing, titleLine, variantsOf, zonesNote, type DocumentInfo } from "@/lib/drawing";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { HardwareIcon } from "./HardwareIcon";
@@ -58,7 +58,7 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
         ) : (
           <Figure drawing={explodedSheet({ ...input, plan })} />
         )}
-        <p className="paper-note">{`${text.paper.legend} ${t.maker.parts.preliminary}`}</p>
+        <p className="paper-note">{[text.paper.legend, zonesNote(input.build), t.maker.parts.preliminary].filter(Boolean).join(" ")}</p>
         <PartsTable table={table} own={rows !== null} />
       </Page>
       <Page {...head} name={text.paper.hardware}>

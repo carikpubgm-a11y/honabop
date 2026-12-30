@@ -203,25 +203,31 @@ export function ExplodeView({ build, selection, plans, orderRef, about, back }: 
             zoomButtons={wide || big}
             className="h-full"
           />
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 bg-linear-to-b from-ember-night/95 from-65% to-transparent pt-3 pb-5 text-paper lg:from-ember-night/45 lg:from-0% lg:via-ember-night/20 lg:p-8">
-            <div>
-              <h1 className="whitespace-nowrap text-[1.5rem] lg:text-title">{kind}</h1>
-              <p className="display mt-1 whitespace-nowrap text-[1.125rem] max-lg:inline lg:mt-2 lg:text-[1.75rem]">{size}</p>
-              <p className="mt-1.5 whitespace-nowrap max-lg:ml-2 max-lg:inline max-lg:text-sm max-[23.7rem]:ml-0 max-[23.7rem]:mt-0 max-[23.7rem]:block">{wide ? `${text.partCount(table.parts)}, ${text.live}` : text.live}</p>
-            </div>
-            <div className="pointer-events-auto flex gap-2">
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 max-[23.7rem]:gap-2 bg-linear-to-b from-ember-night/95 from-65% to-transparent pt-3 pb-5 text-paper lg:from-ember-night/45 lg:from-0% lg:via-ember-night/20 lg:p-8">
+            <div className="flex items-start gap-3 max-[23.7rem]:gap-2">
               {back ? (
-                <Link href={back.href} aria-label={back.label ?? text.back} className={cx(onStage, "max-lg:order-first max-lg:w-11 max-lg:justify-center max-lg:px-0")}>
-                  <svg viewBox="0 0 18 18" className="size-5 lg:hidden" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <Link href={back.href} aria-label={back.label ?? text.back} className={cx(onStage, HEAD, "lg:hidden")}>
+                  <svg viewBox="0 0 18 18" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                     <path d="M15 9H3M8 4 3 9l5 5" />
                   </svg>
-                  <span className="max-lg:hidden">{back.label ?? text.back}</span>
+                </Link>
+              ) : null}
+              <div className="max-[22rem]:flex max-[22rem]:flex-wrap max-[22rem]:items-baseline">
+                <h1 className="whitespace-nowrap text-[1.5rem] lg:text-title">{kind}</h1>
+                <p className="display mt-1 whitespace-nowrap text-[1.125rem] max-lg:inline max-[22rem]:order-1 max-[22rem]:mt-0 max-[22rem]:basis-full lg:mt-2 lg:text-[1.75rem]">{size}</p>
+                <p className="mt-1.5 whitespace-nowrap max-lg:ml-2 max-lg:inline max-lg:text-sm max-[23.7rem]:ml-1.5">{wide ? `${text.partCount(table.parts)}, ${text.live}` : text.live}</p>
+              </div>
+            </div>
+            <div className="pointer-events-auto flex gap-2 max-[23.7rem]:gap-1.5">
+              {back ? (
+                <Link href={back.href} className={cx(onStage, "max-lg:hidden")}>
+                  {back.label ?? text.back}
                 </Link>
               ) : null}
               <button
                 type="button"
                 aria-label={text.print}
-                className={cx(onStage, "max-lg:w-11 max-lg:justify-center max-lg:px-0")}
+                className={cx(onStage, HEAD)}
                 onClick={() => {
                   flushSync(() => setPaper(true));
                   window.print();
@@ -233,7 +239,7 @@ export function ExplodeView({ build, selection, plans, orderRef, about, back }: 
                 <span className="max-lg:hidden">{text.print}</span>
               </button>
               {/* Up here it lies over nothing: at the bottom it covered legs and plinth. */}
-              {wide ? null : <ViewButton name={big ? text.smaller : text.bigger} path={big ? "M7 2v5H2M11 16v-5h5" : "M10 3h5v5M8 15H3v-5M15 3l-5 5M3 15l5-5"} onClick={() => setBig(!big)} />}
+              {wide ? null : <ViewButton light name={big ? text.smaller : text.bigger} path={big ? "M7 2v5H2M11 16v-5h5" : "M10 3h5v5M8 15H3v-5M15 3l-5 5M3 15l5-5"} onClick={() => setBig(!big)} />}
             </div>
           </div>
           {byRow ? (
@@ -307,6 +313,9 @@ export function ExplodeView({ build, selection, plans, orderRef, about, back }: 
 }
 
 const onStage = "flex min-h-11 whitespace-nowrap items-center rounded-md bg-ember-night/75 px-4 font-semibold text-paper hover:bg-ember-night focus-visible:outline-paper";
+
+/** The same in the dark strip over the picture of a phone: there a dark square is no button at all. */
+const HEAD = "pointer-events-auto max-lg:w-11 max-lg:shrink-0 max-lg:justify-center max-lg:bg-paper/18 max-lg:px-0 max-lg:hover:bg-paper/28";
 
 const FILE = "min-h-11 font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite";
 
@@ -414,7 +423,7 @@ const Hardware = memo(function Hardware({ table, chosen, onChoose, wide }: { tab
     <>
       <div className="px-4 pb-4 lg:px-6 lg:pt-3">
         <p className="display text-head">{text.hardwareList.total(formatNumber(table.fasteners))}</p>
-        <p className="mt-2 text-graphite-soft">{text.hardwareList.hint}</p>
+        <p className="mt-2 text-graphite-soft">{wide ? text.hardwareList.hint : `${text.hardwareList.hint} ${text.closerLetters}`}</p>
         <p className="mt-3 rounded-md bg-oak-pale px-3 py-2 text-[0.9375rem]">{text.hardwareList.unconfirmed}</p>
       </div>
       <div ref={list} className={SCROLL} onKeyDown={walk}>

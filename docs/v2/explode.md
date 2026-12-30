@@ -48,8 +48,41 @@ Sinov sahifasi: `/demo/detallar?namuna=<namuna slug>` (`noindex`). Boshqa oynala
 | 6 | mustaqil (bosh oyna) | – | – | – | – | – | – | – | 7,3 |
 | 7 | sahifa va bosma, 1-tuzatishdan keyin | 8 | 7 | 8 | 7 | 6 | 8 | 7 | 7,3 |
 | 8 | sahifa va bosma, 2-tuzatishdan keyin | 8,5 | 7,5 | 8 | 8 | 7 | 8,5 | 7,5 | 7,86 |
+| 9 | sahifa va bosma, jahon qoidalaridan keyin | 8 | 7 | 8 | 7 | 7 | 8 | 7 | 7,4 |
+| 10 | sahifa va bosma | 8 | 7 | 8 | 7 | 7 | 8 | 8 | 7,6 |
+| 11 | sahifa va bosma | – | – | – | – | – | – | – | 7,86 |
+| 12 | sahifa va bosma | – | – | – | – | – | – | – | 7,7 |
+| 13 | sahifa va bosma | – | – | – | – | – | – | – | 7,93 |
+| 14 | sahifa va bosma | – | – | – | – | – | – | – | 7,79 |
+| 15 | sahifa va bosma | 8,3 | 7,7 | 8,2 | 7,7 | 8,0 | 8,5 | 8,2 | **8,1** |
 
-**Darvozadan oʻtmadi:** oʻrtacha 8 kerak, oxirgi baho 7,86. Hech biri 7 dan past emas, avtomatik yiqilish yoʻq. Bosh oyna bergan 2 aylana (7 va 8) tugadi. 8-davrada topilganlar tuzatildi, lekin **qayta baholanmagan**:
+**Darvozadan oʻtdi:** oxirgi baho 8,1 (56,6 / 7), hech biri 7 dan past emas. Har bahoni alohida `design-critic` bergan, oxirgisida tekshirgan sonlarining hammasi toʻgʻri chiqqan. Zaxira kichik: keyingi oʻzgarishdan oldin quyidagi roʻyxatni oʻqing.
+
+15-davradan keyin tuzatilgani (**qayta baholanmagan**):
+
+- umumiy varaqda va bosmadagi ajratilgan chizmada har korpus (yoki boʻlim) qora kvadratda raqamlangan, "7-korpus, chap" shu raqam. Bir korpusda bir necha boʻlim boʻlsa, boʻlim raqami oq kvadratda;
+- detal chizmasida hech bir koʻk chiziq son ustidan oʻtmaydi (testda); chetdagi Ø8 teshik (shkant) yogʻoch rangida;
+- uzun manzil oʻrniga "8b dan boshqa hammasi"; son va mm bir qatorda qoladi;
+- tagidan kiradigan konfirmatlar bor qadamlar pastdan koʻrsatiladi (shkaf 2 va 6-qadam);
+- kesish listida arra izi va list chetidan kesiladigan qism yozilgan;
+- telefonda "Orqaga" sarlavhaning chapida, tepadagi tugmalar aniq koʻrinadi; Mahkamlagich tabida qolgan harflar yaqinlashtirsa chiqishi yozilgan;
+- oshxona sahnasidagi xira bolt oʻrniga vint.
+
+Qolgan kamchiliklar:
+
+- detal betlarining tagi 15–40 % boʻsh; 1 va 7-qadam rasmi kichik;
+- 3D da mayda vint va mixlar koʻp, oq taxtalar tekis koʻrinadi; devorga osilgan qism havoda turadi;
+- 1-qadamda yoʻnaltiruvchi chiziq yoʻq; bir xil korpuslarning qadamlari takrorlanadi;
+- umumiy varaqda fazoviy koʻrinish kichik, stol usti chizmasida moyka teshigi yoʻq (andozasi nomaʼlum);
+- haqiqiy telefon va printerda sinalmagan.
+
+Ustadan soʻraladigan (javobsiz raqam yozilmaydi):
+
+- korpus yotqizib yigʻiladimi yoki tik, necha kishi bilan;
+- devor vintiga qaysi dyubel; qanday asbob va parmalar kerak;
+- osma korpuslar tartibi: boʻsh ilib, bir-biriga birlashtirib, keyin tortiladi (qadamlar shunday yozilgan).
+
+8-davradan keyin tuzatilgani:
 
 - bosmada va ekranda qadam roʻyxatidagi har raqam va harf rasmda ham bor (toʻsilgani uzuq halqa bilan), 7 turda test qilinadi;
 - naqsh yoʻnalishi: detal chizmasida strelka, betda "naqsh doim A boʻylab";
@@ -58,26 +91,22 @@ Sinov sahifasi: `/demo/detallar?namuna=<namuna slug>` (`noindex`). Boshqa oynala
 - tanlangan mahkamlagich taxta ortida ham koʻrinadi: roʻyxatda 12 ta boʻlsa, rasmda ham 12 ta;
 - telefonda sarlavha ikki qator (360 px da uch), sahnaga koʻproq joy qoldi.
 
-Tuzatilmagani:
-
-- haqiqiy telefonda sinalmagan.
-
 Teshik markazidagi yarim millimetr (289,5; 1 965,5) xato emas: petlya kosasi chetdan 22,5 mm, tokcha tutgich tokchadan 2,5 mm pastda. Yumaloqlanmaydi.
 
-3-aylana (8-davradan keyin, **hali baholanmagan**):
+8-davradan keyingi 3-aylana:
 
 - poldagi soya: tegib turgan joyda ingichka toʻq chiziq, balandroqda yumshoqroq, chiroqdan nariga uzun och soya. Bir marta chiziladi (4 ms, telefonda kichikroq), faqat turgan narsa oʻzgarsa yangilanadi (`shade.ts`);
 - ikki taxta uchrashgan har ichki burchakda soya, taxtalar ajralsa yoʻqoladi: hammasi bitta chizish buyrugʻi;
 - taxtaning tor cheti yuzidan toʻqroq, qadamda turgan korpus endi kulrang emas;
 - 360×640 da oshxona: "Pastki qator / Tepa qator", raqamlari bilan sahna enining 80% dan koʻpi (testda), roʻyxatdan tanlangan detal oʻz qatorini ochadi, tanlangan tur ikkala qatorda boʻlsa soni yonida yoziladi.
 
-### Jahon qoidalari boʻyicha chizma (`solishtirish/chizma.md`, 1–8-bandlar; **hali baholanmagan**)
+### Jahon qoidalari boʻyicha chizma (`solishtirish/chizma.md`, 1–8-bandlar)
 
 - **Umumiy varaq** (`general.ts`): eshikli old koʻrinish, ichi, A–A kesim va tepadan koʻrinish bitta yotiq A4 da, bitta masshtabda, bitta pol chizigʻida; tepadan koʻrinish old koʻrinishning tagida. Devor shtrixi, tsokol, eshik ochilish joyi, devorga mahkamlash balandligi, materiallar bor. Eshik yoʻq boʻlsa "Ichi" alohida chizilmaydi: ikkalasi bir xil.
 - Kesim tortmali boʻlimdan oʻtadi, tortma boʻlmasa shtangalidan, u ham boʻlmasa eng kengidan.
 - **Oʻlcham** ISO 129-1 boʻyicha: son chiziq ustida, tik son oʻngdan oʻqiladi. Son sigʻmaydigan tor joyda oʻlcham yozilmaydi (detallar jadvalida bor).
 - **Burchak jadvali** (`title-block.ts`): ISO 7200 maydonlari. Bilinmagani boʻsh turadi, "Tasdiqladi" ni usta qoʻl bilan toʻldiradi.
-- **Bosma**: birinchi bet umumiy varaq; ajratilgan rasmda faqat detal raqamlari, toʻrt chiziqda, chiziqlar kesishmaydi (`around.ts`); harflar faqat qadamlarda; teshiksiz detallar bitta jadvalda. Shkaf 18 oʻrniga 15 bet, oshxona 45 oʻrniga 39 bet.
+- **Bosma**: birinchi bet umumiy varaq; ajratilgan rasmda faqat detal raqamlari, toʻrt chiziqda, chiziqlar kesishmaydi (`around.ts`); harflar faqat qadamlarda; teshiksiz detallar bitta jadvalda. Shkaf 18 oʻrniga 14 bet, oshxona 45 oʻrniga 30 bet.
 
 Boshqa oynalar uchun (`@/lib/drawing`):
 
@@ -88,6 +117,16 @@ Boshqa oynalar uchun (`@/lib/drawing`):
 | `titleBlock(info, width?)` | burchak jadvalining oʻzi, SVG |
 | `titleLine(info)` | bitta qator: raqam, nom, sana, oʻzgarish, varaq |
 | `DocumentInfo` | hammasi ixtiyoriy: `owner, number, title, type, date, drawnBy, approvedBy, revision, sheet, scale, status, room` |
+
+| `partPatterns`, `partSheets` (`part.ts`) | detalning teshik rejasi: har xil teshilgan nusxalari 2a, 2b alohida, tor joylari "I, M 1:4" kattalashtirilgan |
+| `variantsOf` | detalning necha xil teshilishi va har biri qayerda turishi |
+| `SIGNS` (`part.ts` dan) | har diametrning belgisi: teshik rejasi va izohi shundan oladi |
+| `zonesOf(build)`, `zonesNote(build)` | korpus va boʻlimlar raqami, izoh matni |
+| `PAPER` | varaq oʻlchami, mm |
+
+`@/lib/explode/onsite` muzlatilgan joylashuv (`parts.ts`, `assembly.ts`) ustidagi yupqa qatlam: qadamda kamera qayerdan qarashi, qaysi quti chetga surilishi va yoʻnaltiruvchi chiziqlar shu yerda. Joylashuvning oʻzi oʻzgarmagan. `jointLens` birikma kesimini chizadi.
+
+SVG yozuvlarida `textLength` bor: shrift yuklanmasa ham yozuv hisoblangan joyidan chiqmaydi.
 
 `<ExplodeView about={info} />`: shu maʼlumot bosmaga tushadi. Oʻzgarish raqamini va joyda oʻlchangan eni-boʻyini usta kabineti beradi, hozir ular boʻsh.
 
