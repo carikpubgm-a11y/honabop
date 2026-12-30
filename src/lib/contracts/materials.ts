@@ -10,6 +10,8 @@ export const materialIdSchema = z.enum([
   "veneer-oak",
   "glass-alu",
   "hdf",
+  "worktop-oak",
+  "worktop-stone",
 ]);
 export type MaterialId = z.infer<typeof materialIdSchema>;
 
@@ -36,6 +38,9 @@ export const MATERIALS: Record<MaterialId, Material> = {
   "veneer-oak": { id: "veneer-oak", unit: "sheet", grain: true, color: "#A9743F", accent: "#7E5228", look: "wood" },
   "glass-alu": { id: "glass-alu", unit: "area", grain: false, color: "#A9B9BC", accent: "#6F7679", look: "glass" },
   hdf: { id: "hdf", unit: "area", grain: false, color: "#E4DFD5", accent: "#CFC8BA", look: "matte" },
+  // Desk tops and kitchen worktops, bought in lengths and cut to size.
+  "worktop-oak": { id: "worktop-oak", unit: "area", grain: true, color: "#B07F48", accent: "#855A2E", look: "wood" },
+  "worktop-stone": { id: "worktop-stone", unit: "area", grain: false, color: "#D9D6CF", accent: "#A9A59C", look: "satin" },
 };
 
 export const tierSchema = z.enum(["economy", "medium", "premium"]);
@@ -54,23 +59,26 @@ export interface VariantMaterials {
   front: MaterialId;
   /** null: no doors at all. */
   door: MaterialId | null;
+  /** Kitchens only. A desk top is made of the front material. */
+  worktop: MaterialId;
 }
+
 
 /** Sizes and sections are the same in all nine variants, only these differ. */
 export const VARIANTS: Record<Tier, Record<VariantIndex, VariantMaterials>> = {
   economy: {
-    1: { body: "ldsp-white", front: "ldsp-white", door: "ldsp-white" },
-    2: { body: "ldsp-white", front: "ldsp-oak", door: "ldsp-oak" },
-    3: { body: "ldsp-oak", front: "ldsp-oak", door: null },
+    1: { body: "ldsp-white", front: "ldsp-white", door: "ldsp-white", worktop: "worktop-oak" },
+    2: { body: "ldsp-white", front: "ldsp-oak", door: "ldsp-oak", worktop: "worktop-oak" },
+    3: { body: "ldsp-oak", front: "ldsp-oak", door: null, worktop: "worktop-oak" },
   },
   medium: {
-    1: { body: "ldsp-white", front: "mdf-film-matte", door: "mdf-film-matte" },
-    2: { body: "ldsp-white", front: "mdf-film-oak", door: "mdf-film-oak" },
-    3: { body: "ldsp-white", front: "mdf-film-matte", door: "mirror" },
+    1: { body: "ldsp-white", front: "mdf-film-matte", door: "mdf-film-matte", worktop: "worktop-oak" },
+    2: { body: "ldsp-white", front: "mdf-film-oak", door: "mdf-film-oak", worktop: "worktop-oak" },
+    3: { body: "ldsp-white", front: "mdf-film-matte", door: "mirror", worktop: "worktop-oak" },
   },
   premium: {
-    1: { body: "ldsp-white", front: "mdf-painted", door: "mdf-painted" },
-    2: { body: "ldsp-oak", front: "veneer-oak", door: "veneer-oak" },
-    3: { body: "ldsp-oak", front: "mdf-painted", door: "glass-alu" },
+    1: { body: "ldsp-white", front: "mdf-painted", door: "mdf-painted", worktop: "worktop-stone" },
+    2: { body: "ldsp-oak", front: "veneer-oak", door: "veneer-oak", worktop: "worktop-stone" },
+    3: { body: "ldsp-oak", front: "mdf-painted", door: "glass-alu", worktop: "worktop-stone" },
   },
 };

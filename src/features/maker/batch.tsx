@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Button, ButtonLink, Message } from "@/components/ui";
 import { VARIANTS, type MaterialId, type Order } from "@/lib/contracts";
-import { buildWardrobe, materialCutList, planCutting } from "@/lib/engine";
+import { buildFurniture, materialCutList, planCutting } from "@/lib/engine";
 import { formatDate, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { downloadCsv } from "./csv";
@@ -19,7 +19,7 @@ const text = t.maker.batch;
 
 /** Why an accepted order cannot be cut yet. An older order may not pass today's rules. */
 const blockedBy = (order: Order) =>
-  !order.siteMeasured ? text.locked : buildWardrobe(order.spec).ok ? null : text.cannotBuild;
+  !order.siteMeasured ? text.locked : buildFurniture(order.spec).ok ? null : text.cannotBuild;
 
 /** Same materials everywhere, so the sheets can be shared completely. */
 function groupByMaterials(orders: Order[]): Order[][] {
@@ -136,13 +136,14 @@ const countSheets = (plans: ReturnType<typeof planCutting>) =>
 function BatchResult({ orders, busy, onMarkCut }: { orders: Order[]; busy: boolean; onMarkCut: () => void }) {
   const { lists, plans, table, labels } = useMemo(() => {
     const lists = orders.map((order) => {
-      const build = buildWardrobe(order.spec);
+      const build = buildFurniture(order.spec);
       return { order, build, rows: partRows(build, order.selection) };
     });
     const items = lists.map(({ order, build }) => ({
       orderRef: order.number,
       cutList: materialCutList(build, order.selection).cutList,
       selection: order.selection,
+      spec: order.spec,
     }));
     const plans = planCutting(items);
     const alone = items.map((item) => countSheets(planCutting([item])));

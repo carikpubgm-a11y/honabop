@@ -1,9 +1,9 @@
-import { DRAWER_HANDLE_SPACE_MM, MATERIALS, type BuildResult, type MaterialId, type TierSelection } from "@/lib/contracts";
+import { DRAWER_HANDLE_SPACE_MM, MATERIALS, type FurnitureBuild, type MaterialId, type TierSelection } from "@/lib/contracts";
 import { materialCutList } from "@/lib/engine";
 import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { formatDecimal } from "./describe";
-import { edgeText, grainText, pairText, type PartRow } from "./parts";
+import { edgeText, grainText, materialsOf, pairText, type PartRow } from "./parts";
 import { MaterialName } from "./pieces";
 
 const text = t.maker.parts;
@@ -11,12 +11,15 @@ const text = t.maker.parts;
 /** Leaves a little air between the handle and the closed door. */
 const MAX_HANDLE_DEPTH_MM = DRAWER_HANDLE_SPACE_MM - 5;
 
+/** A rail has only a length. */
+const sizeOf = (a: number, b: number) => (b > 0 ? pairText(a, b) : formatMm(a));
+
 export function PartsLegend() {
   return <p className="mb-4 max-w-3xl text-graphite-soft print:text-black">{text.legend}</p>;
 }
 
 export function PartsTable({ rows }: { rows: PartRow[] }) {
-  const materials = [...new Set(rows.map((row) => row.material))];
+  const materials = materialsOf(rows);
   const columns = [text.no, text.name, text.saw, text.qty, text.finished, text.edges, text.grain];
   return (
     <>
@@ -45,10 +48,10 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
                   <td className="py-2 pr-3 print:py-1 text-lg font-semibold print:text-[11pt]">{row.no}</td>
                   <td className="py-2 pr-3 print:py-1">{row.name}</td>
                   <td className="whitespace-nowrap py-2 pr-3 print:py-1 text-lg font-semibold print:text-[11pt]">
-                    {pairText(row.item.cutA, row.item.cutB)}
+                    {sizeOf(row.item.cutA, row.item.cutB)}
                   </td>
                   <td className="py-2 pr-3 print:py-1 text-lg font-semibold print:text-[11pt]">{row.item.qty}</td>
-                  <td className="whitespace-nowrap py-2 pr-3 print:py-1">{pairText(row.item.a, row.item.b)}</td>
+                  <td className="whitespace-nowrap py-2 pr-3 print:py-1">{sizeOf(row.item.a, row.item.b)}</td>
                   <td className="py-2 pr-3 print:py-1">{edgeText(row.item.edges)}</td>
                   <td className="whitespace-nowrap py-2 print:py-1">{grainText(material)}</td>
                 </tr>
@@ -72,14 +75,14 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
                     <span className="text-xl font-semibold">{row.no}</span>
                     <span className="min-w-0">
                       <span className="block">{row.name}</span>
-                      <span className="block text-xl font-semibold">{pairText(row.item.cutA, row.item.cutB)}</span>
+                      <span className="block text-xl font-semibold">{sizeOf(row.item.cutA, row.item.cutB)}</span>
                       <span className="block text-graphite-soft">
-                        {text.finishedShort}: {pairText(row.item.a, row.item.b)}
+                        {text.finishedShort}: {sizeOf(row.item.a, row.item.b)}
                       </span>
                       <span className="block text-graphite-soft">
                         {text.edges}: {edgeText(row.item.edges)}
                       </span>
-                      {MATERIALS[material].grain ? (
+                      {material !== null && MATERIALS[material].grain ? (
                         <span className="block text-graphite-soft">
                           {text.grain}: {grainText(material)}
                         </span>
@@ -96,8 +99,8 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
   );
 }
 
-function NotOnPlan({ material }: { material: MaterialId }) {
-  if (MATERIALS[material].unit === "sheet") return null;
+function NotOnPlan({ material }: { material: MaterialId | null }) {
+  if (material === null || MATERIALS[material].unit === "sheet") return null;
   return (
     <span className="block text-base font-normal text-graphite-soft print:text-[10pt] print:text-black">
       {material === "hdf" ? text.cutApart : text.orderedToSize}
@@ -105,7 +108,7 @@ function NotOnPlan({ material }: { material: MaterialId }) {
   );
 }
 
-export function HardwareList({ build, selection }: { build: BuildResult; selection: TierSelection }) {
+export function HardwareList({ build, selection }: { build: FurnitureBuild; selection: TierSelection }) {
   const { cutList, edgeMm } = materialCutList(build, selection);
   const drawersBehindDoors = cutList.some((item) => item.name === "drawer-liner");
   const items = [

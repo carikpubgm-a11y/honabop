@@ -6,6 +6,9 @@ import {
   sectionKindSchema,
   type Issue,
   type RoomInput,
+  KIND_LIMITS,
+  kindOf,
+  type FurnitureSpec,
   type WardrobeSpec,
 } from "@/lib/contracts";
 import { formatMm } from "@/lib/format";
@@ -69,19 +72,21 @@ export function fitToRoom(room: RoomInput): WardrobeSpec {
   };
 }
 
-export function checkFit(room: RoomInput, spec: WardrobeSpec): { errors: Issue[]; warnings: Issue[] } {
+export function checkFit(room: RoomInput, spec: FurnitureSpec): { errors: Issue[]; warnings: Issue[] } {
   const errors = roomIssues(room);
   if (errors.length > 0) return { errors, warnings: [] };
   if (!spec) return { errors: [{ code: "not-integer", ...text.invalidSpec }], warnings: [] };
 
   const max = available(room, spec);
+  const kind = kindOf(spec);
+  const limits = kind === "wardrobe" ? LIMITS : KIND_LIMITS[kind];
   for (const field of ["width", "height", "depth"] satisfies SizeField[]) {
-    if (spec[field] <= max[field] && max[field] >= LIMITS[field].min) continue;
+    if (spec[field] <= max[field] && max[field] >= limits[field].min) continue;
     errors.push(
       field === "height" && max.heightLimitedBy === "tilt"
         ? tiltIssue(max.height)
-        : max[field] < LIMITS[field].min
-          ? tooSmallIssue(field, max)
+        : max[field] < limits[field].min
+          ? tooSmallIssue(field, max, limits[field].min)
           : tooBigIssue(field, max),
     );
   }
@@ -94,7 +99,7 @@ export function checkFit(room: RoomInput, spec: WardrobeSpec): { errors: Issue[]
         field: "width",
         message: text.wallGap.message(formatMm(WALL_FIT_GAP_MM)),
         fix:
-          max.width - WALL_FIT_GAP_MM >= LIMITS.width.min
+          max.width - WALL_FIT_GAP_MM >= limits.width.min
             ? text.exceedsRoom.fix(names.width, formatMm(max.width - WALL_FIT_GAP_MM))
             : text.placeTooSmall.fix,
       });
@@ -113,8 +118,7 @@ function tiltIssue(height: number): Issue {
   };
 }
 
-function tooSmallIssue(size: SizeField, max: ReturnType<typeof available>): Issue {
-  const smallest = LIMITS[size].min;
+function tooSmallIssue(size: SizeField, max: ReturnType<typeof available>, smallest: number): Issue {
   const field = size === "height" && max.heightLimitedBy === "ceiling" ? "ceiling" : size;
   const needed = smallest + (size === "width" ? max.clearance : 0);
   return {

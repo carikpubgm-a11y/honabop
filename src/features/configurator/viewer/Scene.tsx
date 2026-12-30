@@ -15,7 +15,7 @@ import {
   type MeshLambertMaterial,
   type WebGLRendererParameters,
 } from "three";
-import { VARIANTS, type BuildResult, type WardrobeViewerProps } from "@/lib/contracts";
+import { VARIANTS, type FurnitureBuild, type WardrobeViewerProps } from "@/lib/contracts";
 import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { PERSON, heightLabelAt, sectionBounds, type MeshData } from "./geometry";
@@ -31,7 +31,7 @@ const PITCH = 0.09;
 const FOV = 26;
 
 type SceneProps = Pick<WardrobeViewerProps, "selection" | "onSelectSection"> & {
-  build: BuildResult;
+  build: FurnitureBuild;
   doorsOpen: boolean;
   selectedSection: number | null;
   showDimensions: boolean;
@@ -110,7 +110,7 @@ interface Dimension {
 }
 
 /** `right`: the right side of the wardrobe faces the camera. */
-function dimensionLines({ spec }: BuildResult, right: boolean): [Dimension, Dimension, Dimension] {
+function dimensionLines({ spec }: FurnitureBuild, right: boolean): [Dimension, Dimension, Dimension] {
   const { width: W, height: H, depth: D } = spec;
   const depthX = right ? W + 80 : -80;
   const heightX = right ? -80 : W + 80;
@@ -274,7 +274,7 @@ function Wardrobe(props: WardrobeProps) {
   );
 }
 
-function Sun({ build, lite }: { build: BuildResult; lite: boolean }) {
+function Sun({ build, lite }: { build: FurnitureBuild; lite: boolean }) {
   const { width: W, height: H, depth: D } = build.spec;
   const light = useRef<import("three").DirectionalLight>(null);
   useEffect(() => {

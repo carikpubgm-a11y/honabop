@@ -1,4 +1,4 @@
-import { MATERIALS, VARIANTS, type BuildResult, type MaterialId, type TierSelection } from "@/lib/contracts";
+import { MATERIALS, VARIANTS, type FurnitureBuild, type MaterialId, type TierSelection } from "@/lib/contracts";
 import { addBar, addBox, emptyMesh, hingeOffsets, type Box, type MeshData } from "./geometry";
 import type { Finish } from "./materials";
 
@@ -25,7 +25,7 @@ const HANDLE_LENGTH = 192;
 const GLASS_FRAME = 36;
 
 /** Turns engine parts into vertex data, adding only what is bought: handles, hinges, slides. */
-export function buildModel(build: BuildResult, selection: TierSelection): WardrobeModel {
+export function buildModel(build: FurnitureBuild, selection: TierSelection): WardrobeModel {
   const { width: W, height: H, depth: D } = build.spec;
   const variant = VARIANTS[selection.tier][selection.variant];
   const doorsParts = build.parts.filter((p) => p.name === "door");
@@ -146,7 +146,7 @@ export function buildModel(build: BuildResult, selection: TierSelection): Wardro
 }
 
 /** Everything that must stay in frame, as points in mm. */
-export function frameBox(build: BuildResult, dimensions: boolean, person: boolean) {
+export function frameBox(build: FurnitureBuild, dimensions: boolean, person: boolean) {
   const { width: W, height: H, depth: D } = build.spec;
   const pad = dimensions ? 150 : 40;
   return { min: [person ? -840 : -pad, 0, 0], max: [W + pad, Math.max(H, person ? 1700 : 0) + pad, D + (dimensions ? 60 : 0)] } as const;

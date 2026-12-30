@@ -1,5 +1,6 @@
 import type { Maker, Order, OrderDraft, OrderStatus, PublicMaker, PublicOrder, PublicQuote } from "./order";
-import type { RoomInput, WardrobeSpec } from "./wardrobe";
+import type { FurnitureSpec } from "./furniture";
+import type { RoomInput } from "./wardrobe";
 
 export type DataMode = "demo" | "supabase";
 
@@ -36,7 +37,7 @@ export interface Repository {
    * All nine variants at this maker's prices, in the order of TIERS, then 1-3.
    * With Supabase it is calculated on the server, so prices never leave it.
    */
-  getQuotes(slug: string, spec: WardrobeSpec): Promise<PublicQuote[]>;
+  getQuotes(slug: string, spec: FurnitureSpec): Promise<PublicQuote[]>;
   /** Validates the draft, rebuilds and re-prices it, then saves. */
   createOrder(draft: OrderDraft): Promise<PublicOrder>;
   getOrderByToken(token: string): Promise<PublicOrder | null>;
@@ -48,5 +49,5 @@ export interface Repository {
   getOrder(id: string): Promise<Order | null>;
   setOrderStatus(id: string, status: OrderStatus): Promise<Order>;
   /** After measuring on site: final room and spec, unlocks the cutting plan. */
-  saveSiteMeasurement(id: string, room: RoomInput, spec: WardrobeSpec): Promise<Order>;
+  saveSiteMeasurement(id: string, room: RoomInput, spec: FurnitureSpec): Promise<Order>;
 }

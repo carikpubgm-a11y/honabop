@@ -16,15 +16,15 @@ export function Price({ amount, sample, className }: { amount: number; sample: b
   );
 }
 
-export function MaterialName({ material }: { material: MaterialId }) {
+export function MaterialName({ material }: { material: MaterialId | null }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span
         aria-hidden
         className="h-3 w-7 shrink-0 border border-graphite-soft print:hidden"
-        style={{ backgroundColor: MATERIALS[material].color }}
+        style={{ backgroundColor: material === null ? "#8f9396" : MATERIALS[material].color }}
       />
-      {t.engine.materials[material]}
+      {material === null ? t.engine.metal : t.engine.materials[material]}
     </span>
   );
 }

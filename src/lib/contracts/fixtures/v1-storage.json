@@ -1,0 +1,280 @@
+{
+ "token": "fxWXxN_MlDtm_rnR30TpSYuWdnZOI-uN",
+ "maker": {
+  "id": "demo-maker",
+  "slug": "namuna-usta",
+  "name": "Eski usta",
+  "phone": null,
+  "city": "",
+  "queueDays": 0,
+  "priceList": {
+   "materials": {
+    "ldsp-white": {
+     "amount": 480000,
+     "updatedAt": null,
+     "supplier": ""
+    },
+    "ldsp-oak": {
+     "amount": 540000,
+     "updatedAt": null,
+     "supplier": ""
+    },
+    "mdf-film-matte": {
+     "amount": 850000,
+     "updatedAt": null,
+     "supplier": ""
+    },
+    "mdf-film-oak": {
+     "amount": 900000,
+     "updatedAt": null,
+     "supplier": ""
+    },
+    "mirror": {
+     "amount": 320000,
+     "updatedAt": null,
+     "supplier": ""
+    },
+    "mdf-painted": {
+     "amount": 1600000,
+     "updatedAt": null,
+     "supplier": ""
+    },
+    "veneer-oak": {
+     "amount": 1900000,
+     "updatedAt": null,
+     "supplier": ""
+    },
+    "glass-alu": {
+     "amount": 900000,
+     "updatedAt": null,
+     "supplier": ""
+    },
+    "hdf": {
+     "amount": 35000,
+     "updatedAt": null,
+     "supplier": ""
+    }
+   },
+   "hardware": {
+    "economy": {
+     "hinge": {
+      "amount": 12000,
+      "updatedAt": null,
+      "supplier": ""
+     },
+     "slidePair": {
+      "amount": 45000,
+      "updatedAt": null,
+      "supplier": ""
+     },
+     "handle": {
+      "amount": 15000,
+      "updatedAt": null,
+      "supplier": ""
+     }
+    },
+    "medium": {
+     "hinge": {
+      "amount": 25000,
+      "updatedAt": null,
+      "supplier": ""
+     },
+     "slidePair": {
+      "amount": 120000,
+      "updatedAt": null,
+      "supplier": ""
+     },
+     "handle": {
+      "amount": 30000,
+      "updatedAt": null,
+      "supplier": ""
+     }
+    },
+    "premium": {
+     "hinge": {
+      "amount": 55000,
+      "updatedAt": null,
+      "supplier": ""
+     },
+     "slidePair": {
+      "amount": 350000,
+      "updatedAt": null,
+      "supplier": ""
+     },
+     "handle": {
+      "amount": 70000,
+      "updatedAt": null,
+      "supplier": ""
+     }
+    }
+   },
+   "rail": {
+    "amount": 40000,
+    "updatedAt": null,
+    "supplier": ""
+   },
+   "edgeBody": {
+    "amount": 4000,
+    "updatedAt": null,
+    "supplier": ""
+   },
+   "edgeFront": {
+    "amount": 9000,
+    "updatedAt": null,
+    "supplier": ""
+   },
+   "cutting": {
+    "amount": 60000,
+    "updatedAt": null,
+    "supplier": ""
+   },
+   "laborPercent": 35,
+   "delivery": {
+    "amount": 250000,
+    "updatedAt": null,
+    "supplier": ""
+   },
+   "installation": {
+    "amount": 350000,
+    "updatedAt": null,
+    "supplier": ""
+   },
+   "confirmed": true
+  }
+ },
+ "orders": [
+  {
+   "id": "aa022967-098e-46fd-aa42-b9b1da2af618",
+   "number": "X-1001",
+   "makerId": "demo-maker",
+   "token": "fxWXxN_MlDtm_rnR30TpSYuWdnZOI-uN",
+   "status": "new",
+   "history": [
+    {
+     "status": "new",
+     "at": "2026-12-30T06:40:01.189Z"
+    }
+   ],
+   "createdAt": "2026-12-30T06:40:01.189Z",
+   "room": {
+    "widths": [
+     1850,
+     1840,
+     1845
+    ],
+    "heights": [
+     2300,
+     2300,
+     2300
+    ],
+    "depth": 620,
+    "ceiling": 2700,
+    "mount": "freestanding",
+    "sections": [
+     "shelves",
+     "rail",
+     "drawers"
+    ],
+    "doors": true
+   },
+   "spec": {
+    "width": 1800,
+    "height": 2300,
+    "depth": 600,
+    "sections": [
+     "shelves",
+     "rail",
+     "drawers"
+    ],
+    "doors": true,
+    "mount": "freestanding"
+   },
+   "selection": {
+    "tier": "medium",
+    "variant": 1
+   },
+   "quote": {
+    "selection": {
+     "tier": "medium",
+     "variant": 1
+    },
+    "lines": [
+     {
+      "key": "sheets",
+      "material": "ldsp-white",
+      "qty": 3,
+      "unit": "sheet",
+      "amount": 1440000
+     },
+     {
+      "key": "sheets",
+      "material": "mdf-film-matte",
+      "qty": 1,
+      "unit": "sheet",
+      "amount": 850000
+     },
+     {
+      "key": "hdf",
+      "material": "hdf",
+      "qty": 5.036,
+      "unit": "m2",
+      "amount": 176260
+     },
+     {
+      "key": "edge",
+      "qty": 52.35,
+      "unit": "m",
+      "amount": 323280
+     },
+     {
+      "key": "hardware",
+      "qty": 27,
+      "unit": "piece",
+      "amount": 1105000
+     },
+     {
+      "key": "cutting",
+      "qty": 4,
+      "unit": "sheet",
+      "amount": 240000
+     },
+     {
+      "key": "labor",
+      "qty": 35,
+      "unit": "percent",
+      "amount": 1447089
+     },
+     {
+      "key": "delivery",
+      "qty": 1,
+      "unit": "job",
+      "amount": 250000
+     },
+     {
+      "key": "installation",
+      "qty": 1,
+      "unit": "job",
+      "amount": 350000
+     }
+    ],
+    "total": 6181629,
+    "leadDays": 10,
+    "sheetCount": 4,
+    "isSample": false
+   },
+   "customer": {
+    "name": "Test Mijoz",
+    "phone": "+998901234567",
+    "address": "Toshkent, Chilonzor, 5-uy",
+    "floor": 3,
+    "hasLift": false,
+    "preferredDate": "2099-01-04",
+    "note": ""
+   },
+   "images": [],
+   "siteMeasured": true,
+   "idempotencyKey": "bca54966-73c2-4cee-9f9a-3bac0a14d588",
+   "fingerprint": "583-dfd375eb-fc5bcb93"
+  }
+ ]
+}

@@ -2,6 +2,7 @@ import {
   DEFAULT_SHEET,
   MATERIALS,
   type CutItem,
+  type FurnitureSpec,
   type MaterialCutPlan,
   type MaterialId,
   type NestPiece,
@@ -13,14 +14,14 @@ import { materialOf } from "./material";
 import { EFFORT, nestSheets } from "./nest";
 
 export function planCutting(
-  items: { orderRef?: string; cutList: CutItem[]; selection: TierSelection }[],
+  items: { orderRef?: string; cutList: CutItem[]; selection: TierSelection; spec?: FurnitureSpec }[],
   sheet: Sheet = DEFAULT_SHEET,
 ): MaterialCutPlan[] {
   const stacks = new Map<MaterialId, NestPiece[]>();
-  items.forEach(({ orderRef, cutList, selection }, index) => {
+  items.forEach(({ orderRef, cutList, selection, spec }, index) => {
     const prefix = items.length > 1 ? `${index + 1}/` : "";
     for (const { name, role, cutA, cutB, partIds } of cutList) {
-      const material = materialOf(role, selection);
+      const material = materialOf(role, selection, spec);
       if (material === null || MATERIALS[material].unit !== "sheet") continue;
       const pieces = stacks.get(material) ?? [];
       for (const id of partIds) {

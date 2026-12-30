@@ -1,7 +1,9 @@
 import {
   LEAD_DAYS,
   MATERIALS,
-  type BuildResult,
+  SAMPLE_FITTINGS,
+  isWardrobe,
+  type FurnitureBuild,
   type CutItem,
   type PriceEntry,
   type PriceList,
@@ -14,26 +16,30 @@ import { planCutting } from "./plan";
 
 const areaM2 = (items: CutItem[]) => items.reduce((sum, { a, b, qty }) => sum + a * b * qty, 0) / 1e6;
 
-export function quote(build: BuildResult, priceList: PriceList, selection: TierSelection, queueDays = 0): Quote {
+export function quote(build: FurnitureBuild, priceList: PriceList, selection: TierSelection, queueDays = 0): Quote {
   // One build may be quoted in all nine variants.
-  const { ok, hardware } = buildForSelection(build, selection);
+  const { ok, hardware, hardwareItems, spec } = buildForSelection(build, selection);
   const { cutList, edgeMm } = materialCutList(build, selection);
   const lines: QuoteLine[] = [];
   let sheetCount = 0;
+  /** Entries V1 price lists did not have: the maker may have confirmed the list before they existed. */
+  const used: PriceEntry[] = [];
 
   if (ok) {
-    for (const { material, nest } of planCutting([{ cutList, selection }])) {
+    for (const { material, nest } of planCutting([{ cutList, selection, spec }])) {
       const qty = nest.sheets.length;
       sheetCount += qty;
       lines.push({ key: "sheets", material, qty, unit: "sheet", amount: qty * priceList.materials[material].amount });
     }
 
-    const door = materialOf("door", selection);
-    const doors = cutList.filter((item) => item.role === "door");
-    if (door !== null && MATERIALS[door].unit === "area" && doors.length > 0) {
-      const qty = areaM2(doors);
-      const amount = Math.round(qty * priceList.materials[door].amount);
-      lines.push({ key: "area", material: door, qty, unit: "m2", amount });
+    for (const role of ["door", "worktop"] as const) {
+      const material = materialOf(role, selection, spec);
+      const pieces = cutList.filter((item) => item.role === role);
+      if (material === null || MATERIALS[material].unit !== "area" || pieces.length === 0) continue;
+      const qty = areaM2(pieces);
+      const amount = Math.round(qty * priceList.materials[material].amount);
+      lines.push({ key: "area", material, qty, unit: "m2", amount });
+      if (role === "worktop") used.push(priceList.materials[material]);
     }
 
     const hdf = areaM2(cutList.filter((item) => item.role === "back"));
@@ -61,6 +67,16 @@ export function quote(build: BuildResult, priceList: PriceList, selection: TierS
       });
     }
 
+    // A V1 wardrobe keeps its agreed price, so its brackets are listed but not priced.
+    const fitting = (type: "leg" | "wall-bracket") =>
+      isWardrobe(spec) ? 0 : hardwareItems.filter((item) => item.type === type).reduce((n, item) => n + item.qty, 0);
+    const [legs, brackets] = [fitting("leg"), fitting("wall-bracket")];
+    if (legs + brackets > 0) {
+      const { leg, wallBracket } = priceList.fittings;
+      used.push(...(legs ? [leg] : []), ...(brackets ? [wallBracket] : []));
+      lines.push({ key: "fittings", qty: legs + brackets, unit: "piece", amount: legs * leg.amount + brackets * wallBracket.amount });
+    }
+
     lines.push({ key: "cutting", qty: sheetCount, unit: "sheet", amount: sheetCount * priceList.cutting.amount });
     lines.push({
       key: "labor",
@@ -78,7 +94,7 @@ export function quote(build: BuildResult, priceList: PriceList, selection: TierS
     total: sum(lines),
     leadDays: LEAD_DAYS[selection.tier] + queueDays,
     sheetCount,
-    isSample: !priceList.confirmed,
+    isSample: !priceList.confirmed || used.some((entry) => entry.updatedAt === null),
   };
 }
 
@@ -108,6 +124,8 @@ export function samplePriceList(): PriceList {
       "veneer-oak": guess(1_900_000),
       "glass-alu": guess(900_000),
       hdf: guess(35_000),
+      "worktop-oak": guess(420_000),
+      "worktop-stone": guess(1_400_000),
     },
     hardware: {
       economy: { hinge: guess(12_000), slidePair: guess(45_000), handle: guess(15_000) },
@@ -121,6 +139,7 @@ export function samplePriceList(): PriceList {
     laborPercent: 40,
     delivery: guess(250_000),
     installation: guess(350_000),
+    fittings: structuredClone(SAMPLE_FITTINGS),
     confirmed: false,
   };
 }

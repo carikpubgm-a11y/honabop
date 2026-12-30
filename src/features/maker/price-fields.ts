@@ -16,8 +16,9 @@ import { t } from "@/lib/i18n";
 const text = t.maker.prices;
 
 type Hardware = keyof PriceList["hardware"][Tier];
+type Fitting = keyof PriceList["fittings"];
 type Single = "rail" | "edgeBody" | "edgeFront" | "cutting" | "delivery" | "installation";
-export type PricePath = `materials.${MaterialId}` | `hardware.${Tier}.${Hardware}` | Single;
+export type PricePath = `materials.${MaterialId}` | `hardware.${Tier}.${Hardware}` | `fittings.${Fitting}` | Single;
 
 export interface PriceField {
   path: PricePath;
@@ -61,6 +62,8 @@ export const PRICE_GROUPS: PriceGroup[] = [
     title: text.groups.other,
     fields: [
       single("rail", text.per.piece),
+      { path: "fittings.leg", label: text.fields.leg, per: text.per.piece, allowZero: false },
+      { path: "fittings.wallBracket", label: text.fields.wallBracket, per: text.per.piece, allowZero: false },
       single("edgeBody", text.per.m),
       single("edgeFront", text.per.m),
       single("cutting", text.per.sheet(sheetSize), true),

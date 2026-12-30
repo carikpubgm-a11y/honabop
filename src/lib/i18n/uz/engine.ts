@@ -1,4 +1,4 @@
-import type { MaterialId, PartName, QuoteLineKey } from "@/lib/contracts";
+import type { FurnitureKind, HardwareType, MaterialId, PartName, QuoteLineKey } from "@/lib/contracts";
 
 /** Sizes arrive already formatted ("1 800 mm"). */
 export const engine = {
@@ -18,6 +18,11 @@ export const engine = {
     "drawer-back": "Tortma orqasi",
     "drawer-bottom": "Tortma tagi",
     door: "Eshik",
+    stretcher: "Planka",
+    filler: "Toʻldirgich",
+    worktop: "Stol usti",
+    modesty: "Orqa toʻsiq",
+    backsplash: "Devor paneli",
   } satisfies Record<PartName, string>,
   materials: {
     "ldsp-white": "Oq LDSP",
@@ -29,6 +34,8 @@ export const engine = {
     "veneer-oak": "Tabiiy shpon",
     "glass-alu": "Shisha va alyumin",
     hdf: "HDF",
+    "worktop-oak": "Yogʻoch naqshli stol usti",
+    "worktop-stone": "Tosh naqshli stol usti",
   } satisfies Record<MaterialId, string>,
   quoteLines: {
     sheets: "Listlar",
@@ -36,13 +43,51 @@ export const engine = {
     hdf: "Orqa devor va tortma tagi (HDF)",
     edge: "Kromka",
     hardware: "Furnitura",
+    fittings: "Oyoq va devor burchagi",
     cutting: "Kesish",
     labor: "Usta haqi",
     delivery: "Yetkazish",
     installation: "Oʻrnatish",
   } satisfies Record<QuoteLineKey, string>,
   sizeNames: { width: "Eni", height: "Boʻyi", depth: "Chuqurligi", ceiling: "Shift balandligi" },
+  kinds: {
+    wardrobe: "Shkaf",
+    "walk-in": "Kiyim xonasi",
+    chest: "Komod va tumba",
+    tv: "TV zona",
+    bookcase: "Kitob javoni",
+    desk: "Yozuv stoli",
+    kitchen: "Oshxona",
+  } satisfies Record<FurnitureKind, string>,
+  hardware: {
+    confirmat: "Konfirmat",
+    dowel: "Shkant",
+    cam: "Ekssentrik",
+    "shelf-pin": "Tokcha tutgich",
+    hinge: "Petlya",
+    "hinge-screw": "Petlya vinti",
+    "slide-pair": "Rels jufti",
+    "slide-screw": "Rels vinti",
+    handle: "Tutqich",
+    "handle-screw": "Tutqich vinti",
+    "rail-holder": "Shtanga tutgich",
+    "rail-holder-screw": "Shtanga tutgich vinti",
+    "back-nail": "Orqa devor mixi",
+    leg: "Oyoq",
+    "leg-screw": "Oyoq vinti",
+    "wall-bracket": "Devorga mahkamlash burchagi",
+    "wall-bracket-screw": "Burchak vinti",
+    "unit-bolt": "Korpuslarni tortuvchi vint",
+    "worktop-screw": "Stol usti vinti",
+  } satisfies Record<HardwareType, string>,
+  metal: "Metall",
+  /** Next to every hardware list until the maker confirms the rules. */
+  rulesUnconfirmed: "qoida tasdiqlanmagan",
   issues: {
+    kindNotReady: {
+      message: "Bu turdagi mebel hali tayyor emas",
+      fix: "Hozircha boshqa turni tanlang",
+    },
     invalidSpec: {
       message: "Shkaf maʼlumotlari toʻliq emas",
       fix: "Oʻlcham, boʻlim va eshik tanlovini qayta kiriting",

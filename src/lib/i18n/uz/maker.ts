@@ -220,6 +220,8 @@ export const maker = {
       slidePair: "Tortma relsi",
       handle: "Tutqich",
       rail: "Kiyim ilgich shtangasi",
+      leg: "Oyoq",
+      wallBracket: "Devorga mahkamlash burchagi",
       edgeBody: "Korpus kromkasi",
       edgeFront: "Old tomon kromkasi",
       cutting: "Listni kesish",

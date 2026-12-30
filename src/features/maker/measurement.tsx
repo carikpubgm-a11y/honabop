@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Button, Message, TextField } from "@/components/ui";
-import { WALL_FIT_GAP_MM, roomInputSchema, type Issue, type Order, type RoomInput, type WardrobeSpec } from "@/lib/contracts";
+import { WALL_FIT_GAP_MM, roomInputSchema, type Issue, type Order, type RoomInput, type FurnitureSpec } from "@/lib/contracts";
 import { issueText, priceOrder } from "@/lib/data/rules";
 import { checkFit, fitToRoom } from "@/lib/engine";
 import { formatMm, formatNumber } from "@/lib/format";
@@ -70,7 +70,7 @@ function MeasurementForm({ order, onSaved }: MeasurementProps) {
   });
   const result = measured.success ? finalSpec(measured.data, order, final) : null;
 
-  let check: { spec: WardrobeSpec; total: number; sample: boolean; warnings: Issue[] } | { problem: string } | null = null;
+  let check: { spec: FurnitureSpec; total: number; sample: boolean; warnings: Issue[] } | { problem: string } | null = null;
   if (measured.success && result) {
     try {
       const { spec, quote } = priceOrder(measured.data, result, order.selection, maker);
@@ -185,7 +185,7 @@ function MeasurementForm({ order, onSaved }: MeasurementProps) {
 const measuredSizes = ({ widths, heights, depth, ceiling }: RoomInput) => [...widths, ...heights, depth, ceiling].join();
 
 /** Fills the width between the walls, never higher or deeper than ordered. Sizes the maker already chose stay. */
-function finalSpec(room: RoomInput, order: Order, typed: Partial<Record<SizeField, string>>): WardrobeSpec {
+function finalSpec(room: RoomInput, order: Order, typed: Partial<Record<SizeField, string>>): FurnitureSpec {
   const ordered = order.spec;
   const fit = fitToRoom(room);
   const suggested =

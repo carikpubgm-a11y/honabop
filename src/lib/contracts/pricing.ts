@@ -12,9 +12,22 @@ export const priceEntrySchema = z.object({
 });
 export type PriceEntry = z.infer<typeof priceEntrySchema>;
 
+/** Rough guesses for what V2 added, so that a price list saved by V1 still opens. */
+const V2_ENTRIES = {
+  "worktop-oak": { amount: 420_000, updatedAt: null, supplier: "" },
+  "worktop-stone": { amount: 1_400_000, updatedAt: null, supplier: "" },
+} satisfies Partial<Record<MaterialId, PriceEntry>>;
+export const SAMPLE_FITTINGS = {
+  leg: { amount: 12_000, updatedAt: null, supplier: "" },
+  wallBracket: { amount: 6_000, updatedAt: null, supplier: "" },
+} satisfies Record<string, PriceEntry>;
+
 export const priceListSchema = z.object({
   /** Per sheet for "sheet" materials, per m2 for "area" materials. */
-  materials: z.record(materialIdSchema, priceEntrySchema),
+  materials: z.preprocess(
+    (saved) => (typeof saved === "object" && saved !== null ? { ...V2_ENTRIES, ...saved } : saved),
+    z.record(materialIdSchema, priceEntrySchema),
+  ),
   /** Hardware depends on the tier: simple, soft-close, branded full extension. */
   hardware: z.record(
     tierSchema,
@@ -31,6 +44,8 @@ export const priceListSchema = z.object({
   laborPercent: z.number().int().min(0).max(300),
   delivery: priceEntrySchema,
   installation: priceEntrySchema,
+  /** Each. Screws, pins and nails are part of the maker's work and are listed, not priced. */
+  fittings: z.object({ leg: priceEntrySchema, wallBracket: priceEntrySchema }).default(SAMPLE_FITTINGS),
   /** false until the maker confirms: "namuna narx" must be shown everywhere. */
   confirmed: z.boolean(),
 });
@@ -48,6 +63,8 @@ export const quoteLineKeySchema = z.enum([
   "hdf",
   "edge",
   "hardware",
+  /** Legs and wall brackets. Never on a V1 wardrobe: its agreed price must not change. */
+  "fittings",
   "cutting",
   "labor",
   "delivery",

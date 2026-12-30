@@ -5,15 +5,15 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Button, ButtonLink, Message, SamplePriceTag } from "@/components/ui";
-import { ORDER_STATUSES, type Order, type QuoteLine } from "@/lib/contracts";
+import { ORDER_STATUSES, type FurnitureBuild, type Order, type QuoteLine } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { issueText, nextStatus, previousStatus } from "@/lib/data/rules";
-import { buildWardrobe, materialCutList, planCutting } from "@/lib/engine";
+import { buildFurniture, materialCutList, planCutting } from "@/lib/engine";
 import { formatDate, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { downloadCsv } from "./csv";
 import { CuttingPlan } from "./cutting-plan";
-import { formatDecimal, formatPhone, selectionName, sizeText, variantName } from "./describe";
+import { formatDecimal, formatPhone, hasDoors, insideText, selectionName, sizeText, variantName } from "./describe";
 import { Measurement } from "./measurement";
 import { builtDifferently, numbersByPart, partRows, partsCsv } from "./parts";
 import { HardwareList, PartsLegend, PartsTable } from "./parts-table";
@@ -48,11 +48,11 @@ export function MakerOrder({ id }: { id: string }) {
 function OrderPage({ order, onChange }: { order: Order; onChange: (order: Order) => void }) {
   const { spec, selection, siteMeasured, number } = order;
   const { build, rows, plans } = useMemo(() => {
-    const build = buildWardrobe(spec);
+    const build = buildFurniture(spec);
     return {
       build,
       rows: partRows(build, selection),
-      plans: siteMeasured ? planCutting([{ cutList: materialCutList(build, selection).cutList, selection }]) : [],
+      plans: siteMeasured ? planCutting([{ cutList: materialCutList(build, selection).cutList, selection, spec }]) : [],
     };
   }, [spec, selection, siteMeasured]);
   const numbers = useMemo(() => numbersByPart(rows), [rows]);
@@ -183,7 +183,7 @@ function StatusSteps({ order, onChange }: { order: Order; onChange: (order: Orde
   );
 }
 
-function Wardrobe({ order, build }: { order: Order; build: ReturnType<typeof buildWardrobe> }) {
+function Wardrobe({ order, build }: { order: Order; build: FurnitureBuild }) {
   const [doorsOpen, setDoorsOpen] = useState(false);
   const { spec, selection } = order;
   return (
@@ -201,7 +201,7 @@ function Wardrobe({ order, build }: { order: Order; build: ReturnType<typeof bui
           className="h-[22rem] w-full overflow-hidden rounded-md bg-paper-deep sm:h-[28rem]"
         />
       ) : null}
-      {spec.doors ? (
+      {hasDoors(spec) ? (
         <Button tone="secondary" className="mt-3" onClick={() => setDoorsOpen(!doorsOpen)}>
           {doorsOpen ? text.closeDoors : text.openDoors}
         </Button>
@@ -211,7 +211,7 @@ function Wardrobe({ order, build }: { order: Order; build: ReturnType<typeof bui
           <span className="block whitespace-nowrap text-lg font-semibold tabular-nums sm:text-xl">{sizeText(spec)}</span>
           <span className="text-sm text-graphite-soft">{text.sizeNote}</span>
         </Detail>
-        <Detail name={text.sectionsLabel}>{spec.sections.map((kind) => t.maker.sections[kind]).join(", ")}</Detail>
+        <Detail name={text.sectionsLabel}>{insideText(spec)}</Detail>
         <Detail name={text.material}>
           {t.maker.tiers[selection.tier]}, {variantName(selection)}
         </Detail>

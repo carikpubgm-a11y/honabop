@@ -1,10 +1,10 @@
-import { VARIANTS, type CutItem, type MaterialId, type TierSelection, type WardrobeSpec } from "@/lib/contracts";
+import { VARIANTS, isWardrobe, type FurnitureSpec, type TierSelection } from "@/lib/contracts";
 import { formatMm, formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 /* Short Uzbek names for things that come from the contracts. */
 
-export const sizeText = ({ width, height, depth }: Pick<WardrobeSpec, "width" | "height" | "depth">) =>
+export const sizeText = ({ width, height, depth }: Pick<FurnitureSpec, "width" | "height" | "depth">) =>
   `${formatNumber(width)} × ${formatNumber(height)} × ${formatMm(depth)}`;
 
 export function variantName({ tier, variant }: TierSelection): string {
@@ -14,11 +14,11 @@ export function variantName({ tier, variant }: TierSelection): string {
 
 export const selectionName = (selection: TierSelection) => `${t.maker.tiers[selection.tier]}, ${variantName(selection)}`;
 
-export function materialOf(role: CutItem["role"], { tier, variant }: TierSelection): MaterialId {
-  const materials = VARIANTS[tier][variant];
-  if (role === "back") return "hdf";
-  return role === "door" ? (materials.door ?? materials.front) : materials[role];
-}
+/** What is inside, in the words of the customer's order. Only wardrobes and walk-ins have named sections. */
+export const insideText = (spec: FurnitureSpec) =>
+  "sections" in spec ? spec.sections.map((kind) => t.maker.sections[kind]).join(", ") : t.engine.kinds[spec.kind];
+
+export const hasDoors = (spec: FurnitureSpec) => (isWardrobe(spec) ? spec.doors : "columns" in spec || spec.kind === "kitchen");
 
 /** "+998901234567" -> "+998 90 123 45 67" */
 export const formatPhone = (phone: string) =>

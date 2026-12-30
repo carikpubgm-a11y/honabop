@@ -1,5 +1,5 @@
-import type { BuildResult } from "./wardrobe";
-import type { TierSelection } from "./materials";
+import type { FurnitureBuild } from "./wardrobe";
+import type { MaterialId, TierSelection } from "./materials";
 
 /**
  * Props of the shared 3D wardrobe, default export of
@@ -8,7 +8,7 @@ import type { TierSelection } from "./materials";
  * landing page.
  */
 export interface WardrobeViewerProps {
-  build: BuildResult;
+  build: FurnitureBuild;
   selection: TierSelection;
   doorsOpen?: boolean;
   selectedSection?: number | null;
@@ -23,3 +23,6 @@ export interface WardrobeViewerProps {
   label: string;
   className?: string;
 }
+
+/** Finish of a visible surface: a board material or bought metal. */
+export type Finish = MaterialId | "metal-dark" | "metal-light" | "zinc" | "glass-frame" | "rubber";

@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, ButtonLink, DemoBanner, Message, SamplePriceTag, inputClass } from "@/components/ui";
-import { ORDER_STATUSES, type DataMode, type PublicOrder } from "@/lib/contracts";
+import { ORDER_STATUSES, isWardrobe, type DataMode, type PublicOrder } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { getRepository } from "@/lib/data";
-import { addWorkingDays, buildWardrobe } from "@/lib/engine";
+import { addWorkingDays, buildFurniture } from "@/lib/engine";
 import { formatDate, formatMm, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
@@ -60,7 +60,7 @@ const localDay = (at: string) => todayIso(new Date(at));
 
 function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
   const { spec, selection, quote } = order;
-  const build = useMemo(() => buildWardrobe(spec), [spec]);
+  const build = useMemo(() => buildFurniture(spec), [spec]);
   const [open, setOpen] = useState(false);
   const material = t.configurator.budget.variants[selection.tier][selection.variant];
   const size = [spec.width, spec.height, spec.depth].map(formatMm).join(" × ");
@@ -130,10 +130,10 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
               doorsOpen={open}
               showDimensions
               lite={weakDevice()}
-              label={t.configurator.viewer.label(size, spec.sections.length, material)}
+              label={t.configurator.viewer.label(size, "sections" in spec ? spec.sections.length : 1, material)}
               className="h-80 rounded-lg bg-clay-pale"
             />
-            {spec.doors ? (
+            {!isWardrobe(spec) || spec.doors ? (
               <Button tone="secondary" onClick={() => setOpen(!open)} className="justify-self-start">
                 {open ? t.configurator.viewer.closeDoors : t.configurator.viewer.openDoors}
               </Button>
@@ -156,7 +156,9 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
             <Fact name={words.width}>{formatMm(spec.width)}</Fact>
             <Fact name={words.height}>{formatMm(spec.height)}</Fact>
             <Fact name={words.depth}>{formatMm(spec.depth)}</Fact>
-            <Fact name={words.sections}>{spec.sections.map((kind) => t.configurator.inside.kinds[kind].title).join(", ")}</Fact>
+            {"sections" in spec ? (
+              <Fact name={words.sections}>{spec.sections.map((kind) => t.configurator.inside.kinds[kind].title).join(", ")}</Fact>
+            ) : null}
             <Fact name={words.material}>
               {t.configurator.budget.tiers[selection.tier].title}: {material}
             </Fact>

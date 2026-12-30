@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { roomInputSchema, wardrobeSpecSchema } from "./wardrobe";
+import { roomInputSchema } from "./wardrobe";
+import { furnitureSpecSchema } from "./furniture";
+import { hardwareRulesSchema } from "./hardware";
 import { tierSelectionSchema } from "./materials";
 import { priceListSchema, quoteSchema, type Quote } from "./pricing";
 
@@ -50,7 +52,7 @@ export type ImageRef = z.infer<typeof imageRefSchema>;
 export const orderDraftSchema = z.object({
   makerSlug: z.string().min(1).max(60),
   room: roomInputSchema,
-  spec: wardrobeSpecSchema,
+  spec: furnitureSpecSchema,
   selection: tierSelectionSchema,
   customer: customerSchema,
   images: z.array(imageRefSchema).max(IMAGE_LIMITS.maxCount),
@@ -79,7 +81,7 @@ export const orderSchema = z.object({
   history: z.array(z.object({ status: orderStatusSchema, at: z.iso.datetime() })),
   createdAt: z.iso.datetime(),
   room: roomInputSchema,
-  spec: wardrobeSpecSchema,
+  spec: furnitureSpecSchema,
   selection: tierSelectionSchema,
   /** Snapshot at the moment of ordering. */
   quote: quoteSchema,
@@ -102,6 +104,8 @@ export const makerSchema = z.object({
   /** Working days until a new order can be started. */
   queueDays: z.number().int().min(0).max(120),
   priceList: priceListSchema,
+  /** Absent: the unconfirmed defaults. */
+  hardwareRules: hardwareRulesSchema.optional(),
 });
 export type Maker = z.infer<typeof makerSchema>;
 /** What a customer may see. Purchase prices and labour percent stay with the maker. */

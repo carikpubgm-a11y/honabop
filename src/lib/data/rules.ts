@@ -6,7 +6,7 @@ import {
   orderDraftSchema,
   roomInputSchema,
   variantSchema,
-  wardrobeSpecSchema,
+  furnitureSpecSchema,
   type Issue,
   type Maker,
   type Order,
@@ -19,11 +19,11 @@ import {
   type Quote,
   type RoomInput,
   type TierSelection,
-  type WardrobeSpec,
+  type FurnitureSpec,
 } from "@/lib/contracts";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { buildWardrobe, checkFit, quote, specForSelection } from "@/lib/engine";
+import { buildFurniture, checkFit, quote, specForSelection } from "@/lib/engine";
 
 /* What both storages must agree on. Pure, runs in the browser and on the server. */
 
@@ -89,13 +89,13 @@ export interface Pricing {
 /** The only place where the size and price of a stored order come from. */
 export function priceOrder(
   room: RoomInput,
-  requested: WardrobeSpec,
+  requested: FurnitureSpec,
   selection: TierSelection,
   { priceList, queueDays }: Pricing,
-): { spec: WardrobeSpec; quote: Quote } {
+): { spec: FurnitureSpec; quote: Quote } {
   // The room decides how it is mounted, so the cutting lock cannot be bypassed.
   const spec = specForSelection({ ...requested, mount: room.mount }, selection);
-  const build = buildWardrobe(spec);
+  const build = buildFurniture(spec);
   const problem = build.errors[0] ?? checkFit(room, spec).errors[0];
   if (problem) throw invalid(issueText(problem));
   if (!build.ok) throw invalid(text.cannotBuild);
@@ -118,9 +118,9 @@ const toPublicQuote = ({ selection, total, leadDays, isSample }: Quote): PublicQ
 });
 
 export function quoteVariants(input: unknown, { priceList, queueDays }: Pricing): PublicQuote[] {
-  const spec = wardrobeSpecSchema.safeParse(input);
+  const spec = furnitureSpecSchema.safeParse(input);
   if (!spec.success) throw invalid(text.badSize);
-  const build = buildWardrobe(spec.data);
+  const build = buildFurniture(spec.data);
   if (!build.ok) throw invalid(build.errors[0] ? issueText(build.errors[0]) : text.cannotBuild);
   return TIERS.flatMap((tier) =>
     variantSchema.options.map(({ value: variant }) => toPublicQuote(quote(build, priceList, { tier, variant }, queueDays))),
@@ -131,11 +131,11 @@ export function quoteVariants(input: unknown, { priceList, queueDays }: Pricing)
 export function remeasure(order: Order, roomInput: unknown, specInput: unknown, pricing: Pricing) {
   if (ORDER_STATUSES.indexOf(order.status) >= ORDER_STATUSES.indexOf("cut")) throw invalid(text.alreadyCut);
   const room = roomInputSchema.safeParse(roomInput);
-  const requested = wardrobeSpecSchema.safeParse(specInput);
+  const requested = furnitureSpecSchema.safeParse(specInput);
   if (!room.success || !requested.success) throw invalid(text.badSize);
   const next = priceOrder(room.data, requested.data, order.selection, pricing);
   // Through the schema: a jsonb column does not keep the order of keys.
-  const canonical = (spec: WardrobeSpec) => JSON.stringify(wardrobeSpecSchema.parse(spec));
+  const canonical = (spec: FurnitureSpec) => JSON.stringify(furnitureSpecSchema.parse(spec));
   const sameSpec = canonical(order.spec) === canonical(next.spec);
   return { room: room.data, spec: next.spec, quote: sameSpec ? order.quote : next.quote, siteMeasured: true };
 }

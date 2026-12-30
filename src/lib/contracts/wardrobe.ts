@@ -1,3 +1,5 @@
+import type { FurnitureSpec } from "./furniture";
+import type { HardwareItem } from "./hardware";
 import { z } from "zod";
 
 /** Every length in the project is an integer number of millimetres. */
@@ -35,7 +37,27 @@ export type SectionKind = z.infer<typeof sectionKindSchema>;
 export const mountSchema = z.enum(["freestanding", "wall-to-wall"]);
 export type Mount = z.infer<typeof mountSchema>;
 
+/**
+ * What the customer moved by hand. Absent: the engine spaces everything evenly,
+ * so V1 orders stay exactly as they were. The engine refuses values that do not
+ * add up or leave no room; it never silently "fixes" them.
+ */
+export const interiorSchema = z.object({
+  /** Inner width of each section, left to right. Adds up to the whole inner width. */
+  widths: z.array(mm.min(1).max(4000)).max(10).optional(),
+  /**
+   * Per section, height of the underside of each free shelf above the floor of
+   * the section, ascending. null: evenly spaced.
+   */
+  shelves: z.array(z.array(mm.min(1).max(2700)).max(12).nullable()).max(10).optional(),
+  /** Per section, number of drawers. null: as many as the engine finds sensible. */
+  drawers: z.array(z.number().int().min(1).max(8).nullable()).max(10).optional(),
+});
+export type Interior = z.infer<typeof interiorSchema>;
+
 export const wardrobeSpecSchema = z.object({
+  /** Absent in V1 data. */
+  kind: z.literal("wardrobe").optional(),
   width: mm.min(LIMITS.width.min).max(LIMITS.width.max),
   height: mm.min(LIMITS.height.min).max(LIMITS.height.max),
   depth: mm.min(LIMITS.depth.min).max(LIMITS.depth.max),
@@ -43,6 +65,7 @@ export const wardrobeSpecSchema = z.object({
   sections: z.array(sectionKindSchema).min(LIMITS.sections.min).max(LIMITS.sections.max),
   doors: z.boolean(),
   mount: mountSchema,
+  interior: interiorSchema.optional(),
 });
 export type WardrobeSpec = z.infer<typeof wardrobeSpecSchema>;
 
@@ -57,6 +80,7 @@ export const roomInputSchema = z.object({
   /** Floor to ceiling. Needed to check that the wardrobe can be tilted up. */
   ceiling: measured,
   mount: mountSchema,
+  /** What the wardrobe should have inside. Other kinds of furniture leave the V1 defaults here. */
   sections: z.array(sectionKindSchema).min(LIMITS.sections.min).max(LIMITS.sections.max),
   doors: z.boolean(),
 });
@@ -67,6 +91,14 @@ export type RoomInput = z.infer<typeof roomInputSchema>;
  * `code` is stable, tests and UI logic rely on it.
  */
 export type IssueCode =
+  /** This kind of furniture is not finished, it cannot be ordered yet. */
+  | "kind-not-ready"
+  /** Hand-placed widths, shelves or drawers do not fit or do not add up. */
+  | "interior"
+  /** Modules of a kitchen or columns do not add up to the outer width. */
+  | "modules-width"
+  /** A module combination that cannot work, e.g. two hobs or a sink over drawers. */
+  | "module-conflict"
   | "width-range"
   | "height-range"
   | "depth-range"
@@ -85,7 +117,7 @@ export type IssueCode =
 
 export interface Issue {
   code: IssueCode;
-  field?: "width" | "height" | "depth" | "sections" | "ceiling" | "doors";
+  field?: "width" | "height" | "depth" | "sections" | "ceiling" | "doors" | "interior" | "modules";
   /** Section index, 0-based, if the issue belongs to one. */
   section?: number;
   message: string;
@@ -93,7 +125,7 @@ export interface Issue {
 }
 
 /** Which material a part is cut from. "metal" parts are bought, not cut. */
-export type PartRole = "body" | "front" | "door" | "back" | "metal";
+export type PartRole = "body" | "front" | "door" | "back" | "metal" | "worktop";
 
 export type PartName =
   | "side"
@@ -111,7 +143,17 @@ export type PartName =
   | "drawer-inner-front"
   | "drawer-back"
   | "drawer-bottom"
-  | "door";
+  | "door"
+  /** Board on edge that keeps a unit square: under a worktop, behind a drawer. */
+  | "stretcher"
+  /** Narrow strip closing a gap, to the wall or over a door. */
+  | "filler"
+  /** Desk top or kitchen worktop. */
+  | "worktop"
+  /** Panel behind the knees of a desk. */
+  | "modesty"
+  /** Wall panel between the worktop and the upper cabinets. */
+  | "backsplash";
 
 /**
  * A placed part. x: left to right, y: bottom to top, z: back to front.
@@ -127,8 +169,13 @@ export interface Part {
   w: number;
   h: number;
   d: number;
-  /** Section index, 0-based. */
+  /** Section, column or module index, 0-based. */
   section?: number;
+  /**
+   * Carcass this part belongs to when the furniture is made of several, e.g.
+   * "lower-2" in a kitchen. A unit is assembled on its own, then joined.
+   */
+  unit?: string;
   /** Drawer index inside the section, from the bottom, 0-based. */
   drawer?: number;
   /** Doors only: which side the hinges are on. */
@@ -173,13 +220,18 @@ export interface HardwareCount {
   rails: number;
 }
 
-export interface BuildResult {
-  spec: WardrobeSpec;
+/** `BuildResult` alone is a wardrobe, as in V1. Code for every kind takes a `FurnitureBuild`. */
+export type FurnitureBuild = BuildResult<FurnitureSpec>;
+
+export interface BuildResult<S extends FurnitureSpec = WardrobeSpec> {
+  spec: S;
   ok: boolean;
   /** Empty when `ok` is false. */
   parts: Part[];
   cutList: CutItem[];
   hardware: HardwareCount;
+  /** Every single fastener and fitting with its place. Counts above are derived from it. */
+  hardwareItems: HardwareItem[];
   /** Edge banding length in mm, by role of the part it is glued to. */
   edgeMm: { body: number; front: number };
   /** Inner width of each section. */

@@ -55,7 +55,7 @@ export default function LiveSample() {
           {open ? text.closeDoors : text.openDoors}
         </Button>
         <dl aria-live="polite" className="grid gap-y-2 border-t border-line pt-6 text-lg tabular-nums">
-          <Row term={text.parts}>{text.partsCount(build.cutList.reduce((sum, item) => sum + item.qty, 0))}</Row>
+          <Row term={text.parts}>{text.partsCount(build.parts.length)}</Row>
           <Row term={text.lead}>{text.leadDays(offer.leadDays)}</Row>
           <Row term={text.price}>
             <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">

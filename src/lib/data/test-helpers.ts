@@ -1,4 +1,4 @@
-import type { OrderDraft } from "@/lib/contracts";
+import type { OrderDraft, WardrobeSpec } from "@/lib/contracts";
 import { buildWardrobe, quote, samplePriceList, specForSelection } from "@/lib/engine";
 import { todayIso } from "@/lib/format";
 import { DEMO_MAKER_SLUG } from "@/lib/site";
@@ -21,13 +21,15 @@ export class MemoryStorage implements Storage {
 }
 
 /** At the sample prices, with the total they give unless `expectedTotal` says otherwise. */
-export function draft(change: Partial<OrderDraft> = {}): OrderDraft {
+type WardrobeDraft = OrderDraft & { spec: WardrobeSpec };
+
+export function draft(change: Partial<WardrobeDraft> = {}): WardrobeDraft {
   const content = { ...DRAFT, idempotencyKey: newId(), ...change };
   const build = buildWardrobe(specForSelection(content.spec, content.selection));
   return { expectedTotal: quote(build, samplePriceList(), content.selection).total, ...content };
 }
 
-const DRAFT: Omit<OrderDraft, "expectedTotal" | "idempotencyKey"> = {
+const DRAFT: Omit<WardrobeDraft, "expectedTotal" | "idempotencyKey"> = {
   makerSlug: DEMO_MAKER_SLUG,
   room: {
     widths: [1850, 1840, 1845],
