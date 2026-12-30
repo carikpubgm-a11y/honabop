@@ -118,7 +118,7 @@ Ekranlar: `maket/bosh-1440-hikoya.webp`, `maket/bosh-1440-bolimlar.webp`, `maket
 
 LCP mezoni (2,5 s dan kam) birinchi usulda bajarildi, standart usulda **bajarilmadi**. LCP elementi rasm emas, birinchi sarlavha. Standart hisob birinchi ko'rinishgacha yuklangan hamma skriptni ham qo'shadi, `localhost`da esa ular bir zumda keladi. Yakuniy javob saytga qo'yilgach haqiqiy telefonda chiqadi. Birinchi yuklash 452 KB, kadrlar birinchi harakatgacha so'ralmaydi.
 
-**Testlar.** Birlik testlari 1399/1399, tur tekshiruvi va lint toza. Brauzer: `hero` va `header` 30/30; `routes`dagi bitta test eski tugma nomini ("Oʻz oʻlchamimni kiritish") qidirardi, "Oʻzimga moslash"ga o'zgartirildi va o'tdi. `site`, `integrity`, `pages`, `order`, `katalog-a11y`: 82 o'tdi, 4 yiqildi, hammasi `/konstruktor/shkaf` va `/konstruktor/oshxona`da bitta sabab (`<dl>` ichida `<button>`), bu modulga tegishli emas. `konstruktor`, `maker`, `katalog`, `xona`, `hisobim`, `shop`, `explode` bu yerda yuritilmadi.
+**Testlar** (`feat/v2`ning oxirgi holati qo'shilgandan keyin). Birlik testlari 1444/1444, tur tekshiruvi toza, lint 0 xato. Brauzer: `hero`, `routes`, `site` 68 o'tdi, 2 o'tkazib yuborildi. `routes`dagi bitta test eski tugma nomini ("Oʻz oʻlchamimni kiritish") qidirardi, "Oʻzimga moslash"ga o'zgartirildi. Oxirgi qo'shilishdan oldin `header`, `integrity`, `pages`, `order`, `katalog-a11y` ham o'tgan. `konstruktor`, `maker`, `katalog`, `xona`, `hisobim`, `shop`, `explode` bu yerda yuritilmadi.
 Klaviatura: 1440 px da 60 to'xtash joyining hammasi ko'rinadi.
 
 **Bandlanish.** Xona kadrlariga juda mayda don qo'shildi (`home-web.py`, `GRAIN`): usiz chiroq yorug'i devorda pog'ona bo'lib ko'rinardi.
