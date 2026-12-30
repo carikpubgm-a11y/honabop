@@ -32,6 +32,8 @@ export function SiteHeader({ over = "light", floating = false }: SiteHeaderProps
     if (top.current) watcher.observe(top.current);
     return () => watcher.disconnect();
   }, []);
+  // On its own page the main button only says where one is.
+  const here = path === PAGES.build.href;
   const dark = over === "dark";
   const link = "inline-flex min-h-11 items-center underline-offset-8 decoration-2 hover:underline aria-[current=page]:underline";
   // Without catalogue pages yet, the two finished places are offered directly.
@@ -63,7 +65,7 @@ export function SiteHeader({ over = "light", floating = false }: SiteHeaderProps
         </Link>
         <nav aria-label={text.label} className="hidden items-center gap-8 font-medium lg:flex">
           {menu}
-          <ButtonLink href={PAGES.build.href} tone={dark ? "light" : "primary"}>
+          <ButtonLink href={PAGES.build.href} tone={here ? "secondary" : dark ? "light" : "primary"} aria-current={here ? "page" : undefined}>
             {PAGES.build.label}
           </ButtonLink>
         </nav>
@@ -78,7 +80,7 @@ export function SiteHeader({ over = "light", floating = false }: SiteHeaderProps
             <nav aria-label={text.quick} className="hidden items-center gap-8 font-medium lg:flex">
               {menu}
             </nav>
-            <ButtonLink href={PAGES.build.href} className="max-sm:px-4">
+            <ButtonLink href={PAGES.build.href} tone={here ? "secondary" : "primary"} aria-current={here ? "page" : undefined} className="max-sm:px-4">
               {PAGES.build.label}
             </ButtonLink>
             {menuButton("border-graphite")}
