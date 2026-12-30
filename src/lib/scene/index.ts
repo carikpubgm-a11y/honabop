@@ -86,8 +86,8 @@ function bandedFaces(build: FurnitureBuild, selection: TierSelection): Map<strin
       put(part.grain, item.edges.b1, item.edges.b2);
       faces.set(id, list);
     }
-  // Worktops are not sawn from a sheet: they are bought in lengths, their front edge comes finished.
-  for (const part of build.parts) if (part.name === "worktop" && !faces.get(part.id)?.length) faces.set(part.id, ["z+"]);
+  // Worktops are not sawn from a sheet: they are bought in lengths, their front edge comes finished and the open ends are closed with a strip.
+  for (const part of build.parts) if (part.name === "worktop" && !faces.get(part.id)?.length) faces.set(part.id, ["z+", "x-", "x+"]);
   return faces;
 }
 
