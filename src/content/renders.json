@@ -25,13 +25,13 @@
   {"id":"olchash-tokcha","width":1200,"height":1500,"widths":[480,800,1200],"color":"#a1937a"},
   {"id":"olchash-xona","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#c0b5a4"},
   {"id":"savollar-kesim","width":1920,"height":900,"widths":[640,1280,1920],"color":"#aa937f"},
-  {"id":"tur-kiyim-xonasi","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#ad9e8e"},
-  {"id":"tur-kiyim-xonasi-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#94806b"},
+  {"id":"tur-kiyim-xonasi","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#afa08f"},
+  {"id":"tur-kiyim-xonasi-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#97826c"},
   {"id":"tur-komod","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#a79e82"},
   {"id":"tur-komod-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#9f977b"},
   {"id":"tur-oshxona-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#bb8a71"},
   {"id":"tur-shkaf","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#a59c8c"},
-  {"id":"tur-shkaf-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#898272"},
+  {"id":"tur-shkaf-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#8b8575"},
   {"id":"ustalar-hero","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#554b41"},
   {"id":"ustalar-hero-phone","width":1200,"height":1320,"widths":[480,800,1200],"color":"#574c41"}
 ]

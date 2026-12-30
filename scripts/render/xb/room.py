@@ -230,9 +230,9 @@ class Room:
         for i in range(1, columns):
             box("bar", x - 22, sill, a + (b - a) * i / columns - w / 3, 44, head - sill, w / 1.5, paint, 2)
         for i in range(1, rows):
-            box("bar", x - 22, sill + (head - sill) * i / rows - w / 3, a, 44, w / 1.5, b - a, paint, 2)
+            box("bar", x - 20, sill + (head - sill) * i / rows - w / 3, a, 40, w / 1.5, b - a, paint, 2)
         if not loft:
-            box("bar", x - 22, head - 520, a, 44, w / 1.5, b - a, paint, 2)
+            box("bar", x - 20, head - 520, a, 40, w / 1.5, b - a, paint, 2)
 
     def curtains(self, x, sill, head, a, b):
         if self.style.get("loft"):
