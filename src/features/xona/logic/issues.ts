@@ -28,6 +28,8 @@ export interface Problem {
   needs?: number;
   /** The engine's own words. */
   text?: string;
+  /** The piece to move, when it is not the first one. */
+  mover?: string;
 }
 
 const sameHeight = (a: Pick<Body, "low" | "high">, b: Pick<Body, "low" | "high">) => a.low < b.high && b.low < a.high;
@@ -127,7 +129,7 @@ function sideOf(r: Rect, side: 0 | 1 | 2 | 3): Edge {
 const frontsOf = ({ rect, item }: Body): Edge[] => (item ? [sideOf(rect, ((item.turn / 90 + 2) % 4) as 0 | 1 | 2 | 3)] : ([0, 1, 2, 3] as const).map((side) => sideOf(rect, side)));
 
 /** The gap that decides: between two things, or a thing and a wall, exactly this far apart. */
-function tightSpot(plan: Plan, bodies: Body[], goal: Body, width: number): Rect | null {
+function tightSpot(plan: Plan, bodies: Body[], goal: Body, width: number): { rect: Rect; by: Body[] } | null {
   const room = roomRect(plan);
   const far = 100;
   const walls: Rect[] = [
@@ -136,7 +138,7 @@ function tightSpot(plan: Plan, bodies: Body[], goal: Body, width: number): Rect 
   ];
   const all = [...bodies.map(({ rect }) => rect), ...walls];
   const middle = { x: goal.rect.x + goal.rect.w / 2, y: goal.rect.y + goal.rect.h / 2 };
-  let best: { rect: Rect; away: number } | null = null;
+  let best: { rect: Rect; away: number; by: Body[] } | null = null;
   for (let i = 0; i < bodies.length; i++)
     for (let k = i + 1; k < all.length; k++) {
       const [a, b] = [all[i]!, all[k]!];
@@ -149,9 +151,9 @@ function tightSpot(plan: Plan, bodies: Body[], goal: Body, width: number): Rect 
       const rect = common({ x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(gapX), h: Math.abs(gapY) }, room);
       if (!rect) continue;
       const away = Math.hypot(rect.x + rect.w / 2 - middle.x, rect.y + rect.h / 2 - middle.y);
-      if (!best || away < best.away) best = { rect, away };
+      if (!best || away < best.away) best = { rect, away, by: [bodies[i]!, ...(k < bodies.length ? [bodies[k]!] : [])] };
     }
-  return best?.rect ?? null;
+  return best;
 }
 
 export function wayProblems(plan: Plan, bodies: Body[], skip: ReadonlySet<string>): Problem[] {
@@ -163,9 +165,17 @@ export function wayProblems(plan: Plan, bodies: Body[], skip: ReadonlySet<string
   const goals = bodies.filter(({ id, low }) => !skip.has(id) && low < HEAD_MM);
   const things = bodies.filter(({ low }) => low < HEAD_MM).flatMap(({ rect }) => common(rect, room) ?? []);
   const ways = widestWays(room, things, doors, goals.map(frontsOf), PASSAGE_MM);
-  return goals.flatMap((goal, i): Problem[] =>
-    ways[i]! >= PASSAGE_MM ? [] : [{ code: "passage", level: "warning", bodies: [goal.id], area: tightSpot(plan, bodies, goal, ways[i]!), has: ways[i]!, needs: PASSAGE_MM }],
-  );
+  const list: Problem[] = [];
+  goals.forEach((goal, i) => {
+    const has = ways[i]!;
+    if (has >= PASSAGE_MM) return;
+    const spot = tightSpot(plan, bodies, goal, has);
+    // One narrow place may cut off half of the room: it is one problem, not one for every piece behind it.
+    const same = list.find((other) => other.has === has && (has === 0 || JSON.stringify(other.area) === JSON.stringify(spot?.rect ?? null)));
+    if (same) return void same.bodies.push(goal.id);
+    list.push({ code: "passage", level: "warning", bodies: [goal.id], area: spot?.rect ?? null, has, needs: PASSAGE_MM, mover: (spot?.by.find(({ id }) => id !== goal.id) ?? goal).id });
+  });
+  return list;
 }
 
 /** The engine knows whether a piece fits under this ceiling and can be raised in this room. */
@@ -217,12 +227,13 @@ export function problemsOf(plan: Plan, options: { ways?: boolean } = {}): Proble
     if (broken.has(body.id)) return [];
     return frontProblem(plan, body, bodies.filter((other) => other !== body && !hits(other.rect, body.rect))) ?? [];
   });
+  const shut = errors.some(({ code }) => code === "door");
   // Said once: where a door cannot open nobody walks either.
   const said = new Set([...broken, ...front.flatMap((problem) => problem.bodies)]);
   return [
     ...errors,
     ...front,
-    ...(options.ways === false ? [] : wayProblems(plan, bodies, said)),
+    ...(options.ways === false || shut ? [] : wayProblems(plan, bodies, said)),
     ...bodies.flatMap((body) => plan.openings.filter(({ kind }) => kind === "window").flatMap((window) => atOpening(plan, window, body) ?? [])),
   ];
 }

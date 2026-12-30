@@ -153,3 +153,15 @@ export function sweeps({ square, hinge, radius }: Leaf, rect: Rect): Rect | null
   const dy = Math.max(inside.y - hinge.y, 0, hinge.y - bottom(inside));
   return dx * dx + dy * dy < radius * radius ? inside : null;
 }
+
+/** The hinge of a door that opens inwards, the end of its open leaf and the end of its shut one, in the plan. */
+export function doorEnds(plan: Pick<Plan, "width" | "length">, door: Opening) {
+  const at = (x: number, y: number) => {
+    const point = fromFront(roomRect(plan), turnOf(door.wall), { x, y, w: 0, h: 0 });
+    return { x: point.x, y: point.y };
+  };
+  const left = swingOf(door) === "left";
+  const hinge = left ? door.offset : door.offset + door.width;
+  // Quarter turns keep the direction, so the arc bends the same way at every wall.
+  return { hinge: at(hinge, 0), open: at(hinge, door.width), shut: at(left ? door.offset + door.width : door.offset, 0), sweep: left ? 0 : 1 } as const;
+}

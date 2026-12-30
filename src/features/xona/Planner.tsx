@@ -1,0 +1,321 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from "react";
+import { Button, DemoBanner, Message, SamplePriceTag, Sheet } from "@/components/ui";
+import { ArrowIcon, TextButton } from "@/features/konstruktor/controls";
+import { Mini } from "@/features/konstruktor/panels";
+import { useWeakDevice, useWide } from "@/features/konstruktor/useDevice";
+import { cx } from "@/lib/cx";
+import { dataMode } from "@/lib/data/mode";
+import { formatNumber } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { MAX_ROOMS } from "@/lib/projects";
+import { usePrices } from "@/lib/projects/usePrices";
+import { HOME_MAKER_SLUG } from "@/lib/site";
+import { AddSheet, KINDS, startOf, type Pick } from "./AddSheet";
+import { MAX_ITEMS, addItem, addOpening, addTaken } from "./logic/place";
+import { samplePlan } from "./logic/start";
+import { BodyEditor, BodyList, OpeningEditor, OpeningList, OwnForm, RoomSize, Verdict } from "./panels";
+import { Stage } from "./Stage";
+import { useRoom, type RoomState } from "./useRoom";
+import { View3d } from "./View3d";
+
+const text = t.xona;
+type View = "plan" | "room";
+const VIEWS: View[] = ["plan", "room"];
+
+/** What tabs and buttons cover of the picture, px. */
+const INSET = {
+  plan: { wide: { top: 84, right: 28, bottom: 88, left: 16 }, phone: { top: 54, right: 0, bottom: 4, left: 0 } },
+  model: { wide: { top: 64, right: 40, bottom: 40, left: 40 }, phone: { top: 44, right: 12, bottom: 16, left: 12 } },
+} as const;
+
+/** Lying phones and large text: there is no height to share, so the page scrolls as usual. */
+const LOW = {
+  page: "[@media(max-height:560px)_and_(max-width:1023.98px)]:h-auto [@media(max-height:560px)_and_(max-width:1023.98px)]:overflow-visible",
+  stage: "[@media(max-height:560px)_and_(max-width:1023.98px)]:h-[78svh]",
+};
+
+export function Planner() {
+  const room = useRoom();
+  const { plan, problems, edit, undo, redo } = room;
+  const wide = useWide();
+  const weak = useWeakDevice();
+  const [view, setView] = useState<View>("plan");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<"furniture" | "own" | null>(null);
+  const { priceOf, error, reload } = usePrices(HOME_MAKER_SLUG, room.restored ? plan.items : []);
+
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || document.querySelector("dialog[open]")) return;
+      // While something is being typed the browser undoes the typing.
+      if (event.target instanceof HTMLInputElement && event.target.type === "text") return;
+      const key = event.key.toLowerCase();
+      if (key !== "z" && key !== "y") return;
+      event.preventDefault();
+      if (key === "y" || event.shiftKey) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [undo, redo]);
+
+  const bodies = [...plan.items, ...plan.taken];
+  const nameOf = (id: string) => bodies.find((one) => one.id === id)?.name ?? "";
+  const index = bodies.findIndex(({ id }) => id === selected);
+  const opening = plan.openings.find(({ id }) => id === selected) ?? null;
+  // What was chosen may have gone with an undo.
+  const chosen = index >= 0 || opening ? selected : null;
+  const empty = bodies.length === 0;
+
+  const total = plan.items.reduce<number | null>((sum, item) => {
+    const price = priceOf(item);
+    return sum === null || !price ? null : sum + price.total;
+  }, 0);
+
+  const put: Pick = (name, design) => {
+    const next = addItem(plan, name, design);
+    if (!next) return room.say({ text: text.add.full(MAX_ITEMS) });
+    edit(() => next.plan);
+    setSelected(next.id);
+    setSheet(null);
+  };
+  const addWall = (kind: "door" | "window") => {
+    const next = addOpening(plan, kind);
+    if (!next) return;
+    edit(() => next.plan);
+    setSelected(next.id);
+  };
+  const adders = (
+    <fieldset className="flex gap-1.5">
+      <legend className="sr-only">{text.add.legend}</legend>
+      <button type="button" onClick={() => setSheet("furniture")} className="min-h-11 whitespace-nowrap rounded-md bg-graphite px-4 font-semibold text-paper hover:bg-graphite-deep max-lg:grow lg:min-h-12 lg:px-5">
+        + {text.add.furniture}
+      </button>
+      {(
+        [
+          [wide ? text.add.taken : text.add.takenShort, () => setSheet("own")],
+          [text.add.door, () => addWall("door")],
+          [text.add.window, () => addWall("window")],
+        ] as const
+      ).map(([label, onClick]) => (
+        <button key={label} type="button" onClick={onClick} className="min-h-11 rounded-md bg-paper-deep px-2.5 font-semibold hover:bg-line min-[380px]:px-3 lg:min-h-12 lg:bg-paper lg:px-4 lg:outline lg:outline-line lg:hover:bg-white">
+          {label}
+        </button>
+      ))}
+    </fieldset>
+  );
+
+  return (
+    <>
+      <div className={cx("flex h-dvh flex-col overflow-hidden print:hidden", LOW.page)}>
+        {dataMode === "demo" ? <DemoBanner /> : null}
+        <Top room={room} />
+        <main id="main" className="flex min-h-0 grow flex-col lg:flex-row">
+          <div className={cx("relative h-[46svh] shrink-0 lg:h-auto lg:min-w-0 lg:shrink lg:grow", LOW.stage)}>
+            {view === "plan" ? (
+              <Stage room={room} selected={chosen} onSelect={setSelected} inset={wide ? INSET.plan.wide : INSET.plan.phone} wide={wide} className="h-full" />
+            ) : (
+              <View3d
+                plan={plan}
+                inset={wide ? INSET.model.wide : INSET.model.phone}
+                lite={weak}
+                label={text.stage.label(`${plan.width} × ${plan.length} mm`, bodies.length)}
+                selected={chosen}
+                onSelect={setSelected}
+                className="h-full"
+              />
+            )}
+            <Tabs view={view} onView={setView} />
+            {view === "plan" ? <div className="absolute bottom-6 left-8 max-lg:hidden">{adders}</div> : null}
+          </div>
+
+          <div className="flex min-h-0 grow flex-col lg:w-[27.5rem] lg:shrink-0 lg:grow-0 lg:border-l lg:border-line">
+            <div key={chosen ?? "room"} className="grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto overscroll-contain px-4 py-3.5 lg:gap-7 lg:px-7 lg:py-6">
+              <Notices room={room} />
+              {opening ? (
+                <OpeningEditor room={room} opening={opening} onSelect={setSelected} />
+              ) : index >= 0 ? (
+                <BodyEditor room={room} id={selected!} n={index + 1} nameOf={nameOf} price={plan.items[index] ? priceOf(plan.items[index]) : null} onSelect={setSelected} />
+              ) : (
+                <>
+                  <RoomSize room={room} />
+                  {empty ? null : <Verdict room={room} nameOf={nameOf} onSelect={setSelected} />}
+                  <div className="lg:hidden">{adders}</div>
+                  {empty ? (
+                    <Empty onPick={put} onSample={() => edit((old) => ({ ...samplePlan(text.sampleName), id: old.id }))} />
+                  ) : (
+                    <BodyList room={room} priceOf={priceOf} onSelect={setSelected} />
+                  )}
+                  {plan.openings.length > 0 ? <OpeningList room={room} onSelect={setSelected} /> : null}
+                </>
+              )}
+            </div>
+
+            <section aria-label={text.total.label} className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 border-t border-line bg-paper px-4 py-3 lg:grid lg:justify-stretch lg:px-7 lg:py-5">
+              {error ? (
+                <div className="flex flex-wrap items-center gap-x-3 text-sm">
+                  <p role="alert">{error}</p>
+                  <TextButton onClick={reload}>{t.common.retry}</TextButton>
+                </div>
+              ) : plan.items.length === 0 ? (
+                <p className="text-graphite-soft">{text.total.none}</p>
+              ) : (
+                <div aria-live="polite" aria-busy={total === null} className="lg:flex lg:items-end lg:justify-between">
+                  <p data-testid="room-total" className={cx("display text-4xl transition-opacity lg:text-6xl", total === null && "opacity-45")}>
+                    {formatNumber(total ?? 0)} <span className="text-xl lg:text-2xl">{t.common.som}</span>
+                  </p>
+                  <p className="mt-1 flex items-center gap-2 text-sm lg:block lg:text-right">
+                    <SamplePriceTag />
+                    <span className="lg:mt-1 lg:block">{text.total.of(plan.items.length)}</span>
+                  </p>
+                </div>
+              )}
+              <Button onClick={() => window.print()} disabled={empty} className="min-h-13 shrink-0 lg:text-lg">
+                {text.print.action}
+              </Button>
+            </section>
+          </div>
+        </main>
+      </div>
+
+      <AddSheet open={sheet === "furniture"} onClose={() => setSheet(null)} onPick={put} />
+      <Sheet open={sheet === "own"} onClose={() => setSheet(null)} title={text.taken.title}>
+        <OwnForm
+          onAdd={(name, size) => {
+            const next = addTaken(plan, name, size);
+            if (next) {
+              edit(() => next.plan);
+              setSelected(next.id);
+            }
+            setSheet(null);
+          }}
+        />
+      </Sheet>
+      <span className="sr-only" role="status">
+        {problems.length === 0 ? null : text.problems.count(problems.filter(({ level }) => level === "error").length, problems.filter(({ level }) => level === "warning").length)}
+      </span>
+    </>
+  );
+}
+
+function Top({ room }: { room: RoomState }) {
+  const { plan, edit } = room;
+  return (
+    <header className="flex h-14 shrink-0 items-center border-b border-line px-4 lg:px-6">
+      <Link href="/" className="display mr-2 text-3xl sm:mr-4">
+        {t.common.brand}
+      </Link>
+      <h1 className="sr-only">{text.title}</h1>
+      <input
+        key={plan.name}
+        aria-label={text.top.name}
+        defaultValue={plan.name}
+        maxLength={80}
+        onBlur={(event) => {
+          const name = event.target.value.trim();
+          if (name === "") event.target.value = plan.name;
+          else if (name !== plan.name) edit((old) => ({ ...old, name }));
+        }}
+        onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+        className="min-h-11 w-0 min-w-0 max-w-64 grow truncate rounded-md bg-transparent px-1.5 text-graphite-soft hover:bg-paper-deep focus:bg-white focus:text-graphite"
+      />
+      <span className="ml-3 text-sm text-graphite-soft max-xl:hidden">{room.state === "saved" ? text.top.saved : null}</span>
+      <div className="-mr-2 ml-auto flex items-center lg:mr-0 lg:gap-1">
+        <IconButton label={text.top.undo} disabled={!room.canUndo} onClick={room.undo}>
+          <ArrowIcon />
+        </IconButton>
+        <IconButton label={text.top.redo} disabled={!room.canRedo} onClick={room.redo}>
+          <ArrowIcon flip />
+        </IconButton>
+        <Link href="/hisobim" className="min-h-11 content-center rounded-md px-2.5 font-semibold hover:bg-paper-deep lg:border lg:border-graphite lg:px-4">
+          {text.top.account}
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+function IconButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="grid size-11 place-items-center rounded-md hover:bg-paper-deep disabled:opacity-35">
+      {children}
+    </button>
+  );
+}
+
+function Notices({ room }: { room: RoomState }) {
+  const { note, state } = room;
+  return (
+    <>
+      {note ? (
+        <Message tone="info" className="flex flex-wrap items-center justify-between gap-x-4">
+          <p role="status">{note.text}</p>
+          {note.undo ? <TextButton onClick={room.undo}>{text.back.undo}</TextButton> : null}
+        </Message>
+      ) : null}
+      {state === "blocked" ? <Message tone="warning">{text.top.notSaved}</Message> : null}
+      {state === "full" ? <Message tone="warning">{text.top.full(MAX_ROOMS)}</Message> : null}
+    </>
+  );
+}
+
+function Empty({ onPick, onSample }: { onPick: Pick; onSample: () => void }) {
+  return (
+    <section className="grid gap-3">
+      <div>
+        <h2 className="text-head">{text.empty.title}</h2>
+        <p className="mt-1 text-graphite-soft">{text.empty.text}</p>
+      </div>
+      <ul className="grid grid-cols-3 gap-x-3 gap-y-4 min-[420px]:grid-cols-4">
+        {KINDS.map((kind) => {
+          const design = startOf(kind);
+          return (
+            <li key={kind}>
+              <button type="button" onClick={() => onPick(t.konstruktor.kinds[kind], design)} className="group grid w-full gap-1.5 text-center text-sm font-semibold">
+                <span className="grid h-20 place-items-end rounded-md bg-paper-deep p-2.5 group-hover:bg-line">
+                  <Mini spec={design.spec} selection={design.selection} className="h-full w-full" />
+                </span>
+                {t.konstruktor.kinds[kind]}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div>
+        <TextButton onClick={onSample}>{text.empty.sample}</TextButton>
+      </div>
+    </section>
+  );
+}
+
+/** Large words on a plate that grows out of the corner of the picture, as in the constructor. */
+function Tabs({ view, onView }: { view: View; onView: (view: View) => void }) {
+  const list = useRef<HTMLDivElement>(null);
+  const keys = (event: ReactKey) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const next = 1 - VIEWS.indexOf(view);
+    onView(VIEWS[next]!);
+    list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+  };
+  return (
+    <div ref={list} role="tablist" aria-label={text.views.label} onKeyDown={keys} className="absolute left-0 top-0 flex gap-5 rounded-br-lg bg-paper px-4 pt-0.5 lg:gap-7 lg:px-8 lg:pt-3">
+      {VIEWS.map((name) => (
+        <button
+          key={name}
+          type="button"
+          role="tab"
+          aria-selected={name === view}
+          tabIndex={name === view ? 0 : -1}
+          onClick={() => onView(name)}
+          className={cx("display min-h-11 whitespace-nowrap border-b-4 pb-1.5 pt-2 text-[1.75rem] lg:pb-2 lg:text-5xl", name === view ? "border-graphite" : "border-transparent hover:border-line")}
+        >
+          {text.views[name]}
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -171,7 +171,7 @@ describe("what is wrong and where", () => {
       { id: "b", name: "B", x: 2325, y: 2000, width: 1350, depth: 400, height: 500 },
     ] };
     const full = withItems(beds, [{ design: chest, x: 1500, y: 225, turn: 0 }]);
-    expect(problemsOf(full)).toEqual([{ code: "passage", level: "warning", bodies: ["i0"], area: { x: 1200, y: 1800, w: 450, h: 400 }, has: 450, needs: 600 }]);
+    expect(problemsOf(full)).toEqual([{ code: "passage", level: "warning", bodies: ["i0"], area: { x: 1200, y: 1800, w: 450, h: 400 }, has: 450, needs: 600, mover: "a" }]);
   });
 });
 

@@ -78,10 +78,23 @@ export function split(plan: Plan): { plan: Plan; lost: PlanItem[] } {
   return lost.length === 0 ? { plan, lost } : { plan: { ...plan, items: plan.items.filter((item) => !lost.includes(item)) }, lost };
 }
 
-/** Which piece was opened in the constructor, so that its new shape comes back into the room. */
+/** Which piece was opened in the constructor, so that its new shape comes back into the room. For this tab only. */
 const awaySchema = z.object({ plan: z.string(), item: z.string() });
 export type Away = z.infer<typeof awaySchema>;
-export const setAway = (away: Away | null) => writeJson(AWAY_KEY, away);
-export const loadAway = (): Away | null => awaySchema.safeParse(readJson(AWAY_KEY)).data ?? null;
+export function setAway(away: Away | null) {
+  try {
+    if (away) window.sessionStorage.setItem(AWAY_KEY, JSON.stringify(away));
+    else window.sessionStorage.removeItem(AWAY_KEY);
+  } catch {
+    // Then the piece simply stays as it was.
+  }
+}
+export function loadAway(): Away | null {
+  try {
+    return awaySchema.safeParse(JSON.parse(window.sessionStorage.getItem(AWAY_KEY) ?? "null")).data ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export const designOf = ({ spec, selection }: Design): Design => ({ spec, selection });
