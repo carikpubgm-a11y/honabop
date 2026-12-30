@@ -13,6 +13,7 @@ export const explode = {
   bigger: "Rasmni kattalashtirish",
   smaller: "Rasmni kichraytirish",
   resetView: "Boshlangʻich koʻrinish",
+  rows: { label: "Oshxona qatori", lower: "Pastki qator", upper: "Tepa qator" },
   partCount: (parts: number) => `${parts} ta detal`,
   back: "Orqaga",
   play: "Ajratib koʻrsat",

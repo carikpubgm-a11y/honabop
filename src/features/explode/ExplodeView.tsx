@@ -17,6 +17,7 @@ import { downloadDrawing } from "./files";
 import { HardwareIcon } from "./HardwareIcon";
 import { Paper } from "./Paper";
 import { Letter, Num, PartCard } from "./PartCard";
+import { rowsOf, type KitchenRow } from "./rows";
 import { bandText, explodeCsv, tableOf, type Row, type Table } from "./table";
 
 const text = t.explode;
@@ -35,12 +36,16 @@ export interface ExplodeViewProps {
 type Tab = "parts" | "hardware" | "steps";
 
 const WIDE = "(min-width: 1024px)";
-const subscribe = (change: () => void) => {
-  const query = matchMedia(WIDE);
+/** So low that half of the screen is too little for a whole kitchen. */
+const SHORT = "(max-width: 1023px) and (max-height: 51rem)";
+const watch = (rule: string) => (change: () => void) => {
+  const query = matchMedia(rule);
   query.addEventListener("change", change);
   return () => query.removeEventListener("change", change);
 };
-const useWide = () => useSyncExternalStore(subscribe, () => matchMedia(WIDE).matches, () => false);
+const [watchWide, watchShort] = [watch(WIDE), watch(SHORT)];
+const useWide = () => useSyncExternalStore(watchWide, () => matchMedia(WIDE).matches, () => false);
+const useShort = () => useSyncExternalStore(watchShort, () => matchMedia(SHORT).matches, () => false);
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Plays `t` from here to there. Any touch of the slider stops it. */
@@ -114,6 +119,17 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
   /** On a phone the picture may take nearly the whole screen. */
   const [big, setBig] = useState(false);
   const [paper, setPaper] = useState(false);
+  /** One row of a kitchen at a time, where both together would be tiny. */
+  const rows = useMemo(() => rowsOf(build), [build]);
+  const short = useShort();
+  const [row, setRow] = useState<KitchenRow>("lower");
+  const byRow = rows !== null && short && !big && tab !== "steps";
+  const chosenIds = useMemo(
+    () => (tab === "hardware" ? build.hardwareItems.find((item) => item.key === hardware)?.places.map((place) => place.id) : table.rows.find((own) => own.no === selected)?.item.partIds) ?? [],
+    [tab, build, hardware, table, selected],
+  );
+  /** What is chosen in the list may be in the other row. */
+  const follow = useCallback((ids: readonly string[]) => rows && ids.length > 0 && setRow((own) => (ids.some((id) => rows.get(id) === own) ? own : rows.get(ids[0]!)!)), [rows]);
 
   const begun = useRef(false);
   const onReady = useCallback(() => {
@@ -125,11 +141,13 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
   const pickPart = useCallback((no: number | null) => {
     setTab((tab) => (tab === "steps" ? tab : "parts"));
     setSelected(no);
-  }, []);
+    follow(table.rows.find((own) => own.no === no)?.item.partIds ?? []);
+  }, [follow, table]);
   const pickHardware = useCallback((key: string | null) => {
     setTab("hardware");
     setHardware(key);
-  }, []);
+    follow(build.hardwareItems.find((item) => item.key === key)?.places.map((place) => place.id) ?? []);
+  }, [follow, build]);
   const goTo = useCallback(
     (no: number) => {
       setStep(no);
@@ -169,7 +187,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
 
   return (
     <>
-      <section data-explode={tab} style={{ "--stage": big ? "calc(100svh - 4.5rem)" : "max(50svh, 19rem)" } as CSSProperties} className="relative bg-paper text-graphite lg:grid lg:h-dvh lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_29rem] print:hidden">
+      <section data-explode={tab} style={{ "--stage": big ? "calc(100svh - 4.5rem)" : rows && short ? "calc(max(50svh, 19rem) + 2.75rem)" : "max(50svh, 19rem)" } as CSSProperties} className="relative bg-paper text-graphite lg:grid lg:h-dvh lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_29rem] print:hidden">
         <div className="sticky top-0 z-10 h-(--stage) lg:relative lg:h-full">
           <ExplodeStage
             build={build}
@@ -182,7 +200,8 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
             onHardware={pickHardware}
             labels={tab === "hardware" ? "hardware" : tab === "steps" || share.value > 0.6}
             onReady={onReady}
-            inset={wide ? { top: tab === "steps" ? 168 : 152, right: 72, bottom: 104, left: 32 } : { top: 74, right: 14, bottom: 58, left: 14 }}
+            inset={wide ? { top: tab === "steps" ? 168 : 152, right: 72, bottom: 104, left: 32 } : { top: byRow ? 108 : 74, right: 14, bottom: 58, left: 14 }}
+            row={byRow ? row : null}
             zoomButtons={wide || big}
             tools={wide ? null : <ViewButton name={big ? text.smaller : text.bigger} path={big ? "M7 2v5H2M11 16v-5h5" : "M10 3h5v5M8 15H3v-5M15 3l-5 5M3 15l5-5"} onClick={() => setBig(!big)} />}
             className="h-full"
@@ -214,6 +233,22 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
               </button>
             </div>
           </div>
+          {byRow ? (
+            <div role="group" aria-label={text.rows.label} className="absolute right-4 top-[3.75rem] flex rounded-md bg-ember-night/75 text-paper">
+              {(["lower", "upper"] as const).map((own) => (
+                <button
+                  key={own}
+                  type="button"
+                  aria-pressed={own === row}
+                  onClick={() => setRow(own)}
+                  className={cx("min-h-11 rounded-md px-3 text-[0.9375rem] font-semibold whitespace-nowrap focus-visible:outline-paper", own === row && "bg-paper text-graphite")}
+                >
+                  {text.rows[own]}
+                  {new Set(chosenIds.map((id) => rows.get(id))).size > 1 ? <span className={cx("display ml-1.5", own === row && "text-measure")}>{chosenIds.filter((id) => rows.get(id) === own).length}</span> : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-4 pb-2 text-paper max-lg:bg-linear-to-t max-lg:from-ember-night/85 max-lg:from-45% max-lg:to-transparent lg:px-8 lg:pb-7">
             {tab === "steps" ? (
               <StepButtons step={step} all={plan.steps.length} goTo={goTo} />

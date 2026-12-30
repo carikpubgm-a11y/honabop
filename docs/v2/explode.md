@@ -60,17 +60,24 @@ Sinov sahifasi: `/demo/detallar?namuna=<namuna slug>` (`noindex`). Boshqa oynala
 
 Tuzatilmagani:
 
-- oq panellar va metall `1-kayfiyat.png` darajasida emas (jonli 3D da yumshoq kontakt soya yoʻq, telefonni qiynaydi);
-- 360×640 da oshxona mayda: toʻliq ekran tugmasi bor;
-- teshik oʻrnida yarim millimetr (289,5; 1965,5) dvigateldan keladi: chizma uni oʻzgartirmaydi.
+- haqiqiy telefonda sinalmagan.
+
+Teshik markazidagi yarim millimetr (289,5; 1 965,5) xato emas: petlya kosasi chetdan 22,5 mm, tokcha tutgich tokchadan 2,5 mm pastda. Yumaloqlanmaydi.
+
+3-aylana (8-davradan keyin, **hali baholanmagan**):
+
+- poldagi soya: tegib turgan joyda ingichka toʻq chiziq, balandroqda yumshoqroq, chiroqdan nariga uzun och soya. Bir marta chiziladi (4 ms, telefonda kichikroq), faqat turgan narsa oʻzgarsa yangilanadi (`shade.ts`);
+- ikki taxta uchrashgan har ichki burchakda soya, taxtalar ajralsa yoʻqoladi: hammasi bitta chizish buyrugʻi;
+- taxtaning tor cheti yuzidan toʻqroq, qadamda turgan korpus endi kulrang emas;
+- 360×640 da oshxona: "Pastki qator / Tepa qator", raqamlari bilan sahna enining 80% dan koʻpi (testda), roʻyxatdan tanlangan detal oʻz qatorini ochadi, tanlangan tur ikkala qatorda boʻlsa soni yonida yoziladi.
 
 ### Tuzatishlar roʻyxati (`topshiriq/D-tuzatishlar.md`)
 
-1, 2, 4, 6, 7, 8-bandlar bajarildi (8: old koʻrinishda tutqichlar oʻz oʻrni va oʻlchamida). 3-band qisman: metall, xira panel va hajm bor, kontakt soya yoʻq. 5-band: tanlangan harf doim koʻrinadi, oshxona kichik telefonda hali mayda.
+1, 2, 4, 6, 7, 8-bandlar bajarildi (8: old koʻrinishda tutqichlar oʻz oʻrni va oʻlchamida). 3-band: metall, xira panel va hajm bor, kontakt soya 3-aylanada qoʻshildi. 5-band: tanlangan harf doim koʻrinadi, oshxona kichik telefonda qator-qator.
 
 ### Rasmlar
 
-- `maket/explode-*-1440.jpg`, `maket/explode-390.jpg`: hozirgi holat.
+- `maket/explode-*-1440.jpg`, `maket/explode-390.jpg`, `maket/explode-oshxona-360.jpg`: hozirgi holat.
 - `maket/explode-chizma-solishtirish.jpg`: chapda `2-aniq-chizma.png`, oʻngda bizniki. `maket/explode-ekran-solishtirish.jpg`: chapda `3-ekran-namunasi.png`.
 
 ### `2-aniq-chizma.png` bilan farq
@@ -91,6 +98,7 @@ Oʻlcham va son farqlari `audit.md` da. Chizmaning oʻzidagi farqlar:
 - `src/lib/drawing`: raqam va yozuvlar ustma-ust tushmaydi (200 dan ortiq buyurtma); old koʻrinishda har tutqich bir marta, oʻz oʻlchamida.
 - `src/features/explode/labels.test.ts`: 217 buyurtma, telefon va kompyuter oʻlchamida chiziq boshqa raqam, nuqta yoki begona detal ustidan oʻtmaydi; 7 turning har qadamida roʻyxatdagi har belgi rasmda bor.
 - `src/features/explode/table.test.ts`: 27 namunada har mahkamlagich va detal soni 3D, roʻyxat, chizma, qadamlar va CSV da bir xil.
+- `src/features/explode/shade.test.ts`: burchak soyasi oʻz taxtasidan chiqmaydi, pol soyasi chetda yoʻqoladi, oshxona qatorlari har detal va mahkamlagichni oladi.
 - `tests/e2e/explode.spec.ts`: tanlash ikki tomonga, klaviatura, qadamlar, fayllar, WebGL'siz koʻrinish, 360/390/768/1440 px.
 - A4: shkaf, komod, stol, oshxona PDF qilinib betlari koʻrildi.
 
@@ -100,10 +108,10 @@ Bu serverda video karta yoʻq: kadr vaqti protsessorda chizilgan, haqiqiy telefo
 
 | Ekran | Buyurtma | Chizish buyrugʻi | Uchburchak | Kod vaqti | Kadr, video kartasiz |
 |---|---|---|---|---|---|
-| Telefon (yengil rejim) | shkaf, 654 dona | 33 | 170 ming | 1,6 ms | 45 ms |
-| Telefon (yengil rejim) | oshxona | 36 | 220 ming | 1,9 ms | 54 ms |
-| Kompyuter | shkaf | 60 | 1,14 mln | 2,1 ms | 409 ms |
-| Kompyuter | oshxona | 66 | 1,55 mln | 2,2 ms | 322 ms |
+| Telefon (yengil rejim) | shkaf, 654 dona | 34 | 172 ming | 2 ms | 46 ms |
+| Telefon (yengil rejim) | oshxona | 37 | 222 ming | 2,3 ms | 56 ms |
+| Kompyuter | shkaf | 61 | 1,14 mln | 2,5 ms | 433 ms |
+| Kompyuter | oshxona | 67 | 1,55 mln | 2,8 ms | 331 ms |
 
 Raqamlarni joylash (harakat toʻxtaganda bir marta): telefonda oʻrtacha 7 ms, eng koʻpi 25 ms; kompyuterda 31 va 101 ms.
 
@@ -114,4 +122,3 @@ Ketma-ket 6 kadr 55 ms dan sekin boʻlsa, sahna oʻzi nuqtalar sonini 4 marta ka
 - Tokcha eni ochiq joyga aynan teng (712 va 712): amalda 1 mm tirqish kerakmi?
 - "Orqa devor mixi" tortma tagida ham ishlatiladi: "Mix 2×25" aniqroq boʻlardi.
 - Tortma oldi kartasida tutqich vinti yoʻq, chunki u ichki oldi detaliga yozilgan. Usta buni kutadimi?
-- Teshik oʻrni yarim millimetr chiqadi (289,5 va 290 yonma-yon). Butun mm ga keltirish dvigatelda, juft detal bilan birga boʻlishi kerak.

@@ -42,6 +42,7 @@ import { boardGeometry, centreOf } from "@/features/viewer3d/boards";
 import { hardwareGroups, type HardwareGroup } from "@/features/viewer3d/hardware";
 import { piecesOf, type Piece } from "@/features/viewer3d/pieces";
 import { createSurfaces } from "@/features/viewer3d/surfaces";
+import { rowsOf, type KitchenRow } from "./rows";
 import { cornerShade, cornersOf, floorShade, type Block } from "./shade";
 
 /** What the picture shows right now. */
@@ -56,6 +57,8 @@ export interface WorldState {
   step: number | null;
   /** Fasteners are the subject: they turn dark, to stand out from the boards. */
   fasteners: boolean;
+  /** Only this row of a kitchen. */
+  row?: KitchenRow | null;
 }
 
 /** Turned by hand. `zoom` 1 shows everything, `pan` is in shares of the picture. */
@@ -150,7 +153,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const studio = environment(renderer);
   free.push(studio);
   scene.environment = studio.texture;
-  scene.environmentIntensity = 0.4;
+  scene.environmentIntensity = 0.48;
   const { min, max } = plan.bounds;
   const middle = new Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
   const reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 + 50;
@@ -189,7 +192,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const slots: Slot[] = [];
   const white = new Color("#ffffff");
   /** What is not the subject now: boards that stand already in a step. */
-  const quiet = new Color("#d2cec9");
+  const quiet = new Color("#e3e0db");
   /** Behind the fasteners the boards lose their colour: wood made only darker looks like mud. */
   const fade = { value: 0 };
   /** The thin back is raw board: darker than the white ones, as on paper. */
@@ -285,7 +288,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
 
   /* Where boards meet each other and the floor it is dark. Painted when something moves, not for every picture. */
   const corners = cornerShade(cornersOf(build.parts.filter((part) => part.name !== "rail")));
-  const floor = floorShade();
+  const floor = floorShade(lite);
   scene.add(corners.mesh, floor.mesh);
   free.push(corners.mesh.geometry, corners.mesh.material, floor);
   const feet = build.hardwareItems.filter((item) => item.type === "leg").flatMap((item) => item.places.map(({ id, box }) => ({ id, ...box })));
@@ -302,7 +305,9 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const larger = new Matrix4();
   const v = new Vector3();
 
+  const rows = rowsOf(build);
   const offset = (id: string): Vec3 | null => {
+    if (state.row && rows && rows.get(id) !== state.row) return null;
     const move = plan.moves[id];
     if (!move) return [0, 0, 0];
     if (state.step === null) return offsetAt(move, state.t);
@@ -379,7 +384,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     // In a step the floor is under what stands already, and it is as high as that comes down in the end.
     const standing =
       step === null
-        ? blocks
+        ? blocks.filter(({ id }) => !state.row || (state.row === "lower" && rows?.get(id) === "lower"))
         : blocks.flatMap((block) => {
             const o = together.stepOf.get(block.id)! < step ? offset(block.id) : null;
             return o ? [{ ...block, x: block.x + o[0], y: block.y + o[1], z: block.z + o[2] }] : [];

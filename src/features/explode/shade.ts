@@ -63,7 +63,9 @@ export function cornersOf(blocks: readonly Block[]): Corner[] {
                 };
                 return { on: on.id, by: by.id, points: [point(from, 0), point(to, 0), point(to, reach), point(from, reach)] };
               };
-              out.push(strip(a, b, across, Math.min(REACH, room)), strip(b, a, k, Math.min(REACH, k === 0 ? b.w : k === 1 ? b.h : b.d)));
+              // Beside a narrow board the dark is narrow too, or it looks like a stain.
+              const most = Math.min(REACH, (to - from) * 0.6);
+              out.push(strip(a, b, across, Math.min(most, room)), strip(b, a, k, Math.min(most, k === 0 ? b.w : k === 1 ? b.h : b.d)));
             }
           }
         }
@@ -78,6 +80,19 @@ export function cornerShade(corners: readonly Corner[]) {
   const dark = new BufferAttribute(new Float32Array(corners.length * 4), 1);
   geometry.setAttribute("position", position);
   geometry.setAttribute("dark", dark);
+  // Along the strip in mm from both ends: the light comes in there.
+  geometry.setAttribute(
+    "ends",
+    new BufferAttribute(
+      Float32Array.from(
+        corners.flatMap(({ points: [a, b] }) => {
+          const long = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+          return [0, long, long, 0, long, 0, 0, long];
+        }),
+      ),
+      2,
+    ),
+  );
   geometry.setIndex(corners.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k)));
   const material = new ShaderMaterial({
     transparent: true,
@@ -85,8 +100,8 @@ export function cornerShade(corners: readonly Corner[]) {
     depthWrite: false,
     side: 2,
     // A little nearer to the eye than the board it lies on.
-    vertexShader: "attribute float dark; varying float k; void main(){ k = dark; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z -= 0.0003 * gl_Position.w; }",
-    fragmentShader: "varying float k; void main(){ float a = k * k * .46; gl_FragColor = vec4(vec3(.16, .085, .05) * a, a); }",
+    vertexShader: "attribute float dark; attribute vec2 ends; varying float k; varying vec2 e; void main(){ k = dark; e = ends; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z -= 0.0003 * gl_Position.w; }",
+    fragmentShader: "varying float k; varying vec2 e; void main(){ float a = k * k * .46 * smoothstep(-15., 45., min(e.x, e.y)); gl_FragColor = vec4(vec3(.16, .085, .05) * a, a); }",
   });
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
@@ -113,7 +128,9 @@ export function cornerShade(corners: readonly Corner[]) {
 
 /** Where the lamp throws a shadow, mm on the floor for every mm of height. */
 const CAST = [0.63, -0.53] as const;
+/** Points of the picture: phones get a quarter. */
 const FINE = [512, 384] as const;
+const LITE = [256, 192] as const;
 const ROUGH = [96, 72] as const;
 
 /** Integral of a soft edge: 0 far outside, 1 far inside. */
@@ -141,7 +158,7 @@ export interface Floor {
  * The shadow under what stands on height `ground`, painted once: a thin dark line where it
  * touches the floor, softer the higher a board hangs, and a long pale one away from the lamp.
  */
-export function paintFloor(blocks: readonly Block[], ground: number): Floor {
+export function paintFloor(blocks: readonly Block[], ground: number, grid: readonly [number, number] = FINE): Floor {
   const x0 = Math.min(...blocks.map((b) => b.x)) - 420;
   const z1 = Math.max(...blocks.map((b) => b.z + b.d)) + 420;
   const top = Math.max(...blocks.map((b) => b.y + b.h)) - ground;
@@ -180,29 +197,38 @@ export function paintFloor(blocks: readonly Block[], ground: number): Floor {
     }
     return light;
   };
-  const close = paint(touch, FINE);
+  const [nx, nz] = grid;
+  const close = paint(touch, grid);
   const [wide, far] = [paint(around, ROUGH), paint(cast, ROUGH)];
-  const data = new Uint8Array(new ArrayBuffer(FINE[0] * FINE[1]));
-  const [nx, nz] = FINE;
-  for (let j = 0; j < nz; j++)
+  const rough = new Float32Array(ROUGH[0] * ROUGH[1]);
+  for (let i = 0; i < rough.length; i++) rough[i] = wide[i]! * (0.6 + 0.4 * far[i]!);
+  // Between the points of the rough picture: first along the rows, then across them.
+  const rows = new Float32Array(nx * ROUGH[1]);
+  const between = (i: number, n: number, m: number) => Math.max(0, Math.min(m - 1.001, ((i + 0.5) / n) * m - 0.5));
+  for (let i = 0; i < nx; i++) {
+    const p = between(i, nx, ROUGH[0]);
+    const k = Math.floor(p);
+    for (let j = 0; j < ROUGH[1]; j++) rows[j * nx + i] = rough[j * ROUGH[0] + k]! * (1 - p + k) + rough[j * ROUGH[0] + k + 1]! * (p - k);
+  }
+  const data = new Uint8Array(new ArrayBuffer(nx * nz));
+  const border = nx / 25;
+  for (let j = 0; j < nz; j++) {
+    const p = between(j, nz, ROUGH[1]);
+    const k = Math.floor(p);
+    const edge = Math.min(j, nz - 1 - j);
     for (let i = 0; i < nx; i++) {
-      const [px, pz] = [Math.max(0, Math.min(ROUGH[0] - 1.001, ((i + 0.5) / nx) * ROUGH[0] - 0.5)), Math.max(0, Math.min(ROUGH[1] - 1.001, ((j + 0.5) / nz) * ROUGH[1] - 0.5))];
-      const [ix, iz] = [Math.floor(px), Math.floor(pz)];
-      const between = (from: Float32Array) => {
-        const at = (dx: number, dz: number) => from[(iz + dz) * ROUGH[0] + ix + dx]!;
-        const [fx, fz] = [px - ix, pz - iz];
-        return (at(0, 0) * (1 - fx) + at(1, 0) * fx) * (1 - fz) + (at(0, 1) * (1 - fx) + at(1, 1) * fx) * fz;
-      };
-      const light = close[j * nx + i]! * between(wide) * (1 - 0.4 * (1 - between(far)));
+      const light = close[j * nx + i]! * (rows[k * nx + i]! * (1 - p + k) + rows[(k + 1) * nx + i]! * (p - k));
       // Nothing may be cut off at the border of the picture.
-      const rim = Math.min(1, Math.min(i, nx - 1 - i, j, nz - 1 - j) / 20);
+      const rim = Math.min(1, edge / border, i / border, (nx - 1 - i) / border);
       data[j * nx + i] = Math.round(255 * (1 - light) * rim);
     }
+  }
   return { x: x0, z: z0, w, d, data };
 }
 
-export function floorShade() {
-  const picture = new DataTexture(new Uint8Array(new ArrayBuffer(FINE[0] * FINE[1])), FINE[0], FINE[1], RedFormat, UnsignedByteType);
+export function floorShade(lite: boolean) {
+  const grid = lite ? LITE : FINE;
+  const picture = new DataTexture(new Uint8Array(new ArrayBuffer(grid[0] * grid[1])), grid[0], grid[1], RedFormat, UnsignedByteType);
   picture.minFilter = picture.magFilter = LinearFilter;
   const box = new Vector4(0, 0, 1, 1);
   const material = new ShaderMaterial({
@@ -228,7 +254,7 @@ export function floorShade() {
       if (key === painted) return;
       painted = key;
       const ground = Math.min(...blocks.map((b) => b.y));
-      const floor = paintFloor(blocks, ground);
+      const floor = paintFloor(blocks, ground, grid);
       picture.image.data!.set(floor.data);
       picture.needsUpdate = true;
       box.set(floor.x, floor.z, floor.w, floor.d);
