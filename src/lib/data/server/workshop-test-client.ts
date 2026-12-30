@@ -66,10 +66,12 @@ export function testClient(run: Run, who: Who): SupabaseClient {
     return query;
   };
 
-  const rpc = async (name: string, args: Row) => {
+  const rpc = async (name: string, args: Row = {}) => {
     const list = Object.keys(args).map((arg, i) => `${q(arg)} => $${i + 1}`);
-    const rows = await run(who, `select public.${q(name)}(${list.join(", ")}) as value`, Object.values(args));
-    return { data: rows[0]?.value, error: null };
+    const rows = await run(who, `select * from public.${q(name)}(${list.join(", ")})`, Object.values(args));
+    // A plain value comes back in a column named after the function.
+    const plain = rows.length === 1 && Object.keys(rows[0]!).join() === name;
+    return { data: plain ? rows[0]![name] : rows, error: null };
   };
   return { from, rpc } as unknown as SupabaseClient;
 }

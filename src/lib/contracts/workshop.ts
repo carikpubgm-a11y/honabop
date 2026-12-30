@@ -56,6 +56,16 @@ export const demoRequestSchema = z.object({
 });
 export type DemoRequest = z.infer<typeof demoRequestSchema>;
 
+export const makerSummarySchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  city: z.string(),
+  /** null: the sample maker of the demo. */
+  createdAt: z.iso.datetime().nullable(),
+});
+export type MakerSummary = z.infer<typeof makerSummarySchema>;
+
 /** Derived from orders, never stored: same phone is the same person. */
 export interface CustomerRecord {
   phone: string;
@@ -76,6 +86,8 @@ export interface WorkshopRepository {
   getSite(slug: string): Promise<MakerSite | null>;
   saveSite(site: MakerSite): Promise<MakerSite>;
   createDemoRequest(request: Pick<DemoRequest, "name" | "phone" | "city" | "note">): Promise<void>;
+  /** Owner only: who uses the site, without prices or customers. */
+  listMakers(): Promise<MakerSummary[]>;
   /** Owner only. */
   listDemoRequests(): Promise<DemoRequest[]>;
   setDemoRequestStatus(id: string, status: DemoRequest["status"]): Promise<void>;
