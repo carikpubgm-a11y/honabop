@@ -23,6 +23,10 @@ const NICHE_GAP = 5;
 /** The highest thing to be seen: a shelf unit on a desk or a screen on the wall goes over the height of the piece. */
 export const topOf = (build: FurnitureBuild) => [...build.parts, ...appliancesOf(build)].reduce((top, { y, h }) => Math.max(top, y + h), build.spec.height);
 
+/** How far the top comes out from the wall. Hanging cabinets are shallower than what stands under them. */
+export const topDepthOf = ({ parts, spec }: Pick<FurnitureBuild, "parts" | "spec">) =>
+  parts.reduce((front, p) => (p.y + p.h > spec.height - 5 ? Math.max(front, p.z + p.d) : front), 0) || spec.depth;
+
 /** Bodies with free wall between them, from the floor up: a low cabinet and what hangs over it. */
 export function blocksOf({ parts }: Pick<FurnitureBuild, "parts">): { x: number; y: number; w: number; h: number }[] {
   const blocks: { x0: number; x1: number; y0: number; y1: number }[] = [];
@@ -43,6 +47,9 @@ export function roomAround(build: FurnitureBuild): RoomShape {
   // Enough floor on the left for the light to fall on, on the right the wall runs out of the picture.
   const left = -(half + 1150);
   const right = half + 3400;
+  // Walls deeper than the hanging cabinets would hide the last of them from the side.
+  const hung = topDepthOf(build);
+  const niche = hung < spec.depth - 60 ? hung : spec.depth + 70;
   const height = Math.max(2750, topOf(build) + 60);
   return {
     left,
@@ -50,7 +57,7 @@ export function roomAround(build: FurnitureBuild): RoomShape {
     height,
     front: 4300,
     window: { z0: 900, z1: 2700, sill: 620, top: Math.min(height - 240, 2420) },
-    niche: spec.mount === "wall-to-wall" ? { left: -half - NICHE_GAP, right: half + NICHE_GAP, depth: spec.depth + 70 } : null,
+    niche: spec.mount === "wall-to-wall" ? { left: -half - NICHE_GAP, right: half + NICHE_GAP, depth: niche } : null,
   };
 }
 

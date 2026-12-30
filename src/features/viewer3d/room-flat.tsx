@@ -44,11 +44,10 @@ export function FlatFront({ build, selection, doors = "closed" }: FlatFrontProps
     <g>
       <defs>
         {woods.map((id) => (
-          <pattern key={id} id={`${uid}${id}`} width="96" height="1400" patternUnits="userSpaceOnUse">
-            <rect width="96" height="1400" fill={MATERIALS[id].color} />
-            {[8, 21, 30, 47, 58, 71, 88].map((x, i) => (
-              <path key={x} d={`M${x} 0 C${x + 9} 350 ${x - 9} 1050 ${x} 1400`} stroke={MATERIALS[id].accent} strokeWidth={i % 3 ? 2.5 : 5} opacity={0.5} fill="none" />
-            ))}
+          // The picture and its size in the 3D view (`surfaces.ts`, not imported: it brings three along).
+          <pattern key={id} id={`${uid}${id}`} width="620" height="2600" patternUnits="userSpaceOnUse">
+            <rect width="620" height="2600" fill={MATERIALS[id].color} />
+            <image href={`/textures/${id}.webp`} width="620" height="2600" preserveAspectRatio="none" />
           </pattern>
         ))}
         <linearGradient id={`${uid}mirror`} x1="0" y1="0" x2="1" y2="1">

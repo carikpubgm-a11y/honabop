@@ -17,7 +17,7 @@ import { NumberInput, SmallButton, Stepper, TextButton } from "./controls";
 import { addShelf, attempt, buildOf, evenShelves, evenWidths, insideOf, removeSection, removeShelf, setDrawers, setSectionKind, splitSection, type Axis, type Outcome } from "./logic/edit";
 import { limitsOf } from "./logic/bays";
 import { readMm, readSize } from "./logic/number";
-import { insideText, lookName, variantsOf } from "./logic/words";
+import { insideText, shortLook, variantsOf } from "./logic/words";
 import { tagOf } from "./Overlay";
 import type { DesignState } from "./useDesign";
 
@@ -84,7 +84,7 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
   const { spec, selection, select } = design;
   const { tier } = selection;
   return (
-    <div className="grid gap-5 lg:gap-7">
+    <div className="grid gap-4 lg:gap-5">
       <fieldset className="min-w-0">
         <legend className="display text-head max-lg:sr-only">{text.look.material}</legend>
         <div role="radiogroup" aria-label={text.look.tier} className="grid grid-cols-3 border-b border-line lg:mt-3">
@@ -110,10 +110,10 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
               <label key={variant} className="grid cursor-pointer content-start gap-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-measure">
                 <input type="radio" name="variant" className="sr-only" checked={on} onChange={() => select({ tier, variant })} />
                 <span className={cx("grid place-items-center rounded-md bg-paper-deep p-2 lg:p-3", on && "outline-3 outline-offset-2 outline-graphite")}>
-                  <Mini spec={spec} selection={{ tier, variant }} className="h-14 w-full lg:h-36" />
+                  <Mini spec={spec} selection={{ tier, variant }} className="h-14 w-full lg:h-24" />
                 </span>
                 <span className={cx("text-sm leading-snug", on && "font-semibold")}>
-                  {lookName(spec, { tier, variant })}
+                  {shortLook(spec, { tier, variant })}
                   <span className="block min-h-5 font-normal tabular-nums text-graphite-soft">{price === undefined ? null : formatSom(price)}</span>
                 </span>
               </label>
@@ -124,9 +124,9 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
       <p className="text-sm text-graphite-soft">
         {names.tiers[tier].why} {text.look.delivery}
       </p>
-      <div className="flex items-center gap-4 border-t border-line pt-4 lg:pt-5">
-        <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:h-32 lg:w-28" />
-        <dl className="grid grow gap-1 text-sm lg:text-base">
+      <div className="flex items-center gap-4 border-t border-line pt-3">
+        <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:h-20 lg:w-20" />
+        <dl className="grid grow gap-1 text-sm">
           <Row name={text.look.inside}>{insideText(spec).toLowerCase()}</Row>
           <Row name={text.look.parts}>{text.look.pieces(buildOf(specForSelection(spec, selection)).parts.length)}</Row>
           {leadDays === null ? null : <Row name={text.look.ready}>{text.look.by(formatDate(addWorkingDays(todayIso(), leadDays)))}</Row>}

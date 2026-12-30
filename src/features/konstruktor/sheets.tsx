@@ -45,7 +45,7 @@ export function VariantsSheet({ open, onClose, design, slug }: VariantsSheetProp
   };
   return (
     <Sheet open={open} onClose={onClose} title={text.title} size="full">
-      <div className="px-5 pb-10 lg:px-8">
+      <div className="px-5 pb-10">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pb-5">
           <p className="max-w-xl grow text-graphite-soft">{full ? text.full(MAX_PROJECTS) : text.intro}</p>
           <Button tone="secondary" onClick={save} disabled={full || known}>
@@ -57,7 +57,7 @@ export function VariantsSheet({ open, onClose, design, slug }: VariantsSheetProp
             {text.failed}
           </Message>
         ) : null}
-        <ul className="grid auto-cols-[minmax(10.5rem,20rem)] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain pb-4 lg:auto-cols-[minmax(16rem,22rem)] lg:gap-8">
+        <ul className="grid auto-cols-[minmax(10rem,1fr)] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain pb-4 lg:auto-cols-[minmax(17rem,1fr)] lg:gap-8">
           <VariantCard slug={slug} open={open} work={now} tallest={tallest} title={<p className="min-h-11 content-center font-semibold">{text.now}</p>} />
           {mine.map(({ project, work }) => (
             <VariantCard
@@ -137,14 +137,15 @@ function VariantCard({ slug, open, work, tallest, title, compared, children }: V
   return (
     <li className="grid content-start gap-3">
       {title}
-      <div className="grid h-52 items-end justify-items-center rounded-md bg-paper-deep p-4 lg:h-80">
-        <span className="grid h-full w-full items-end">
-          <span className="grid w-full" style={{ height: `${(topOf(buildOf(spec)) / tallest) * 100}%` }}>
-            <Mini spec={spec} selection={selection} className="h-full w-full" />
-          </span>
-        </span>
+      <div className="h-52 rounded-md bg-paper-deep p-4 lg:h-72">
+        <div className="relative h-full">
+          {/* Out of the flow: a drawing without a fixed height grows to its own ratio. */}
+          <div className="absolute inset-x-0 bottom-0" style={{ height: `${(topOf(buildOf(spec)) / tallest) * 100}%` }}>
+            <Mini spec={spec} selection={selection} className="absolute inset-0 h-full w-full" />
+          </div>
+        </div>
       </div>
-      <div className="min-h-20">
+      <div className="min-h-20 lg:min-h-0">
         <p className="display text-3xl lg:text-4xl">
           {quote ? formatNumber(quote.total) : t.konstruktor.price.loading} {quote ? <span className="text-lg">{t.common.som}</span> : null}
         </p>
@@ -155,7 +156,7 @@ function VariantCard({ slug, open, work, tallest, title, compared, children }: V
       </div>
       <dl className="divide-y divide-line border-y border-line text-sm">
         {rows.map((row) => (
-          <div key={row.name} className="min-h-16 py-2">
+          <div key={row.name} className="min-h-16 py-2 lg:flex lg:min-h-0 lg:justify-between lg:gap-4">
             <dt className="text-graphite-soft">{row.name}</dt>
             <dd className={cx("tabular-nums", row.before !== undefined && row.before !== row.value && "font-semibold")}>{row.value}</dd>
           </div>

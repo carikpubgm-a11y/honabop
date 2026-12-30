@@ -205,7 +205,7 @@ export const konstruktor = {
   assistant: {
     title: "Yordamchi",
     open: "Yordamchi",
-    placeholder: "Masalan: 2 metrli shkaf, koʻp kiyim uchun",
+    placeholder: "Masalan: 2 metrli shkaf",
     label: "Qanday mebel kerakligini yozing",
     send: "Yigʻib ber",
     more: "Yozish",

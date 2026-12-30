@@ -44,6 +44,9 @@ export function lookName(spec: FurnitureSpec, { tier, variant }: TierSelection):
   return t.configurator.budget.variants[tier][variant];
 }
 
+/** For a narrow card. What the board is made of stands in the line under the cards. */
+export const shortLook = (spec: FurnitureSpec, selection: TierSelection) => lookName(spec, selection).replace(/ (LDSP|MDF)$/, "");
+
 /** Variants that differ in this piece: without doors, two that differ only in their doors are the same thing. */
 export function variantsOf(spec: FurnitureSpec, { tier, variant }: TierSelection): VariantIndex[] {
   if (isWardrobe(spec) || hasDoors(spec)) return variantSchema.options.map((option) => option.value);

@@ -5,6 +5,7 @@ import { isWardrobe, type FurnitureBuild } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import type { Projection, StageHandle } from "@/features/viewer3d/room-stage";
+import { topDepthOf } from "@/features/viewer3d/room-shape";
 import { baysOf, hasBays, levelsOf, spanOf, uprightAfter } from "./logic/bays";
 import { freeGaps, valueOf, type Target } from "./logic/edit";
 import type { DesignState } from "./useDesign";
@@ -131,9 +132,12 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
 
   // On a narrow screen the two rows of widths need more air than the furniture's scale gives them.
   const near = mm(wide ? 26 : 14);
-  const far = mm(wide ? 66 : 42);
-  const left = -mm(wide ? 44 : 22);
-  const outer = { width: [at(0, -far), at(W, -far)], height: [at(left, 0), at(left, H)] } as const;
+  const far = mm(wide ? 66 : 50);
+  // In the plane of what is up there: hanging cabinets stand back from the worktop.
+  const top = topDepthOf(build);
+  // That plane is farther away and so nearer to the middle: keep clear of the line of the worktop.
+  const left = -mm(top < D - 60 ? (wide ? 92 : 44) : wide ? 44 : 22);
+  const outer = { width: [at(0, -far), at(W, -far)], height: [at(left, 0, top), at(left, H, top)] } as const;
   // Along the lower edge of the side that can be seen.
   const side = W + mm(wide ? 18 : 10);
   const deep = [at(side, 0, 0), at(side, 0, D)] as const;
@@ -141,7 +145,7 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
   const big = wide ? "bg-paper text-measure text-4xl" : "bg-paper text-measure text-xl";
   const small = wide ? "text-xl" : "text-base";
   const levels = levelsOf(spec);
-  const inner = -mm(wide ? 16 : 8);
+  const inner = -mm(wide ? 24 : 12);
   const active = Math.min(section, sections.length - 1);
   const measured = wide && !editable ? sections.map((_, k) => k) : [active];
   const heights =

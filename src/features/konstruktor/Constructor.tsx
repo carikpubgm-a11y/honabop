@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from "react";
 import { Button, DemoBanner, Message, SamplePriceTag } from "@/components/ui";
 import { selectionKey, useQuotes, type Quotes } from "@/features/configurator/logic/quotes";
-import { weakDevice } from "@/features/configurator/Stage";
 import { RoomStage, type StageHandle } from "@/features/viewer3d/room-stage";
 import { ROOM_LOOKS, ROOM_STYLES } from "@/features/viewer3d/room-styles";
 import { isWardrobe, type FurnitureKind, type PublicMaker, type RoomStyle } from "@/lib/contracts";
@@ -26,7 +25,7 @@ import { InsidePanel, LookPanel, SizeHeader, SizesPanel } from "./panels";
 import { ShareSheet, VariantsSheet } from "./sheets";
 import { useAssistant } from "./useAssistant";
 import { useDesign } from "./useDesign";
-import { useSettled, useWide } from "./useDevice";
+import { useSettled, useWeakDevice, useWide } from "./useDevice";
 
 const text = t.konstruktor;
 const HOME_MAKER = ORDER_PATH.startsWith("/m/") ? ORDER_PATH.slice(3) : DEMO_MAKER_SLUG;
@@ -51,13 +50,14 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
   const [talking, setTalking] = useState(false);
   const [choosingRoom, setChoosingRoom] = useState(false);
   const [flat, setFlat] = useState(false);
-  const [lite, setLite] = useState(false);
+  const weak = useWeakDevice();
+  const [liteChoice, setLite] = useState<boolean | null>(null);
+  const lite = liteChoice ?? weak;
   const stage = useRef<StageHandle | null>(null);
   const assistant = useAssistant(design, claude);
   const slug = design.maker ?? HOME_MAKER;
   const maker = useMaker(slug);
 
-  useEffect(() => queueMicrotask(() => setLite(weakDevice())), []);
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || document.querySelector("dialog[open]")) return;

@@ -33,7 +33,7 @@ function Ask({ assistant, className }: { assistant: AssistantState; className?: 
         enterKeyHint="send"
         value={words}
         onChange={(event) => setWords(event.target.value)}
-        className="min-h-11 min-w-0 grow bg-transparent pl-2.5 outline-none placeholder:text-graphite-soft"
+        className="min-h-11 min-w-0 grow bg-transparent text-ellipsis pl-2.5 outline-none placeholder:text-graphite-soft"
       />
       <button type="submit" aria-disabled={assistant.busy} className="min-h-11 shrink-0 rounded-md bg-graphite px-4 font-semibold text-paper hover:bg-graphite-deep aria-disabled:opacity-50">
         {text.send}
@@ -46,14 +46,14 @@ function Answers({ assistant, onUndo }: AssistantProps) {
   const choices = assistant.question?.answers ?? [];
   if (choices.length === 0 && !assistant.canUndo) return null;
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1">
       {choices.map((answer) => (
-        <button key={answer} type="button" onClick={() => void assistant.say(answer)} className="min-h-11 rounded-md bg-paper-deep px-3.5 font-medium hover:bg-line">
+        <button key={answer} type="button" onClick={() => void assistant.say(answer)} className="min-h-11 rounded-md bg-paper-deep px-3 font-medium hover:bg-line">
           {answer}
         </button>
       ))}
       {assistant.canUndo ? (
-        <button type="button" onClick={onUndo} className="min-h-11 rounded-md px-3 font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
+        <button type="button" onClick={onUndo} className="min-h-11 rounded-md px-1.5 font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
           {text.undo}
         </button>
       ) : null}
@@ -66,7 +66,7 @@ export function AssistantBar({ assistant, onUndo, className }: AssistantProps) {
   const last = assistant.turns.at(-1);
   return (
     <div className={cx("grid gap-2", className)}>
-      <div role="status" className={cx("grid gap-3 rounded-md bg-paper p-4", !last && "hidden")}>
+      <div role="status" className={cx("grid gap-2 rounded-md bg-paper p-3", !last && "hidden")}>
         <p>{assistant.busy ? `${text.thinking}…` : last?.text}</p>
         {assistant.busy ? null : <Answers assistant={assistant} onUndo={onUndo} />}
       </div>
@@ -81,7 +81,8 @@ export function AssistantPanel({ assistant, onUndo, onClose }: AssistantProps & 
   const { turns, busy } = assistant;
   // In braces: new browsers return a promise here, and React would take it for a cleanup.
   useEffect(() => {
-    void end.current?.scrollIntoView({ block: "nearest" });
+    // Only after something was said: it opens at its first line.
+    if (turns.length > 0) void end.current?.scrollIntoView({ block: "nearest" });
   }, [turns.length, busy]);
   return (
     <section aria-label={text.title} className="flex min-h-0 grow flex-col">
@@ -94,9 +95,9 @@ export function AssistantPanel({ assistant, onUndo, onClose }: AssistantProps & 
       <div className="grid min-h-0 grow content-start gap-3 overflow-y-auto overscroll-contain px-4 py-3">
         <p>{assistant.hello}</p>
         {turns.length === 0 ? (
-          <div className="grid justify-items-start gap-1.5">
+          <div className="-mx-4 flex min-h-12 gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-1">
             {assistant.examples.map((example) => (
-              <button key={example} type="button" onClick={() => void assistant.say(example)} className="min-h-11 rounded-md bg-paper-deep px-3.5 text-left font-medium">
+              <button key={example} type="button" onClick={() => void assistant.say(example)} className="min-h-11 shrink-0 rounded-md bg-paper-deep px-3.5 font-medium">
                 {example}
               </button>
             ))}
