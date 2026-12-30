@@ -7,6 +7,7 @@ import {
   roomInputSchema,
   variantSchema,
   furnitureSpecSchema,
+  type HardwareRules,
   type Issue,
   type Maker,
   type Order,
@@ -84,6 +85,8 @@ export function assertSameOrder(storedFingerprint: string, draft: OrderDraft) {
 export interface Pricing {
   priceList: PriceList;
   queueDays: number;
+  /** The hinges, runners and legs of the price must be the ones on the maker's list. */
+  hardwareRules?: HardwareRules;
 }
 
 /** The only place where the size and price of a stored order come from. */
@@ -91,11 +94,11 @@ export function priceOrder(
   room: RoomInput,
   requested: FurnitureSpec,
   selection: TierSelection,
-  { priceList, queueDays }: Pricing,
+  { priceList, queueDays, hardwareRules }: Pricing,
 ): { spec: FurnitureSpec; quote: Quote } {
   // The room decides how it is mounted, so the cutting lock cannot be bypassed.
   const spec = specForSelection({ ...requested, mount: room.mount }, selection);
-  const build = buildFurniture(spec);
+  const build = buildFurniture(spec, hardwareRules);
   const problem = build.errors[0] ?? checkFit(room, spec).errors[0];
   if (problem) throw invalid(issueText(problem));
   if (!build.ok) throw invalid(text.cannotBuild);
@@ -117,10 +120,10 @@ const toPublicQuote = ({ selection, total, leadDays, isSample }: Quote): PublicQ
   isSample,
 });
 
-export function quoteVariants(input: unknown, { priceList, queueDays }: Pricing): PublicQuote[] {
+export function quoteVariants(input: unknown, { priceList, queueDays, hardwareRules }: Pricing): PublicQuote[] {
   const spec = furnitureSpecSchema.safeParse(input);
   if (!spec.success) throw invalid(text.badSize);
-  const build = buildFurniture(spec.data);
+  const build = buildFurniture(spec.data, hardwareRules);
   if (!build.ok) throw invalid(build.errors[0] ? issueText(build.errors[0]) : text.cannotBuild);
   return TIERS.flatMap((tier) =>
     variantSchema.options.map(({ value: variant }) => toPublicQuote(quote(build, priceList, { tier, variant }, queueDays))),

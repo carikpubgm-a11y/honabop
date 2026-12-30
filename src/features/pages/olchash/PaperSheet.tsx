@@ -60,7 +60,7 @@ export function PaperSheet({ className }: { className?: string }) {
           <Blank x={blanks.x} y={py(at) - 6} w={blanks.w} label={`${text.width}, ${text.widthAt[i]}`} />
         </g>
       ))}
-      <Least x={163} y={py(NICHE.widthsAt[1]) - 6} />
+      <Least of={text.width} x={163} y={py(NICHE.widthsAt[1]) - 6} />
       {/* Three heights, their blanks under the drawing. */}
       {NICHE.heightsAt.map((at, i) => (
         <g key={at}>
@@ -68,13 +68,13 @@ export function PaperSheet({ className }: { className?: string }) {
           <Blank x={15 + i * 33} y={front.y + frontHeight + 7} w={30} label={`${text.height}, ${text.heightAt[i]}`} />
         </g>
       ))}
-      <Least x={blanks.x} y={front.y + frontHeight + 7} />
+      <Least of={text.height} x={blanks.x} y={front.y + frontHeight + 7} />
 
       <svg x={top.x} y={top.y} width={top.width} height={860 * topScale} viewBox={`${TOP.x} ${TOP.y} ${TOP.width} 860`}>
         <TopView cabinet={false} />
       </svg>
       <Line x1={top.x + (300 - TOP.x) * topScale} y1={top.y + (0 - TOP.y) * topScale} x2={top.x + (300 - TOP.x) * topScale} y2={top.y + (NICHE.depth - TOP.y) * topScale} />
-      <Blank x={top.x + (420 - TOP.x) * topScale} y={top.y + (330 - TOP.y) * topScale - 6} w={32} label={text.depth} />
+      <Blank x={top.x + (420 - TOP.x) * topScale} y={top.y + (330 - TOP.y) * topScale - 5} w={32} label={text.depth} />
       <text x={top.x + (edge / 2 - TOP.x) * topScale} y={top.y + 860 * topScale + 3.5} textAnchor="middle" fill={SOFT} fontSize="3.4">
         {text.top}
       </text>
@@ -128,7 +128,7 @@ function Blank({ x, y, w, label }: { x: number; y: number; w: number; label: str
 }
 
 /** Where the smallest of the three goes: the only number the order needs. */
-function Least({ x, y }: { x: number; y: number }) {
+function Least({ of, x, y }: { of: string; x: number; y: number }) {
   return (
     <g>
       <rect x={x} y={y} width="32" height="12" rx="1" fill="#ffffff" stroke={INK} strokeWidth="0.9" />
@@ -136,7 +136,7 @@ function Least({ x, y }: { x: number; y: number }) {
         mm
       </text>
       <text x={x} y={y - 1.6} fontSize="3.4" fontWeight="700">
-        {text.least}
+        {of}, {text.least}
       </text>
     </g>
   );
