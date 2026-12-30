@@ -71,7 +71,7 @@ export function settle(parts: Part[], moves: Map<string, Move>): void {
       // Same window and still in the way: the one that travels further goes further.
       const far = Math.hypot(...ma.offset) >= Math.hypot(...mb.offset) ? ma : mb;
       const main = [0, 1, 2].reduce((best, i) => (Math.abs(far.offset[i]!) > Math.abs(far.offset[best]!) ? i : best), 0);
-      far.offset[main] = Math.round(far.offset[main]! * 1.25 + Math.sign(far.offset[main]! || 1) * 60);
+      far.offset[main] = Math.round(far.offset[main]! + Math.sign(far.offset[main]! || 1) * 90);
     }
   }
 }

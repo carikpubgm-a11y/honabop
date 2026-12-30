@@ -1,4 +1,4 @@
-import type { Anchor, FurnitureBuild, HardwareItem, HardwarePlace, HardwareType, Part } from "@/lib/contracts";
+import { DEFAULT_SHEET, type Anchor, type FurnitureBuild, type HardwareItem, type HardwarePlace, type HardwareType, type Part } from "@/lib/contracts";
 import { drillHoles } from "./drill";
 import { hingeSolids } from "./fasten";
 
@@ -53,7 +53,8 @@ export function partsDefect({ parts, cutList }: FurnitureBuild): string | null {
 /** First thing wrong with the fasteners, or null. */
 export function hardwareDefect(build: FurnitureBuild): string | null {
   const { parts, hardwareItems, hardware } = build;
-  const spans = new Map(parts.map((p) => [p.id, spanOf(p)]));
+  const boards = parts.map((part) => ({ part, board: spanOf(part) }));
+  const spans = new Map(boards.map(({ part, board }) => [part.id, board]));
   const places = new Map<string, { item: HardwareItem; place: HardwarePlace; span: Span }>();
   const keys = new Set<string>();
   for (const item of hardwareItems) {
@@ -113,8 +114,7 @@ export function hardwareDefect(build: FurnitureBuild): string | null {
     }
     const axis = place.axis.findIndex((v) => v !== 0);
     let inside = 0;
-    for (const part of parts) {
-      const board = spans.get(part.id)!;
+    for (const { part, board } of boards) {
       if (!hit(span, board)) continue;
       for (const i of [0, 1, 2] as const) if (i !== axis && (span.lo[i] < board.lo[i] || span.hi[i] > board.hi[i])) return `${place.id} comes out of ${part.id} sideways`;
       inside += Math.min(span.hi[axis]!, board.hi[axis]!) - Math.max(span.lo[axis]!, board.lo[axis]!);
@@ -125,7 +125,9 @@ export function hardwareDefect(build: FurnitureBuild): string | null {
       if (!named && !(item.type === "wall-bracket-screw" && part.role === "back") && !(item.type === "handle-screw" && part.role === "front"))
         return `${place.id} goes into ${part.id}`;
       tie(place.id, part.id);
-      inWood.set(part.id, [...(inWood.get(part.id) ?? []), { id: place.id, span }]);
+      const others = inWood.get(part.id);
+      if (others) others.push({ id: place.id, span });
+      else inWood.set(part.id, [{ id: place.id, span }]);
     }
     if (inside === 0 && !(item.type === "wall-bracket-screw")) return `${place.id} is not in any board`;
     if (!OPEN_END.has(item.type) && inside !== span.hi[axis]! - span.lo[axis]!) return `${place.id} sticks out`;
@@ -142,12 +144,14 @@ export function hardwareDefect(build: FurnitureBuild): string | null {
       for (let j = i + 1; j < list.length; j++) if (hit(list[i]!.span, list[j]!.span)) return `${list[i]!.id} meets ${list[j]!.id} in ${partId}`;
   for (let i = 0; i < open.length; i++) {
     const { id, span } = open[i]!;
-    for (const part of parts) if (part.role !== "metal" && hit(span, spans.get(part.id)!)) return `${id} hits ${part.id}`;
+    for (const { part, board } of boards) if (part.role !== "metal" && hit(span, board)) return `${id} hits ${part.id}`;
     for (let j = i + 1; j < open.length; j++) if (hit(span, open[j]!.span)) return `${id} hits ${open[j]!.id}`;
   }
 
-  const first = root(parts[0]!.id);
-  const loose = parts.find((p) => root(p.id) !== first);
+  // Everything hangs together with something that stands on the floor or hangs on the wall.
+  for (const { place } of places.values()) for (const { kind } of place.joins) if (kind === "wall" || kind === "floor") tie(place.id, "ground");
+  for (const p of parts) if (p.y === 0 && (p.name === "side" || p.name === "divider")) tie(p.id, "ground");
+  const loose = parts.find((p) => root(p.id) !== root("ground"));
   if (loose) return `${loose.id} is held by nothing`;
 
   return holeDefect(build, new Set(places.keys()));
@@ -171,5 +175,37 @@ function holeDefect(build: FurnitureBuild, places: Set<string>): string | null {
   const dry = new Set<HardwareType>(["back-nail", "slide-pair", "handle", "rail-holder", "leg", "wall-bracket", "plinth-clip"]);
   for (const item of build.hardwareItems)
     if (!dry.has(item.type)) for (const { id } of item.places) if (!drilled.has(id)) return `no hole for ${id}`;
+  return null;
+}
+
+/** Outer size exactly as ordered. Hung furniture does not reach the floor, a hutch stands above the desk. */
+export function sizeDefect({ spec, parts }: FurnitureBuild): string | null {
+  const range = (from: "x" | "y" | "z", size: "w" | "h" | "d") => [
+    Math.min(...parts.map((p) => p[from])),
+    Math.max(...parts.map((p) => p[from] + p[size])),
+  ];
+  const [x0, x1] = range("x", "w");
+  const [y0, y1] = range("y", "h");
+  const [z0, z1] = range("z", "d");
+  if (x0 !== 0 || x1 !== spec.width) return `width ${x0}..${x1}`;
+  if (z0 !== 0 || z1 !== spec.depth) return `depth ${z0}..${z1}`;
+  const hutch = spec.kind === "desk" && spec.hutch;
+  if (hutch ? y1! <= spec.height : y1 !== spec.height) return `top ${y1}`;
+  const off = build0(spec);
+  if (off === 0 ? y0 !== 0 : y0! <= 0) return `bottom ${y0}`;
+  return null;
+}
+/** 0: some board stands on the floor. 1: legs or the wall carry it. */
+const build0 = (spec: FurnitureBuild["spec"]) => ("base" in spec && spec.base !== "plinth" ? 1 : 0);
+
+/** No board is bigger than a sheet. A kitchen worktop is bought in lengths of up to 4 m. */
+export function sheetDefect({ cutList, spec }: FurnitureBuild): string | null {
+  const length = DEFAULT_SHEET.length - 2 * DEFAULT_SHEET.trim;
+  const width = DEFAULT_SHEET.width - 2 * DEFAULT_SHEET.trim;
+  for (const c of cutList) {
+    if (c.role === "worktop" && spec.kind === "kitchen") continue;
+    const [a, b] = c.role === "back" ? [Math.max(c.cutA, c.cutB), Math.min(c.cutA, c.cutB)] : [c.cutA, c.cutB];
+    if (a > length || b > width) return `bigger than a sheet: ${c.name}`;
+  }
   return null;
 }

@@ -80,8 +80,17 @@ export function hardwareMoves(build: FurnitureBuild, parts: ReadonlyMap<string, 
         // Off the end of the rail, with room for its screws in between.
         case "rail-holder":
           return make(onPart(named("rail")) ?? either, along(-2 * CLEAR));
-        case "handle":
         case "leg":
+          return make(either, [0, -120, 0]);
+        // Half way between the board and the leg, or the leg would hide it.
+        case "leg-screw":
+          return make(onPart(joined[0]) ?? either, [0, -(length + 45), 0]);
+        // Drilled into the face of a board: out of that face, with its bolt.
+        case "cam": {
+          const board = joined[0];
+          return make(either, board ? outOf(place.box, board, item.length / 2 + CLEAR) : along(length + CLEAR));
+        }
+        case "handle":
         case "wall-bracket":
           return make(either, along(item.type === "handle" ? 90 : 120));
         default:
@@ -94,6 +103,17 @@ export function hardwareMoves(build: FurnitureBuild, parts: ReadonlyMap<string, 
 
   for (const id of known.keys()) moveOf(id);
   return moves;
+}
+
+/** Straight out of the face of a board in which a flat thing lies. */
+function outOf(box: HardwarePlace["box"], board: Part, clear: number): Shift {
+  const thin = ([["w", 0], ["h", 1], ["d", 2]] as const).reduce((best, one) => (board[one[0]] < board[best[0]] ? one : best));
+  const [size, axis] = thin;
+  const at = (["x", "y", "z"] as const)[axis];
+  const low = box[at] - board[at] < board[at] + board[size] - box[at] - box[size] + 0.01;
+  const shift: [number, number, number] = [0, 0, 0];
+  shift[axis] = (low ? -1 : 1) * (box[size] + clear);
+  return shift;
 }
 
 /** Drawer sides also open to the left and right; the runner pair keeps the middle of its drawer. */

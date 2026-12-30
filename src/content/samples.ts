@@ -238,8 +238,8 @@ const ALL: Sample[] = [
     style: "zamonaviy",
     spec: {
       kind: "kitchen", width: 2800, height: 2250, depth: 600, counterHeight: 870, upperDepth: 320, mount: "wall-to-wall",
-      lower: [{ type: "drawers", width: 600 }, { type: "sink", width: 800 }, { type: "dishwasher", width: 600 }, { type: "oven", width: 600 }, { type: "door", width: 200 }],
-      upper: [{ type: "door", width: 600 }, { type: "door", width: 800 }, { type: "door", width: 600 }, { type: "hood", width: 600 }, { type: "open", width: 200 }],
+      lower: [{ type: "drawers", width: 400 }, { type: "sink", width: 600 }, { type: "dishwasher", width: 600 }, { type: "oven", width: 600 }, { type: "hob", width: 600 }],
+      upper: [{ type: "door", width: 400 }, { type: "door", width: 600 }, { type: "open", width: 600 }, { type: "door", width: 600 }, { type: "hood", width: 600 }],
     },
     selection: { tier: "medium", variant: 1 },
   },
@@ -264,8 +264,8 @@ const ALL: Sample[] = [
     style: "klassik",
     spec: {
       kind: "kitchen", width: 3400, height: 2300, depth: 600, counterHeight: 880, upperDepth: 340, mount: "freestanding",
-      lower: [{ type: "door", width: 400 }, { type: "sink", width: 800 }, { type: "dishwasher", width: 600 }, { type: "drawers", width: 600 }, { type: "oven", width: 600 }, { type: "drawers", width: 400 }],
-      upper: [{ type: "door", width: 400 }, { type: "door", width: 800 }, { type: "open", width: 600 }, { type: "door", width: 600 }, { type: "hood", width: 600 }, { type: "door", width: 400 }],
+      lower: [{ type: "door", width: 400 }, { type: "sink", width: 600 }, { type: "dishwasher", width: 600 }, { type: "drawers", width: 600 }, { type: "hob", width: 600 }, { type: "oven", width: 600 }],
+      upper: [{ type: "door", width: 400 }, { type: "door", width: 600 }, { type: "open", width: 600 }, { type: "door", width: 600 }, { type: "hood", width: 600 }, { type: "door", width: 600 }],
     },
     selection: { tier: "premium", variant: 2 },
   },

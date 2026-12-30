@@ -59,6 +59,21 @@ export const engine = {
     desk: "Yozuv stoli",
     kitchen: "Oshxona",
   } satisfies Record<FurnitureKind, string>,
+  kitchen: {
+    lower: "Pastki qator",
+    upper: "Ustki qator",
+    or: " yoki ",
+    modules: {
+      door: "Eshikli shkaf",
+      drawers: "Tortma",
+      sink: "Moyka",
+      hob: "Plita",
+      oven: "Duxovka",
+      dishwasher: "Idish yuvgich",
+      open: "Ochiq tokcha",
+      hood: "Havo tortgich",
+    },
+  },
   hardware: {
     confirmat: "Konfirmat",
     dowel: "Shkant",
@@ -91,7 +106,7 @@ export const engine = {
       fix: "Hozircha boshqa turni tanlang",
     },
     invalidSpec: {
-      message: "Shkaf maʼlumotlari toʻliq emas",
+      message: "Mebel maʼlumotlari toʻliq emas",
       fix: "Oʻlcham, boʻlim va eshik tanlovini qayta kiriting",
     },
     notInteger: {
@@ -116,6 +131,96 @@ export const engine = {
         `Bitta boʻlim ichi ${width} chiqyapti. ${max} dan keng boʻlsa, eshik osilib qoladi, tokcha va shtanga egiladi`,
       fix: (minSections: number, width: string) => `Eni ${width} shkafga kamida ${minSections} ta boʻlim qiling`,
     },
+    columnTooWide: {
+      message: (max: string) => `Bitta boʻlim ichi ${max} dan keng chiqyapti: tokcha egiladi, eshik osilib qoladi`,
+      fix: (min: number) => `Boʻlimlar sonini kamida ${min} ta qiling`,
+    },
+    kneeRoom: (knees: string, width: string) => ({
+      message: `Oyoq uchun joy qolmayapti: tortmalar orasida kamida ${knees} kerak`,
+      fix: `Enini kamida ${width} qiling yoki bir tomoniga oddiy yon devor tanlang`,
+    }),
+    tvOnlyLow: (low: string) => ({
+      message: "Yuqori qismi tanlanmagan, boʻyi pastki tumba boʻyidan farq qilyapti",
+      fix: `Boʻyini ${low} qiling yoki yuqoriga tokcha yo shkafcha qoʻshing`,
+    }),
+    tvTooLow: (min: string) => ({
+      message: "Tumba, televizor va yuqori qism bu boʻyga sigʻmaydi",
+      fix: `Boʻyini kamida ${min} qiling yoki yuqori qismini olib tashlang`,
+    }),
+    lowTooThin: (min: string) => ({
+      message: "Tumba juda past: ichiga tortma ham, eshik ham sigʻmaydi",
+      fix: `Tumba boʻyini kamida ${min} qiling yoki uni tsokolga oʻrnating`,
+    }),
+    screenTooWide: (inches: number, width: string) => ({
+      message: `${inches} dyuymli televizor (${width}) tumbadan keng`,
+      fix: `Enini kamida ${width} qiling yoki kichikroq televizor tanlang`,
+    }),
+    modulesSum: (row: string, sum: string, width: string) => ({
+      message: `${row} modullari jami ${sum}, oshxona eni esa ${width}`,
+      fix: `Modullar enini qoʻshganda ${width} chiqsin`,
+    }),
+    noUpper: (height: string) => ({
+      message: "Ustki shkaflar yoʻq, boʻyi stol usti balandligidan farq qilyapti",
+      fix: `Boʻyini ${height} qiling yoki ustki shkaf qoʻshing`,
+    }),
+    upperTooLow: (min: string) => ({
+      message: "Ustki shkaflarga joy yetmaydi",
+      fix: `Boʻyini kamida ${min} qiling yoki ustki shkaflarni olib tashlang`,
+    }),
+    onlyOne: (name: string) => ({
+      message: `${name} bittadan koʻp boʻlmasligi kerak`,
+      fix: "Ortiqchasini oddiy shkaf yoki tortmaga almashtiring",
+    }),
+    moduleTooNarrow: (name: string, min: string) => ({
+      message: `${name} moduli juda tor`,
+      fix: `Enini kamida ${min} qiling`,
+    }),
+    moduleExact: (name: string, size: string) => ({
+      message: `${name} moduli aynan ${size} boʻlishi kerak`,
+      fix: `Enini ${size} qiling, qolganini qoʻshni modulga bering`,
+    }),
+    ovenHeight: (min: string) => ({
+      message: "Duxovka bu balandlikka sigʻmaydi",
+      fix: `Stol usti balandligini kamida ${min} qiling`,
+    }),
+    dishwasherWidth: (sizes: string, atEnd: boolean) => ({
+      message: atEnd
+        ? "Chetdagi idish yuvgich yoniga stol ustini ushlaydigan taxta qoʻyiladi, joy eni shunga mos emas"
+        : "Idish yuvgich joyining eni mos emas",
+      fix: `Enini ${sizes} qiling`,
+    }),
+    needsCabinet: {
+      message: "Stol ustini ushlaydigan shkaf yoʻq",
+      fix: "Kamida bitta eshikli yoki tortmali modul qoʻshing",
+    },
+    hobBySink: {
+      message: "Plita moykaga yopishib turibdi: suv sachraydi va xavfli",
+      fix: "Orasiga kamida bitta modul qoʻying",
+    },
+    hoodAside: {
+      message: "Havo tortgich plita ustida emas",
+      fix: "Havo tortgichni plita yoki duxovka ustiga suring",
+    },
+    invalidModules: {
+      message: "Buyurtma maʼlumotlari toʻliq emas",
+      fix: "Oʻlcham, boʻlim va qatorlarni qayta tanlang",
+    },
+    drawersTooLow: (max: number) => ({
+      message: "Tortmalar juda past chiqyapti, qutisiga joy qolmayapti",
+      fix: `Qatorlar sonini ${max} tagacha kamaytiring yoki boʻyini oshiring`,
+    }),
+    drawersTooHigh: (height: string, min: number) => ({
+      message: `Tortma oldining boʻyi ${height} chiqyapti: ogʻir boʻladi va oldinga ogʻadi`,
+      fix: `Qatorlar sonini kamida ${min} ta qiling`,
+    }),
+    rowsTooLow: (min: string, max: number) => ({
+      message: `Qatorlar juda past chiqyapti, orasida kamida ${min} kerak`,
+      fix: `Qatorlar sonini ${max} tagacha kamaytiring yoki boʻyini oshiring`,
+    }),
+    closedRows: (rows: number) => ({
+      message: "Eshikli qatorlar soni jami qatorlardan koʻp",
+      fix: `Eshikli qatorlarni ${rows} tagacha kamaytiring`,
+    }),
     drawerTooNarrow: {
       message: (section: number, width: string, min: string) =>
         `${section}-boʻlim tortma uchun tor: ichi ${width}, eshik ortidagi tortmaga kamida ${min} kerak`,
@@ -125,28 +230,29 @@ export const engine = {
     drawerDepth: {
       message: "Tortma uchun chuqurlik yetmaydi",
       fix: (depth: string) => `Chuqurligini kamida ${depth} qiling yoki tortma oʻrniga tokcha tanlang`,
+      fixBy: (more: string) => `Chuqurligini ${more} ga oshiring yoki tortma oʻrniga tokcha tanlang`,
     },
     partTooBig: {
       message: (part: string, a: string, b: string) => `${part} (${a} × ${b}) bitta listga sigʻmaydi`,
       fix: "Boʻlim qoʻshing, shunda detallar kichrayadi",
     },
     placeTooSmall: {
-      message: (size: string, min: string) => `Joy shkaf uchun kichik: ${size.toLowerCase()} kamida ${min} boʻlishi kerak`,
+      message: (size: string, min: string) => `Joy mebel uchun kichik: ${size.toLowerCase()} kamida ${min} boʻlishi kerak`,
       fix: "Boshqa joyni oʻlchang",
       fixWidth: "Boshqa joyni oʻlchang yoki joy ikki devor orasida boʻlsa, devordan devorgacha turini tanlang",
     },
     exceedsRoom: {
-      message: (size: string, max: string) => `Shkaf joyga sigʻmaydi: ${size.toLowerCase()} ${max} dan oshmasligi kerak`,
-      messageCeiling: (max: string) => `Shkaf shiftdan baland: shift balandligi ${max}, shkaf bundan oshmasligi kerak`,
+      message: (size: string, max: string) => `Mebel joyga sigʻmaydi: ${size.toLowerCase()} ${max} dan oshmasligi kerak`,
+      messageCeiling: (max: string) => `Mebel shiftdan baland: shift balandligi ${max}, mebel bundan oshmasligi kerak`,
       messageClearance: (max: string, clearance: string) =>
-        `Shkaf joyga sigʻmaydi: eni ${max} dan oshmasligi kerak, ikki yondan ${clearance} boʻsh joy qoladi`,
+        `Mebel joyga sigʻmaydi: eni ${max} dan oshmasligi kerak, ikki yondan ${clearance} boʻsh joy qoladi`,
       fix: (size: string, max: string) => `${size}ni ${max} yoki undan kichik qiling`,
     },
     wallGap: {
-      message: (gap: string) => `Shkaf ikki devor orasiga kirmay qolishi mumkin, eniga jami ${gap} boʻsh joy kerak`,
+      message: (gap: string) => `Mebel ikki devor orasiga kirmay qolishi mumkin, eniga jami ${gap} boʻsh joy kerak`,
     },
     cannotTilt: {
-      message: "Shkaf yotqizib yigʻiladi, tik turgʻizishda shiftga tegib qoladi",
+      message: "Mebel yotqizib yigʻiladi, tik turgʻizishda shiftga tegib qoladi",
       fix: (height: string) => `Boʻyini ${height} yoki undan past qiling`,
       fixDepth: "Chuqurligini kamaytiring yoki shifti balandroq joy tanlang",
     },

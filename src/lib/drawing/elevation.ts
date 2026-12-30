@@ -1,4 +1,4 @@
-import type { Drawing, Drawings, NumberedPart, Part } from "@/lib/contracts";
+import type { Drawing, DrawingInput, Drawings, NumberedPart, Part } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
 import { colorOf, shade } from "./exploded";
 import { FONT, HAIR, INK, LINE, PAPER, Sheet, n, scaleFor, scaleText, textWidth, mm } from "./svg";
@@ -37,9 +37,13 @@ function clearHeights(flats: Pick<Flat, "v" | "h">[]): [number, number][] {
   return gaps;
 }
 
+/** From the floor to the highest board: a desk may carry a shelf over its own height. */
+const heightOf = (build: DrawingInput["build"]) => Math.max(build.spec.height, ...build.parts.map((p) => p.y + p.h));
+
 export const front: Drawings["front"] = ({ build, parts }, options = {}): Drawing => {
   const doors = options.doors ?? false;
-  const { width: W, height: H } = build.spec;
+  const { width: W } = build.spec;
+  const H = heightOf(build);
   const rows = rowsById(parts);
   const s = 1 / scaleFor([W, H], [PAPER.width - LEFT - 6, 150 - TOP - BOTTOM]);
   const [ox, oy] = [LEFT, TOP + H * s];
@@ -92,7 +96,8 @@ export const front: Drawings["front"] = ({ build, parts }, options = {}): Drawin
 
 /** The cut runs through the middle of a section; the viewer looks to the left, the front is on the left. */
 export const side: Drawings["side"] = ({ build, parts }, options = {}): Drawing => {
-  const { height: H, depth: D } = build.spec;
+  const { depth: D } = build.spec;
+  const H = heightOf(build);
   const rows = rowsById(parts);
   const uprights = [...new Set(build.parts.filter((p) => p.name === "side" || p.name === "divider").map((p) => p.x))].sort((a, b) => a - b);
   const section = Math.max(0, Math.min(options.section ?? 0, uprights.length - 2));
@@ -131,8 +136,8 @@ export const side: Drawings["side"] = ({ build, parts }, options = {}): Drawing 
   sheet.dimension(ox, ox + D * s, TOP - 5, D);
   sheet.dimension(oy - H * s, oy, LEFT - 5, H, { upright: true });
   sheet.add(`<path d="M${n(ox - 4)} ${n(oy)}H${n(x(0) + 4)}" stroke="${INK}" stroke-width="${LINE}"/>`);
-  sheet.text(t.explode.drawing.ends.front, ox, oy + 3, { anchor: "start", color: "#565b61", weight: 560 });
-  sheet.text(t.explode.drawing.ends.back, x(0), oy + 3, { anchor: "end", color: "#565b61", weight: 560 });
+  sheet.text(t.explode.drawing.ends.front, ox + 4, oy + 3, { anchor: "end", color: "#565b61", weight: 560 });
+  sheet.text(t.explode.drawing.ends.back, x(0) - 4, oy + 3, { anchor: "start", color: "#565b61", weight: 560 });
   sheet.text(scaleText(1 / s), width, height - 2, { anchor: "end", color: "#565b61", weight: 560 });
   return sheet.done(width, height, s, t.explode.drawing.side(section + 1));
 };

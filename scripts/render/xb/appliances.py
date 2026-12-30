@@ -130,10 +130,9 @@ def hob(thing, palette, extra):
 def oven(thing, palette, extra):
     x, y, z, w, h, d = corner(thing)
     s = steel()
-    box("oven body", x + 14, y + 6, z, w - 28, h - 12, d - 22, mat.plain("oven inside", "#1a1b1c", 0.7), 1)
     panel = 92
-    box("oven panel", x, y + h - panel, z + d - 22, w, panel, 22, s, 1.5)
-    box("oven door", x, y, z + d - 22, w, h - panel - 4, 22, black_glass(), 2)
+    box("oven panel", x, y + h - panel, z, w, panel, d, s, 1.5)
+    box("oven door", x, y, z, w, h - panel - 4, d, black_glass(), 2)
     box("oven clock", x + w / 2 - 62, y + h - panel + 26, z + d, 124, 40, 0.8, black_glass(), 0.3)
     for k in (0.13, 0.25, 0.75, 0.87):
         knob = lathe("knob", [(0, 0), (19, 0), (18, 20), (0, 21)], s, (0, 0, 0), 32)
@@ -148,9 +147,8 @@ def oven(thing, palette, extra):
 def dishwasher(thing, palette, extra):
     x, y, z, w, h, d = corner(thing)
     s = steel()
-    box("dishwasher body", x + 6, y, z, w - 12, h, d - 22, mat.plain("machine", "#2a2b2c", 0.6), 1)
-    box("dishwasher door", x, y, z + d - 22, w, h - 74, 22, s, 2)
-    box("dishwasher panel", x, y + h - 70, z + d - 22, w, 70, 22, s, 2)
+    box("dishwasher door", x, y, z, w, h - 74, d, s, 2)
+    box("dishwasher panel", x, y + h - 70, z, w, 70, d, s, 2)
     tube("dishwasher handle", [(x + 60, y + h - 120, z + d + 34), (x + w - 60, y + h - 120, z + d + 34)], 7, s)
     for bx in (x + 80, x + w - 80):
         tube("dishwasher handle", [(bx, y + h - 120, z + d - 1), (bx, y + h - 120, z + d + 34)], 5, s)
