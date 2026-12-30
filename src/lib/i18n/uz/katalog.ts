@@ -79,7 +79,7 @@ export const katalog = {
   },
   card: {
     tier: (name: string) => `${name} byudjet`,
-    open: "ochiq, eshiksiz",
+    open: "ochiq",
     withTop: (top: string) => `ustki javoni bilan boʻyi ${top} mm`,
   },
   own: {
@@ -137,6 +137,8 @@ export const katalog = {
     hardwareWord: "mahkamlagich",
     apartText: "Rasmdagi har taxta va har vint hisobdan olingan, oldinda uchib yurgani ham. Roʻyxatdagi son bilan rasmdagi son bir xil, bir qismi taxtalar ortida qolgan.",
     apartAlt: (title: string) => `${title}, detallarga ajratilgan`,
+    numbered: "Katta qilib, raqamlari bilan",
+    whole: "Toʻliq koʻrish",
     letters: "Harflar mahkamlagichlarni bildiradi: petlya, vint, tokcha tayanchi va boshqalar.",
     tryApart: "Oʻzim ajratib koʻraman",
     backToPicture: "Rasmga qaytish",
@@ -184,6 +186,7 @@ export const katalog = {
       price: "Bir xil shkaf narxi",
     },
     priceNote: (size: string) => `${size} mm shkaf, faqat eshigi va old tomoni boshqa`,
+    moreRows: "Yana: nima ekani, qayerga mosligi, tozalash",
     gap: (sum: string) => `Farqi ${sum}`,
     priceNone: "Shkafga ishlatilmaydi",
     wholeSheet: "Taxta butun list bilan olinadi, shuning uchun narx sakrab oʻzgaradi.",

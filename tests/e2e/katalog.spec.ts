@@ -134,7 +134,9 @@ test("two materials are compared and the pair is in the address", async ({ page 
   await page.goto("/materiallar");
   await page.getByLabel("Oʻngdagi material").selectOption("mirror");
   await expect(page).toHaveURL(/a=ldsp-white&b=mirror/);
-  await expect(page.getByRole("table")).toContainText("buyurtma qilinadigan koʻzgu");
+  await expect(page.getByRole("table").first()).toContainText("Koʻzgu");
+  await page.getByText("Yana: nima ekani").click();
+  await expect(page.getByRole("table").last()).toContainText("buyurtma qilinadigan koʻzgu");
   await page.goto("/materiallar?a=hazil&b=veneer-oak");
   await expect(page.getByLabel("Chapdagi material")).toHaveValue("ldsp-white");
 });

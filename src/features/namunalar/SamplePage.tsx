@@ -163,7 +163,7 @@ function Apart({ facts }: { facts: SampleFacts }) {
   const { sample, build, parts, partCount, hardware, hardwareCount } = facts;
   const id = sampleRender(sample.slug).apart;
   const drawn = findRender(id) ? null : drawings.exploded({ build, selection: sample.selection, parts, plan: explode(build) }, { t: 1 }).svg;
-  const picture = drawn && onScreen(drawn).replace(LETTER_LINE, '<g class="letter">$1</g>$2');
+  const picture = drawn && onScreen(drawn).replace(LINE_OF_BUBBLE, '<g class="to-$3">$1</g>$2');
   return (
     <section aria-labelledby="apart" className="bg-ember-night text-paper">
       <ApartPicture id={id} drawing={picture} spec={sample.spec} selection={sample.selection} alt={text.apartAlt(sample.title)}>
@@ -262,8 +262,8 @@ const Count = ({ value, word }: { value: number; word: string }) => (
 );
 
 /** The scale is true on paper only. */
-/** The line from a letter to its fastener, as src/lib/drawing/svg.ts writes it: hidden on a phone together with the letter. */
-const LETTER_LINE = /(<path [^>]*stroke-opacity="\.75"\/><path [^>]*\/><circle [^>]*\/>)(<g class="bubble" data-letter)/g;
+/** The line from a number or letter to its piece, as src/lib/drawing/svg.ts writes it: goes together with its bubble. */
+const LINE_OF_BUBBLE = /(<path [^>]*stroke-opacity="\.75"\/><path [^>]*\/><circle [^>]*\/>)(<g class="bubble" data-(letter|no))/g;
 const onScreen = (svg: string) => svg.replace(/<text[^>]*>M 1:[^<]*<\/text>/g, "");
 
 function Sizes({ facts }: { facts: SampleFacts }) {

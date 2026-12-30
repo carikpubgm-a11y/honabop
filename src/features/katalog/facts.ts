@@ -2,6 +2,7 @@ import {
   type PartName,
   HARDWARE_TYPES,
   TIERS,
+  VARIANTS,
   isWardrobe,
   kindOf,
   type FurnitureBuild,
@@ -133,7 +134,7 @@ export function cardOf(sample: Sample): CardFacts {
   // Open furniture for clothes is seen by its boards: naming the material of its few drawers would mislead.
   const open = (kind === "walk-in" || kind === "wardrobe") && !build.parts.some((part) => part.name === "door");
   const fronted = !open && build.parts.some((part) => FRONTS.has(part.name));
-  return { slug: sample.slug, title: sample.title, kind, front: fronted ? front : null, width, height, depth, price: price.total, days: price.leadDays, tier: sample.selection.tier, top: top > height + 20 ? Math.round(top) : null, style: sample.style, color, ratio };
+  return { slug: sample.slug, title: sample.title, kind, front: fronted ? front : VARIANTS[sample.selection.tier][sample.selection.variant].body, open: !fronted, width, height, depth, price: price.total, days: price.leadDays, tier: sample.selection.tier, top: top > height + 20 ? Math.round(top) : null, style: sample.style, color, ratio };
 }
 
 /** The cheapest sample of a kind: "from" prices are prices of something one can open. */

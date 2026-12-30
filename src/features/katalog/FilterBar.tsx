@@ -47,10 +47,9 @@ export function FilterBar({ cards, filter, onChange }: FilterBarProps) {
       {filter.kind ? <Chosen name={words.kind} shown={t.katalog.kinds[filter.kind].short} onClear={drop("kind")} /> : null}
       {pick("width", words.width, offered.width, words.widths)}
       {pick("budget", words.budget, offered.budget, words.budgets)}
-      {pick("style", words.style, offered.style, (style) => words.styles[style])}
       {offered.color.length > 1 ? (
-        <div role="group" aria-label={words.color} className="flex items-center md:ml-4">
-          <span aria-hidden className="pr-1 font-medium">
+        <div role="group" aria-label={words.color} className="flex items-center md:mx-3">
+          <span aria-hidden className="pl-1 pr-1 font-medium">
             {words.color}
           </span>
           {offered.color.map((color) => {
@@ -72,6 +71,7 @@ export function FilterBar({ cards, filter, onChange }: FilterBarProps) {
         </div>
       ) : null}
       {filter.color ? <Chosen name={words.color} shown={words.colors[filter.color]} onClear={drop("color")} /> : null}
+      {pick("style", words.style, offered.style, (style) => words.styles[style])}
     </div>
   );
 }

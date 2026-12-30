@@ -15,6 +15,8 @@ import { usedAsBody, whereUsed } from "./words";
 
 const text = t.katalog.materials;
 const names = t.engine.materials;
+/** Boards are shown closer, down to their sawn edge; a mirror and glass have none. */
+const hasCore = (id: MaterialText["id"]) => id !== "mirror" && id !== "glass-alu";
 const link = "inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite";
 
 export function MaterialsPage() {
@@ -41,15 +43,16 @@ export function MaterialsPage() {
           {TIERS.map((tier) => {
             const group = rows.filter(({ id }) => frontTiersOf(id)[0] === tier);
             return (
-              <div key={tier} className="mt-10 grid gap-x-8 gap-y-5 border-t border-line pt-6 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,4.4fr)]">
-                <h3 className="display text-head">{text.tier(t.configurator.budget.tiers[tier].title)}</h3>
+              <div key={tier} className="mt-12 md:mt-16">
+                <h3 className="display mb-5 text-title">{text.tier(t.configurator.budget.tiers[tier].title)}</h3>
                 <ul className={cx("grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6", group.length > 2 && "md:grid-cols-3")}>
                   {group.map((item) => (
                     <li key={item.id} className={cx("group flex flex-col", group.length % 2 === 1 && "max-md:last:col-span-2")}>
-                      <div className={cx("aspect-square overflow-hidden rounded-sm", group.length % 2 === 1 && "max-md:group-last:aspect-[3/2]")}>
-                        <Swatch id={item.id} sizes="(min-width: 768px) 36vw, 46vw" />
+                      <div className={cx("aspect-square overflow-hidden rounded-sm max-md:[&_figcaption]:hidden", group.length > 2 ? "max-md:group-last:aspect-[3/2] md:aspect-[4/3]" : "md:aspect-[3/2]")}>
+                        <Swatch id={item.id} sizes="(min-width: 768px) 46vw, 60vw" className={hasCore(item.id) ? "md:[&_img]:origin-[45%_100%] md:[&_img]:scale-130" : undefined} />
                       </div>
-                      <h4 className="mt-3 font-semibold text-lg leading-tight md:text-xl">{names[item.id]}</h4>
+                      <p className="mt-1 text-sm text-graphite-soft md:hidden">{t.common.render}</p>
+                      <h4 className="mt-1 md:mt-3 font-semibold text-lg leading-tight md:text-xl">{names[item.id]}</h4>
                       {item.price === null ? null : (
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
                           <span className="display text-[1.5rem]">{item.price === least ? text.cheapest(formatSom(least)) : text.dearer(formatSom(item.price - least))}</span>

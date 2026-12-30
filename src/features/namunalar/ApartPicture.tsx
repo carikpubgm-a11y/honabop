@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 import { Button, RenderImage, Slider } from "@/components/ui";
 import type { FurnitureSpec, TierSelection } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 
 const text = t.katalog.sample;
@@ -25,6 +26,7 @@ interface ApartPictureProps {
 /** The exploded picture; on request the real pieces, moved by hand. */
 export function ApartPicture({ id, drawing, spec, selection, alt, children }: ApartPictureProps) {
   const [live, setLive] = useState(false);
+  const [large, setLarge] = useState(false);
   const [share, setShare] = useState(100);
   return (
     <div className="ember-stage relative overflow-hidden [--glow-y:135%]">
@@ -52,8 +54,21 @@ export function ApartPicture({ id, drawing, spec, selection, alt, children }: Ap
         </>
       ) : drawing ? (
         <figure className="page-x relative pb-10 pt-6">
-          <div role="img" aria-label={alt} className="mx-auto max-w-[60rem] max-md:-mx-3 max-md:[&_.bubble]:origin-center max-md:[&_.bubble]:scale-175 max-md:[&_.bubble]:[transform-box:fill-box] max-md:[&_.letter]:hidden max-md:[&_[data-letter]]:hidden [&_svg]:h-auto [&_svg]:max-h-[80svh] [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: drawing }} />
-          <figcaption className="absolute bottom-3 right-5 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.katalog.drawing}</figcaption>
+          {/* A phone shows the whole picture first; its numbers come with the large one, which is moved by the finger. */}
+          <div
+            role="img"
+            aria-label={alt}
+            tabIndex={large ? 0 : undefined}
+            className={cx(
+              "mx-auto max-w-[60rem] md:[&_svg]:max-h-[80svh] md:[&_svg]:w-full [&_svg]:h-auto max-md:[&_.to-letter]:hidden max-md:[&_[data-letter]]:hidden",
+              large ? "max-md:-mx-5 max-md:overflow-x-auto max-md:px-5 max-md:[&_svg]:w-[40rem] max-md:[&_svg]:max-w-none" : "max-md:-mx-3 max-md:[&_.bubble]:hidden max-md:[&_.to-no]:hidden",
+            )}
+            dangerouslySetInnerHTML={{ __html: drawing }}
+          />
+          <button type="button" onClick={() => setLarge(!large)} className="mt-3 min-h-11 font-semibold underline decoration-paper/50 decoration-2 underline-offset-4 focus-visible:outline-paper md:hidden">
+            {large ? text.whole : text.numbered}
+          </button>
+          <figcaption className="absolute bottom-3 right-5 max-md:bottom-12 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.katalog.drawing}</figcaption>
         </figure>
       ) : (
         <RenderImage id={id} alt={alt} sizes="(min-width: 768px) 100vw, 130vw" className="md:-mt-12 max-md:[&_img]:scale-112 [&_img]:[mask-image:linear-gradient(transparent,#000_16%)]" />

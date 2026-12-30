@@ -20,6 +20,11 @@ interface CompareProps {
   priceNote: string;
 }
 
+interface Question {
+  name: string;
+  answer: (row: MaterialRow) => ReactNode;
+}
+
 const START = { a: "ldsp-white", b: "veneer-oak" } as const;
 
 const Told = ({ short, children }: { short: string; children: ReactNode }) => (
@@ -51,26 +56,60 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
         <SamplePriceTag />
       </span>
     );
-  const questions: { name: string; answer: (row: MaterialRow) => ReactNode }[] = [
+  const first: Question[] = [
     { name: text.rows.price, answer: price },
-    { name: text.rows.what, answer: (row) => row.what },
-    { name: text.rows.good, answer: (row) => row.good },
     { name: text.rows.bad, answer: (row) => row.bad },
     { name: text.rows.wet, answer: (row) => <Told short={row.short.wet}>{row.wet}</Told> },
     { name: text.rows.scratch, answer: (row) => <Told short={row.short.scratch}>{row.scratch}</Told> },
+  ];
+  const rest: Question[] = [
+    { name: text.rows.what, answer: (row) => row.what },
+    { name: text.rows.good, answer: (row) => row.good },
     { name: text.rows.clean, answer: (row) => row.clean },
     { name: text.rows.budget, answer: (row) => row.used },
   ];
+  const table = (questions: Question[]) => (
+    <table className="w-full table-fixed text-left align-top md:text-lg">
+      <thead className="sr-only">
+        <tr>
+          <th scope="col">{names[pair.a.id]}</th>
+          <th scope="col">{names[pair.b.id]}</th>
+        </tr>
+      </thead>
+      {questions.map(({ name, answer }) => (
+        <tbody key={name} className="border-t border-line first-of-type:border-t-0">
+          <tr>
+            <th colSpan={2} scope="rowgroup" className="pt-4 text-base font-normal text-graphite-soft">
+              {name}
+            </th>
+          </tr>
+          <tr>
+            <td className="hyphens-auto pb-5 pr-3 pt-1 align-top md:pr-12">{answer(pair.a)}</td>
+            <td className="hyphens-auto pb-5 pl-3 pt-1 align-top md:pl-12">{answer(pair.b)}</td>
+          </tr>
+          {name === text.rows.price ? (
+            <tr>
+              <td colSpan={2} className="pb-6 align-top">
+                {gap > 0 ? <strong className="display block text-head">{text.gap(formatSom(gap))}</strong> : null}
+                <span className="mt-2 block max-w-[80ch] text-base text-graphite-soft">{priceNote}</span>
+              </td>
+            </tr>
+          ) : null}
+        </tbody>
+      ))}
+    </table>
+  );
   return (
     <section aria-label={text.compare} id="solishtirish" className="scroll-mt-4">
       <div className="grid grid-cols-2">
         {(["a", "b"] as const).map((key) => (
           <div key={key}>
-            <div className="aspect-square overflow-hidden md:aspect-auto md:h-[clamp(18rem,48svh,30rem)]">{pictures[pair[key].id]}</div>
+            <div className="aspect-square overflow-hidden max-md:[&_figcaption]:hidden md:aspect-auto md:h-[clamp(18rem,48svh,30rem)]">{pictures[pair[key].id]}</div>
           </div>
         ))}
       </div>
       <div className="page-x pb-16 pt-3 md:pb-24 md:pt-5">
+        <p className="pb-2 text-sm text-graphite-soft md:hidden">{t.common.render}</p>
         <div className="mb-1 grid grid-cols-2 md:mb-3">
           {(["a", "b"] as const).map((key) => (
           <label key={key} className={key === "a" ? "pr-1.5 md:pr-12" : "pl-1.5 md:pl-12"}>
@@ -100,35 +139,16 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
         <p role="status" className={pair.a.id === pair.b.id ? "mb-6 text-lg" : "sr-only"}>
           {pair.a.id === pair.b.id ? text.same : `${names[pair.a.id]}, ${names[pair.b.id]}`}
         </p>
-        <table className="w-full table-fixed text-left align-top md:text-lg">
-          <thead className="sr-only">
-            <tr>
-              <th scope="col">{names[pair.a.id]}</th>
-              <th scope="col">{names[pair.b.id]}</th>
-            </tr>
-          </thead>
-          {questions.map(({ name, answer }) => (
-            <tbody key={name} className="border-t border-line first-of-type:border-t-0">
-              <tr>
-                <th colSpan={2} scope="rowgroup" className="pt-4 text-base font-normal text-graphite-soft">
-                  {name}
-                </th>
-              </tr>
-              <tr>
-                <td className="hyphens-auto pb-5 pr-3 pt-1 align-top md:pr-12">{answer(pair.a)}</td>
-                <td className="hyphens-auto pb-5 pl-3 pt-1 align-top md:pl-12">{answer(pair.b)}</td>
-              </tr>
-              {name === text.rows.price ? (
-                <tr>
-                  <td colSpan={2} className="pb-6 align-top">
-                    {gap > 0 ? <strong className="display block text-head">{text.gap(formatSom(gap))}</strong> : null}
-                    <span className="mt-2 block max-w-[80ch] text-base text-graphite-soft">{priceNote}</span>
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          ))}
-        </table>
+        {table(first)}
+        <details className="group border-y border-line">
+          <summary className="flex min-h-14 items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+            {text.moreRows}
+            <svg viewBox="0 0 12 8" className="w-4 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="m1 1 5 5 5-5" />
+            </svg>
+          </summary>
+          {table(rest)}
+        </details>
       </div>
     </section>
   );

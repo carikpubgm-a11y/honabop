@@ -17,7 +17,7 @@ const text = t.katalog;
 const widthLimits = (kind: FurnitureKind) => (kind === "wardrobe" ? LIMITS.width : KIND_LIMITS[kind].width);
 
 /** On a phone these get their upright picture; low and wide furniture stays whole only in the wide one. */
-const TALL = new Set<FurnitureKind>(["wardrobe", "walk-in", "bookcase"]);
+const TALL = new Set<FurnitureKind>(["walk-in", "bookcase"]);
 
 /** Words that stand left of a picture which runs to the right edge. */
 const LEFT = "grid gap-3 px-5 pt-6 md:pl-[max(4vw,calc(50vw-44rem))] md:pr-8 md:pt-0";
@@ -117,7 +117,7 @@ function Scene({ kind, sizes, picture, ratio, words = "grid gap-3 pt-5", classNa
           )}
         </h2>
         <p className="max-w-[40ch] text-lg">{text.kinds[kind].why}</p>
-        <div className={small ? undefined : "md:mt-2"}>
+        <div className="md:mt-2">
           {ready ? (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="display text-head">{text.from(formatSom(cheapest.quote.total))}</span>
@@ -127,7 +127,7 @@ function Scene({ kind, sizes, picture, ratio, words = "grid gap-3 pt-5", classNa
             <p className="display text-head">{text.soon}</p>
           )}
           <p className={cx("mt-1.5", quiet)}>
-            {shown !== null && shown !== cheapest?.quote.total ? <span className="block">{text.index.pictured(formatSom(shown))}</span> : null}
+            {shown !== null ? <span className={cx("block", !dark && "text-graphite")}>{text.index.pictured(formatSom(shown))}</span> : null}
             {text.index.range(formatNumber(min), formatNumber(max))}
           </p>
           {ready ? (

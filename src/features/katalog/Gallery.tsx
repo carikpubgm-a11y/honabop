@@ -67,9 +67,9 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
         </div>
         {found.length === 0 ? <p className="mt-1 max-w-[56ch] text-graphite-soft">{text.filter.noneText(close.length)}</p> : null}
         <h2 className="sr-only">{text.filter.list}</h2>
-        <ul className={cx("mt-3 flex flex-wrap gap-x-4 gap-y-9 md:mt-4 md:gap-x-6 md:gap-y-12", large ? "[--row:15rem] md:[--row:21rem]" : "max-md:grid max-md:grid-cols-2 max-md:[grid-auto-flow:dense] md:[--row:20rem]")}>
+        <ul className={cx("mt-3 flex flex-wrap gap-x-4 gap-y-9 md:mt-4 md:gap-x-6 md:gap-y-12", "max-md:grid max-md:grid-cols-2 max-md:[grid-auto-flow:dense]", large ? "md:[--row:21rem]" : "md:[--row:20rem]")}>
           {list.map(({ card, misses }, i) => (
-            <Card key={card.slug} last={i === list.length - 1} card={card} misses={misses} picture={pictures[card.slug]} label={labels[card.slug]!} {...stand(card.slug)} large={large} />
+            <Card key={card.slug} last={i === list.length - 1} card={card} misses={misses} picture={pictures[card.slug]} label={labels[card.slug]!} {...stand(card.slug)} lead={large && i % 3 === 0} />
           ))}
           <OwnTile kind={kind} />
         </ul>
@@ -89,9 +89,9 @@ const PAIR = 1.2;
 /** LDSP and MDF stay capital. */
 const lower = (name: string) => (/^.[A-Z]/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1));
 
-function Card({ card, misses, picture, label, featured, flip, drawing, last, large }: { last: boolean; large: boolean; card: CardFacts; misses: Miss[]; picture: ReactNode; label: string; featured: boolean; /** Picture on the right. */ flip: boolean; drawing: ReactNode }) {
+function Card({ card, misses, picture, label, featured, flip, drawing, last, lead }: { last: boolean; /** Takes a whole row on a phone. */ lead: boolean; card: CardFacts; misses: Miss[]; picture: ReactNode; label: string; featured: boolean; /** Picture on the right. */ flip: boolean; drawing: ReactNode }) {
   // Two equal columns on a phone; what would be cut in one of them takes both.
-  const wide = !large && card.ratio > PAIR;
+  const wide = lead || card.ratio > PAIR;
   return (
     <li
       // The last one leaves the rest of its row to the tile beside it instead of growing over it.
@@ -99,7 +99,7 @@ function Card({ card, misses, picture, label, featured, flip, drawing, last, lar
       className={cx("group relative flex min-w-37 max-w-full flex-col", last && "md:max-w-(--cap)", wide && "max-md:col-span-2", featured && "md:mb-4 md:grid md:basis-full! md:items-stretch md:gap-x-10", featured && (flip ? "md:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]" : "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]"))}
       data-testid="sample-card"
     >
-      <div className={cx("aspect-(--ratio) overflow-hidden rounded-sm bg-paper-deep max-md:[&_figcaption]:hidden", !large && (wide ? "max-md:aspect-[3/2]" : "max-md:aspect-[6/5]"), featured && "md:aspect-[16/9]! md:w-full md:self-start", flip && "md:order-2")}>
+      <div className={cx("aspect-(--ratio) overflow-hidden rounded-sm bg-paper-deep max-md:[&_figcaption]:hidden", card.ratio > PAIR ? "max-md:aspect-[3/2]" : !lead && "max-md:aspect-[6/5]", featured && (card.ratio > PAIR ? "md:aspect-[16/9]!" : "md:aspect-[3/2]!"), featured && " md:w-full md:self-start", flip && "md:order-2")}>
         {picture}
       </div>
       <div className="flex grow flex-col">
@@ -124,7 +124,7 @@ function Card({ card, misses, picture, label, featured, flip, drawing, last, lar
         <span className="whitespace-nowrap">{text.size(card.width, card.height, card.depth)}</span> {t.common.mm}
         {card.top === null ? null : `, ${text.card.withTop(formatNumber(card.top))}`}
         <span className="block">
-          {text.card.tier(t.configurator.budget.tiers[card.tier].title)}, {card.front === null ? text.card.open : lower(t.engine.materials[card.front])}
+          {text.card.tier(t.configurator.budget.tiers[card.tier].title)}, {lower(t.engine.materials[card.front])}{card.open ? `, ${text.card.open}` : null}
         </span>
       </p>
       <p className={cx("flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-2", !featured && "mt-auto")}>

@@ -8,7 +8,7 @@ import { cardOf, cheapestOf, factsOf, samplesOf } from "./facts";
 import { FrontDrawing } from "./FrontDrawing";
 import { Gallery } from "./Gallery";
 import { KindTabs } from "./KindTabs";
-import { SamplePicture, pictureLabel, picturesFirst } from "./SamplePicture";
+import { SamplePicture, hasRender, pictureLabel, picturesFirst } from "./SamplePicture";
 
 const text = t.katalog;
 
@@ -16,8 +16,10 @@ export function KindPage({ kind }: { kind: FurnitureKind }) {
   const all = picturesFirst(samplesOf(kind));
   const cheapest = cheapestOf(kind);
   const pictures = Object.fromEntries(
-    all.map((sample) => [sample.slug, <SamplePicture key={sample.slug} sample={sample} ratio={factsOf(sample).ratio} sizes="(min-width: 768px) 50vw, 92vw" />]),
+    all.map((sample) => [sample.slug, <SamplePicture key={sample.slug} sample={sample} ratio={factsOf(sample).ratio} sizes={sample === all[0] ? "(min-width: 768px) 65vw, 92vw" : "(min-width: 768px) 38vw, 92vw"} />]),
   );
+  const lead = all[0]!;
+  const featured = hasRender(lead) ? { [lead.slug]: <FrontDrawing build={factsOf(lead).build} selection={lead.selection} /> } : {};
   const wall = Object.fromEntries(all.map((sample) => [sample.slug, <FrontDrawing key={sample.slug} build={factsOf(sample).build} selection={sample.selection} />]));
   return (
     <>
@@ -41,7 +43,7 @@ export function KindPage({ kind }: { kind: FurnitureKind }) {
             </div>
           </div>
         </div>
-        <Gallery kind={kind} cards={all.map(cardOf)} pictures={pictures} labels={Object.fromEntries(all.map((sample) => [sample.slug, pictureLabel(sample)]))} wall={wall} wallHeight={Math.max(...all.map((sample) => topOf(factsOf(sample).build)))} large />
+        <Gallery kind={kind} cards={all.map(cardOf)} pictures={pictures} labels={Object.fromEntries(all.map((sample) => [sample.slug, pictureLabel(sample)]))} featured={featured} wall={wall} wallHeight={Math.max(...all.map((sample) => topOf(factsOf(sample).build)))} large />
       </main>
       <SiteFooter />
     </>
