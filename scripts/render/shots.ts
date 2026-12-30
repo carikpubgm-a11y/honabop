@@ -69,7 +69,7 @@ export function allShots(): Shot[] {
       const sample = samples.find((item) => item.slug === slug && kindOf(item.spec) === kind);
       if (!sample) continue;
       add(`tur-${KIND_SLUGS[kind]}${suffix}`, (id) =>
-        roomScene({ id, design: sample, shape, room: sample.room, ...STAGING[sample.slug], ...(kind === "wardrobe" && { doors: "some" as const }), window: "left", yaw: sample.spec.mount === "wall-to-wall" ? 9 : suffix && kind === "wardrobe" ? 5 : 16, seed: 40 }),
+        roomScene({ id, design: sample, shape, room: sample.room, ...STAGING[sample.slug], ...(kind === "wardrobe" && { doors: "some" as const }), window: "left", yaw: sample.spec.mount === "wall-to-wall" ? (suffix ? 5 : 9) : suffix && kind === "wardrobe" ? 5 : 16, seed: 40 }),
       );
     }
   }
