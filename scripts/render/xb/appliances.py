@@ -136,6 +136,13 @@ def oven(thing, palette, extra):
     panel = 92
     box("oven panel", x, y + h - panel, z, w, panel, d, s, 1.5)
     box("oven door", x, y, z, w, h - panel - 4, d, black_glass(), 2)
+    # The pane inside the frame: a dim oven behind it, with the edges of two racks.
+    pane = mat.plain("oven pane", "#2b2622", 0.05, specular=0.9)
+    low, high = y + 55, y + h - panel - 105
+    box("oven pane", x + 58, low, z + d - 0.4, w - 116, high - low, 1.1, pane, 0.4)
+    rack = mat.plain("oven rack", "#4d4540", 0.3)
+    for k in (0.36, 0.64):
+        box("oven rack", x + 74, low + (high - low) * k, z + d + 0.6, w - 148, 3, 0.3, rack, 0)
     box("oven clock", x + w / 2 - 62, y + h - panel + 26, z + d, 124, 40, 0.8, black_glass(), 0.3)
     for k in (0.13, 0.25, 0.75, 0.87):
         knob = lathe("knob", [(0, 0), (19, 0), (18, 20), (0, 21)], s, (0, 0, 0), 32)
