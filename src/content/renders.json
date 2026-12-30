@@ -101,7 +101,7 @@
   {"id":"tur-kitob-javoni","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#938b70"},
   {"id":"tur-kitob-javoni-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#80745a"},
   {"id":"tur-kiyim-xonasi","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#afa08f"},
-  {"id":"tur-kiyim-xonasi-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#97826c"},
+  {"id":"tur-kiyim-xonasi-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#98826c"},
   {"id":"tur-komod","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#a79e82"},
   {"id":"tur-komod-telefon","width":1080,"height":1920,"widths":[640,1080],"color":"#9f977c"},
   {"id":"tur-oshxona","width":1920,"height":1080,"widths":[640,1280,1920],"color":"#b4aa9c"},
