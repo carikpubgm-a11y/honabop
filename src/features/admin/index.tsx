@@ -2,7 +2,7 @@
 
 import { notFound } from "next/navigation";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { Message, SamplePriceTag } from "@/components/ui";
+import { ButtonLink, Message, SamplePriceTag } from "@/components/ui";
 import { findRender } from "@/content/renders";
 import { samples } from "@/content/samples";
 import { kindOf, type DemoRequest, type MakerSummary } from "@/lib/contracts";
@@ -61,7 +61,7 @@ export function AdminPage({ check }: { check: boolean }) {
             type="button"
             aria-pressed={tab === key}
             onClick={() => setTab(key)}
-            className={cx("flex min-h-16 min-w-0 flex-wrap items-baseline justify-between gap-x-3 border-r border-line px-3 py-3 text-left last:border-r-0 sm:px-5", tab === key ? "bg-graphite font-semibold text-paper" : "hover:bg-paper-deep")}
+            className={cx("flex min-h-16 min-w-0 flex-col-reverse border-r border-line px-3 py-3 text-left last:border-r-0 sm:flex-row sm:items-baseline sm:justify-between sm:px-5", tab === key ? "bg-graphite font-semibold text-paper" : "hover:bg-paper-deep")}
           >
             {label} <span className="display text-[1.75rem]">{count}</span>
           </button>
@@ -78,7 +78,13 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="max-w-xl 
 
 function Requests({ list, reload }: { list: DemoRequest[]; reload: () => Promise<void> }) {
   const { busy, error, run } = useAction();
-  if (!list.length) return <Empty>{text.noRequests}</Empty>;
+  if (!list.length) return (
+    <div className="max-w-2xl">
+      <h2 className="text-head">{text.noRequests}</h2>
+      <p className="mt-2 text-lg text-graphite-soft">{text.noRequestsText}</p>
+      <ButtonLink tone="secondary" className="mt-5 min-h-12" href="/ustalar#demo">{text.toForm}</ButtonLink>
+    </div>
+  );
   // Whoever waits comes first, the newest on top.
   const sorted = [...list].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || b.createdAt.localeCompare(a.createdAt));
   const set = (id: string, status: DemoRequest["status"]) =>
@@ -122,7 +128,7 @@ function Requests({ list, reload }: { list: DemoRequest[]; reload: () => Promise
 function Makers({ list }: { list: MakerSummary[] }) {
   if (!list.length) return <Empty>{text.noMakers}</Empty>;
   return (
-    <ul className="max-w-5xl border-b border-line">
+    <ul className="border-b border-line">
       {list.map(({ id, slug, name, city, createdAt }) => (
         <li key={id} className="grid gap-x-8 gap-y-1 border-t border-line py-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-baseline">
           <h2 className="break-words text-[1.5rem]">{name}</h2>

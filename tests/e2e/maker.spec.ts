@@ -110,6 +110,21 @@ test("joint cutting takes a shelf piece, saves a sheet and puts the new offcuts 
   await expect(page.getByRole("button", { name: /Tuzatish: 2\s300 × 800/ })).toHaveCount(0);
 });
 
+test("a piece used from the shelf leaves it and can be put back", async ({ page }) => {
+  await page.goto("/usta/qoldiqlar");
+  await page.evaluate(() => localStorage.setItem("xonabop.demo.remnants", JSON.stringify([{ id: "a", material: "ldsp-white", a: 1400, b: 900, qty: 2, note: "", createdAt: new Date().toISOString() }])));
+  await page.reload();
+  const kept = () => page.evaluate(() => (JSON.parse(localStorage.getItem("xonabop.demo.remnants") ?? "[]") as { qty: number }[]).reduce((sum, { qty }) => sum + qty, 0));
+  const use = page.getByRole("button", { name: /^Ishlatildi/ });
+  await use.click();
+  await expect.poll(kept).toBe(1);
+  await use.click();
+  await expect(heading(page, "Omborda qoldiq yoʻq")).toBeVisible();
+  await button(page, "Qaytarish").click();
+  await expect.poll(kept).toBe(1);
+  await expect(use).toBeVisible();
+});
+
 test("the calendar gives waiting work a day and takes it back", async ({ page }) => {
   await addSamples(page);
   await page.goto("/usta/kalendar");
@@ -213,5 +228,5 @@ test("/admin does not exist in production without a login", async ({ request }) 
   const answer = await request.get("/admin");
   expect(answer.status()).toBe(404);
   const html = await answer.text();
-  for (const secret of ["Sayt egasi", "Demo soʻrovlar"]) expect(html).not.toContain(`>${secret}<`);
+  for (const secret of ["Sayt egasi", "Soʻrovlar"]) expect(html).not.toContain(`>${secret}<`);
 });

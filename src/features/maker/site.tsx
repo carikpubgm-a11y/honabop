@@ -121,7 +121,7 @@ function SiteForm({ stored, onSaved }: { stored: MakerSite | null; onSaved: (sit
             {text.samples} <span className="font-sans text-base font-normal tracking-normal text-graphite-soft">{text.samplesCount(site.samples.length)}</span>
           </h2>
           <p className="mt-2 max-w-2xl text-graphite-soft">{text.samplesHint}</p>
-          <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-7 [--k:0.045] sm:grid-cols-3 xl:grid-cols-5">
+          <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-7 [--k:0.045] sm:grid-cols-3 xl:grid-cols-6">
             {allSamples.map(({ slug, title, spec, selection }) => {
               const on = site.samples.includes(slug);
               return (

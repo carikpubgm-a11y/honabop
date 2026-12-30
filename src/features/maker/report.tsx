@@ -88,6 +88,7 @@ export function MakerReport() {
           </Section>
         ) : null}
         <Section
+          className="max-w-5xl"
           title={text.table}
           aside={
             <Button tone="secondary" className="min-h-12 print:hidden" onClick={() => downloadCsv(text.csvFile(today), reportCsv(rows))}>
@@ -177,7 +178,7 @@ function Stages({ orders }: { orders: Order[] }) {
                   {list.slice(0, 6).map(({ id, number, spec, selection }) => (
                     <Link key={id} href={orderPath(id)} className="group grid justify-items-center gap-1 text-[15px] text-graphite-soft">
                       <Furniture small spec={spec} selection={selection} scale="0.03" />
-                      <span className="underline-offset-4 group-hover:underline">{number}</span>
+                      <span className="underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-graphite">{number}</span>
                     </Link>
                   ))}
                   {list.length > 6 ? <span className="text-[15px] text-graphite-soft">{text.moreHere(list.length - 6)}</span> : null}

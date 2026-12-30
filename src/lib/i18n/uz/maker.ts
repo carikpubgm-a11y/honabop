@@ -218,11 +218,14 @@ export const maker = {
     emptyText: (long: string, short: string) =>
       `Buyurtma “Kesildi” boʻlganda ${long} × ${short} dan katta boʻlaklar shu yerga tushadi. Hozir ustaxonada turganini oʻzingiz qoʻshing.`,
     toCutting: "Kesishga oʻtish",
+    use: "Ishlatildi",
+    edit: "Tuzatish",
+    used: (size: string) => `Ombordan olindi: ${size}`,
     exampleTag: "namuna",
     and: " va ",
     exampleTitle: (size: string) => `Shkaf kesildi, qoldi: ${size}`,
     exampleText: "Qoldiqlar omborga yoziladi va keyingi ishda birinchi boʻlib taklif qilinadi.",
-    scale: "Hammasi bir xil masshtabda. Oqish toʻrtburchak: toʻliq list.",
+    scale: "Hammasi bir xil masshtabda. Uzuq chiziq: toʻliq list.",
   },
   calendar: {
     title: (first: string, second: string | null) => (second ? `${first}, ${second}` : first),

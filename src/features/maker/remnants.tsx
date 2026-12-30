@@ -37,9 +37,11 @@ export function MakerRemnants() {
   const [editing, setEditing] = useState<Draft | null>(null);
   const [note, setNote] = useNote<Undoable>();
   const action = useAction();
-  const groups = useMemo(() => {
+  /** The material with the most on the shelf first, its biggest piece first. */
+  const shelf = useMemo(() => {
     const all = data ?? [];
-    return [...new Set(all.map(({ material }) => material))].map((material) => ({ material, list: all.filter((r) => r.material === material).sort((p, q) => q.a * q.b - p.a * p.b) })).sort((p, q) => areaOf(q.list) - areaOf(p.list));
+    const area = new Map(all.map(({ material }) => [material, areaOf(all.filter((r) => r.material === material))]));
+    return [...all].sort((p, q) => area.get(q.material)! - area.get(p.material)! || p.material.localeCompare(q.material) || q.a * q.b - p.a * p.b);
   }, [data]);
 
   if (error && !data) return <Page><Message tone="error">{error}</Message></Page>;
@@ -63,6 +65,21 @@ export function MakerRemnants() {
         undo: () => {
           setNote(null);
           void workshop.saveRemnant(again).then(reload);
+        },
+      });
+    });
+  /** One piece goes to work: the stack gets smaller, the last one leaves the shelf. */
+  const use = (remnant: Remnant) =>
+    void action.run(async () => {
+      const { id: _id, ...draft } = draftOf(remnant);
+      const last = remnant.qty === 1;
+      await (last ? workshop.deleteRemnant(remnant.id) : workshop.saveRemnant({ ...draft, id: remnant.id, qty: remnant.qty - 1 }));
+      await reload();
+      setNote({
+        text: text.used(pairText(remnant.a, remnant.b)),
+        undo: () => {
+          setNote(null);
+          void workshop.saveRemnant(last ? draft : { ...draft, id: remnant.id }).then(reload);
         },
       });
     });
@@ -100,21 +117,11 @@ export function MakerRemnants() {
         <b className="display text-[1.75rem]">{text.area(count, formatDecimal(areaOf(data)))}</b>
         <span className="mt-1 block text-[15px] text-graphite-soft">{text.scale}</span>
       </p>
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-12">
-        {groups.map(({ material, list }) => (
-          <section key={material}>
-            <h2 className="flex flex-wrap items-baseline gap-x-4 text-head">
-              {t.engine.materials[material]}
-              <span className="font-sans text-base font-normal tracking-normal text-graphite-soft">{text.area(list.reduce((sum, { qty }) => sum + qty, 0), formatDecimal(areaOf(list)))}</span>
-            </h2>
-            <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:gap-y-8 xl:grid-cols-3">
-              {list.map((remnant) => (
-                <RemnantCard key={remnant.id} remnant={remnant} onOpen={() => setEditing(draftOf(remnant))} />
-              ))}
-            </ul>
-          </section>
+      <ul className="mt-8 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-3 lg:gap-y-10 xl:grid-cols-4">
+        {shelf.map((remnant) => (
+          <RemnantCard key={remnant.id} remnant={remnant} busy={action.busy} onUse={() => use(remnant)} onOpen={() => setEditing(draftOf(remnant))} />
         ))}
-      </div>
+      </ul>
       {form}
       <UndoNote note={note} className={NOTE_PLACE} />
     </Page>
@@ -123,35 +130,38 @@ export function MakerRemnants() {
 
 const WHOLE = DEFAULT_SHEET;
 
+/** The piece is the subject: its own surface. The whole sheet around it is only a dashed outline to compare with. */
 function RemnantPicture({ a, b, material, qty }: Pick<Remnant, "a" | "b" | "material" | "qty">) {
   const { color, look } = MATERIALS[material];
   const pattern = `remnant-${material}`;
   // Behind the first piece the others of the same size, a little aside.
   const stack = Array.from({ length: Math.min(qty, 4) }, (_, i) => i).reverse();
   return (
-    <svg aria-hidden viewBox={`-6 -6 ${WHOLE.length + 12} ${WHOLE.width + 12}`} className="block w-full">
+    <svg aria-hidden viewBox={`-12 -12 ${WHOLE.length + 24} ${WHOLE.width + 60}`} className="block w-full overflow-visible">
       {look === "wood" ? (
         <pattern id={pattern} width="620" height="2600" patternUnits="userSpaceOnUse" patternTransform="rotate(90)">
           <image href={`/textures/${material}.webp`} width="620" height="2600" preserveAspectRatio="none" />
         </pattern>
       ) : null}
-      <rect width={WHOLE.length} height={WHOLE.width} className="fill-paper-deep" />
+      <rect width={WHOLE.length} height={WHOLE.width} fill="none" className="stroke-graphite-soft" strokeWidth="7" strokeDasharray="40 32" opacity=".55" />
+      <rect x="20" y={WHOLE.width - b + 30} width={a + 20} height={b} opacity=".16" style={{ filter: "blur(22px)" }} />
       {stack.map((i) => (
-        <rect key={i} x={i * 45} y={WHOLE.width - b - i * 45} width={a} height={b} fill={look === "wood" ? `url(#${pattern})` : color} className="stroke-graphite" strokeWidth="10" />
+        <rect key={i} x={i * 60} y={WHOLE.width - b - i * 60} width={a} height={b} fill={look === "wood" ? `url(#${pattern})` : look === "matte" && material === "ldsp-white" ? "#ffffff" : color} className="stroke-graphite" strokeWidth="16" />
       ))}
     </svg>
   );
 }
 
-function RemnantCard({ remnant, onOpen }: { remnant: Remnant; onOpen: () => void }) {
+function RemnantCard({ remnant, busy, onOpen, onUse }: { remnant: Remnant; busy: boolean; onOpen: () => void; onUse: () => void }) {
   const { a, b, qty, note, createdAt } = remnant;
   const since = createdAt.slice(0, 10);
   const old = since < addDays(todayIso(), -OLD_DAYS);
   return (
-    <li>
+    <li className="grid content-between gap-y-1">
       <button type="button" aria-label={text.editLabel(pairText(a, b))} onClick={onOpen} className="grid w-full grid-cols-[8.5rem_minmax(0,1fr)] items-end gap-4 rounded-md text-left hover:bg-paper-deep/60 sm:grid-cols-1 sm:gap-2">
         <RemnantPicture {...remnant} />
         <span className="min-w-0">
+          <span className="block font-semibold leading-tight">{t.engine.materials[remnant.material]}</span>
           <span className="flex flex-wrap items-baseline justify-between gap-x-3">
             <b className="display text-[1.6rem]">{pairText(a, b)}</b>
             {qty > 1 ? <b className="display text-[1.35rem]">{text.pieces(qty)}</b> : null}
@@ -162,9 +172,19 @@ function RemnantCard({ remnant, onOpen }: { remnant: Remnant; onOpen: () => void
           </span>
         </span>
       </button>
+      <span className="flex flex-wrap gap-x-5 pl-[9.5rem] sm:pl-0">
+        <button type="button" disabled={busy} aria-label={`${text.use}: ${pairText(a, b)}`} onClick={onUse} className={ACT}>
+          {text.use}
+        </button>
+        <button type="button" tabIndex={-1} aria-hidden onClick={onOpen} className={cx(ACT, "font-normal text-graphite-soft")}>
+          {text.edit}
+        </button>
+      </span>
     </li>
   );
 }
+
+const ACT = "min-h-11 font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite";
 
 const EXAMPLE = "bolalar-shkafi";
 
