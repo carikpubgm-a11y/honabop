@@ -97,7 +97,7 @@ function Documents({ order, work, confirmed, shop }: { order: Order; work: Order
       title: items.length > 1 ? text.groups[group] : items[0]!.title,
       body: items.map(({ key, title, svg, width }) => (
         <figure key={key} id={key} data-drawing={key} className="scroll-mt-20 [&:not(:last-child)]:mb-[4%] print:[&:not(:last-child)]:mb-[5mm]">
-          {items.length > 1 ? <figcaption className="mb-[0.4em] text-[clamp(0.6rem,2.3vw,1rem)] font-semibold print:text-[10.5pt]">{title}</figcaption> : null}
+          {items.length > 1 ? <figcaption className="mb-[0.4em] text-[clamp(0.6rem,2.7cqw,1rem)] font-semibold print:text-[10.5pt]">{title}</figcaption> : null}
           {/* Real size on paper, the same share of the page on a screen. */}
           <div
             style={{ "--paper": `${width}mm`, "--screen": `${(width / PAPER_MM) * 100}%` } as React.CSSProperties}
@@ -161,9 +161,9 @@ function Documents({ order, work, confirmed, shop }: { order: Order; work: Order
             key={key}
             id={key}
             data-document-page={key}
-            className="flex aspect-[210/297] w-full max-w-[52rem] scroll-mt-4 flex-col bg-white p-[5.7%] text-graphite shadow-[0_8px_28px_rgb(35_38_42/0.14)] print:block print:aspect-auto print:h-[272mm] print:max-w-none print:overflow-hidden print:p-0 print:shadow-none print:[&:not(:last-child)]:break-after-page"
+            className="@container flex aspect-[210/297] w-full max-w-[52rem] scroll-mt-4 flex-col bg-white p-[5.7%] text-graphite shadow-[0_8px_28px_rgb(35_38_42/0.14)] print:block print:[container-type:normal] print:aspect-auto print:h-[272mm] print:max-w-none print:overflow-hidden print:p-0 print:shadow-none print:[&:not(:last-child)]:break-after-page"
           >
-            <header className="mb-[3%] flex items-baseline justify-between gap-3 border-b-2 border-graphite pb-1 text-[clamp(0.62rem,2.5vw,1.05rem)] print:mb-[5mm] print:text-[11pt]">
+            <header className="mb-[3%] flex items-baseline justify-between gap-3 border-b-2 border-graphite pb-1 text-[clamp(0.62rem,2.9cqw,1.05rem)] print:mb-[5mm] print:text-[11pt]">
               <span className="min-w-0">
                 <b className="display text-[1.35em]">{order.number}</b>
                 <span className="ml-3 font-semibold">{title}</span>
@@ -179,7 +179,7 @@ function Documents({ order, work, confirmed, shop }: { order: Order; work: Order
 }
 
 /** Text on these pages is in "em" of the paper: it shrinks with the picture of the page on a phone. */
-const PAPER_TEXT = "text-[clamp(0.47rem,1.95vw,0.9rem)] leading-[1.35] print:text-[10pt]";
+const PAPER_TEXT = "text-[clamp(0.47rem,2.3cqw,0.9rem)] leading-[1.35] print:text-[10pt]";
 
 function Cover({ order: { customer, spec, selection, number }, order, work, shop }: { order: Order; work: OrderWork; shop: string }) {
   const facts: [string, string][] = [

@@ -38,7 +38,7 @@ test("the board works from the keyboard and never cuts what is not measured", as
   await addSamples(page);
   await page.goto("/usta/buyurtmalar");
   if (isPhone(page)) await page.getByRole("group", { name: "Bosqichlar" }).getByRole("button", { name: /Yigʻildi/ }).press("Enter");
-  await card(page, "X-1002").getByRole("button", { name: /Yoʻlda|→/ }).first().press("Enter");
+  await card(page, "X-1002").getByRole("button", { name: /Yoʻlda deb belgilash|Yoʻlga chiqdi/ }).press("Enter");
   await expect.poll(() => statusOf(page, "X-1002")).toBe("delivering");
   if (isPhone(page)) return;
   const from = (await card(page, "X-1005").boundingBox())!;
@@ -51,19 +51,25 @@ test("the board works from the keyboard and never cuts what is not measured", as
 });
 
 test("two windows: the later one is told, nothing is lost", async ({ page, context }) => {
+  // This window never hears of a change, like one that slept in a pocket.
+  await page.addInitScript(() => {
+    const listen = window.addEventListener.bind(window) as (...args: unknown[]) => void;
+    window.addEventListener = (...args: unknown[]) => (args[0] === "storage" ? undefined : listen(...args));
+  });
   await addSamples(page);
   const id = (await orders(page)).find(({ number }) => number === "X-1006")!.id;
   await page.goto(`/usta/buyurtma/${id}`);
   await expect(button(page, "Qabul qilish")).toBeEnabled();
   const other = await context.newPage();
-  // The old window does not hear of the change.
-  await page.evaluate(() => window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true));
   await other.goto(`/usta/buyurtma/${id}`);
   await button(other, "Qabul qilish").click();
-  await expect(button(other, "Kesildi deb belgilash")).toBeEnabled();
-  if (await button(page, "Qabul qilish").isVisible()) await button(page, "Qabul qilish").click();
-  await expect(button(page, "Kesildi deb belgilash")).toBeVisible();
-  expect(await statusOf(page, "X-1006")).toBe("accepted");
+  await button(other, "Kesildi deb belgilash").click();
+  await expect(button(other, "Yigʻildi deb belgilash")).toBeVisible();
+
+  await button(page, "Qabul qilish").click();
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  expect(await statusOf(page, "X-1006")).toBe("cut");
+  await expect(button(page, "Yigʻildi deb belgilash")).toBeVisible();
 });
 
 test("joint cutting takes a shelf piece, saves a sheet and puts the new offcuts away", async ({ page }) => {
@@ -78,7 +84,7 @@ test("joint cutting takes a shelf piece, saves a sheet and puts the new offcuts 
   await expect(page.getByRole("button", { name: /Tuzatish: 2\s300 × 800/ })).toBeVisible();
 
   await page.goto("/usta/kesish");
-  for (const box of await page.getByRole("checkbox", { name: /X-100[34]/ }).all()) await box.check();
+  for (const number of ["X-1003", "X-1004"]) await page.getByRole("checkbox", { name: new RegExp(number) }).check();
   const figures = page.locator("dl").first();
   await expect(figures).toContainText("Ombordagi qoldiq bilan");
   const [alone, joined, withShelf] = (await figures.locator("dd").allInnerTexts()).map((text) => parseInt(text, 10)) as [number, number, number];

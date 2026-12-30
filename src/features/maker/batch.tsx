@@ -151,7 +151,7 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
         <PageHeading title={text.title} intro={text.intro} />
       </div>
       {batch && work ? <Figures alone={batch.alone} joined={batch.joined} work={work} several={chosen.length > 1} /> : null}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 px-4 pb-12 pt-7 sm:px-8 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:px-10 lg:pt-10 print:block print:p-0">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 px-4 pb-12 pt-7 sm:px-8 xl:grid-cols-[17.5rem_minmax(0,1fr)] lg:px-10 lg:pt-10 print:block print:p-0">
         <aside className="grid content-start gap-7 print:hidden">
           <section>
             <h2 className="text-[1.6rem]">{text.orders}</h2>
@@ -180,7 +180,7 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
               ) : null}
             </section>
           ) : null}
-          <div className="hidden lg:block">{finishing}</div>
+          <div className="hidden xl:block">{finishing}</div>
         </aside>
         {batch && work ? (
           <div className="grid min-w-0 content-start gap-12 print:block">
@@ -203,7 +203,7 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
                 </div>
               </section>
             ))}
-            <section className="border-t-4 border-graphite pt-5 lg:hidden print:hidden">{finishing}</section>
+            <section className="border-t-4 border-graphite pt-5 xl:hidden print:hidden">{finishing}</section>
             <Section title={t.maker.parts.title} className="print:break-before-page">
               <div className="grid grid-cols-[minmax(0,1fr)] gap-10 print:block">
                 {batch.lists.map(({ order, rows }) => (
