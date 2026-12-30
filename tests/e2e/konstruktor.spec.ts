@@ -9,7 +9,7 @@ const total = async (page: Page) => amountIn(await page.getByTestId("total").inn
 
 async function start(page: Page, path = PATH) {
   await page.goto(path);
-  await expect(page.getByTestId("total")).not.toHaveText(/^0/);
+  await expect(page.getByTestId("total")).not.toHaveText(/^0/, { timeout: 20_000 });
 }
 /** What an input shows once the change has gone through the engine. */
 async function type(input: Locator, value: string) {
@@ -25,7 +25,7 @@ const middle = async (handle: Locator) => {
       const still = now === last;
       last = now;
       return still;
-    }, { intervals: [250] })
+    }, { intervals: [250], timeout: 20_000 })
     .toBe(true);
   const box = (await handle.boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -86,14 +86,12 @@ test("a finger, the arrow keys and a typed number put a divider in the same plac
   await page.keyboard.press("Shift+ArrowRight");
   await expect(inside).toHaveValue("640");
   expect(await saved()).toEqual(typed);
-  await button(page, "Orqaga qaytarish").click();
-  await button(page, "Orqaga qaytarish").click({ trial: true }).catch(() => {});
   while ((await inside.inputValue()) !== "579") await button(page, "Orqaga qaytarish").click();
 
   const from = await middle(divider);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (let step = 1; step < 200 && (await inside.inputValue()) !== "640"; step++) await page.mouse.move(from.x + step, from.y);
+  for (let step = 1; step < 60 && (await inside.inputValue()) !== "640"; step++) await page.mouse.move(from.x + 3 * step, from.y);
   await page.mouse.up();
   await expect(inside).toHaveValue("640");
   expect(await saved()).toEqual(typed);
@@ -136,6 +134,8 @@ test("a link opens the same design for someone else, a broken one says so", asyn
   const link = await page.getByRole("textbox", { name: "Dizayn havolasi" }).inputValue();
   expect(link).toContain("/konstruktor/shkaf?d=");
 
+  // Two rooms at once are too much for a processor that draws without a graphics card.
+  await page.goto("about:blank");
   const other = await browser.newContext({ baseURL });
   const guest = await other.newPage();
   await start(guest, link);

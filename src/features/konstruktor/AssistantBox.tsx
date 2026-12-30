@@ -79,7 +79,10 @@ export function AssistantBar({ assistant, onUndo, className }: AssistantProps) {
 export function AssistantPanel({ assistant, onUndo, onClose }: AssistantProps & { onClose: () => void }) {
   const end = useRef<HTMLDivElement>(null);
   const { turns, busy } = assistant;
-  useEffect(() => end.current?.scrollIntoView({ block: "nearest" }), [turns.length, busy]);
+  // In braces: new browsers return a promise here, and React would take it for a cleanup.
+  useEffect(() => {
+    void end.current?.scrollIntoView({ block: "nearest" });
+  }, [turns.length, busy]);
   return (
     <section aria-label={text.title} className="flex min-h-0 grow flex-col">
       <div className="flex shrink-0 items-center justify-between border-b border-line pl-4 pr-2">

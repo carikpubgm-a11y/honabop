@@ -258,8 +258,8 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
             ) : (
               <div aria-live="polite" aria-busy={quote === null} className="lg:flex lg:items-end lg:justify-between">
                 <p data-testid="total" className={cx("display text-4xl transition-opacity lg:text-6xl", quote === null && "opacity-45")}>
-                  {shown ? formatNumber(shown.total) : "0"}
-                  <span className="ml-1.5 text-xl lg:text-2xl">{t.common.som}</span>
+                  {shown ? formatNumber(shown.total) : "0"}{" "}
+                  <span className="text-xl lg:text-2xl">{t.common.som}</span>
                 </p>
                 <p className="mt-1 flex items-center gap-2 text-sm lg:block lg:text-right">
                   <SamplePriceTag />
