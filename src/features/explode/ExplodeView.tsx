@@ -370,7 +370,7 @@ const Parts = memo(function Parts({ rows, selected, onSelect, onHardware, drawCa
     <>
       {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="mb-3.5 min-h-0 px-6 lg:overflow-y-auto" /> : null}
       {row ? null : <p className="px-4 pb-3 text-graphite-soft lg:px-6">{rows.length > (wide ? MANY : FEW) ? `${text.list.hint} ${text.closer}` : text.list.hint}</p>}
-      <div ref={list} className={cx(SCROLL, row && "lg:min-h-[8.75rem]! lg:shrink-0 lg:basis-[8.75rem]")} onKeyDown={walk}>
+      <div ref={list} className={cx(SCROLL, row && "lg:min-h-[7.75rem]! lg:shrink-0 lg:basis-[7.75rem]")} onKeyDown={walk}>
         <div aria-hidden hidden={row !== undefined && wide} data-head="" className={cx(LINE, "sticky top-0 z-[1] bg-paper py-1.5 text-sm text-graphite-soft max-lg:static")}>
           <span>{text.list.no}</span>
           <span>{text.list.name}</span>

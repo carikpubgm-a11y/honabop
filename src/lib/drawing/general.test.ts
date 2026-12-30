@@ -124,9 +124,33 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
       expect([...drawing.svg.matchAll(/data-hinge="([^"]+)"/g)].map((m) => m[1]!).sort(), name).toEqual(doors.sort());
       expect(drawing.svg.match(/data-mark/g), name).toHaveLength(2);
       expect(drawing.svg.match(/data-cut/g)?.length, name).toBeGreaterThan(1);
-      const views = [...drawing.svg.matchAll(/data-view="([^"]+)"/g)].map((m) => m[1]);
+      const all = [...drawing.svg.matchAll(/data-view="([^"]+)"/g)].map((m) => m[1]);
+      // The view in space comes only where the paper is free.
+      const views = all.filter((view) => view !== "space");
       expect(views).toEqual(build.parts.some((p) => p.name === "door") ? ["front", "inside", "cut", "above"] : ["inside", "cut", "above"]);
     }
+  });
+
+  it("shows how it stands, on free paper only", () => {
+    let shown = 0;
+    for (const { name, drawing } of sheets) {
+      const [, x, y, w, h] = drawing.svg.match(/data-view="space" x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)"/) ?? [];
+      if (!x) continue;
+      shown++;
+      const box = { l: Number(x), t: Number(y), r: Number(x) + Number(w), b: Number(y) + Number(h) };
+      expect(box.l > 0 && box.t > 0 && box.r < LYING.width && box.b < LYING.height, name).toBe(true);
+      const under = drawing.labels.filter((l) => l.x + l.w / 2 > box.l && l.x - l.w / 2 < box.r && l.y + l.h / 2 > box.t && l.y - l.h / 2 < box.b);
+      expect(under.map((l) => l.text), name).toEqual([]);
+    }
+    expect(shown).toBeGreaterThan(20);
+  });
+
+  it("lets the inside be seen through glass doors", () => {
+    const build = buildFurniture(defaultSpec("wardrobe"));
+    const glass = { tier: "premium", variant: 3 } as const;
+    const { svg } = generalSheet({ build, selection: glass, parts: numberParts(build, glass) });
+    const door = build.parts.find((p) => p.name === "door")!.id;
+    expect(svg).toMatch(new RegExp(`data-part="${door}"[^>]*fill-opacity`));
   });
 });
 

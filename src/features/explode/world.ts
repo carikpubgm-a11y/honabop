@@ -185,7 +185,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   lamp.shadow.bias = -0.0006;
   lamp.shadow.normalBias = lite ? 14 : 8;
   Object.assign(lamp.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: reach * 4 });
-  const rim = new DirectionalLight("#fff5ec", 2.1);
+  const rim = new DirectionalLight("#fff5ec", 1.75);
   rim.position.copy(middle).add(new Vector3(1.4, 0.25, -0.5).multiplyScalar(reach));
   rim.target.position.copy(middle);
   // Close by, so every board is brighter at the end that is nearer to it: flat white would look like paper.

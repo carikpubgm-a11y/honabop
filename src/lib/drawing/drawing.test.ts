@@ -200,6 +200,24 @@ describe("drawing of a step", () => {
       }
     expect(missed).toEqual([]);
   });
+
+  it("draw one box of several alike, and keep the legs a cabinet stands on", () => {
+    const [wardrobe, kitchen] = (["wardrobe", "kitchen"] as const).map((kind) => cases[readyKinds.indexOf(kind)]!);
+    const boxes = wardrobe!.plan.steps.find((step) => step.partIds.some((id) => id.includes("drawer")) && step.hardware.some((line) => line.type === "slide-pair"))!;
+    const drawing = stepDrawing(wardrobe!, boxes.no, { width: 90, height: 80 });
+    expect(drawing.svg.match(/data-part=/g)!.length).toBeLessThan(boxes.partIds.length);
+    expect(drawing.labels.map((l) => l.text)).toContain("4 tasi bir xil");
+    const legs = kitchen!.build.hardwareItems.find((item) => item.type === "leg")!;
+    const cover = kitchen!.plan.steps.find((step) => step.partIds.some((id) => kitchen!.build.parts.find((p) => p.id === id)?.name === "worktop"))!;
+    for (const { id } of legs.places) expect(stepDrawing(kitchen!, cover.no, { width: 90, height: 80 }).svg).toContain(`data-place="${id}"`);
+  });
+
+  it("name only the panels that are there", () => {
+    for (const { build, plan } of cases) {
+      const names = new Map(build.parts.map((p) => [p.id, p.name]));
+      for (const step of plan.steps) if (/devor paneli/.test(step.title)) expect(step.partIds.some((id) => names.get(id) === "backsplash")).toBe(true);
+    }
+  });
 });
 
 describe("front view and section", () => {

@@ -237,7 +237,7 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   const [us, vs] = small && crowdedCard(plan) ? [[], []] : distances(plan);
   const [w, h] = [U * s, V * s];
   const ox = LEFT;
-  let y0 = top + (alone ? 10.8 : 12);
+  let y0 = top + (alone ? 11.1 : 12);
   if (several) {
     const words = variants.map((own) => text.variant(own.name, own.partIds.length, own.where, own.mirrored)).join("  ·  ");
     const note = fold(words, page - 16);
