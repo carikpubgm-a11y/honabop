@@ -31,7 +31,7 @@ const LOOK = { matte: 0.6, satin: 0.42, wood: 0.52, mirror: 0.03, glass: 0.05 } 
  * Painted by scripts/render/textures.py, the same pictures Blender uses. One
  * repeat is GRAIN_TILE_MM (620 × 2600 mm), the units of `boardGeometry`.
  */
-const PICTURES: Partial<Record<MaterialId, { file: string; repeat: readonly [number, number] }>> = {
+export const PICTURES: Partial<Record<MaterialId, { file: string; repeat: readonly [number, number] }>> = {
   "ldsp-oak": { file: "ldsp-oak", repeat: [1, 1] },
   "mdf-film-oak": { file: "mdf-film-oak", repeat: [1, 1] },
   "veneer-oak": { file: "veneer-oak", repeat: [1, 1] },
@@ -46,12 +46,12 @@ export const textureUrl = (file: string) => `/textures/${file}.webp`;
  * grain follows when its picture has arrived; `onChange` is called then, for
  * views that draw only when something changed.
  */
-export function createSurfaces({ lite, onChange }: { lite: boolean; onChange?: () => void }): Surfaces {
+export function createSurfaces({ lite, pictures = true, onChange }: { lite: boolean; pictures?: boolean; onChange?: () => void }): Surfaces {
   const made = new Map<Finish, MeshStandardMaterial>();
   const textures: Texture[] = [];
   let alive = true;
   // Tests and the server draw nothing.
-  const loader = typeof document === "undefined" ? null : new TextureLoader();
+  const loader = !pictures || typeof document === "undefined" ? null : new TextureLoader();
 
   const load = (file: string, repeat: readonly [number, number], ready: (texture: Texture) => void) => {
     if (!loader) return;

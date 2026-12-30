@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from "react";
 import { Button, DemoBanner, Message, SamplePriceTag } from "@/components/ui";
 import { selectionKey, useQuotes, type Quotes } from "@/features/configurator/logic/quotes";
+import { ArSheet } from "@/features/ar/ArSheet";
+import { AR_HASH, AR_MISSING_HASH } from "@/features/ar/launch";
 import { RoomStage, type StageHandle } from "@/features/viewer3d/room-stage";
 import { ROOM_LOOKS, ROOM_STYLES } from "@/features/viewer3d/room-styles";
 import { isWardrobe, type FurnitureKind, type PublicMaker, type RoomStyle } from "@/lib/contracts";
@@ -52,7 +54,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
   const [view, setView] = useState<View>("ready");
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<{ section: number; shelf: number | null }>({ section: 0, shelf: null });
-  const [sheet, setSheet] = useState<"variants" | "share" | "order" | "kinds" | null>(null);
+  const [sheet, setSheet] = useState<"variants" | "share" | "order" | "kinds" | "ar" | null>(null);
   const [talking, setTalking] = useState(false);
   const [choosingRoom, setChoosingRoom] = useState(false);
   const [lit, setLit] = useState<Lit>({ list: "parts", key: null });
@@ -79,6 +81,20 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
   }, [undo, redo]);
+
+  // The QR code on a computer leads here, and so does an Android phone without the app.
+  useEffect(() => {
+    const look = () => {
+      if (design.restored && [AR_HASH, AR_MISSING_HASH].includes(window.location.hash)) setSheet("ar");
+    };
+    queueMicrotask(look);
+    window.addEventListener("hashchange", look);
+    return () => window.removeEventListener("hashchange", look);
+  }, [design.restored]);
+  const closeAr = () => {
+    setSheet(null);
+    if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  };
 
   const build = buildOf(spec);
   const covered = useMemo(() => buildOf(specForSelection(spec, selection)), [spec, selection]);
@@ -188,10 +204,17 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
               {why}
             </p>
           ) : null}
-          {view === "ready" && hasDoors ? (
-            <button type="button" onClick={() => setOpen(!open)} className="absolute right-8 top-5 min-h-11 rounded-md bg-paper px-4 font-semibold hover:bg-white max-lg:hidden">
-              {open ? text.stage.close : text.stage.open}
-            </button>
+          {view === "ready" ? (
+            <div className="absolute right-8 top-5 flex gap-2 font-semibold max-lg:right-2.5 max-lg:top-15 max-lg:text-sm">
+              {hasDoors ? (
+                <button type="button" onClick={() => setOpen(!open)} className="min-h-11 rounded-md bg-paper px-4 hover:bg-white max-lg:hidden">
+                  {open ? text.stage.close : text.stage.open}
+                </button>
+              ) : null}
+              <button type="button" aria-haspopup="dialog" onClick={() => setSheet("ar")} className="min-h-11 rounded-md bg-paper px-3 hover:bg-white lg:px-4">
+                {t.ar.open}
+              </button>
+            </div>
           ) : null}
 
           {explode ? null : <span className="absolute bottom-3 left-3 rounded-sm bg-paper px-1.5 py-0.5 text-[13px] lg:bottom-6 lg:left-8">{flat ? text.stage.flat : text.stage.render}</span>}
@@ -314,6 +337,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
       <KindSheet open={sheet === "kinds"} onClose={() => setSheet(null)} kind={kind} maker={design.maker} />
       <VariantsSheet open={sheet === "variants"} onClose={() => setSheet(null)} design={design} slug={slug} />
       <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} work={{ spec, selection }} maker={design.maker} />
+      <ArSheet open={sheet === "ar"} onClose={closeAr} work={{ spec, selection }} build={covered} name={text.kinds[kind]} maker={design.maker} />
       <OrderSheet
         open={sheet === "order"}
         onClose={() => setSheet(null)}

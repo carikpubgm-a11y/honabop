@@ -1,4 +1,5 @@
 import { admin } from "./uz/admin";
+import { ar } from "./uz/ar";
 import { common } from "./uz/common";
 import { configurator } from "./uz/configurator";
 import { engine } from "./uz/engine";
@@ -13,5 +14,5 @@ import { telegram } from "./uz/telegram";
 import { ustalar } from "./uz/ustalar";
 
 /** The one dictionary. Russian will be a second object of the same shape. */
-export const uz = { common, hero, configurator, katalog, konstruktor, maker, engine, explode, ustalar, pages, shop, admin, telegram } as const;
+export const uz = { common, hero, configurator, katalog, konstruktor, maker, engine, explode, ustalar, pages, shop, admin, telegram, ar } as const;
 export const t = uz;
