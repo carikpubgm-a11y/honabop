@@ -10,7 +10,7 @@ import { appliancesOf } from "@/lib/engine";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Opening, Plan, PlanItem } from "@/lib/projects";
-import { alongWall, bodiesOf, bottom, builtOf, doorEnds, extentOf, fromFront, hits, itemRect, right, roomRect, swingOf, turnOf, wallLength, type Body, type Rect } from "./logic/geometry";
+import { alongWall, bodiesOf, bottom, builtOf, doorEnds, extentOf, fromFront, hits, isBed, itemRect, pillowsOf, right, roomRect, swingOf, turnOf, wallLength, type Body, type Rect } from "./logic/geometry";
 import type { Problem } from "./logic/issues";
 import { doorSides, gapsOf, type Gaps } from "./logic/place";
 
@@ -290,6 +290,14 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
             {item ? (
               <g transform={frameOf(rect, item.turn)}>
                 <FromAbove item={item} uid={uid} print={print} u={u} />
+              </g>
+            ) : isBed(body) ? (
+              <g stroke={INK} strokeOpacity={print ? 0.6 : 0.3} strokeWidth={1.1 * u}>
+                <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill={print ? "#fff" : "#cfc8b9"} />
+                <rect x={rect.x + 45} y={rect.y + 45} width={rect.w - 90} height={rect.h - 90} rx="60" fill={print ? "#fff" : "#f1ede3"} />
+                {pillowsOf(plan, rect).map((pillow) => (
+                  <rect key={`${pillow.x}${pillow.y}`} x={pillow.x} y={pillow.y} width={pillow.w} height={pillow.h} rx="70" fill={print ? "#fff" : "#fffdf8"} />
+                ))}
               </g>
             ) : (
               <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} rx={2 * u} fill={`url(#${uid}own)`} stroke={INK} strokeOpacity="0.55" strokeWidth={1.2 * u} strokeDasharray={`${7 * u} ${4 * u}`} />

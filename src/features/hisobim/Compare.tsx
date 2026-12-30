@@ -14,7 +14,7 @@ import { useScreenWidth } from "./useScreenWidth";
 const text = t.hisobim.compare;
 
 /** A light wall, so that a white plinth does not vanish. */
-const SCENE = "bg-[#e3dfd4]";
+const SCENE = "bg-[#d3cec2]";
 /** Between the closed and the open picture of one piece, mm. */
 const BETWEEN = 220;
 
@@ -54,7 +54,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
   const stacked = !twice && !three && designs.every(hasDoors);
   const label = "max-lg:hidden w-40 pr-6 text-left align-baseline font-normal text-graphite-soft";
   return (
-    <section aria-labelledby="compare" className="page-x scroll-mt-4 py-12 lg:py-20" id="yonma-yon">
+    <section aria-labelledby="compare" className="page-x scroll-mt-4 pb-12 pt-2 lg:pb-20 lg:pt-6" id="yonma-yon">
       <div className="flex items-end justify-between gap-6">
         <h2 id="compare" className="text-title">
           {text.title}

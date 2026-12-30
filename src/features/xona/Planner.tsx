@@ -92,7 +92,7 @@ export function Planner() {
     setSelected(next.id);
   };
   const adders = (
-    <fieldset className="flex gap-1.5">
+    <fieldset className="flex gap-1.5 lg:gap-2">
       <legend className="sr-only">{text.add.legend}</legend>
       {empty ? null : (
       <button type="button" onClick={() => setSheet("furniture")} className="min-h-11 whitespace-nowrap rounded-md bg-graphite px-2 font-semibold text-paper hover:bg-graphite-deep max-lg:grow max-lg:text-[15px] min-[380px]:px-3 lg:min-h-12 lg:px-5">

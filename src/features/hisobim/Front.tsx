@@ -4,7 +4,10 @@ import { useId, useMemo } from "react";
 import { buildOf } from "@/features/konstruktor/logic/edit";
 import { FlatFront } from "@/features/viewer3d/room-flat";
 import { topOf } from "@/features/viewer3d/room-shape";
-import type { Design, FurnitureBuild } from "@/lib/contracts";
+import { hash01 } from "@/features/viewer3d/boards";
+import { piecesOf } from "@/features/viewer3d/pieces";
+import { handleBars } from "@/features/viewer3d/room-furniture-handles";
+import { MATERIALS, type Design, type FurnitureBuild, type MaterialId } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { appliancesOf, specForSelection } from "@/lib/engine";
 
@@ -37,6 +40,7 @@ export function Front({ design, scale, doors = "closed", className }: { design: 
     >
       <FlatFront build={build} selection={design.selection} doors={open ? "off" : "closed"} />
       <Depth build={build} open={open} />
+      <Faces build={build} selection={design.selection} open={open} />
       {appliancesOf(build).filter(({ type }) => type === "screen").map(({ x, y, w, h }) => (
         // Glass, not a hole in the wall.
         <g key={x} transform={`translate(${x} ${height - y - h})`}>
@@ -45,6 +49,50 @@ export function Front({ design, scale, doors = "closed", className }: { design: 
         </g>
       ))}
     </svg>
+  );
+}
+
+/**
+ * What tells one door from the next: each is cut from another place of the board, its left edge
+ * catches the light and its right one does not.
+ */
+function Faces({ build, selection, open }: { build: FurnitureBuild; selection: Design["selection"]; open: boolean }) {
+  const uid = useId();
+  const H = build.spec.height;
+  const closed = !open && build.parts.some(({ name }) => name === "door");
+  const faces = piecesOf(build, selection).filter(({ part, finish }) => part.name === (closed ? "door" : "drawer-front") && finish in MATERIALS && !["mirror", "glass"].includes(MATERIALS[finish as MaterialId].look));
+  const bars = handleBars(build).filter(({ partId }) => faces.some(({ part }) => part.id === partId));
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`${uid}sheen`}>
+          <stop offset="0" stopColor="#fff" stopOpacity="0.16" />
+          <stop offset="0.45" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.55" stopColor="#1d150c" stopOpacity="0" />
+          <stop offset="1" stopColor="#1d150c" stopOpacity="0.1" />
+        </linearGradient>
+        {faces.map(({ part, finish }) =>
+          MATERIALS[finish as MaterialId].look === "wood" ? (
+            <pattern key={part.id} id={`${uid}${part.id}`} width="620" height="2600" patternUnits="userSpaceOnUse" patternTransform={`translate(${Math.round(hash01(part.id) * 620)} ${Math.round(hash01(`${part.id}y`) * 2600)})`}>
+              <image href={`/textures/${finish}.webp`} width="620" height="2600" preserveAspectRatio="none" />
+            </pattern>
+          ) : null,
+        )}
+      </defs>
+      {faces.map(({ part, finish }) => {
+        const [x, y, w, h] = [part.x + 3, H - part.y - part.h + 3, part.w - 6, part.h - 6];
+        const tone = hash01(`${part.id}t`) - 0.5;
+        return (
+          <g key={part.id}>
+            {MATERIALS[finish as MaterialId].look === "wood" ? <rect x={x} y={y} width={w} height={h} fill={`url(#${uid}${part.id})`} /> : null}
+            <rect x={x} y={y} width={w} height={h} fill={tone > 0 ? "#fff" : "#1d150c"} opacity={Math.abs(tone) * 0.1} />
+            <rect x={x} y={y} width={w} height={h} fill={`url(#${uid}sheen)`} />
+            <path d={`M${x + 4} ${y + h}V${y + 4}H${x + w}`} fill="none" stroke="#fff" strokeOpacity="0.34" strokeWidth="8" />
+          </g>
+        );
+      })}
+      {bars.map(({ partId, box }) => <rect key={partId} x={box.x} y={H - box.y - box.h} width={box.w} height={box.h} fill="#34373a" />)}
+    </g>
   );
 }
 

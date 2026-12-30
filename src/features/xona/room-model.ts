@@ -10,10 +10,9 @@ import { ROOM_LOOKS } from "@/features/viewer3d/room-styles";
 import { FLOOR_TILE_MM, floorTexture } from "@/features/viewer3d/room-textures";
 import { createThings } from "@/features/viewer3d/room-things";
 import { createSurfaces, type Surfaces } from "@/features/viewer3d/surfaces";
-import { t } from "@/lib/i18n";
 import { kindOf } from "@/lib/contracts";
 import type { Opening, Plan } from "@/lib/projects";
-import { bodiesOf, builtOf, fromFront, itemRect, roomRect, swingOf, turnOf, wallLength, type Body } from "./logic/geometry";
+import { bodiesOf, builtOf, fromFront, isBed, itemRect, pillowsOf, roomRect, swingOf, turnOf, wallLength, type Body } from "./logic/geometry";
 
 /**
  * The whole room as a model on a table, seen over its near walls. The stage of
@@ -388,6 +387,7 @@ export class RoomModel {
     }
     const own = paint("#e4e0d5", 0.9);
     const frame = paint("#b7b1a3", 0.9);
+    const soft = paint("#f3f0e8", 0.95);
     // The same hatching as on the plan: this place is taken, nobody has drawn what stands here.
     const hatched = keep(hatchTexture());
     const lid = keep(new MeshStandardMaterial({ map: hatched, roughness: 0.9, envMapIntensity: 0.5 }));
@@ -401,10 +401,15 @@ export class RoomModel {
     for (const body of this.pinned)
       if (!body.item) {
         // A bed is known to have a mattress; of the rest only the size is known.
-        const bed = body.name === t.xona.taken.kinds.bed && body.high >= 300;
+        const bed = isBed(body);
         if (bed) add(this.root, boardGeometry({ id: `${body.id}m`, w: body.rect.w - 60, h: body.high * 0.55, d: body.rect.h - 60, grain: "x" }, 36).translate(body.rect.x + body.rect.w / 2, body.high * 0.725, body.rect.y + body.rect.h / 2), own);
         add(this.root, boardGeometry({ id: body.id, w: body.rect.w, h: bed ? body.high * 0.42 : body.high, d: body.rect.h, grain: "x" }, 10).translate(body.rect.x + body.rect.w / 2, bed ? body.high * 0.21 : body.high / 2, body.rect.y + body.rect.h / 2), bed ? frame : own);
-        const inset = bed ? 210 : 24;
+        if (bed) {
+          for (const [i, pillow] of pillowsOf(plan, body.rect).entries())
+            add(this.root, boardGeometry({ id: `${body.id}p${i}`, w: pillow.w, h: 110, d: pillow.h, grain: "x" }, 48).translate(pillow.x + pillow.w / 2, body.high + 45, pillow.y + pillow.h / 2), soft);
+          continue;
+        }
+        const inset = 24;
         const top = new PlaneGeometry(body.rect.w - inset, body.rect.h - inset);
         const uv = top.getAttribute("uv");
         for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * body.rect.w) / HATCH_MM, (uv.getY(i) * body.rect.h) / HATCH_MM);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FURNITURE_KINDS, type Design } from "@/lib/contracts";
 import { defaultSpec } from "@/lib/engine";
 import { planSchema, type Plan } from "@/lib/projects";
-import { TURNS, bodiesOf, builtOf, fromFront, itemRect, right, bottom, toFront, type Rect, type Turn } from "./geometry";
+import { TURNS, bodiesOf, builtOf, fromFront, itemRect, pillowsOf, right, bottom, toFront, type Rect, type Turn } from "./geometry";
 import { PASSAGE_MM, frontProblem, problemsOf } from "./issues";
 import { addItem, addOpening, addTaken, doorSides, gapsOf, moveTo, nudge, rectIn, replaceDesign, resizeRoom, setGap, setOpening, settle, snap, stepped, turnRound, turnTo } from "./place";
 import { reachable, widestWays, type Edge } from "./reach";
@@ -273,5 +273,20 @@ describe("a door that opens into the room", () => {
     expect(problem.shift).toEqual({ side: "left", by: 600 });
     expect(problemsOf(nudge(blocked, desk, -600, 0)).some(({ code }) => code === "door")).toBe(false);
     expect(problemsOf(nudge(blocked, desk, -590, 0)).some(({ code }) => code === "door")).toBe(true);
+  });
+});
+
+describe("a bed from above", () => {
+  const plan = { width: 4200, length: 3400 } as Plan;
+  const ends = (rect: Rect) => pillowsOf(plan, rect).map(({ x, y, w, h }) => ({ x: x - rect.x, y: y - rect.y, inside: x + w <= right(rect) && y + h <= bottom(rect) }));
+  it("has its pillows at the wall it stands at, inside of it", () => {
+    const top = ends({ x: 1000, y: 0, w: 1600, h: 2000 });
+    expect(top).toHaveLength(2);
+    expect(top.every(({ y, inside }) => y === 90 && inside)).toBe(true);
+    expect(ends({ x: 1000, y: 1400, w: 1600, h: 2000 }).every(({ y, inside }) => y > 1000 && inside)).toBe(true);
+    expect(ends({ x: 2200, y: 500, w: 2000, h: 900 })).toEqual([{ x: 2000 - 90 - 340, y: 90, inside: true }]);
+    // In the middle of the room it does not turn round while it is being moved.
+    expect(ends({ x: 1000, y: 1200, w: 1600, h: 2000 }).every(({ y }) => y === 90)).toBe(true);
+    expect(ends({ x: 0, y: 0, w: 600, h: 600 })).toEqual([]);
   });
 });

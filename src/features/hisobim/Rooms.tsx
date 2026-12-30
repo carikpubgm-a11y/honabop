@@ -84,7 +84,7 @@ export function Rooms() {
               </div>
               <Link href="/xona?reja=namuna" className={cx(PAPER, "group block max-lg:-mx-5 max-lg:px-5 max-lg:py-8 lg:px-14 lg:py-10")}>
                 <Picture plan={example} u={u} />
-                <span className="mt-3 block font-semibold underline-offset-4 group-hover:underline">{t.xona.sampleName}</span>
+                <span className="ml-9 mt-3 block font-semibold underline-offset-4 group-hover:underline">{t.xona.sampleName}</span>
               </Link>
             </div>
           ) : (
@@ -95,13 +95,13 @@ export function Rooms() {
                   <li key={plan.id} className="min-w-44">
                     <Link href={`/xona?reja=${encodeURIComponent(plan.id)}`} tabIndex={-1} aria-hidden className="group block">
                       <Picture plan={plan} u={u} />
-                      <span className="mt-3 block max-w-72 truncate text-lg font-semibold underline-offset-4 group-hover:underline">{plan.name}</span>
+                      <span className="ml-10 mt-3 block max-w-72 truncate text-lg font-semibold underline-offset-4 group-hover:underline">{plan.name}</span>
                     </Link>
-                    <p className="text-sm">
+                    <p className="ml-10 text-sm">
                       {formatNumber(plan.width)} × {formatNumber(plan.length)} mm, {text.items(plan.items.length, plan.taken.map(({ name }) => name))}
                       {errors > 0 ? <span className="font-semibold text-danger">, {text.problems(errors)}</span> : null}
                     </p>
-                    <div className="flex items-center gap-5">
+                    <div className="ml-10 flex items-center gap-5">
                     <Link href={`/xona?reja=${encodeURIComponent(plan.id)}`} aria-label={text.open(plan.name)} className="min-h-11 content-center font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
                       {text.openShort}
                     </Link>

@@ -34,7 +34,7 @@ export const xona = {
     render: "3D tasvir",
     noRender: "Bu qurilmada 3D ochilmadi. Reja toʻliq ishlaydi.",
     loading: "Xona tayyorlanyapti.",
-    turnHint: "Boʻsh joydan ushlab aylantiring",
+    turnHint: "Boʻsh joydan ushlab aylantiring.",
     turnLeft: "Chapga aylantirish",
     turnRight: "Oʻngga aylantirish",
     body: (n: number, name: string, size: string) => `${n}. ${name}, ${size}`,
@@ -118,7 +118,7 @@ export const xona = {
 
   problems: {
     good: "Hammasi sigʻadi",
-    goodText: "Eshik ochiladi, har mebelga kamida 600 mm yoʻl bor.",
+    goodText: "Eshik ochiladi, mebel oldigacha 600 mm yoʻl bor.",
     goodNoDoor: "Eshikni qoʻying, yoʻlak ham tekshiriladi.",
     count: (errors: number, warnings: number) => [errors > 0 ? `${errors} ta xato` : "", warnings > 0 ? `${warnings} ta ogohlantirish` : ""].filter(Boolean).join(", "),
     fix: "Joy topish",

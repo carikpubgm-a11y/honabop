@@ -177,7 +177,7 @@ const Facts = ({ order }: { order: PublicOrder }) => (
 );
 
 /** Between the closed and the open picture of the piece, mm. */
-const BETWEEN = 260;
+const BETWEEN = 200;
 
 /** The order that is being made now: how far it is, what it is and what comes next. */
 function Current({ order, children }: { order: PublicOrder; children: ReactNode }) {
@@ -185,7 +185,7 @@ function Current({ order, children }: { order: PublicOrder; children: ReactNode 
   const wide = (twice ? 2 : 1) * order.spec.width + (twice ? BETWEEN : 0);
   const metre = `min(${100000 / wide}cqw, ${1000 / heightOf(order)} * var(--tall))`;
   return (
-    <div className="grid gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-y-8">
+    <div className="grid gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-y-8">
       <div>
         <p className="mb-1 text-graphite-soft lg:text-lg">{text.number(order.number)}</p>
         <h1 id="orders" className={TITLE}>
@@ -194,8 +194,8 @@ function Current({ order, children }: { order: PublicOrder; children: ReactNode 
         <p className="mt-3 lg:text-xl">{whenOf(order)}.</p>
       </div>
       {/* Closed, as it will stand, and open, as it was ordered. */}
-      <Corner className="px-5 pt-7 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:px-12 lg:pt-12">
-        <div className="@container [--tall:12rem] lg:[--tall:21rem]">
+      <Corner className="px-5 pt-7 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:px-9 lg:pt-10">
+        <div className="@container [--tall:12rem] lg:[--tall:26rem]">
           <div className="flex items-end justify-center" style={{ gap: `calc(${metre} * ${BETWEEN / 1000})` }}>
             <Standing>
               <Front design={order} scale={metre} className={SHADOW} />

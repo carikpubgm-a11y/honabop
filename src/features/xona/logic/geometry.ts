@@ -1,5 +1,6 @@
 import type { Design, FurnitureBuild, FurnitureSpec, Part } from "@/lib/contracts";
 import { appliancesOf, buildFurniture, specForSelection } from "@/lib/engine";
+import { t } from "@/lib/i18n";
 import type { Opening, Plan, PlanItem, Taken } from "@/lib/projects";
 
 /**
@@ -99,6 +100,24 @@ export function extentOf(build: FurnitureBuild): Extent {
 /** `x`, `y` of the contract are the middle; for an odd size the middle is half a millimetre further on. */
 export const middleOf = ({ x, y, w, h }: Rect) => ({ x: x + Math.floor(w / 2), y: y + Math.floor(h / 2) });
 const around = (x: number, y: number, w: number, h: number): Rect => ({ x: x - Math.floor(w / 2), y: y - Math.floor(h / 2), w, h });
+
+/** Two pillows at the end of a bed that stands at a wall, or none when it is too small for them. */
+export function pillowsOf(plan: Plan, rect: Rect): Rect[] {
+  const along = rect.h >= rect.w ? "y" : "x";
+  const [wide, long] = along === "y" ? [rect.w, rect.h] : [rect.h, rect.w];
+  if (wide < 700 || long < 1500) return [];
+  const [near, far] = along === "y" ? [rect.y, plan.length - bottom(rect)] : [rect.x, plan.width - right(rect)];
+  const [deep, edge, between] = [Math.round(long * 0.17), 90, 70];
+  const count = wide >= 1300 ? 2 : 1;
+  const size = (wide - 2 * edge - (count - 1) * between) / count;
+  return Array.from({ length: count }, (_, i) => {
+    const across = edge + i * (size + between);
+    const from = far <= 150 && near > 150 ? long - edge - deep : edge;
+    return along === "y" ? { x: rect.x + across, y: rect.y + from, w: size, h: deep } : { x: rect.x + from, y: rect.y + across, w: deep, h: size };
+  });
+}
+/** Only the size of an own thing is known, but a bed has a mattress and pillows. */
+export const isBed = ({ item, name, high }: Pick<Body, "item" | "name" | "high">) => !item && name === t.xona.taken.kinds.bed && high >= 300;
 
 export function itemRect(item: PlanItem): Rect {
   const { w, d } = extentOf(builtOf(item));

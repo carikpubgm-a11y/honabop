@@ -97,7 +97,7 @@ test("a saved piece is put into a room, and a deleted room comes back", async ({
   await expect(page.getByRole("region", { name: "Komod" })).toContainText("1 400 × 850 × 450");
   await page.goto("/hisobim");
   const rooms = page.getByRole("region", { name: "Xona rejalarim" });
-  await expect(rooms).toContainText("4 ta mebel, karavot");
+  await expect(rooms).toContainText("4 ta mebel va karavot");
   await rooms.getByRole("button", { name: "Mehmonxona rejasini oʻchirish" }).click();
   await expect(rooms.getByRole("link", { name: "Mehmonxona rejasini ochish" })).toHaveCount(0);
   await rooms.getByRole("button", { name: "Qaytarish" }).click();

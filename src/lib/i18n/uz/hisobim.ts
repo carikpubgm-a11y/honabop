@@ -19,8 +19,9 @@ export const hisobim = {
   pick: (name: string) => `${name}ni tanlash`,
   newOne: "Yangi mebel",
   choose: "Tanlash",
+  list: "Mebellar roʻyxati",
   scroll: { left: "Oldingilarini koʻrish", right: "Keyingilarini koʻrish" },
-  scale: "Devorda hammasi bitta masshtabda turibdi.",
+  scale: "Mebellar devorda bitta masshtabda turibdi.",
   startOne: "Shkafdan boshlash",
 
   piece: {
@@ -66,7 +67,7 @@ export const hisobim = {
     start: "Xona chizish",
     more: "Yangi xona",
     full: (max: number) => `${max} tagacha reja saqlanadi.`,
-    items: (furniture: number, own: string[]) => [furniture > 0 ? `${furniture} ta mebel` : "", ...own.map((name) => name.toLowerCase())].filter(Boolean).join(", ") || "boʻsh",
+    items: (furniture: number, own: string[]) => [furniture > 0 ? `${furniture} ta mebel` : "", ...own.map((name) => name.toLowerCase())].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " va $1") || "boʻsh",
     open: (name: string) => `${name} rejasini ochish`,
     openShort: "Ochish",
     remove: (name: string) => `${name} rejasini oʻchirish`,
@@ -113,7 +114,7 @@ export const hisobim = {
     step: (n: number, all: number) => `${all} bosqichdan ${n}-si`,
     since: (date: string) => `${date} kuni berilgan`,
     ready: (date: string) => `Tayyor boʻladi: ${date}`,
-    about: (date: string) => `Taxminan ${date}, usta qabul qilgach aniq boʻladi`,
+    about: (date: string) => `Taxminan ${date}da tayyor boʻladi, aniq kunni usta aytadi`,
     track: {
       new: "Yuborildi",
       accepted: "Qabul qilindi",

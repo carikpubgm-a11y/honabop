@@ -5,7 +5,6 @@ import { useSyncExternalStore, useState } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { Button, ButtonLink, DemoBanner, Message, SamplePriceTag } from "@/components/ui";
 import { TextButton } from "@/features/konstruktor/controls";
-import { Mini } from "@/features/konstruktor/panels";
 import { KIND_SLUGS, type SavedProject } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { dataMode } from "@/lib/data/mode";
@@ -42,9 +41,10 @@ export function Account() {
 function Title({ empty, count, under = false }: { empty: boolean; count: number | null; under?: boolean }) {
   const Heading = under ? "h2" : "h1";
   return (
-    <header className={cx("page-x flex flex-wrap items-end justify-between gap-x-10 gap-y-3 pb-5 lg:pb-9", under ? "border-t border-line pt-10 lg:pt-12" : "pt-5 lg:pt-10")}>
-      <div>
+    <header className={cx("page-x flex flex-wrap items-end justify-between gap-x-10 gap-y-3 pb-5 lg:pb-9", empty && "lg:grid lg:grid-cols-2 lg:gap-x-16", under ? "border-t border-line pt-10 lg:pt-12" : "pt-5 lg:pt-10")}>
+      <div className={cx(empty && "contents")}>
         <Heading className={under ? "text-title" : "text-poster"}>{empty ? text.emptyTitle : text.title}</Heading>
+        <div>
         <p className="mt-3 max-w-[60ch] lg:text-lg">
           {empty ? text.emptyText : text.scale}{" "}
           {text.device}{" "}
@@ -57,6 +57,7 @@ function Title({ empty, count, under = false }: { empty: boolean; count: number 
             {text.startOne}
           </ButtonLink>
         ) : null}
+        </div>
       </div>
       {count === null || empty ? null : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 max-lg:w-full max-lg:justify-between">
@@ -110,6 +111,18 @@ function Mine() {
     <>
       {ordered ? <Orders orders={orders} first /> : null}
       <Title empty={pieces.length === 0} count={pieces.length} under={ordered} />
+      {/* A phone shows one or two of them at a time: these are all of their names. */}
+      {pieces.length > 1 ? (
+        <ul aria-label={text.list} className="page-x -mt-1 flex flex-wrap gap-2 pb-4 lg:hidden">
+          {pieces.map(({ id, name }) => (
+            <li key={id} className="min-w-0">
+              <button type="button" aria-pressed={id === chosen?.id} onClick={() => setPicked(id)} className={cx("block min-h-11 max-w-60 truncate rounded-md border px-3 font-medium", id === chosen?.id ? "border-graphite bg-graphite text-paper" : "border-line bg-white")}>
+                {name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} />}
       <div className="page-x">
         <div aria-live="polite">
@@ -206,12 +219,7 @@ function Chosen({ piece, calm, total, full, onRename, onCopy, onSave, onRemove }
   return (
     <section aria-label={name} className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-12 pt-3 lg:pb-18 lg:pt-9">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4 max-lg:w-full">
-        {/* Whose name and price this is, also when the wall has been moved. */}
-        <div className="flex w-full items-end gap-3 lg:w-104 lg:gap-4">
-        <span className="shrink-0 rounded-md bg-[#e3dfd4] p-1.5">
-          <Mini spec={design.spec} selection={design.selection} className="h-15 w-auto max-w-20 lg:h-21 lg:max-w-28" />
-        </span>
-        <div className="min-w-0 grow">
+        <div className="w-full lg:w-88">
           <p className="flex justify-between gap-4 text-sm text-graphite-soft">
             <span>{project ? text.piece.name : text.unfinished}</span>
             {project ? <span>{text.piece.changed(formatDate(todayIso(new Date(project.updatedAt))))}</span> : null}
@@ -233,7 +241,6 @@ function Chosen({ piece, calm, total, full, onRename, onCopy, onSave, onRemove }
           ) : (
             <h2 className="py-1 text-head">{name}</h2>
           )}
-        </div>
         </div>
         <p className="flex items-baseline gap-3">
           <span className="display text-5xl lg:text-[3.375rem]" data-testid="piece-total">

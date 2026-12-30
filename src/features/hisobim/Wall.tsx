@@ -19,8 +19,8 @@ const FLOOR = "absolute inset-x-0 bottom-(--words) -z-10 h-14 border-t-[6px] bor
 const FEET = "pt-13 lg:pt-17";
 const ROW = "page-x flex min-w-max items-end gap-7 pt-16 lg:gap-12 lg:pt-18";
 /** On the wall behind, away from the window, and a dark line where the piece meets the floor. */
-const SHADOW = "relative drop-shadow-[9px_2px_7px_rgb(35_30_20/0.26)]";
-const STAND = "relative block before:absolute before:-bottom-1.5 before:left-1 before:-right-2 before:h-2.5 before:rounded-full before:bg-[#1d150c]/60 before:blur-[3px]";
+const SHADOW = "relative drop-shadow-[5px_1px_6px_rgb(35_30_20/0.28)]";
+const STAND = "relative block before:absolute before:-bottom-[3px] before:-left-0.5 before:-right-1 before:h-1.5 before:rounded-full before:bg-[#1d150c]/75 before:blur-[2px]";
 
 /** A line on the floor under the piece that the words below are about. */
 const MARK = "after:absolute after:-inset-x-1 after:-bottom-4 after:h-1 after:rounded-full after:bg-graphite";
@@ -41,8 +41,9 @@ function Floor() {
             <rect width="900" height="208" fill="#cbb192" />
             {rows.map(([y, h, cut, end], i) => (
               <g key={y}>
-                <rect x={Math.min(cut, end)} y={y} width={Math.abs(end - cut)} height={h} fill={i % 3 ? "#5b3b1e" : "#fff3dc"} opacity={i % 3 ? 0.06 : 0.16} />
-                <path d={`M0 ${y}H900M${cut} ${y}v${h}M${end} ${y}v${h}`} stroke="#87694c" strokeOpacity={0.25 + i * 0.05} />
+                <rect x={Math.min(cut, end)} y={y} width={Math.abs(end - cut)} height={h} fill={i % 3 ? "#5b3b1e" : "#fff3dc"} opacity={i % 3 ? 0.03 : 0.08} />
+                <path d={`M0 ${y}H900`} stroke="#87694c" strokeOpacity={0.22 + i * 0.05} />
+                <path d={`M${cut} ${y}v${h}M${end} ${y}v${h}`} stroke="#87694c" strokeOpacity="0.16" />
               </g>
             ))}
           </pattern>
@@ -124,7 +125,7 @@ export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) 
               </span>
             </button>
             <div className={cx("grid w-full min-w-42 content-start justify-items-center text-center", WORDS_SEEN, FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
-              <p className={cx("max-w-42 truncate rounded-md px-2.5 py-0.5 font-semibold", on && "bg-graphite text-paper")}>{piece.name}</p>
+              <p className={cx("max-w-42 truncate rounded-md px-2.5 py-0.5 font-semibold", on && "lg:bg-graphite lg:text-paper")}>{piece.name}</p>
               <p className="mt-0.5 whitespace-nowrap text-sm text-graphite-soft">{piece.project ? `${sizeOf(piece.design)} mm` : text.unfinished}</p>
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
                 <input type="checkbox" checked={marked.includes(piece.id)} onChange={() => onMark(piece.id)} aria-label={`${piece.name}: ${text.compare.add}`} className="size-5 accent-graphite" />
