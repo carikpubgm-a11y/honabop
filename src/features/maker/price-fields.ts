@@ -9,9 +9,15 @@ import {
   type PriceEntry,
   type PriceList,
   type Tier,
+  type WardrobeSpec,
 } from "@/lib/contracts";
 import { formatMm, formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
+
+/** The wardrobe that the price page and the fastener page count with. */
+export const SAMPLE_SPEC: WardrobeSpec = {
+  width: 1800, height: 2300, depth: 600, sections: ["shelves", "rail", "drawers"], doors: true, mount: "freestanding",
+};
 
 const text = t.maker.prices;
 
@@ -30,6 +36,8 @@ export interface PriceField {
 }
 
 export interface PriceGroup {
+  /** Said once beside the heading instead of in every row. */
+  note?: string;
   title: string;
   fields: PriceField[];
 }
@@ -41,10 +49,11 @@ const single = (path: Single, per: string, allowZero = false): PriceField => ({ 
 export const PRICE_GROUPS: PriceGroup[] = [
   {
     title: text.groups.materials,
+    note: text.sheetSize(sheetSize),
     fields: materialIdSchema.options.map((material) => ({
       path: `materials.${material}`,
       label: t.engine.materials[material],
-      per: MATERIALS[material].unit === "sheet" ? text.per.sheet(sheetSize) : text.per.m2,
+      per: MATERIALS[material].unit === "sheet" ? text.per.sheet : text.per.m2,
       material,
       allowZero: false,
     })),
@@ -66,7 +75,7 @@ export const PRICE_GROUPS: PriceGroup[] = [
       { path: "fittings.wallBracket", label: text.fields.wallBracket, per: text.per.piece, allowZero: false },
       single("edgeBody", text.per.m),
       single("edgeFront", text.per.m),
-      single("cutting", text.per.sheet(sheetSize), true),
+      single("cutting", text.per.sheet, true),
     ],
   },
   {

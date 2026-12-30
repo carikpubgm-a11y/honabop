@@ -1,22 +1,46 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button, ButtonLink, Message, TextField } from "@/components/ui";
+import { samples } from "@/content/samples";
+import type { MakerSite } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
+import { buildFurniture } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
 import { downloadFile } from "./csv";
 import { formatPhone } from "./describe";
-import { PageHeading, Section } from "./pieces";
+import { FrontPicture } from "./picture";
+import { Page, PageHeading, Section } from "./pieces";
 import { useCabinet } from "./shell";
-import { useAction } from "./use-data";
+import { FIRST_SITE as FIRST, inkOn } from "./site";
+import { useAction, useData } from "./use-data";
 
 const text = t.maker.share;
 const QR_PIXELS = 1200;
 
+/** Whole words of the address stay together: it breaks after a slash, or nowhere. */
+function Address({ link, className }: { link: string; className?: string }) {
+  const parts = link.replace(/^https?:\/\//, "").split("/");
+  return (
+    <span className={cx("[overflow-wrap:anywhere]", className)}>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {part}
+          {i < parts.length - 1 ? "/" : null}
+          <wbr />
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 export function MakerShare() {
-  const { repo, maker } = useCabinet();
+  const { repo, workshop, maker } = useCabinet();
   const link = `${siteUrl()}/m/${maker.slug}`;
+  const { data } = useData(useCallback(async () => ({ site: await workshop.getSite(maker.slug) }), [workshop, maker.slug]));
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
   const copy = () =>
     // Missing on plain http.
@@ -26,32 +50,45 @@ export function MakerShare() {
     );
 
   return (
-    <div className="grid gap-10">
-      <div className="print:hidden">
-        <PageHeading title={text.title} intro={repo.mode === "demo" ? text.demoIntro : text.intro} />
-        {repo.mode === "demo" ? (
-          <Message tone="warning" className="mt-5 max-w-3xl">
-            {text.demoOnly}
-          </Message>
-        ) : null}
-        <p className="mt-6 select-all break-all text-xl font-semibold sm:text-2xl">{link}</p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button onClick={() => void copy()}>{text.copy}</Button>
-          <ButtonLink tone="secondary" href={`/m/${maker.slug}`}>
-            {text.open}
-          </ButtonLink>
-          <span role="status">{copied === "yes" ? text.copied : copied === "failed" ? text.copyFailed : null}</span>
-        </div>
+    <Page>
+      <PageHeading title={text.title} intro={repo.mode === "demo" ? text.demoIntro : text.intro} />
+      <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-12 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:grid-rows-[auto_1fr] print:mt-0 print:block">
+        <section className="border-t-3 border-graphite pt-4 print:hidden">
+          <h2 className="font-sans text-base font-normal tracking-normal text-graphite-soft">{text.linkTitle}</h2>
+          <p className="display mt-2 select-all text-[clamp(1.75rem,8vw,2.25rem)] leading-[1.1] xl:text-[2.75rem]">
+            <Address link={link} />
+          </p>
+          <div className="mt-5 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
+            <Button className="min-h-13" onClick={() => void copy()}>{text.copy}</Button>
+            <ButtonLink tone="secondary" className="min-h-13" href={`/m/${maker.slug}`}>
+              {text.open}
+            </ButtonLink>
+            <span role="status" className="empty:absolute">{copied === "yes" ? text.copied : copied === "failed" ? text.copyFailed : null}</span>
+          </div>
+          {repo.mode === "demo" ? (
+            <Message tone="warning" className="mt-5 max-w-3xl">
+              {text.demoOnly}
+            </Message>
+          ) : null}
+        </section>
+        <Poster link={link} name={maker.name} slug={maker.slug} site={data?.site ?? FIRST} />
+        <Section title={text.profileTitle} className="print:hidden">
+          <Profile />
+        </Section>
       </div>
-      <QrCode link={link} name={maker.name} slug={maker.slug} />
-      <Section title={text.profileTitle} className="print:hidden">
-        <Profile />
-      </Section>
-    </div>
+    </Page>
   );
 }
 
-function QrCode({ link, name, slug }: { link: string; name: string; slug: string }) {
+/** Letters that still go on one line of the poster. */
+const SHORT_NAME = 18;
+/** Width of a letter of the display face with a little spare, in ems. */
+const LETTER = 0.38;
+/** Room between two pieces, mm. */
+const GAP = 260;
+
+/** One A4 sheet for the workshop door: whose it is, what they make, where to point the phone. */
+function Poster({ link, name, slug, site: { accent, headline, logo, samples: chosen } }: { link: string; name: string; slug: string; site: MakerSite }) {
   const [image, setImage] = useState<{ link: string; url: string | null }>();
   useEffect(() => {
     let current = true;
@@ -68,28 +105,78 @@ function QrCode({ link, name, slug }: { link: string; name: string; slug: string
   const url = image?.link === link ? image.url : undefined;
 
   return (
-    <Section title={text.qrTitle} className="print:text-center">
-      {url === null ? <Message tone="error">{text.qrFailed}</Message> : null}
-      <div className="flex flex-wrap items-start gap-6 print:block">
-        <div className="size-64 bg-white print:mx-auto print:size-[110mm]">
-          {url ? <Image src={url} alt={text.qrAlt(link)} width={QR_PIXELS} height={QR_PIXELS} unoptimized className="size-full" /> : null}
-        </div>
-        <div className="hidden print:block">
-          <p className="mt-4 text-3xl font-semibold">{name}</p>
-          <p className="mt-2 text-xl">{t.common.tagline}</p>
-          <p className="mt-6 text-lg">{text.qrText}</p>
-          <p className="mt-1 break-all text-lg">{link}</p>
-        </div>
-        <div className="grid gap-3 print:hidden">
-          <Button tone="secondary" disabled={!url} onClick={() => url && downloadFile(text.qrFile(slug), url)}>
-            {text.download}
-          </Button>
-          <Button tone="secondary" disabled={!url} onClick={() => window.print()}>
-            {text.print}
-          </Button>
+    <section aria-label={text.cardLabel} className="min-w-0 lg:row-span-2">
+      <div className="@container border border-line bg-white shadow-[0_8px_28px_rgb(35_38_42/0.14)] print:border-0 print:shadow-none">
+        <div className="flex aspect-[186/250] flex-col [print-color-adjust:exact]">
+          <div className="flex min-h-0 grow flex-col px-[7cqw] pt-[7cqw]" style={{ background: accent, color: inkOn(accent) }}>
+            {logo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- the maker's own small picture from storage, any shape
+              <img src={logo.url} alt="" className="mb-[4cqw] h-[12cqw] w-auto max-w-[45cqw] self-start rounded-sm bg-white object-contain p-[1cqw]" />
+            ) : null}
+            <p className="display leading-[0.95] [overflow-wrap:anywhere]" style={{ fontSize: `${name.length <= SHORT_NAME ? Math.min(30, 86 / (name.length * LETTER)) : 12}cqw` }}>
+              {name}
+            </p>
+            {headline ? <p className="mt-[2.5cqw] text-[5cqw] leading-tight">{headline}</p> : null}
+            <Row slugs={chosen} />
+          </div>
+          <div className="grid grid-cols-[43cqw_minmax(0,1fr)] items-start gap-[4cqw] py-[3cqw] pl-[3cqw] pr-[7cqw] text-graphite">
+            <div className="aspect-square">
+              {url ? <Image src={url} alt={text.qrAlt(link)} width={QR_PIXELS} height={QR_PIXELS} unoptimized className="size-full" /> : null}
+            </div>
+            <div className="min-w-0 pt-[3.6cqw]">
+              <p className="text-[4.6cqw] font-semibold leading-[1.2]">{text.qrText}</p>
+              <p className="mt-[3cqw] text-[3.4cqw] leading-tight">
+                <Address link={link} />
+              </p>
+              {/* Nobody should take the drawn wardrobes for finished work. */}
+              <p className="mt-[3cqw] text-[2.6cqw] text-graphite-soft">{t.common.render}</p>
+            </div>
+          </div>
         </div>
       </div>
-    </Section>
+      <div className="print:hidden">
+        {url === null ? <Message tone="error" className="mt-4">{text.qrFailed}</Message> : null}
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <Button tone="secondary" className="min-h-13" disabled={!url} onClick={() => window.print()}>
+            {text.print}
+          </Button>
+          <Button tone="secondary" className="min-h-13" disabled={!url} onClick={() => url && downloadFile(text.qrFile(slug), url)}>
+            {text.download}
+          </Button>
+        </div>
+        <p className="mt-3 text-graphite-soft">
+          {text.cardHint}{" "}
+          <Link href="/usta/sahifa" className="whitespace-nowrap font-semibold text-graphite underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
+            {text.toSite}
+          </Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** The first pieces of the maker's own page at one scale, on the edge between the wall and the paper. */
+function Row({ slugs }: { slugs: string[] }) {
+  const pieces = useMemo(() => {
+    const found = slugs.flatMap((slug) => {
+      const sample = samples.find((item) => item.slug === slug);
+      const build = sample ? buildFurniture(sample.spec) : null;
+      return sample && build?.ok ? { slug, build, selection: sample.selection, width: sample.spec.width, height: sample.spec.height } : [];
+    });
+    const shown = found.slice(0, 3);
+    return shown.map((piece, i) => ({ ...piece, x: shown.slice(0, i).reduce((sum, { width }) => sum + width + GAP, 0) }));
+  }, [slugs]);
+  const last = pieces.at(-1);
+  if (!last) return <span className="grow" />;
+  const height = Math.max(...pieces.map((piece) => piece.height));
+  return (
+    <svg aria-hidden viewBox={`0 0 ${last.x + last.width} ${height}`} preserveAspectRatio="xMidYMax meet" className="mt-[6cqw] block min-h-0 w-full flex-1">
+      {pieces.map((piece) => (
+        <g key={piece.slug} transform={`translate(${piece.x} ${height - piece.height})`}>
+          <FrontPicture build={piece.build} selection={piece.selection} small />
+        </g>
+      ))}
+    </svg>
   );
 }
 
@@ -125,7 +212,7 @@ function Profile() {
     });
   };
   return (
-    <form onSubmit={submit} className="grid max-w-2xl gap-5 sm:grid-cols-2">
+    <form onSubmit={submit} className="grid max-w-3xl gap-5 sm:grid-cols-2">
       <TextField label={text.name} hint={text.nameHint} autoComplete="organization" maxLength={80} required {...field("name")} />
       <TextField label={text.slug} hint={text.slugHint} autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={40} required {...field("slug")} />
       <TextField label={text.phone} hint={text.phoneHint} type="tel" autoComplete="tel" {...field("phone")} />
@@ -136,7 +223,7 @@ function Profile() {
         </Message>
       ) : null}
       <div className="flex items-center gap-4 sm:col-span-2">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" tone="secondary" disabled={busy}>
           {text.save}
         </Button>
         <span role="status">{saved ? text.saved : null}</span>

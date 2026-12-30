@@ -1,0 +1,31 @@
+import type { DemoRequest } from "@/lib/contracts";
+
+/** /admin: only the owner of the site ever reads this. */
+export const admin = {
+  title: "Sayt egasi",
+  demoText: "Demo rejim, faqat ishlab chiqish serverida ochiladi. Haqiqiy saytda bu sahifa kirishsiz “topilmadi” deb chiqadi.",
+  privacy: "Bu yerda ustalarning narxi va mijozlari koʻrinmaydi.",
+  tabs: "Boʻlimlar",
+  requests: "Soʻrovlar",
+  makers: "Ustalar",
+  samples: "Namunalar",
+  open: (count: number) => (count ? `${count} ta soʻrov javob kutmoqda.` : "Javob kutayotgan soʻrov yoʻq."),
+  statuses: { new: "Yangi", called: "Qoʻngʻiroq qilindi", closed: "Yopildi" } satisfies Record<DemoRequest["status"], string>,
+  setStatus: "Holat",
+  noRequests: "Soʻrov hali kelmagan",
+  noRequestsText: "“Ustalar uchun” sahifasida demo soʻragan ustalar shu yerda chiqadi: ismi, telefoni va nima yasashi. Qoʻngʻiroq qilib, holatini belgilaysiz.",
+  toForm: "Soʻrov formasini koʻrish",
+  maker: "Usta",
+  city: "Shahar",
+  since: "Qoʻshilgan",
+  shop: "Sahifasi",
+  sampleMaker: "namuna",
+  noShop: "sahifasini hali bezamagan",
+  noMakers: "Usta hali yoʻq.",
+  samplesText: "Saytdagi tayyor loyihalar. Oʻlchami, detallari va narxi har safar qayta hisoblanadi.",
+  samplesCount: (count: number) => `${count} ta namuna`,
+  parts: (count: number) => `${count} ta detal`,
+  rendered: "Rasm tayyor",
+  drawn: "Rasm yoʻq, 3D koʻrsatiladi",
+  broken: "Bugungi qoidalar bilan yasalmaydi",
+} as const;
