@@ -13,7 +13,7 @@ const PHOTO_LINK_SECONDS = 3600;
 let client: Promise<SupabaseClient> | undefined;
 
 /** Loaded on first use, so demo mode never downloads supabase-js. */
-function supabase(): Promise<SupabaseClient> {
+export function supabase(): Promise<SupabaseClient> {
   client ??= import("@supabase/supabase-js").then(
     ({ createClient }) => createClient(supabaseUrl, supabasePublishableKey),
     () => {
