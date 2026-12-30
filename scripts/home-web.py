@@ -25,13 +25,21 @@ STILL_WIDTHS = {"wide": [960, 1440, 1920], "tall": [480, 720, 900]}
 # Daylight for the room: middle tones up, black and white stay where they are.
 ROOM = 1.16
 KNEE, BEYOND = 0.30, 0.45
+GRAIN = 1.6
 
 
 def toned(file, name):
     picture = Image.open(file).convert("RGB")
     if not name.startswith("home"):
         return picture
-    return calm(picture.point([round(255 * (i / 255) ** (1 / ROOM)) for i in range(256)] * 3))
+    return grained(calm(picture.point([round(255 * (i / 255) ** (1 / ROOM)) for i in range(256)] * 3)))
+
+
+def grained(picture):
+    """A trace of film grain, always the same: without it the soft light of the lamp on the wall breaks into bands."""
+    a = np.asarray(picture).astype(np.float32)
+    a += np.random.default_rng(1).normal(0, GRAIN, a.shape)
+    return Image.fromarray((a.clip(0, 255) + 0.5).astype(np.uint8))
 
 
 def calm(picture):
