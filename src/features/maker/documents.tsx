@@ -89,6 +89,8 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
     return at < 0 ? null : { no: before + at + 1, key: packed[at]!.find((piece) => piece.group === group)!.key };
   };
   const confirmed = rulesConfirmed(order, maker);
+  // Cut before orders kept their rules: whoever drills by any of these pages must know it.
+  const unknown = isCut(order) && !order.cutRules;
 
   return (
     <div className="lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] print:block">
@@ -141,7 +143,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
           </Paper>
         ) : null}
         {packed.map((page, i) => (
-          <Paper key={page[0]!.key} id={`page-${page[0]!.key}`} no={before + i + 1} line={pageLine({ ...info, sheet: { no: before + i + 1, of: total } }, order.spec)}>
+          <Paper key={page[0]!.key} id={`page-${page[0]!.key}`} no={before + i + 1} warning={unknown ? text.rulesUnknownShort : undefined} line={pageLine({ ...info, sheet: { no: before + i + 1, of: total } }, order.spec)}>
             {page.map((piece) => (
               <section key={piece.key} id={piece.key} data-piece={piece.group} className="a4-piece" style={{ height: `calc(var(--mm) * ${piece.height})` }}>
                 <h3>
@@ -165,7 +167,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
   );
 }
 
-function Paper({ id, no, line, lying = false, children }: { id: string; no: number; line?: string; lying?: boolean; children: ReactNode }) {
+function Paper({ id, no, line, warning, lying = false, children }: { id: string; no: number; line?: string; warning?: string | undefined; lying?: boolean; children: ReactNode }) {
   const [large, setLarge] = useState(false);
   return (
     <div className="a4-place">
@@ -178,7 +180,12 @@ function Paper({ id, no, line, lying = false, children }: { id: string; no: numb
       </div>
       <div className={cx(large && "max-sm:-mx-3 max-sm:overflow-x-auto max-sm:px-3")} {...(large && { role: "group", "aria-label": text.pageNo(no), tabIndex: 0 })}>
         <article id={id} data-document-page={id} className={cx("a4 mx-auto", lying && "a4-lying", large && "a4-large")}>
-          {line ? <header className="a4-line">{line}</header> : null}
+          {line ? (
+            <header className="a4-line">
+              <span>{line}</span>
+              {warning ? <b>{warning}</b> : null}
+            </header>
+          ) : null}
           {children}
         </article>
       </div>
@@ -204,7 +211,6 @@ function Cover({ order, work }: { order: Order; work: OrderWork }) {
     [t.maker.order.preferredDate, formatDate(customer.preferredDate)],
     [t.maker.order.material, selectionName(selection)],
     [t.maker.order.inside, insideText(spec)],
-    // Cut before orders kept their rules: whoever drills by this must know it.
     ...(isCut(order) && !order.cutRules ? [[text.rules, text.rulesUnknown] as [string, string]] : []),
     ...(customer.note ? [[t.maker.order.note, customer.note] as [string, string]] : []),
   ];

@@ -16,7 +16,13 @@ export const selectionName = (selection: TierSelection) => `${t.maker.tiers[sele
 
 /** What is inside, in the words of the customer's order. Only wardrobes and walk-ins have named sections. */
 export const insideText = (spec: FurnitureSpec) =>
-  "sections" in spec ? spec.sections.map((kind) => t.maker.sections[kind]).join(", ") : t.engine.kinds[spec.kind];
+  "sections" in spec
+    ? // From left to right. Two alike next to each other are said once: "tokcha × 2".
+      spec.sections
+        .reduce<{ kind: (typeof spec.sections)[number]; count: number }[]>((runs, kind) => (runs.at(-1)?.kind === kind ? runs.with(-1, { kind, count: runs.at(-1)!.count + 1 }) : [...runs, { kind, count: 1 }]), [])
+        .map(({ kind, count }) => (count > 1 ? `${t.maker.sections[kind]} × ${count}` : t.maker.sections[kind]))
+        .join(", ")
+    : t.engine.kinds[spec.kind];
 
 export const hasDoors = (spec: FurnitureSpec) => (isWardrobe(spec) ? spec.doors : "columns" in spec || spec.kind === "kitchen");
 

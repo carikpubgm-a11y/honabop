@@ -122,3 +122,36 @@ Bitta mustaqil tanqidchi, 1440 va 390. Oʻtish: oʻrtacha 8, 7 dan past yoʻq. H
 - Sana maydonlarining koʻrinishi brauzer tiliga bogʻliq.
 - Mahkamlagich sonlarini duradgor tasdiqlamagan (`docs/v2/engine.md`, 7-boʻlim), shuning uchun “tasdiqlanmagan” yozuvi turadi.
 - Boshqa modullarga: 3D da devordagi soya 1440 da donador; ajratilgan koʻrinishda 390 da “3D tasvir” yozuvi va buyurtma raqami yoʻq.
+
+## 12. Ikkinchi bosqich: hujjatlar va “Bugun” (30.12.2026)
+
+Manba: `docs/v2/solishtirish/chizma.md`, `qolganlari.md` (3-band).
+
+### Nima oʻzgardi
+- **Umumiy varaq.** “Ichi” va “yon kesim” varaqlari oʻrnida bitta yotiq A4 (`generalSheet`): old, ichi, kesim, tepadan koʻrinish, izohlar va burchak jadvali. Qolgan varaqlarda bir qatorli bosh: raqam, mebel, sana, oʻzgarish, varaq soni. Bilinmagan maydon boʻsh qoladi, “Tasdiqladi”ni usta qoʻlda imzolaydi.
+- **Varaqlar.** 2 200 mm shkaf 18 oʻrniga 13 varaq. Teshiksiz detallar bitta jadvalda. Detal chizmasi sigʻgan joyga tushadi, shuning uchun detallar roʻyxatida “Varaq” ustuni bor. Bir detalning bir necha varagʻi ketma-ket turadi. Boʻsh joyi koʻp varaq faqat oxirgisi boʻlishi mumkin.
+- **Qoldiq qogʻozda ham bor.** Kesish listida yaroqli qoldiq oq, oʻlchami bilan. Shtrix faqat chiqindida.
+- **Telefon.** Varaq ekranga butun sigʻadi, “Kattalashtirish” uni oʻqiladigan qiladi va u qoʻl bilan suriladi.
+- **“Bugun”.** 3 tadan kam buyurtmada sahna past, “Navbatdagi ishlar” 1440 × 900, 1024 × 768 va 390 × 844 da birinchi ekranda toʻliq. Boʻsh hafta bitta qator.
+
+### Oʻzgarish raqami (`Order.revision`)
+0 dan boshlanadi. Joyida bir marta oʻlchangandan **keyin** oʻlcham yana oʻzgarsa, bittaga oshadi. Birinchi oʻlchash oshirmaydi: undan oldin chizma chiqmaydi. Oʻlcham oʻzgarmay saqlansa ham oshmaydi. Raqamni server sanaydi. Undan oldingi buyurtmada maydon boʻsh: hech kim sanamagan. Mahkamlagich qoidasi oʻzgarsa raqam oshmaydi.
+
+### Kesilgan buyurtma oʻz qoidasini saqlaydi (`Order.cutRules`)
+“Kesildi”gacha hisob ustaning hozirgi qoidasidan. “Kesildi”ga oʻtganda qoida, tasdiq belgisi bilan, buyurtmaga yoziladi, shundan keyin hujjat, 3D va roʻyxat faqat undan. Orqaga qaytarilsa oʻchadi. Serverda buni `set_order_status()` qiladi, brauzer yoza olmaydi, mijoz koʻrmaydi. Bu maydondan oldin kesilgan buyurtma bugungi qoidadan hisoblanadi va hujjatning oʻzida shunday yozilgan. `DEFAULT_HARDWARE_RULES` oʻzgarsa, bazadagi `default_hardware_rules()` ham yangi migratsiyada oʻzgarishi kerak (test eslatadi).
+
+Umumiy varaq ham, mahkamlagich roʻyxati ham bitta tasdiqni oʻqiydi (`rulesConfirmed`).
+
+### Baho (`design-critic`, darvoza: oʻrtacha 8 dan yuqori, 7 dan past yoʻq)
+
+| | 1-davra | 2-davra | 3-davra | 4-davra | Holat |
+|---|---|---|---|---|---|
+| “Bugun”, kam buyurtma | 7,4 | 7,9 | 8,0 | **8,1** | oʻtdi |
+| A4 hujjatlar | 7,0 | 7,6 | 7,6 | | **oʻtmadi** |
+
+“Bugun” bir ball zaxira bilan oʻtdi (telefon 9, qolgani 8). Baholashdan keyin bitta buyurtmaning 1024 dagi joylashuvi va toʻla sahnada pol chizigʻi tuzatildi, ular qayta baholanmagan.
+
+Hujjatlarni “Aniqlik” 6 va “Boʻshliq” 7 ushlab turibdi. Sababi `src/lib/drawing` da (B2): “1 dona shunday” qaysi dona ekani yozilmagan; uzun yon devorda petlya teshiklari ajralmaydi, orqa yuz sonlari aralash; chet teshik sonlari qaysi chetniki ekani koʻrinmaydi; tepa shkafning umumiy chuqurligi yoʻq; bir belgi ikki diametrni bildiradi; detalning ikki varianti ustma-ust va kichik. Ular birlashgach qayta baholanadi.
+
+### Ochiq qolgani
+- Haqiqiy printer, haqiqiy telefon va haqiqiy Supabase'da sinalmagan. Migratsiya faqat PGlite'da yurgizilgan.

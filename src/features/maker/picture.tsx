@@ -151,7 +151,7 @@ export function Furniture({ spec, selection, open, scale, label, shadow, small, 
       {shadow ? (
         <>
           <rect x="60" y="70" width={width} height={height - 70} fill="#000" opacity={shadow === "dark" ? 0.4 : 0.1} style={{ filter: "blur(50px)" }} />
-          <ellipse cx={width / 2} cy={height} rx={width * 0.54} ry="26" fill="#000" opacity={shadow === "dark" ? 0.55 : 0.2} style={{ filter: "blur(14px)" }} />
+          <ellipse cx={width / 2} cy={height} rx={width * 0.53} ry={shadow === "dark" ? 44 : 26} fill="#000" opacity={shadow === "dark" ? 0.8 : 0.2} style={{ filter: "blur(14px)" }} />
         </>
       ) : null}
       {build.ok ? (

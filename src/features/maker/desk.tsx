@@ -100,9 +100,9 @@ function Desk({ orders, events, today, reload }: DeskProps) {
         )}
         style={{ backgroundImage: few ? FLOOR_LOW : FLOOR }}
       >
-        <div aria-hidden className={cx("absolute inset-x-0 bottom-0 bg-[linear-gradient(#3b3733,#211f1e)]", few ? "h-7 lg:h-12" : "h-[5.6rem] lg:h-[8.1rem]")} />
-        <div className={cx("relative", few && "xl:flex xl:items-stretch")}>
-          <div className={cx("grid", EDGE, few ? cx("mb-3 content-start gap-1 lg:mb-5 lg:gap-2.5 xl:mb-0 xl:shrink-0 xl:pr-0", floor.length > 1 && "xl:w-92") : "mb-5 gap-1.5 lg:mb-10 lg:gap-4")}>
+        <div aria-hidden className={cx("absolute inset-x-0 bottom-0 bg-[linear-gradient(#3b3733,#211f1e)]", few ? "h-7 lg:h-12" : "h-24 lg:h-[8.8rem]")} />
+        <div className={cx("relative", few && (floor.length > 1 ? "xl:flex xl:items-stretch" : "lg:flex lg:items-stretch"))}>
+          <div className={cx("grid", EDGE, few ? cx("mb-3 content-start gap-1 lg:mb-5 lg:gap-2.5 xl:mb-0 xl:shrink-0 xl:pr-0", floor.length > 1 ? "xl:w-92" : "lg:mb-0 lg:shrink-0 lg:pr-0") : "mb-5 gap-1.5 lg:mb-10 lg:gap-4")}>
             <h1 className={few ? "text-[clamp(1.9rem,9vw,2.25rem)] lg:text-[3.5rem]" : "text-[clamp(2rem,10.4vw,2.5rem)] lg:text-poster"}>{text.heading(formatDate(today), t.maker.weekdays[weekdayOf(today)]!)}</h1>
             <p className="text-paper/85 lg:text-lg">
               {text.summary(tasks.length)} {late ? text.summaryLate(late) : null}
@@ -141,12 +141,12 @@ function Desk({ orders, events, today, reload }: DeskProps) {
 }
 
 /** What the tag over a piece of furniture says, loudest first. */
-function tagOf(order: Order, task: Task | undefined): { text: string; tone: "late" | "hot" | "calm" } {
+function tagOf(order: Order, task: Task | undefined): { text: string; short?: string; tone: "late" | "hot" | "calm" } {
   if (task?.kind === "late") return { text: text.late(task.daysLate!), tone: "late" };
   if (task?.event) return { text: text.tags.at(task.event.time ?? t.maker.today, t.maker.eventKinds[task.event.kind]), tone: "hot" };
   if (order.status === "new") return { text: text.tags.new, tone: "hot" };
   if (task?.kind === "measure") return { text: text.tags.measure, tone: "hot" };
-  if (order.status === "accepted") return { text: order.siteMeasured ? text.tags.ready : text.tags.measure, tone: "calm" };
+  if (order.status === "accepted") return order.siteMeasured ? { text: text.tags.ready, short: text.tags.readyShort, tone: "calm" } : { text: text.tags.measure, tone: "calm" };
   return { text: t.maker.statuses[order.status], tone: "calm" };
 }
 
@@ -173,7 +173,7 @@ function Floor({ orders, tasks, few }: { orders: Order[]; tasks: Task[]; few: bo
   const wide = orders.reduce((sum, { spec }) => sum + spec.width, 0);
   return (
     <div
-      className={cx("relative", few && "min-w-0 [--room:var(--room-phone)] lg:[--room:var(--room-desk)] xl:grow")}
+      className={cx("relative", few && "min-w-0 [--room:var(--room-phone)] lg:[--room:var(--room-desk)]", few && (orders.length > 1 ? "xl:grow" : "lg:grow"))}
       // Two wide kitchens must not push each other out: one scale for both, small enough.
       style={few ? ({ "--room-phone": (orders.length > 1 ? 164 : 220) / wide, "--room-desk": 410 / wide } as CSSProperties) : undefined}
     >
@@ -191,13 +191,20 @@ function Floor({ orders, tasks, few }: { orders: Order[]; tasks: Task[]; few: bo
         </div>
       ) : null}
       <div ref={row} className="overflow-x-auto [scrollbar-width:none]" role="group" aria-label={text.floorLabel} tabIndex={0}>
-        <ul className={cx("flex min-w-max items-end", EDGE, few && "gap-x-4 lg:gap-x-10", few && (orders.length > 1 ? "xl:justify-end" : "xl:justify-center"))}>
+        <ul className={cx("flex min-w-max items-end", EDGE, few && "gap-x-4 lg:gap-x-10", few && (orders.length > 1 ? "xl:justify-end" : "lg:justify-center"))}>
           {orders.map((order) => {
             const tag = tagOf(order, tasks.find((task) => task.orders.includes(order)));
             const { quote, spec, customer, number } = order;
             const label = (
               <span className={cx("inline-block rounded-sm py-1 text-[15px] font-semibold leading-tight", few ? "lg:whitespace-nowrap" : "mb-3 whitespace-nowrap lg:mb-4", (!few || tag.tone !== "calm") && "px-2", tag.tone === "late" ? "bg-clay text-graphite-deep" : tag.tone === "hot" ? "bg-paper text-graphite" : "font-medium text-paper/80")}>
-                {tag.text}
+                {few && orders.length > 1 && tag.short ? (
+                  <>
+                    <span className="lg:hidden">{tag.short}</span>
+                    <span className="hidden lg:inline">{tag.text}</span>
+                  </>
+                ) : (
+                  tag.text
+                )}
               </span>
             );
             const size = `${formatNumber(spec.width)} × ${formatNumber(spec.height)}`;
@@ -211,12 +218,13 @@ function Floor({ orders, tasks, few }: { orders: Order[]; tasks: Task[]; few: bo
               return (
                 <li key={order.id}>
                   <Link href={orderPath(order.id)} className="group flex items-end gap-2.5 focus-visible:outline-paper lg:gap-5">
-                    <span className="pb-3 lg:pb-5">
+                    {/* On the floor, not on its edge. */}
+                    <span className="pb-1 lg:pb-2">
                       <Furniture spec={spec} selection={order.selection} scale="min(var(--k), var(--room))" shadow="dark" />
                     </span>
-                    <span className={cx("grid justify-items-start pb-4 lg:pb-7", orders.length > 1 && "max-w-22 lg:max-w-none")}>
+                    <span className={cx("grid justify-items-start pb-3 lg:pb-6", orders.length > 1 && "max-w-22 lg:max-w-none")}>
                       {/* On a phone the numbers of two pieces stand on one line, however long the tags are. */}
-                      <span className={cx("order-1 mt-1 lg:order-none lg:mt-0", orders.length > 1 && "max-lg:min-h-12")}>{label}</span>
+                      <span className={cx("order-1 mt-1 lg:order-none lg:mt-0", orders.length > 1 && "max-lg:min-h-7")}>{label}</span>
                       <span className="display mt-1.5 block text-[1.75rem] text-paper underline-offset-8 group-hover:underline lg:mt-2.5 lg:text-[2rem]">{number}</span>
                       {/* Two of them on a phone: the work under the scene says the names. */}
                       <span className={cx("max-w-[12rem] truncate text-paper/85", orders.length > 1 && "hidden lg:block")}>{customer.name}</span>
@@ -366,7 +374,7 @@ function Week({ orders, events, today }: Omit<DeskProps, "reload">) {
         {days.every(({ lines }) => !lines.length) ? (
           <p className="border-t-3 border-graphite py-4 text-graphite-soft">
             {text.freeWeek}{" "}
-            <Link href="/usta/kalendar" className="font-semibold text-graphite underline decoration-line decoration-2 underline-offset-4">
+            <Link href="/usta/kalendar" className="whitespace-nowrap font-semibold text-graphite underline decoration-line decoration-2 underline-offset-4">
               {text.actions.planDay}
             </Link>
           </p>
