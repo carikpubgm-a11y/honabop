@@ -85,9 +85,9 @@ class Room:
             depth = self.d + 60 if self.h > 1300 else 0
             if depth:
                 # Two short walls and a bulkhead: the furniture is built in.
-                box("pier", x0 - 1, 0, back, -5 - x0 + 1, top, depth - back, wall, 0)
+                box("pier", x0 - 1, 0, back, -4 - x0, top, depth - back, wall, 0)
                 box("pier", self.w + 5, 0, back, x1 - self.w - 4, top, depth - back, wall, 0)
-                box("bulkhead", -6, self.h + 8, back, self.w + 12, top - self.h - 8, depth - back, wall, 0)
+                box("bulkhead", -5, self.h + 8, back, self.w + 10, top - self.h - 8, depth - back, wall, 0)
                 for a, b in ((x0, -5), (self.w + 5, x1)):
                     box("skirting", a, 0, depth, b - a, 90, 14, trim, 2)
                 gaps = []

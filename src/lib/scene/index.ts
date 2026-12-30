@@ -204,7 +204,7 @@ export function roomScene(options: RoomOptions): Scene {
     if (!open.has(door.id)) continue;
     const left = (door.hinge ?? "left") === "left";
     const outer = left ? door.x < 20 : door.x + door.w > width - 20;
-    turns.set(door.id, { x: left ? door.x : door.x + door.w, z: door.z + door.d, angle: (left ? -1 : 1) * (outer ? (wall ? 90 : 112) : options.doors === "open" ? 88 : 98) });
+    turns.set(door.id, { x: left ? door.x : door.x + door.w, z: door.z + door.d, angle: (left ? -1 : 1) * (outer ? (wall ? 90 : 112) : options.doors === "open" ? 88 : 108) });
   }
 
   const { pieces, fittings } = furniture(build, design.selection, { offset: () => STILL, turn: (partId) => turns.get(partId) });
