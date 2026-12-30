@@ -68,13 +68,16 @@ export function labelsFor(world: World, { build, parts, extra, mode, step, chose
       if (x > box.x - RADIUS && x < box.x + box.w + RADIUS && y > box.y - RADIUS && y < box.y + box.h + RADIUS) seen.room[i] = 0;
     }
 
-  const wishes: BubbleWish[] =
+  const here = ({ ids }: BubbleWish) => ids.some((id) => world.offset(id) !== null);
+  const every: BubbleWish[] =
     mode === "parts"
       ? [
           ...parts.map((row) => ({ key: String(row.no), ids: row.partIds, radius: row.no === chosen ? RADIUS + 5 : RADIUS })),
           ...extra.map(({ key, placeIds }) => ({ key, ids: placeIds, radius: RADIUS - 1 })),
         ]
       : build.hardwareItems.map((item) => ({ key: item.key, ids: item.places.map((p) => p.id), radius: item.key === chosen ? RADIUS + 5 : RADIUS }));
+  // One row of a kitchen: numbers of the other row have nothing to point at.
+  const wishes = every.filter(here);
   const first = wishes.filter((w) => w.key === String(chosen));
   const rest = wishes.filter((w) => w.key !== String(chosen));
   const waiting = extra.length > 0 ? rest : biggest(rest, seen);

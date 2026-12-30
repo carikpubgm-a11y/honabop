@@ -3,6 +3,7 @@ import { VIEW } from "@/lib/explode/parts";
 import { assembly } from "@/lib/explode/assembly";
 import { boxesOf, isRound, letterOf } from "@/lib/explode/shapes";
 import { t } from "@/lib/i18n";
+import { placeAround, slotsAround } from "./around";
 import { placeBubbles, type BubbleWish } from "./bubbles";
 import { INK, LINE, PAPER, Sheet, n, path, scaleText } from "./svg";
 import { cornersOf, facesOf, hull, look, paintOrder, parallelView, solidOf, stamp, type Point, type Solid } from "./view";
@@ -24,6 +25,9 @@ const add = (p: readonly number[], o: readonly number[]): Vec3 => [p[0]! + o[0]!
 type Input = Parameters<Drawings["exploded"]>[0];
 
 export const exploded: Drawings["exploded"] = (input, options = {}) => draw(input, options);
+
+/** For print: only the numbers of the parts, in straight rows around the picture. Letters are for the steps. */
+export const explodedSheet = (input: Input): Drawing => draw(input, { aligned: true });
 
 /**
  * One step of the assembly for a page with several of them: what stands
@@ -59,8 +63,9 @@ const unitsIn = ({ build, plan }: Input, no: number) => {
   return [...build.parts, ...build.hardwareItems.flatMap((item) => item.places)].filter((piece) => ids.has(piece.id)).map((piece) => piece.unit);
 };
 
-function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: number; now?: Set<string> }, page: { width: number; height: number } = { width: PAPER.width, height: HEIGHT }): Drawing {
-  const { t: share = 1, highlight, now } = options;
+function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: number; now?: Set<string>; aligned?: boolean }, page: { width: number; height: number } = { width: PAPER.width, height: HEIGHT }): Drawing {
+  const { t: share = 1, highlight, now, aligned = false } = options;
+  const margin = aligned ? 4 * BUBBLE : MARGIN;
   const rowOf = new Map(parts.flatMap((row) => row.partIds.map((id) => [id, row] as const)));
   const offset = (id: string) => (plan.moves[id] ? offsetAt(plan.moves[id], share) : ([0, 0, 0] as const));
 
@@ -81,10 +86,10 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
     return points.length ? { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) } : { x: 0, y: 0, w: 1, h: 1 };
   };
   const real = extent(solids.flatMap((s) => cornersOf(s).map((c) => flat.project(c))));
-  const denominator = Math.max(2, Math.ceil(Math.max(real.w / (page.width - 2 * MARGIN), real.h / (page.height - 2 * MARGIN))));
+  const denominator = Math.max(2, Math.ceil(Math.max(real.w / (page.width - 2 * margin), real.h / (page.height - 2 * margin))));
   const scale = 1 / denominator;
   const width = page.width;
-  const height = Math.min(page.height, real.h * scale + 2 * MARGIN);
+  const height = Math.min(page.height, real.h * scale + 2 * margin);
   const [dx, dy] = [(width - real.w * scale) / 2 - real.x * scale, (height - real.h * scale) / 2 - real.y * scale];
   const base = parallelView(VIEW.yaw, VIEW.pitch, scale);
   const view = {
@@ -131,10 +136,10 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
   const letters: BubbleWish[] = build.hardwareItems
     .map((item, i) => ({ key: `h${letterOf(i)}`, ids: fresh(item.places.map((p) => p.id)), radius: BUBBLE * 0.9 }))
     .filter((wish) => wish.ids.length > 0);
-  const wishes = [...numbers, ...letters];
+  const wishes = aligned ? numbers : [...numbers, ...letters];
   // In a step every number of its list is on the drawing; what a board hides is shown by a dashed ring.
   const rule = now ? { must: () => true, keep: 2.2, minSpot: 0.3 } : { must: (key: string) => key[0] === "n" };
-  let { bubbles, hidden } = placeBubbles(seen, wishes, rule);
+  let { bubbles, hidden } = aligned ? placeAround(seen, wishes, slotsAround(width, height, BUBBLE + 0.4, BUBBLE * 2 + 1.8)) : placeBubbles(seen, wishes, rule);
   const behind = new Set<string>();
   const taken = new Set<number>();
   for (let round = 0; now && round < 2 && hidden.length > 0; round++) {
@@ -149,7 +154,7 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
     if (key[0] === "n") sheet.bubble(name, x, y, radius, { target, label: { no, partId: id }, data: ` data-no="${no}"` });
     else sheet.bubble(name, x, y, radius, { target, label: { partId: id }, tone: "hardware", behind: behind.has(key), data: ` data-letter="${name}"` });
   }
-  sheet.text(scaleText(denominator), width, height - 2, { anchor: "end", color: "#565b61", weight: 560 });
+  if (!aligned) sheet.text(scaleText(denominator), width, height - 2, { anchor: "end", color: "#565b61", weight: 560 });
   return sheet.done(width, height, scale, t.explode.drawing.exploded(boards.length));
 
   /** Ends of a round bar as rings on paper: the far one, then the near one. */
