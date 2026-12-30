@@ -80,7 +80,7 @@ describe("story pictures", () => {
     const names = frameOrder();
     expect(new Set(names).size).toBe(names.length);
     const wanted = SHAPES.flatMap((shape) => names.map((name) => framePath(shape, name)));
-    expect(sorted(wanted)).toEqual(sorted(allFrames().map(({ id }) => `/hero/${id.replace("-", "/")}.webp`)));
+    expect(sorted(wanted)).toEqual(sorted(allFrames().filter(({ id }) => !id.endsWith("place")).map(({ id }) => `/hero/${id.replace("-", "/")}.webp`)));
     expect(wanted.filter((name) => !existsSync(file(name)))).toEqual([]);
     for (const shape of SHAPES) expect(names.reduce((sum, name) => sum + statSync(file(framePath(shape, name))).size, 0)).toBeLessThan(3_000_000);
     for (const id of STILLS) expect([findRender(id), findRender(tallId(id))].includes(null), id).toBe(false);
@@ -93,9 +93,14 @@ describe("sizes beside the pieces", () => {
     const aspect = FRAME[shape].width / FRAME[shape].height;
     const solids = placed(storyBuild, shape);
     for (const label of labelsOf(shape)) {
-      const row = storyParts.find((part) => part.no === label.no)!;
-      expect(row).toMatchObject({ name: label.name, a: label.a, b: label.b, qty: label.qty });
-      const ids = row.partIds;
+      const rows = storyParts.filter((part) => label.nos.includes(part.no));
+      expect(rows).toEqual(storyParts.filter((part) => part.name === label.name));
+      for (const row of rows) {
+        expect(row.a).toBe(label.a);
+        expect(label.b).toContain(row.b);
+      }
+      const ids = rows.flatMap(({ partIds }) => partIds);
+      expect(label.qty).toBe(rows.reduce((sum, row) => sum + row.qty, 0));
       // The end of the line and the pixels around it all lie on that piece.
       const [dx, dz] = [camera.to[0] - camera.at[0], camera.to[2] - camera.at[2]];
       const flat = Math.hypot(dx, dz);

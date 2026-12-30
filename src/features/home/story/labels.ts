@@ -5,12 +5,13 @@ import { storyBuild, storyDesign, storyPlan } from "./scenes";
 
 /** A size beside one piece of the wardrobe. Everything but the place of the words comes from the engine. */
 export interface StoryLabel {
-  no: number;
+  /** Every number that parts of this name carry: doors differ by a millimetre. */
+  nos: number[];
   name: PartName;
-  /** Finished size, mm. */
+  /** Finished size, mm. The width from the least to the most. */
   a: number;
-  b: number;
-  /** Pieces with this number: only parts whose every piece has the same one are named. */
+  b: [number, number];
+  /** Pieces of this name in the whole wardrobe. */
   qty: number;
   /** Middle of the words, share of the picture. */
   x: number;
@@ -56,11 +57,12 @@ const PICKS: Record<Shape, { name: PartName; near: [number, number]; at: [number
     { name: "top", near: [0.585, 0.125], at: [0.7, 0.135] },
     { name: "shelf", near: [0.61, 0.32], at: [0.685, 0.36] },
     { name: "drawer-front", near: [0.66, 0.7], at: [0.675, 0.84] },
+    { name: "door", near: [0.815, 0.42], at: [0.845, 0.215] },
   ],
   tall: [
     { name: "top", near: [0.36, 0.326], at: [0.268, 0.293] },
     { name: "shelf", near: [0.55, 0.45], at: [0.732, 0.36] },
-    { name: "plinth", near: [0.46, 0.85], at: [0.69, 0.905] },
+    { name: "door", near: [0.72, 0.8], at: [0.69, 0.905] },
   ],
 };
 
@@ -69,10 +71,11 @@ export function labelsOf(shape: Shape): StoryLabel[] {
   const aspect = FRAME[shape].width / FRAME[shape].height;
   const solids = placed(storyBuild, shape);
   return PICKS[shape].map(({ name, near, at }) => {
-    const row = rowOf(name);
+    const rows = rowsOf(name);
+    const ids = rows.flatMap(({ partIds }) => partIds);
     let best = { x: 0, y: 0 };
     let gap = Infinity;
-    for (const solid of solids.filter((item) => row.partIds.includes(item.id)))
+    for (const solid of solids.filter((item) => ids.includes(item.id)))
       for (const point of faceOf(solid)) {
         const seen = project(camera, aspect, point);
         const distance = Math.hypot(seen.x - near[0], seen.y - near[1]);
@@ -81,15 +84,16 @@ export function labelsOf(shape: Shape): StoryLabel[] {
         best = { x: seen.x, y: seen.y };
       }
     if (gap === Infinity) throw new Error(`no visible spot on ${name} (${shape})`);
-    return { no: row.no, name, a: row.a, b: row.b, qty: row.qty, x: at[0], y: at[1], target: best };
+    const widths = rows.map(({ b }) => b);
+    return { nos: rows.map(({ no }) => no), name, a: rows[0]!.a, b: [Math.min(...widths), Math.max(...widths)], qty: ids.length, x: at[0], y: at[1], target: best };
   });
 }
 
-/** The only row of this name. */
-export function rowOf(name: PartName): NumberedPart {
+/** All rows of this name. One label can only speak of them together while they are equally long. */
+export function rowsOf(name: PartName): NumberedPart[] {
   const rows = storyParts.filter((part) => part.name === name);
-  if (rows.length !== 1) throw new Error(`${name} has ${rows.length} numbers: a label would name only some of them`);
-  return rows[0]!;
+  if (new Set(rows.map(({ a }) => a)).size !== 1) throw new Error(`${name} has no single length`);
+  return rows;
 }
 
 interface Solid {

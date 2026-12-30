@@ -24,6 +24,7 @@ export function Makers() {
   const { material, sheet, placements, no, count } = fullestSheets()[0]!;
   const area = placements.reduce((sum, { w, h }) => sum + w * h, 0) / (sheet.length * sheet.width);
   const size = `${formatNumber(sheet.length)} × ${formatNumber(sheet.width)} mm`;
+  const wardrobe = `${formatNumber(storyBuild.spec.width)} × ${formatNumber(storyBuild.spec.height)} mm`;
   const page = PAGES.makers.ready ? PAGES.makers : PAGES.cabinet;
   return (
     <section aria-labelledby="usta" className="bg-graphite-deep text-paper">
@@ -32,7 +33,7 @@ export function Makers() {
           <h2 id="usta" className="max-w-[18ch] text-title">
             {text.title}
           </h2>
-          <p className="max-w-[56ch] text-lg leading-snug">{text.text(rows.length, parts)}</p>
+          <p className="max-w-[56ch] text-lg leading-snug">{text.text(wardrobe, rows.length, parts)}</p>
         </div>
         <DrawingView rows={rows} alt={text.alt(parts)}>
           <figure>

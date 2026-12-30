@@ -9,6 +9,8 @@
   {"id":"bosh-3-ajratilgan-telefon","width":900,"height":1800,"widths":[480,720,900],"color":"#9f552c"},
   {"id":"bosh-4-xonada","width":1920,"height":1080,"widths":[960,1440,1920],"color":"#b8a390"},
   {"id":"bosh-4-xonada-telefon","width":900,"height":1800,"widths":[480,720,900],"color":"#ccbbae"},
+  {"id":"bosh-5-joy","width":1920,"height":1080,"widths":[960,1440,1920],"color":"#c8baae"},
+  {"id":"bosh-5-joy-telefon","width":900,"height":1800,"widths":[480,720,900],"color":"#d9cdc4"},
   {"id":"material-glass-alu","width":1280,"height":1280,"widths":[640,1280],"color":"#a0907b"},
   {"id":"material-hdf","width":1280,"height":1280,"widths":[640,1280],"color":"#bdb1a3"},
   {"id":"material-ldsp-oak","width":1280,"height":1280,"widths":[640,1280],"color":"#b3997e"},

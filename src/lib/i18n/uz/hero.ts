@@ -56,7 +56,7 @@ export const hero = {
     pick: "Xonani tanlang",
     names: {
       "eman-oshxona-tosh-usti": "Oshxona",
-      "devordan-devorgacha-oq": "Tokchadagi shkaf",
+      "devordan-devorgacha-oq": "Devordan devorga",
       "shisha-eshikli-garderob": "Shisha eshikli",
       "kichik-kiyim-burchagi": "Kirish xonasi",
     },
@@ -73,7 +73,7 @@ export const hero = {
   },
   makers: {
     title: "Ustalar uchun: chizma tayyor keladi",
-    text: (rows: number, parts: number) => `Yuqoridagi shkafning oʻzi: ${parts} ta detal, ${rows} ta raqam. Raqam chizmada, jadvalda va kesish listida bir xil.`,
+    text: (size: string, rows: number, parts: number) => `${size} shkaf: ${parts} ta detal, ${rows} ta raqam. Raqam chizmada, jadvalda va kesish listida bir xil.`,
     alt: (parts: number) => `Shkafning raqamlangan ajratilgan chizmasi, ${parts} ta detal`,
     list: {
       pick: "Raqamni bosing, detal chizmada boʻyaladi.",

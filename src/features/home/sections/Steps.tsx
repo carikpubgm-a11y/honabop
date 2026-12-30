@@ -1,4 +1,4 @@
-import { RenderImage, SamplePriceTag } from "@/components/ui";
+import { SamplePriceTag } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { MATERIALS, type PartName } from "@/lib/contracts";
 import { dataMode } from "@/lib/data/mode";
@@ -10,20 +10,16 @@ import { storyParts } from "../story/labels";
 import { CutSheet } from "./CutSheet";
 import { fullestSheets } from "./cutting";
 import { FrontSizes } from "./FrontSizes";
+import { RoomView } from "./RoomView";
 
 const text = t.hero.steps;
-/** The pictures are wider than the places they are cut to. */
-const sizes = "(max-width: 767px) 400px, 640px";
-/** The parts of these pictures that speak of their step. */
-const AIM = { niche: "[&_img]:object-[86%_100%]", room: "[&_img]:object-[50%_76%] md:[&_img]:object-[84%_60%]" };
-
 /** From an empty wall to furniture in its place, along one line. The furniture is the wardrobe of the story. */
 export function Steps() {
   const pictures = [
-    <RenderImage key="1" id="olchash-xona" alt="" sizes={sizes} cover className={cx("h-full", AIM.niche)} />,
+    <RoomView key="1" id="bosh-5-joy" sizes />,
     <Priced key="2" />,
     <Sawn key="3" />,
-    <RenderImage key="4" id="bosh-4-xonada" phoneId="bosh-4-xonada-telefon" alt="" sizes={sizes} cover className={cx("h-full", AIM.room)} />,
+    <RoomView key="4" id="bosh-4-xonada" />,
   ];
   return (
     <section aria-labelledby="qadam" className="bg-paper">
@@ -32,7 +28,7 @@ export function Steps() {
           {text.title}
         </h2>
         {/* On a phone two and two: all four are seen at once. */}
-        <ol className="page-x mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:gap-x-5 md:mt-12 lg:grid-cols-[3fr_4.4fr_3fr_4fr]">
+        <ol className="page-x mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:gap-x-5 md:mt-12 lg:grid-cols-[3.8fr_4fr_2.9fr_3.8fr]">
           {text.items(dataMode === "demo").map(({ title, about, ...rest }, i) => (
             <li key={title}>
               <div aria-hidden className={cx("relative flex h-14 items-start border-t-2 border-graphite", i % 2 === 0 && "max-lg:-mr-4", i < 3 && "lg:-mr-5")}>

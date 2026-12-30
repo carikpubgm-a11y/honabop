@@ -116,14 +116,14 @@ const Labels = ({ shape, className }: { shape: Shape; className?: string }) => {
             style={at(label)}
             className="absolute flex -translate-1/2 items-center gap-2 whitespace-nowrap rounded-sm bg-paper py-1 pl-1 pr-2.5 text-sm leading-none text-graphite lg:text-base"
           >
-            <span className="display grid min-w-7 place-items-center whitespace-nowrap rounded-sm bg-measure px-1 py-1 text-lg text-white">{label.no}</span>
+            <span className="display grid min-w-7 place-items-center whitespace-nowrap rounded-sm bg-measure px-1 py-1 text-lg text-white">{label.nos.join(", ")}</span>
             <span className="grid gap-0.5">
               <span className="font-semibold">
                 {t.engine.parts[label.name]}
                 {label.qty > 1 ? <span className="font-normal">, {text.label(label.qty)}</span> : null}
               </span>
               <span>
-                {formatNumber(label.a)} × {formatNumber(label.b)} mm
+                {formatNumber(label.a)} × {[...new Set(label.b)].map((mm) => formatNumber(mm)).join("–")} mm
               </span>
             </span>
           </li>

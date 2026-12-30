@@ -40,7 +40,8 @@ export function Kinds() {
             return (
               <li key={kind} className={place}>
                 <Link href={face ? designPath(face) : href} prefetch={false} className="group block">
-                  <span className={cx("relative block overflow-hidden rounded-sm", picture)}>
+                  {/* Not drawn far below the screen: its picture must not take the line from the first screen. */}
+                  <span className={cx("relative block overflow-hidden rounded-sm [content-visibility:auto]", picture)}>
                     <RenderImage id={render} alt="" sizes={sizes} cover className={cx("!absolute inset-0 transition-transform duration-700 ease-out-soft motion-safe:group-hover:scale-[1.03]", small && "max-lg:[&_figcaption]:hidden")} />
                   </span>
                   <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

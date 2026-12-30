@@ -32,7 +32,7 @@ const look = readFileSync(path.join(root, "scripts/home-render.py"), "utf8");
 mkdirSync(path.join(cache, "draft"), { recursive: true });
 run("textures.py");
 // The pictures that also stand alone come first.
-const first = /home-(0|4)$|apart-(0|24|47)$/;
+const first = /home-(0|4|place)$|apart-(0|24|47)$/;
 const frames = allFrames().sort((a, b) => Number(first.test(b.id)) - Number(first.test(a.id)));
 for (const { id, scene } of frames) {
   if (words.length > 0 && !words.includes(id) && !words.some((word) => word.endsWith("*") && id.startsWith(word.slice(0, -1)))) continue;
@@ -43,7 +43,7 @@ for (const { id, scene } of frames) {
   if (existsSync(png) && existsSync(mark) && readFileSync(mark, "utf8") === hash) continue;
   const file = path.join(cache, `${id}.json`);
   writeFileSync(file, json);
-  const log = run("../home-render.py", file, png, ...(draft ? ["--scale", "0.4", "--samples", "20"] : []));
+  const log = run(id.endsWith("place") ? "../home-place.py" : "../home-render.py", file, png, ...(draft ? ["--scale", "0.4", "--samples", "20"] : []));
   writeFileSync(mark, hash);
   console.log(log.split("\n").find((line) => line.startsWith(id)) ?? id);
 }

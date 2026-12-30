@@ -52,6 +52,11 @@ export function homeScene(id: string, shape: Shape, open: number): Scene {
   return { ...base, camera, pieces: base.pieces.map(swing), fittings: base.fittings.map(swing), things, image: image(shape, 44, shape === "wide" ? 1.2 : 1) };
 }
 
+/** The same room before the furniture comes: the empty wall that is measured. */
+export function placeScene(id: string, shape: Shape): Scene {
+  return { ...homeScene(id, shape, 0), pieces: [], fittings: [], holes: [], things: [] };
+}
+
 /** Narrow boards far from the lamp stay grainy with few samples: the still frames and the tall ones near the end get more. */
 const samplesAt = (shape: Shape, s: number) => ([24, APART_FRAMES - 1].some((frame) => s === frame / (APART_FRAMES - 1)) || (shape === "tall" && s > 0.68) ? 144 : 32);
 

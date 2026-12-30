@@ -2,7 +2,7 @@
 
     python scripts/home-web.py scripts/render/.cache/home
 
-Frames go to public/hero/<shape>/<name>.webp, the four scenes that also stand
+Frames go to public/hero/<shape>/<name>.webp, the pictures that also stand
 alone to public/render/bosh-*, with their lines in src/content/renders.json.
 """
 
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WIDTH = {"wide": 1600, "tall": 900}
 # The four frames that stand still between the words are looked at longest.
 QUALITY, RESTING = 82, 92
-STILLS = {"home-0": "bosh-1-xona", "apart-24": "bosh-2-ochilgan", "apart-47": "bosh-3-ajratilgan", "home-4": "bosh-4-xonada"}
+STILLS = {"home-0": "bosh-1-xona", "apart-24": "bosh-2-ochilgan", "apart-47": "bosh-3-ajratilgan", "home-4": "bosh-4-xonada", "home-place": "bosh-5-joy"}
 STILL_WIDTHS = {"wide": [960, 1440, 1920], "tall": [480, 720, 900]}
 # Daylight for the room: middle tones up, black and white stay where they are.
 ROOM = 1.16
@@ -47,6 +47,8 @@ def calm(picture):
 
 def frame(file):
     shape, name = file.stem.split("-", 1)
+    if name == "home-place":  # Stands only alone, the story has no such frame.
+        return 0
     out = ROOT / "public/hero" / shape / f"{name}.webp"
     if out.exists() and out.stat().st_mtime > max(file.stat().st_mtime, Path(__file__).stat().st_mtime):
         return out.stat().st_size
