@@ -1,8 +1,10 @@
-export { buildWardrobe } from "./build";
+export { buildWardrobe, interiorOf } from "./kinds/wardrobe";
 export { buildFurniture, defaultSpec, readyKinds } from "./furniture";
-export { drillHoles, numberParts } from "./numbering";
+export { drillGroups, drillHoles, type DrillGroup } from "./drill";
+export { numberParts } from "./numbering";
 export { materialCutList, specForSelection } from "./material";
 export { nestSheets } from "./nest";
 export { planCutting } from "./plan";
 export { addWorkingDays, quote, samplePriceList } from "./quote";
 export { checkFit, fitToRoom } from "./room";
+export { hingeSolids } from "./fasten";

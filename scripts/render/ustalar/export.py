@@ -25,4 +25,5 @@ last = widths[-1]
 entry = {"id": name, "width": last, "height": round(image.height * last / image.width), "widths": widths, "color": f"#{r:02x}{g:02x}{b:02x}"}
 listing = ROOT / "src/content/renders.json"
 entries = [e for e in json.loads(listing.read_text()) if e["id"] != name] + [entry]
-listing.write_text(json.dumps(sorted(entries, key=lambda e: e["id"]), indent=2) + "\n")
+lines = ",\n".join("  " + json.dumps(e, separators=(",", ":")) for e in sorted(entries, key=lambda e: e["id"]))
+listing.write_text(f"[\n{lines}\n]\n")
