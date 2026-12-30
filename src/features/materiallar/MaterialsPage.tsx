@@ -42,14 +42,17 @@ export function MaterialsPage() {
           {/* One frame for all on purpose: the eye compares surfaces, not pictures. */}
           {TIERS.map((tier) => {
             const group = rows.filter(({ id }) => frontTiersOf(id)[0] === tier);
+            // No two rows in a row are built the same: in the dearest budget its wood stands large beside the other two.
+            const big = tier === "premium" ? group.find(({ id }) => id === "veneer-oak") : undefined;
+            const ordered = big ? [big, ...group.filter((item) => item !== big)] : group;
             return (
               <div key={tier} className="mt-12 md:mt-16">
                 <h3 className="display mb-5 text-title">{text.tier(t.configurator.budget.tiers[tier].title)}</h3>
-                <ul className={cx("grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6", group.length > 2 && "md:grid-cols-3")}>
-                  {group.map((item) => (
-                    <li key={item.id} className={cx("group flex flex-col", group.length % 2 === 1 && "max-md:last:col-span-2")}>
-                      <div className={cx("aspect-square overflow-hidden rounded-sm max-md:[&_figcaption]:hidden", group.length > 2 ? "max-md:group-last:aspect-[3/2] md:aspect-[4/3]" : "md:aspect-[3/2]")}>
-                        <Swatch id={item.id} sizes="(min-width: 768px) 46vw, 60vw" className={hasCore(item.id) ? "md:[&_img]:origin-[45%_100%] md:[&_img]:scale-130" : undefined} />
+                <ul className={cx("grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6", group.length > 2 && "md:grid-cols-3", big && "md:grid-rows-[auto_auto]")}>
+                  {ordered.map((item) => (
+                    <li key={item.id} className={cx("group flex flex-col", group.length % 2 === 1 && "max-md:last:col-span-2", item === big && "md:col-span-2 md:row-span-2")}>
+                      <div className={cx("aspect-square overflow-hidden rounded-sm max-md:[&_figcaption]:hidden", group.length > 2 ? "max-md:group-last:aspect-[3/2]" : "md:aspect-[3/2]", item === big ? "md:aspect-auto md:min-h-0 md:flex-1" : group.length > 2 && "md:aspect-[4/3]")}>
+                        <Swatch id={item.id} sizes="(min-width: 768px) 62vw, 60vw" className={hasCore(item.id) ? "md:[&_img]:origin-[45%_100%] md:[&_img]:scale-130" : undefined} />
                       </div>
                       <p className="mt-1 text-sm text-graphite-soft md:hidden">{t.common.render}</p>
                       <h4 className="mt-1 md:mt-3 font-semibold text-lg leading-tight md:text-xl">{names[item.id]}</h4>

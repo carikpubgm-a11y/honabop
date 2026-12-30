@@ -1,8 +1,8 @@
 "use client";
-import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { SamplePriceTag } from "@/components/ui";
 import type { MaterialText } from "@/content/materials";
+import { useAddress } from "@/features/katalog/useAddress";
 import { materialIdSchema, type MaterialId } from "@/lib/contracts";
 import { formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -36,7 +36,7 @@ const Told = ({ short, children }: { short: string; children: ReactNode }) => (
 
 /** Two surfaces side by side with the same questions asked to both. The choice is in the address, so it can be sent. */
 export function Compare({ rows, pictures, priceNote }: CompareProps) {
-  const params = useSearchParams();
+  const [params, setAddress] = useAddress();
   const read = (key: "a" | "b"): MaterialRow => {
     const parsed = materialIdSchema.safeParse(params.get(key));
     return rows.find((row) => row.id === (parsed.success ? parsed.data : START[key])) ?? rows.find((row) => row.id === START[key])!;
@@ -44,7 +44,7 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
   const pair = { a: read("a"), b: read("b") };
   const choose = (key: "a" | "b", id: string) => {
     const next = new URLSearchParams({ a: pair.a.id, b: pair.b.id, [key]: id });
-    window.history.replaceState(null, "", `${window.location.pathname}?${next}`);
+    setAddress(`?${next}`, "replace");
   };
   const gap = pair.a.price !== null && pair.b.price !== null ? Math.abs(pair.a.price - pair.b.price) : 0;
   const price = (row: MaterialRow) =>

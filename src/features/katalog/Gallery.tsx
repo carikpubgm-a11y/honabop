@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { type CSSProperties, type ReactNode } from "react";
 import { ButtonLink, SamplePriceTag } from "@/components/ui";
 import { KIND_SLUGS, type FurnitureKind } from "@/lib/contracts";
@@ -9,6 +8,7 @@ import { formatMm, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { FilterBar } from "./FilterBar";
 import { NO_FILTER, isFiltered, matches, nearest, readFilter, writeFilter, type CardFacts, type Filter, type Miss } from "./filter";
+import { useAddress } from "./useAddress";
 
 const text = t.katalog;
 
@@ -28,7 +28,7 @@ interface GalleryProps {
   featured?: Record<string, ReactNode>;
   /** What each picture is, by slug: "3D tasvir" or "Chizma". */
   labels: Record<string, string>;
-  /** One line under the list. */
+  /** One line beside the count. */
   note?: string;
 }
 
@@ -37,11 +37,11 @@ interface GalleryProps {
  * the back button undoes, and a copied link shows the same list.
  */
 export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large = false, featured = {}, labels, note }: GalleryProps) {
-  const params = useSearchParams();
+  const [params, setAddress] = useAddress();
   const filter: Filter = { ...readFilter(params), ...(kind && { kind: null }) };
   const found = matches(cards, filter);
   const close = found.length === 0 ? nearest(cards, filter) : [];
-  const change = (next: Filter) => window.history.pushState(null, "", `${window.location.pathname}${writeFilter(next)}`);
+  const change = (next: Filter) => setAddress(writeFilter(next));
   const fits = new Set(found.map((card) => card.slug));
   const list = found.length > 0 ? found.map((card) => ({ card, misses: [] as Miss[] })) : close;
 
@@ -64,6 +64,7 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
               {text.filter.clear}
             </button>
           ) : null}
+          {note && found.length > 0 ? <p className="text-graphite-soft max-md:pb-2 md:ml-auto">{note}</p> : null}
         </div>
         {found.length === 0 ? <p className="mt-1 max-w-[56ch] text-graphite-soft">{text.filter.noneText(close.length)}</p> : null}
         <h2 className="sr-only">{text.filter.list}</h2>
@@ -73,7 +74,6 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
           ))}
           <OwnTile kind={kind} />
         </ul>
-        {note && found.length > 0 ? <p className="mt-10 max-w-[70ch] text-graphite-soft">{note}</p> : null}
       </section>
       {wall ? <Wall cards={cards} fits={fits} pictures={wall} height={wallHeight} /> : null}
     </>
@@ -104,7 +104,7 @@ function Card({ card, misses, picture, label, featured, flip, drawing, last, lea
       </div>
       <div className="flex grow flex-col">
         {drawing ? (
-          <div aria-hidden className="mb-auto hidden max-w-32 pt-1 lg:max-w-56 md:block [&_svg]:h-auto [&_svg]:w-full">
+          <div aria-hidden className="order-last mt-auto hidden max-w-32 pt-6 lg:max-w-56 md:block [&_svg]:h-auto [&_svg]:w-full">
             {drawing}
             <span className="mt-2.5 block border-x-2 border-measure text-measure">
               <span className="display relative block text-center text-[1.2rem] before:absolute before:inset-x-0 before:top-1/2 before:h-0.5 before:bg-measure">
