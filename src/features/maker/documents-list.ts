@@ -76,7 +76,8 @@ export interface Pattern {
   /** "2a, 2b": the same as on the drawings. */
   names: string;
   name: string;
-  /** How many, where they stand and what they are made of. */
+  qty: number;
+  /** Where they stand and what they are made of. */
   note: string;
   drawing: Drawing;
   /** Small enough to have another one beside it. Alone it is drawn on all of the page. */
@@ -100,8 +101,8 @@ export interface Piece {
   patterns?: Pattern[];
   /** Under a parts list: numbers that come with letters, "a–h". */
   letters?: ReadonlyMap<number, string>;
-  /** Says under the last of them what the letters are for. */
-  lettersNote?: boolean;
+  /** Lines under the last of them: how the drawings are read. */
+  foot?: string[];
   /** Parts that are described here. */
   nos?: number[];
 }
@@ -157,6 +158,7 @@ export function documentPieces(work: OrderWork, { selection }: Pick<Order, "sele
       return all.length > 1 ? [[no, `${all[0]}–${all.at(-1)}`] as const] : [];
     }),
   );
+  const foot = [...[...letters].slice(0, 1).map((own) => text.lettersNote(own.join(""))), ...(drilled.length > 0 ? [t.explode.paper.thickLine] : [])];
   const plainNote = edges.some((edge) => edge.includes(THIN)) ? `${text.plainNote} ${text.thinNote}` : text.plainNote;
   return [
     { key: "exploded", group: "overview", make: () => drawn("exploded", "overview", text.names.exploded, [explodedSheet({ ...input, plan: explode(build) })], { note: text.sameNumbers }) },
@@ -173,10 +175,9 @@ export function documentPieces(work: OrderWork, { selection }: Pick<Order, "sele
           key: `list-${i}`,
           group: "lists",
           title: all.length > 1 ? text.partOf(text.names.parts, i + 1, all.length) : text.names.parts,
-          // One more line says what the letters are for.
-          height: listHeight(list) + (i === all.length - 1 && letters.size > 0 ? ROW : 0) + AIR,
+          height: listHeight(list) + (i === all.length - 1 ? foot.length * ROW : 0) + AIR,
           letters,
-          lettersNote: i === all.length - 1 && letters.size > 0,
+          foot: i === all.length - 1 ? foot : [],
           ...(list.some(({ rows }) => rows.some(({ item: { edges } }) => Object.values(edges).some((mm) => mm > 0 && mm < 1))) && { note: text.thinNote }),
           list,
         })),
@@ -217,15 +218,19 @@ export function documentPieces(work: OrderWork, { selection }: Pick<Order, "sele
         group: "parts",
         make: () =>
           partPatterns(input, no).map(({ variants, half, drawing, whole }, i) => {
-            const where = variants.map((own) => [text.pieces(own.partIds.length), own.where || place, own.mirrored ? t.explode.paper.mirrored : ""].filter(Boolean).join(", "));
+            // Left and right on one drawing: how many of each.
+            const where = variants.map((own) => [variants.length > 1 ? `${own.name}: ${text.pieces(own.partIds.length)}` : "", own.where || place, own.mirrored ? t.explode.paper.mirrored : ""].filter(Boolean).join(", ")).filter(Boolean);
+            const qty = variants.reduce((sum, own) => sum + own.partIds.length, 0);
             const names = variants.map((own) => own.name).join(", ");
             const key = i ? `part-${no}-${i + 1}` : `part-${no}`;
-            return rowOf([{ key, no, names, name, note: [...where, ...(drawing.svg.includes("data-hole") ? [] : [text.noHoles]), material].join(" · "), drawing, half, whole }]);
+            return rowOf([{ key, no, names, name, qty, note: capital([...where, ...(drawing.svg.includes("data-hole") ? [] : [text.noHoles]), material].join(" · ")), drawing, half, whole }]);
           }),
       }),
     ),
   ];
 }
+
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** Patterns that share a line of the page. */
 function rowOf(patterns: Pattern[]): Piece {
@@ -334,7 +339,7 @@ export function partPages(rows: PartRow[]): PartBlock[][] {
     let block: PartBlock | null = null;
     for (const row of rows.filter((item) => item.material === material)) {
       const need: number = ROW + (block ? 0 : MATERIAL);
-      if (listHeight(pages.at(-1)!) + need + ROW + AIR > PAGE_MM) {
+      if (listHeight(pages.at(-1)!) + need + 2 * ROW + AIR > PAGE_MM) {
         pages.push([]);
         block = null;
       }

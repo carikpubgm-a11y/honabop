@@ -85,8 +85,9 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
   const pageOf = useMemo(() => pagesOf(packed, before), [packed, before]);
   const firstPage = (group: DocumentGroup) => {
     if (group === "overview") return general ? { no: 2, key: GENERAL } : null;
-    const at = packed.findIndex((page) => page.some((piece) => piece.group === group));
-    return at < 0 ? null : { no: before + at + 1, key: packed[at]!.find((piece) => piece.group === group)!.key };
+    // Drawings are looked for, not the table of what has none.
+    const own = packed.flatMap((page, i) => page.filter((piece) => piece.group === group).map((piece) => ({ no: before + i + 1, key: piece.key, drawn: piece.patterns !== undefined })));
+    return own.find(({ drawn }) => drawn) ?? own[0] ?? null;
   };
   const confirmed = rulesConfirmed(order, maker);
   // Cut before orders kept their rules: whoever drills by any of these pages must know it.
@@ -162,7 +163,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
                       // Real size on paper, the same share of the page on a screen.
                       <div data-drawing={piece.key} className="a4-figure" style={{ width: `calc(var(--mm) * ${piece.drawing.width})` }} dangerouslySetInnerHTML={{ __html: piece.drawing.svg }} />
                     ) : null}
-                    {piece.list ? <PartsList blocks={piece.list} letters={piece.letters} lettersNote={piece.lettersNote} pageOf={chosen.has("parts") ? pageOf : null} /> : null}
+                    {piece.list ? <PartsList blocks={piece.list} letters={piece.letters} foot={piece.foot} pageOf={chosen.has("parts") ? pageOf : null} /> : null}
                     {piece.plain ? <PlainList rows={piece.plain} /> : null}
                     {piece.hardware ? <Hardware work={work} order={order} /> : null}
                   </section>
@@ -206,11 +207,11 @@ function Paper({ id, no, line, warning, lying = false, children }: { id: string;
 function Patterns({ piece: { key, group, height, patterns = [] } }: { piece: Piece }) {
   return (
     <div id={key} data-piece={group} className="a4-piece a4-patterns" style={{ height: `calc(var(--mm) * ${height})` }}>
-      {patterns.map(({ key, names, name, note, drawing }) => (
+      {patterns.map(({ key, names, name, qty, note, drawing }) => (
         <section key={key} id={key} style={{ width: `calc(var(--mm) * ${drawing.width})` }}>
           <h3>
             <b className="display">{names}</b>
-            {name}
+            {name}, {text.pieces(qty)}
           </h3>
           <p>{note}</p>
           <div data-drawing={key} className="a4-figure" dangerouslySetInnerHTML={{ __html: drawing.svg }} />
@@ -295,7 +296,7 @@ const Head = ({ columns }: { columns: [name: string, width: number][] }) => (
 );
 
 /** `pageOf`: the pages on which a part is drawn, null when drawings are left out. */
-function PartsList({ blocks, letters, lettersNote, pageOf }: { blocks: PartBlock[] } & Pick<Piece, "letters" | "lettersNote"> & { pageOf: ReadonlyMap<number, string> | null }) {
+function PartsList({ blocks, letters, foot = [], pageOf }: { blocks: PartBlock[] } & Pick<Piece, "letters" | "foot"> & { pageOf: ReadonlyMap<number, string> | null }) {
   const words = t.maker.parts;
   const columns: [string, number][] = [[words.no, 14], [words.name, 35], [words.saw, 28], [words.qty, 11], [words.finished, 27], [words.edges, 38.5 + (pageOf ? 0 : 13.5)], [words.grain, 19], ...(pageOf ? [[text.onPage, 13.5] as [string, number]] : [])];
   return (
@@ -326,11 +327,13 @@ function PartsList({ blocks, letters, lettersNote, pageOf }: { blocks: PartBlock
           ))}
         </tbody>
       ))}
-      {lettersNote ? (
+      {foot.length > 0 ? (
         <tfoot>
-          <tr>
-            <td colSpan={columns.length}>{text.lettersNote}</td>
-          </tr>
+          {foot.map((line) => (
+            <tr key={line}>
+              <td colSpan={columns.length}>{line}</td>
+            </tr>
+          ))}
         </tfoot>
       ) : null}
     </table>

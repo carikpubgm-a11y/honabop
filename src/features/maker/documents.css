@@ -86,7 +86,7 @@
   white-space: nowrap;
 }
 .a4-patterns h3 b {
-  font-size: calc(var(--mm) * 5.4);
+  font-size: calc(var(--mm) * 6.6);
   line-height: 1;
 }
 .a4-patterns p {

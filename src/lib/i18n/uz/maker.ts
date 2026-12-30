@@ -186,7 +186,7 @@ export const maker = {
     onPage: "Varaq",
     pieces: (qty: number) => `${qty} ta`,
     noHoles: "teshigi yoʻq",
-    lettersNote: "Harfli raqam (masalan, 2a–c): oʻlchami bir xil, teshigi har xil. Kesilgach, teshishdan oldin harfini chetiga yozing.",
+    lettersNote: (example: string) => `Harfli raqam (masalan, ${example}): oʻlchami bir xil, teshigi har xil. Kesilgach, teshishdan oldin harfini chetiga yozing.`,
     toApprove: "Tasdiqlashga",
     revision: (count: number) => `Oʻzgarish ${count}. Hujjatlar ochilgandan keyin oʻlcham oʻzgarsa, bu raqam bittaga oshadi: sexda eski varaq qolmasin.`,
     revisionUnknown: "Bu eski buyurtma: necha marta oʻzgargani yozilmagan, shuning uchun varaqda “Oʻzgarish” maydoni boʻsh.",

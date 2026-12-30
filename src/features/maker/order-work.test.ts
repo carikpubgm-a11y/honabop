@@ -68,7 +68,9 @@ describe.each(samples.map((sample) => [sample.slug, sample] as const))("%s", (_,
     const byNo = new Map<number, { names: string; page: number }[]>();
     pages.forEach((page, i) => page.forEach(({ patterns = [] }) => patterns.forEach(({ no, names }) => byNo.set(no, [...(byNo.get(no) ?? []), { names, page: i + 3 }]))));
     const input = drawingInput(work, selection);
+    const qty = new Map(pieces.flatMap(({ patterns = [] }) => patterns).map((own) => [own.names, own.qty]));
     for (const [no, own] of byNo) {
+      expect(own.reduce((sum, { names }) => sum + qty.get(names)!, 0)).toBe(work.rows[no - 1]!.item.qty);
       // 2a, 2b, 2c: every way of drilling, once.
       const all = variantsOf(input, input.parts.find((row) => row.no === no)!).map(({ name }) => name);
       expect(own.flatMap(({ names }) => names.split(", "))).toEqual(all);
@@ -100,7 +102,7 @@ describe.each(samples.map((sample) => [sample.slug, sample] as const))("%s", (_,
     // One way of drilling may be no holes at all, and says so.
     const patterns = pieces.flatMap(({ patterns = [] }) => patterns);
     for (const no of drawn) expect(patterns.some((own) => own.no === no && own.drawing.svg.includes("data-hole")), `${no}`).toBe(true);
-    for (const { note, drawing } of patterns) expect(note.includes("teshigi yoʻq")).toBe(!drawing.svg.includes("data-hole"));
+    for (const { note, drawing } of patterns) expect(note.toLowerCase().includes("teshigi yoʻq")).toBe(!drawing.svg.includes("data-hole"));
     for (const { row, edge } of pieces.flatMap((piece) => piece.plain ?? [])) {
       const own = work.rows[row.no - 1]!.item;
       expect([row.item.a, row.item.b, row.item.qty]).toEqual([own.a, own.b, own.qty]);

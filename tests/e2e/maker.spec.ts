@@ -188,6 +188,10 @@ test("the A4 set: one general drawing on its side, numbered pages, nothing cut o
   await expect(page.locator("#general")).toContainText(`2 / ${count}`);
   await expect(pages.last()).toContainText(`oʻzgarish 0 · ${count} / ${count}-varaq`);
 
+  // "Detal chizmalari" leads to a drawing, not to the table of what has none.
+  const link = page.getByRole("link", { name: /^Detal chizmalari/ });
+  await expect(page.locator((await link.getAttribute("href"))!).locator("[data-drawing]").first()).toBeAttached();
+
   // The list sends the reader to the page where the part really is.
   for (const cell of await page.locator("[data-drawn-on]").all()) {
     const [no, at] = [await cell.getAttribute("data-drawn-on"), (await cell.textContent())!];
