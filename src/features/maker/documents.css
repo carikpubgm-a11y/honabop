@@ -29,13 +29,22 @@
 
 .a4-line {
   display: flex;
-  justify-content: space-between;
+  align-items: baseline;
+  gap: calc(var(--mm) * 5);
   height: calc(var(--mm) * 6.4);
   margin-bottom: calc(var(--mm) * 2.6);
   border-bottom: calc(var(--mm) * 0.4) solid currentColor;
   font-size: calc(var(--mm) * 3.5);
   line-height: 1.4;
   white-space: nowrap;
+}
+
+.a4-line > .a4-no {
+  margin-left: auto;
+}
+.a4-no b {
+  font-size: calc(var(--mm) * 6.2);
+  line-height: 1;
 }
 
 .a4-piece {
@@ -86,7 +95,7 @@
   white-space: nowrap;
 }
 .a4-patterns h3 b {
-  font-size: calc(var(--mm) * 5.4);
+  font-size: calc(var(--mm) * 6.6);
   line-height: 1;
 }
 .a4-patterns p {
@@ -128,7 +137,17 @@
   border-bottom: calc(var(--mm) * 0.3) solid currentColor;
 }
 .a4-table td {
+  height: calc(var(--mm) * (5.7 + var(--taller, 0)));
   border-bottom: calc(var(--mm) * 0.15) solid #a9aba9;
+}
+/* Words about the table, not another row of it. */
+.a4-table tfoot td {
+  height: calc(var(--mm) * 5.7);
+  border-bottom: 0;
+}
+.a4-table tfoot tr:first-child td {
+  height: calc(var(--mm) * 8.7);
+  padding-top: calc(var(--mm) * 3);
 }
 .a4-table tbody th {
   height: calc(var(--mm) * 7.5);

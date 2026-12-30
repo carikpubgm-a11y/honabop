@@ -52,6 +52,8 @@ const AIR = 2.5;
 const HEAD = 6;
 const ROW = 5.7;
 const MATERIAL = 7.5;
+/** Air between a list and the words under it. */
+const FOOT = 3;
 const HARDWARE_ROW = 5.8;
 /** Over a pattern of holes: a rule, its name, and as many lines of words as it needs. */
 const PATTERN = 8.4;
@@ -76,13 +78,17 @@ export interface Pattern {
   /** "2a, 2b": the same as on the drawings. */
   names: string;
   name: string;
-  /** How many, where they stand and what they are made of. */
+  qty: number;
+  /** Where they stand and what they are made of. */
   note: string;
   drawing: Drawing;
   /** Small enough to have another one beside it. Alone it is drawn on all of the page. */
   half: boolean;
   whole: () => Drawing;
 }
+
+/** Not worth a table of their own, which would only repeat the parts list. */
+const FEW = 2;
 
 /** Something that stands on a page as a whole. */
 export interface Piece {
@@ -100,8 +106,10 @@ export interface Piece {
   patterns?: Pattern[];
   /** Under a parts list: numbers that come with letters, "a–h". */
   letters?: ReadonlyMap<number, string>;
-  /** Says under the last of them what the letters are for. */
-  lettersNote?: boolean;
+  /** So few boards without holes that a line under the parts list says it all. */
+  inList?: boolean;
+  /** Lines under the last of them: how the drawings are read. */
+  foot?: string[];
   /** Parts that are described here. */
   nos?: number[];
 }
@@ -157,6 +165,10 @@ export function documentPieces(work: OrderWork, { selection }: Pick<Order, "sele
       return all.length > 1 ? [[no, `${all[0]}–${all.at(-1)}`] as const] : [];
     }),
   );
+  const few = plain.length > 0 && plain.length <= FEW;
+  const foot = [
+    ...(few ? [text.undrilled(plain.map(({ no }) => no).join(", "))] : []),
+    ...[...letters].slice(0, 1).map((own) => text.lettersNote(own.join(""))), ...(drilled.length > 0 ? [t.explode.paper.thickLine] : [])];
   const plainNote = edges.some((edge) => edge.includes(THIN)) ? `${text.plainNote} ${text.thinNote}` : text.plainNote;
   return [
     { key: "exploded", group: "overview", make: () => drawn("exploded", "overview", text.names.exploded, [explodedSheet({ ...input, plan: explode(build) })], { note: text.sameNumbers }) },
@@ -173,10 +185,9 @@ export function documentPieces(work: OrderWork, { selection }: Pick<Order, "sele
           key: `list-${i}`,
           group: "lists",
           title: all.length > 1 ? text.partOf(text.names.parts, i + 1, all.length) : text.names.parts,
-          // One more line says what the letters are for.
-          height: listHeight(list) + (i === all.length - 1 && letters.size > 0 ? ROW : 0) + AIR,
+          height: listHeight(list) + (i === all.length - 1 ? FOOT + foot.length * ROW : 0) + AIR,
           letters,
-          lettersNote: i === all.length - 1 && letters.size > 0,
+          foot: i === all.length - 1 ? foot : [],
           ...(list.some(({ rows }) => rows.some(({ item: { edges } }) => Object.values(edges).some((mm) => mm > 0 && mm < 1))) && { note: text.thinNote }),
           list,
         })),
@@ -206,6 +217,7 @@ export function documentPieces(work: OrderWork, { selection }: Pick<Order, "sele
                 height: HEADING + HEAD + plain.length * ROW + AIR,
                 plain: plain.map((row, i) => ({ row, edge: short(edges[i]!) })),
                 nos: plain.map(({ no }) => no),
+                inList: few,
               },
             ],
           },
@@ -217,15 +229,19 @@ export function documentPieces(work: OrderWork, { selection }: Pick<Order, "sele
         group: "parts",
         make: () =>
           partPatterns(input, no).map(({ variants, half, drawing, whole }, i) => {
-            const where = variants.map((own) => [text.pieces(own.partIds.length), own.where || place, own.mirrored ? t.explode.paper.mirrored : ""].filter(Boolean).join(", "));
+            // Left and right on one drawing: how many of each.
+            const where = variants.map((own) => [variants.length > 1 ? `${own.name}: ${text.pieces(own.partIds.length)}` : "", own.where || place, own.mirrored ? t.explode.paper.mirrored : ""].filter(Boolean).join(", ")).filter(Boolean);
+            const qty = variants.reduce((sum, own) => sum + own.partIds.length, 0);
             const names = variants.map((own) => own.name).join(", ");
             const key = i ? `part-${no}-${i + 1}` : `part-${no}`;
-            return rowOf([{ key, no, names, name, note: [...where, ...(drawing.svg.includes("data-hole") ? [] : [text.noHoles]), material].join(" · "), drawing, half, whole }]);
+            return rowOf([{ key, no, names, name, qty, note: capital([...where, ...(drawing.svg.includes("data-hole") ? [] : [text.noHoles]), material].join(" · ")), drawing, half, whole }]);
           }),
       }),
     ),
   ];
 }
+
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** Patterns that share a line of the page. */
 function rowOf(patterns: Pattern[]): Piece {
@@ -241,6 +257,9 @@ function rowOf(patterns: Pattern[]): Piece {
     nos: [...new Set(patterns.map(({ no }) => no))],
   };
 }
+
+/** What is printed when only some kinds are wanted. */
+export const chosenPieces = (pieces: Piece[], chosen: ReadonlySet<DocumentGroup>) => inPairs(pieces.filter(({ group, inList }) => chosen.has(group) && !(inList && chosen.has("lists"))));
 
 /** Small patterns two by two, by number. Left and right of one board are not torn apart when they can be compared. */
 export function inPairs(pieces: Piece[]): Piece[] {
@@ -268,6 +287,15 @@ export function spreadOf(page: Pick<Piece, "height" | "patterns">[]): number {
   if (page.length < 2 || !page.some(({ patterns }) => patterns)) return 0;
   return Math.max(0, Math.min(SPREAD, (PAGE_MM - page.reduce((sum, { height }) => sum + height, 0)) / (page.length - 1)));
 }
+
+/** Rows of a list grow by so much at most when its page has room: easier to follow with a finger and to tick off. */
+const TALLER = 2;
+export function tallerOf(page: Pick<Piece, "height" | "list" | "plain">[]): number {
+  const rows = page.reduce((sum, piece) => sum + rowsOf(piece), 0);
+  if (rows === 0 || !page.some(({ list }) => list)) return 0;
+  return Math.max(0, Math.min(TALLER, (PAGE_MM - page.reduce((sum, { height }) => sum + height, 0)) / rows));
+}
+export const rowsOf = ({ list = [], plain = [] }: Pick<Piece, "list" | "plain">) => list.reduce((sum, { rows }) => sum + rows.length, 0) + plain.length;
 
 /** So many lines further may be looked for something that fills a page. */
 const AHEAD = 6;
@@ -334,7 +362,7 @@ export function partPages(rows: PartRow[]): PartBlock[][] {
     let block: PartBlock | null = null;
     for (const row of rows.filter((item) => item.material === material)) {
       const need: number = ROW + (block ? 0 : MATERIAL);
-      if (listHeight(pages.at(-1)!) + need + ROW + AIR > PAGE_MM) {
+      if (listHeight(pages.at(-1)!) + need + FOOT + 2 * ROW + AIR > PAGE_MM) {
         pages.push([]);
         block = null;
       }
