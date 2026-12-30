@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from "three";
+import { BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { kindOf, type FurnitureBuild, type Part } from "@/lib/contracts";
@@ -111,7 +111,6 @@ export function createThings(build: FurnitureBuild, look: RoomLook): { root: Gro
   const pick = (id: string, salt: number) => colors[Math.floor(hash01(id, salt) * colors.length) % colors.length]!;
   const cells = openCells(build);
   const kind = kindOf(build.spec);
-  if (kind === "kitchen" || kind === "desk") return { root, dispose() {} };
 
   const rails = build.parts.filter((p) => p.name === "rail");
   const underRail = new Set<string>();
@@ -152,7 +151,20 @@ export function createThings(build: FurnitureBuild, look: RoomLook): { root: Gro
       }
       return;
     }
-    const choice = kind === "bookcase" || kind === "tv" ? 2 : hash01(id, 1) < 0.24 ? 1 : 0;
+    if (kind === "kitchen") {
+      // Plates in stacks, then jars. Nothing stands under the sink.
+      let x = cell.x + 30;
+      const depth = Math.min(230, cell.d - 40);
+      for (let i = 0; x + depth < cell.x + cell.w - 10 && depth > 120 && cell.h > 160; i++) {
+        const dish = `${id}p${i}`;
+        const h = Math.min(cell.h - 40, 40 + 90 * hash01(dish, 1));
+        const r = depth * (0.36 + 0.13 * hash01(dish, 2));
+        put(i % 2 ? pick(dish, 3) : "#ece8df", new CylinderGeometry(r, r * 0.92, h, 28).translate(x + r, cell.y + h / 2, front - r - 10));
+        x += 2 * r + 24;
+      }
+      return;
+    }
+    const choice = ["bookcase", "tv", "desk"].includes(kind) ? 2 : hash01(id, 1) < 0.24 ? 1 : 0;
     if (choice === 1 && cell.h > 230) {
       const w = Math.min(380, cell.w * 0.72);
       const x = cell.x + (cell.w - w) * (0.3 + 0.4 * hash01(id, 2));

@@ -69,7 +69,9 @@ export function describe(before: FurnitureSpec, { spec, reason }: Outcome): stri
   if (spec === before && !reason) return text.same;
   const lines = reason ? [text.limited, `${reason.message}.`, ...(reason.fix ? [`${reason.fix}.`] : [])] : [text.done];
   lines.push(text.now(spec.width, spec.height, spec.depth));
-  if (isWardrobe(spec)) lines.push(text.inside(spec.sections.map((kind) => t.konstruktor.inside.kinds[kind].toLowerCase()).join(", ")));
+  // Only when it is news: the picture may have its doors on.
+  if (isWardrobe(spec) && !(isWardrobe(before) && before.sections.join() === spec.sections.join()))
+    lines.push(text.inside(spec.sections.map((kind) => t.konstruktor.inside.kinds[kind].toLowerCase()).join(", ")));
   return lines.join(" ");
 }
 
@@ -77,5 +79,8 @@ export function replyFor(before: FurnitureSpec, wish: Proposal, question?: Assis
   const outcome = carryOut(before, wish);
   return { text: describe(before, outcome), ...(outcome.spec !== before && { spec: outcome.spec }), ...(question && { question }) };
 }
+
+/** The words for "not understood", with what can be asked for in this kind. */
+export const lost = (spec: FurnitureSpec) => (isWardrobe(spec) ? `${text.unclear} ${text.onlyFurniture}` : text.onlySizes);
 
 export const kindName = (spec: FurnitureSpec) => t.konstruktor.kinds[kindOf(spec)].toLowerCase();

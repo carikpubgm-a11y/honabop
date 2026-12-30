@@ -1,8 +1,9 @@
 import { isWardrobe, type Assistant, type AssistantReply, type FurnitureSpec, type SectionKind, type WardrobeSpec } from "@/lib/contracts";
 import { buildFurniture, defaultSpec } from "@/lib/engine";
 import { t } from "@/lib/i18n";
-import { NOTHING, carryOut, describe, type Proposal } from "./proposal";
-import { ruleProvider } from "./rule-provider";
+import { limitsOf } from "@/features/konstruktor/logic/bays";
+import { NOTHING, carryOut, describe, lost, type Proposal } from "./proposal";
+import { readSizes, ruleProvider } from "./rule-provider";
 import { plainUzbek } from "./uzbek";
 
 const text = t.konstruktor.assistant;
@@ -98,11 +99,11 @@ async function understand(raw: string, spec: FurnitureSpec, asked: string | null
       else if (asked && /^\d+(?:[.,]\d+)?(?: \d{2,3})?$/.test(input)) sized = `${word} ${input}`;
       else sized = "";
     }
-    const read = sized ? await ruleProvider.parseRequest({ text: sized, current: wardrobe ?? (defaultSpec("wardrobe") as WardrobeSpec) }) : null;
+    const read = sized ? readSizes(sized, limitsOf(spec)) : null;
     for (const axis of ["width", "height", "depth"] as const) if (read?.patch[axis]) wish[axis] = read.patch[axis];
     // "Eni 40 metr": the provider explains the limits better than a silent cut.
     const refused = read && !wish.width && !wish.height && !wish.depth ? read.questions[0] : undefined;
-    if (refused && refused !== t.maker.ai.nothingFound) return done({ say: refused });
+    if (refused) return done({ say: refused });
   }
 
   if (/devordan devor|ikki devor orasi/.test(input)) wish.mount = "wall-to-wall";
@@ -181,7 +182,7 @@ export const ruleAssistant: Assistant = {
       const wants = /shkaf|mebel|kerak|yasa|yig'|xohla|salom/.test(plainUzbek(last));
       const question = next();
       if (wants && question) return { text: question.text, question };
-      return { text: `${text.unclear} ${text.onlyFurniture}` };
+      return { text: lost(spec) };
     }
     const outcome = carryOut(spec, wish);
     const question = next();

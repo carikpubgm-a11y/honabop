@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DataError, imageRefSchema, makerSchema, orderSchema, priceListSchema, type Maker, type Order } from "@/lib/contracts";
+import { DataError, hardwareRulesSchema, imageRefSchema, makerSchema, orderSchema, priceListSchema, type Maker, type Order } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
 import { samplePriceList } from "@/lib/engine";
 import type { MakerPatch, Pricing } from "./rules";
@@ -19,23 +19,27 @@ export const makerRowSchema = z.object({
   queue_days: z.number(),
   /** The owner can write it through PostgREST, so it is checked in readPricing. */
   price_list: z.unknown(),
+  /** null or no such column yet: the unconfirmed defaults. */
+  hardware_rules: z.unknown(),
 });
 export type MakerRow = z.infer<typeof makerRowSchema>;
 
-export function readPricing({ price_list, queue_days }: MakerRow): Pricing {
+export function readPricing({ price_list, queue_days, hardware_rules }: MakerRow): Pricing {
   const priceList = priceListSchema.safeParse(price_list ?? samplePriceList());
-  if (!priceList.success) throw new DataError("invalid", t.maker.data.pricesDamaged);
-  return { priceList: priceList.data, queueDays: queue_days };
+  const rules = hardwareRulesSchema.optional().safeParse(hardware_rules ?? undefined);
+  if (!priceList.success || !rules.success) throw new DataError("invalid", t.maker.data.pricesDamaged);
+  return { priceList: priceList.data, queueDays: queue_days, ...(rules.data && { hardwareRules: rules.data }) };
 }
 
 export const rowToMaker = (row: MakerRow, pricing: Pricing): Maker =>
   makerSchema.parse({ id: row.id, slug: row.slug, name: row.name, phone: row.phone, city: row.city, ...pricing });
 
 /** Only what was changed, so that saving a phone number never touches the prices. */
-export const patchToRow = ({ queueDays, priceList, ...rest }: MakerPatch) => ({
+export const patchToRow = ({ queueDays, priceList, hardwareRules, ...rest }: MakerPatch) => ({
   ...rest,
   ...(queueDays !== undefined && { queue_days: queueDays }),
   ...(priceList !== undefined && { price_list: priceList }),
+  ...(hardwareRules !== undefined && { hardware_rules: hardwareRules }),
 });
 
 export const PHOTO_BUCKET = "order-photos";
