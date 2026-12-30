@@ -22,12 +22,12 @@ const TILES: { kind: FurnitureKind; place: string; shape: string; at: readonly [
   { kind: "bookcase", place: "lg:col-span-8", shape: "aspect-[5/4]", at: [0.4, 0.7], sizes: "(min-width: 1024px) 40vw, 80vw" },
   { kind: "kitchen", place: "col-span-2 lg:col-span-7", shape: "aspect-[16/10]", at: [0.5, 0.7], sizes: "(min-width: 1024px) 34vw, 100vw" },
   { kind: "chest", place: NARROW, shape: "aspect-[5/4]", at: [0.62, 0.8], sizes: "(min-width: 1024px) 30vw, 80vw" },
-  { kind: "desk", place: NARROW, shape: "aspect-[5/4]", at: [0.52, 0.8], sizes: "(min-width: 1024px) 30vw, 80vw" },
+  { kind: "desk", place: NARROW, shape: "aspect-[5/4]", at: [0.6, 0.8], sizes: "(min-width: 1024px) 30vw, 80vw" },
   { kind: "tv", place: "col-span-2 lg:col-span-7", shape: "aspect-[16/10]", at: [0.5, 0.8], sizes: "(min-width: 1024px) 34vw, 100vw" },
 ];
 
 /** The real width of the furniture in the picture, measured on the floor before it; of the first one the height, too. */
-function Measures({ kind, at, tall }: { kind: FurnitureKind; at: readonly [number, number]; tall: boolean }) {
+function Measures({ kind, at, tall, half }: { kind: FurnitureKind; at: readonly [number, number]; tall: boolean; half: boolean }) {
   const sample = picturedSample(kind);
   if (!sample) return null;
   const { width, height, depth } = sample.spec;
@@ -50,22 +50,27 @@ function Measures({ kind, at, tall }: { kind: FurnitureKind; at: readonly [numbe
       {lines.map(({ value, from, to }) => {
         const length = Math.hypot(to.x - from.x, to.y - from.y);
         const n = { x: (-(to.y - from.y) / length) * 20, y: ((to.x - from.x) / length) * 20 };
+        const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+        // The line stops before the number: seen between the digits it reads as a dash.
+        const [cos, sin] = [(to.x - from.x) / length, (to.y - from.y) / length];
+        const open = Math.abs(cos) * (half ? 130 : 95) + Math.abs(sin) * 50;
+        const gap = { x: cos * open, y: sin * open };
         return (
           <g key={`${value}${from.x}`}>
             <path
-              d={`M${from.x} ${from.y}L${to.x} ${to.y}M${from.x - n.x} ${from.y - n.y}l${2 * n.x} ${2 * n.y}M${to.x - n.x} ${to.y - n.y}l${2 * n.x} ${2 * n.y}`}
+              d={`M${from.x} ${from.y}L${mid.x - gap.x} ${mid.y - gap.y}M${mid.x + gap.x} ${mid.y + gap.y}L${to.x} ${to.y}M${from.x - n.x} ${from.y - n.y}l${2 * n.x} ${2 * n.y}M${to.x - n.x} ${to.y - n.y}l${2 * n.x} ${2 * n.y}`}
               fill="none"
               stroke="var(--color-measure)"
               strokeWidth="1.75"
               vectorEffect="non-scaling-stroke"
             />
             <text
-              x={(from.x + to.x) / 2}
-              y={(from.y + to.y) / 2}
+              x={mid.x}
+              y={mid.y}
               dy="0.35em"
               textAnchor="middle"
-              className="display tabular-nums"
-              fontSize="84"
+              // In the units of the picture: on the half-width tiles of a phone it is drawn smaller, so the number grows.
+              className={cx("display text-[84px] tabular-nums", half && "max-lg:text-[120px]")}
               fill="var(--color-measure)"
               stroke="var(--color-paper)"
               strokeWidth="26"
@@ -117,7 +122,7 @@ export function StartPage() {
                       cover
                       className="h-full w-full [&_figcaption]:sr-only [&_img]:object-(--at)"
                     />
-                    <Measures kind={kind} at={at} tall={i === 0} />
+                    <Measures kind={kind} at={at} tall={i === 0} half={!place.startsWith("col-span-2")} />
                   </span>
                   <span className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="display block text-[1.75rem] leading-tight decoration-2 underline-offset-4 group-hover:underline">{text.kinds[kind]}</span>
