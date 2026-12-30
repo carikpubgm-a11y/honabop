@@ -40,18 +40,18 @@ export function KindPage({ kind }: { kind: FurnitureKind }) {
             ))}
           </ul>
         </nav>
-        <div className="page-x grid items-end gap-x-12 gap-y-6 pb-10 pt-8 md:grid-cols-[1.4fr_1fr] md:pb-14 md:pt-12">
+        <div className="page-x grid items-end gap-x-12 gap-y-3 pb-6 pt-5 md:grid-cols-[1.4fr_1fr] md:pb-14 md:pt-12">
           <h1 className="text-mega">{text.kinds[kind].short}</h1>
           <div className="pb-2">
             <p className="max-w-[42ch] text-lg">{text.kinds[kind].why}</p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-5">
               {cheapest ? (
                 <p className="flex items-center gap-3">
                   <span className="display text-head">{text.from(formatSom(cheapest.quote.total))}</span>
                   <SamplePriceTag />
                 </p>
               ) : null}
-              <ButtonLink tone="secondary" href={`/konstruktor/${KIND_SLUGS[kind]}`}>
+              <ButtonLink tone="secondary" href={`/konstruktor/${KIND_SLUGS[kind]}`} className="max-md:hidden">
                 {text.kindPage.build}
               </ButtonLink>
             </div>

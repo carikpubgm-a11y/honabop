@@ -23,13 +23,15 @@ interface GalleryProps {
   wallHeight?: number;
   /** Bigger pictures for a short list. */
   large?: boolean;
+  /** These get a row of their own while nothing is filtered. */
+  featured?: string[];
 }
 
 /**
  * Filter and pictures. The address is the only state: every choice is a step
  * the back button undoes, and a copied link shows the same list.
  */
-export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large = false }: GalleryProps) {
+export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large = false, featured = [] }: GalleryProps) {
   const params = useSearchParams();
   const filter: Filter = { ...readFilter(params), ...(kind && { kind: null }) };
   const found = matches(cards, filter);
@@ -41,9 +43,9 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
   return (
     <>
       {wall ? <Wall cards={cards} fits={fits} pictures={wall} height={wallHeight} /> : null}
-      <section className="page-x pb-20 pt-12 md:pb-28 md:pt-16">
+      <section className="page-x pb-20 pt-7 md:pb-28 md:pt-14">
         <Sentence cards={cards} filter={filter} withKind={!kind} onChange={change} />
-        <div className="mt-6 flex min-h-11 flex-wrap items-center gap-x-6 gap-y-1">
+        <div className="mt-3 flex min-h-11 md:mt-6 flex-wrap items-center gap-x-6 gap-y-1">
           <p role="status" className="text-lg">
             {found.length > 0 ? text.filter.found(found.length) : <strong>{text.filter.none}</strong>}
           </p>
@@ -54,9 +56,9 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
           ) : null}
         </div>
         {found.length === 0 ? <p className="mt-1 max-w-[56ch] text-graphite-soft">{text.filter.noneText(close.length)}</p> : null}
-        <ul className={cx("mt-8 flex flex-wrap gap-x-4 gap-y-9 md:gap-x-6 md:gap-y-12", large ? "[--row:15rem] md:[--row:27rem]" : "[--row:13rem] md:[--row:20rem]")}>
+        <ul className={cx("mt-4 flex flex-wrap gap-x-4 gap-y-9 md:mt-8 md:gap-x-6 md:gap-y-12", large ? "[--row:15rem] md:[--row:27rem]" : "[--row:8.4rem] md:[--row:20rem]")}>
           {list.map(({ card, misses }) => (
-            <Card key={card.slug} card={card} misses={misses} picture={pictures[card.slug]} />
+            <Card key={card.slug} card={card} misses={misses} picture={pictures[card.slug]} featured={!isFiltered(filter) && featured.includes(card.slug)} />
           ))}
           <OwnTile kind={kind} />
         </ul>
@@ -68,27 +70,35 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
 /** Rows fill themselves: the width of a picture follows the shape of the furniture, so all pictures of a row are equally high. */
 const share = (ratio: number): CSSProperties => ({ flexGrow: ratio * 100, flexBasis: `calc(var(--row) * ${ratio})` });
 
-function Card({ card, misses, picture }: { card: CardFacts; misses: Miss[]; picture: ReactNode }) {
+function Card({ card, misses, picture, featured }: { card: CardFacts; misses: Miss[]; picture: ReactNode; featured: boolean }) {
   return (
-    <li style={share(card.ratio)} className="group relative max-w-full" data-testid="sample-card">
-      <div style={{ aspectRatio: card.ratio }} className="overflow-hidden rounded-sm bg-paper-deep">
+    <li
+      style={share(card.ratio)}
+      className={cx("group relative min-w-37 max-w-full", featured && "md:my-6 md:grid md:basis-full! md:grid-cols-[2.2fr_1fr] md:items-end md:gap-x-10")}
+      data-testid="sample-card"
+    >
+      <div style={{ aspectRatio: card.ratio }} className={cx("overflow-hidden rounded-sm bg-paper-deep", featured && "md:aspect-[16/9]!")}>
         {picture}
       </div>
-      <h3 className="mt-3 text-lg">
+      <div>
+      <h3 className={cx("mt-3 text-lg leading-snug", featured && "md:display md:text-title md:leading-none")}>
         <Link href={`/namunalar/${card.slug}`} prefetch={false} className="underline-offset-4 after:absolute after:inset-0 group-hover:underline">
           {card.title}
         </Link>
       </h3>
-      <p className="mt-1 text-graphite-soft tabular-nums">
+      <p className="mt-1 text-graphite-soft max-md:text-[0.82rem]">
         {text.size(card.width, card.height, card.depth)}
-        {" "}
+        {"\u00a0"}
         {t.common.mm}
+        {card.top === null ? null : `, ${text.card.withTop(formatNumber(card.top))}`}
+        <span className="block">{text.card.tier(t.configurator.budget.tiers[card.tier].title)}</span>
       </p>
       <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="display text-[1.6rem]">{formatSom(card.price)}</span>
+        <span className={cx("display text-[1.6rem]", featured && "md:text-head")}>{formatSom(card.price)}</span>
         <SamplePriceTag />
       </p>
       {misses.length > 0 ? <p className="mt-2 font-medium">{misses.map((miss) => missText(miss, card)).join(", ")}</p> : null}
+      </div>
     </li>
   );
 }
@@ -122,17 +132,23 @@ function OwnTile({ kind }: { kind?: FurnitureKind }) {
   );
 }
 
-/** A plan still without numbers: the visitor's own piece. */
+/** A plan still without numbers: the visitor's own piece. Grows with the tile. */
 function EmptyPlan() {
+  const line = "bg-measure";
   return (
-    <svg viewBox="0 0 320 210" aria-hidden className="block max-h-80 min-h-24 w-full max-w-lg flex-1 text-measure @3xl:max-w-[50%]" fill="none" stroke="currentColor" strokeWidth="1.5">
-      <path d="M52 40H308V204H52Z" strokeDasharray="7 6" />
-      <path d="M52 14H156M204 14H308M52 7V21M308 7V21M20 40V96M20 148V204M13 40H27M13 204H27" />
-      <g fill="currentColor" stroke="none" textAnchor="middle" fontSize="17" className="display">
-        <text x="180" y="20">{text.own.width}</text>
-        <text x="20" y="128" transform="rotate(-90 20 122)">{text.own.height}</text>
-      </g>
-    </svg>
+    <div aria-hidden className="display grid min-h-40 w-full flex-1 grid-cols-[1.6rem_1fr] grid-rows-[1.6rem_1fr] gap-3 text-xl text-measure @3xl:h-full @3xl:max-w-[50%]">
+      <span className="col-start-2 flex items-center gap-2 border-x-2 border-measure">
+        <i className={cx("h-0.5 flex-1", line)} />
+        {text.own.width}
+        <i className={cx("h-0.5 flex-1", line)} />
+      </span>
+      <span className="col-start-1 row-start-2 flex flex-col items-center gap-2 border-y-2 border-measure">
+        <i className={cx("w-0.5 flex-1", line)} />
+        <span className="rotate-180 [writing-mode:vertical-rl]">{text.own.height}</span>
+        <i className={cx("w-0.5 flex-1", line)} />
+      </span>
+      <span className="border-2 border-dashed border-measure" />
+    </div>
   );
 }
 
@@ -140,7 +156,7 @@ function EmptyPlan() {
 function Sentence({ cards, filter, withKind, onChange }: { cards: CardFacts[]; filter: Filter; withKind: boolean; onChange: (next: Filter) => void }) {
   const words = text.filter;
   const offered = choices(cards);
-  const pick = <K extends FilterKey>(key: K, name: string, options: readonly NonNullable<Filter[K]>[], label: (value: NonNullable<Filter[K]>) => string, any: string = words.any) => (
+  const pick = <K extends FilterKey>(key: K, name: string, options: readonly NonNullable<Filter[K]>[], label: (value: NonNullable<Filter[K]>) => string, any: string = words.any[key as keyof typeof words.any]) => (
     <Pick
       name={name}
       any={words.option(any, countWith(cards, filter, key, null))}
@@ -152,17 +168,25 @@ function Sentence({ cards, filter, withKind, onChange }: { cards: CardFacts[]; f
     />
   );
   return (
-    <div role="group" aria-label={words.label} className="display max-w-[46ch] text-[clamp(1.75rem,3.1vw,2.9rem)] font-medium leading-[1.42]!">
+    <div role="group" aria-label={words.label} className="display text-balance text-[clamp(1.75rem,2.9vw,2.8rem)] font-medium leading-[1.42]!">
       {withKind ? (
         <>
           {words.kind[0]} {pick("kind", words.kind[0], offered.kind, (kind) => text.kinds[kind].short.toLowerCase(), words.anyKind)} {words.kind[1]}{" "}
         </>
       ) : null}
-      {words.width} {pick("width", words.width, offered.width, words.widths)}, {words.budget} {pick("budget", words.budget, offered.budget, words.budgets)}, {words.style}{" "}
-      {pick("style", words.style, offered.style, (style) => words.styles[style])}, {words.color} {pick("color", words.color, offered.color, (color) => words.colors[color])}.
+      {words.width} <Kept end=",">{pick("width", words.width, offered.width, words.widths)}</Kept> {words.budget} <Kept end=",">{pick("budget", words.budget, offered.budget, words.budgets)}</Kept> {words.style}{" "}
+      <Kept end=",">{pick("style", words.style, offered.style, (style) => words.styles[style])}</Kept> {words.color} <Kept end=".">{pick("color", words.color, offered.color, (color) => words.colors[color])}</Kept>
     </div>
   );
 }
+
+/** A line never starts with a comma. */
+const Kept = ({ children, end }: { children: ReactNode; end: string }) => (
+  <span className="whitespace-nowrap">
+    {children}
+    {end}
+  </span>
+);
 
 interface PickProps {
   name: string;
@@ -202,25 +226,31 @@ function Wall({ cards, fits, pictures, height }: { cards: CardFacts[]; fits: Set
   const total = sorted.reduce((sum, card) => sum + card.width, 0);
   return (
     <section aria-labelledby="wall" className="bg-paper-deep">
-      <div className="page-x flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 pt-10 md:pt-12">
+      <div className="page-x flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 pt-5 md:pt-12">
         <h2 id="wall" className="text-head">
           {text.kindPage.wall}
         </h2>
-        <p className="text-graphite-soft">{text.kindPage.wallText}</p>
+        <p className="text-graphite-soft max-md:hidden">{text.kindPage.wallText}</p>
+        <p className="text-sm text-graphite-soft md:hidden">{text.kindPage.wallShort}</p>
       </div>
       <div className="overflow-x-auto overscroll-x-contain" tabIndex={0} role="group" aria-labelledby="wall">
         <ul
           style={{ "--mm": `min(${(19 / height).toFixed(5)}rem, max(var(--floor), calc((min(100vw, 96rem) - ${9.5 + 1.75 * (sorted.length - 1)}rem) / ${total})))` } as CSSProperties}
-          className="mx-auto flex w-max min-w-full [--floor:0.0042rem] lg:[--floor:0.002rem] max-w-none items-end justify-around gap-5 px-5 pb-8 pt-8 md:gap-7 md:px-[clamp(1.25rem,4vw,4rem)]"
+          className="mx-auto flex w-max min-w-full [--floor:0.0032rem] lg:[--floor:0.002rem] max-w-none items-start justify-around gap-5 px-5 pb-5 pt-4 md:gap-7 md:pb-8 md:pt-8 md:px-[clamp(1.25rem,4vw,4rem)]"
         >
           {sorted.map((card) => (
             <li key={card.slug} style={{ width: `calc(var(--mm) * ${card.width})` }} className={cx("min-w-8 shrink-0 transition-opacity duration-300", !fits.has(card.slug) && "opacity-20")}>
-              <Link href={`/namunalar/${card.slug}`} prefetch={false} aria-label={`${card.title}, ${text.size(card.width, card.height, card.depth)} ${t.common.mm}`} className="group block">
-                <span className="block [&_svg]:h-auto [&_svg]:w-full">{pictures[card.slug]}</span>
+              <Link href={`/namunalar/${card.slug}`} prefetch={false} aria-label={`${card.title}, ${text.size(card.width, card.height, card.depth)} ${t.common.mm}`} className="group block hover:[&_svg]:opacity-80">
+                <span style={{ height: `calc(var(--mm) * ${height})` }} className="flex items-end [&_svg]:h-auto [&_svg]:w-full">
+                  {pictures[card.slug]}
+                </span>
                 <span className="mt-3 block border-x-2 border-measure text-measure">
                   <span className="display relative block w-full text-center text-[1.2rem] before:absolute before:inset-x-0 before:top-1/2 before:h-0.5 before:bg-measure">
                     <span className="relative bg-paper-deep px-1.5 group-hover:underline">{formatNumber(card.width)}</span>
                   </span>
+                </span>
+                <span aria-hidden className="mt-1.5 hidden text-center text-sm leading-tight text-graphite-soft lg:block">
+                  {card.title}
                 </span>
               </Link>
             </li>

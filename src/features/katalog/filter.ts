@@ -14,6 +14,9 @@ export interface CardFacts {
   depth: number;
   price: number;
   days: number;
+  tier: Sample["selection"]["tier"];
+  /** Total height when something stands on top of `height`. null: nothing does. */
+  top: number | null;
   style: Sample["style"];
   color: ColorGroup;
   ratio: number;

@@ -1,5 +1,4 @@
 import {
-  FURNITURE_KINDS,
   HARDWARE_TYPES,
   TIERS,
   isWardrobe,
@@ -15,7 +14,7 @@ import {
   type TierSelection,
 } from "@/lib/contracts";
 import { samples } from "@/content/samples";
-import { buildFurniture, numberParts, quote, readyKinds, samplePriceList, specForSelection } from "@/lib/engine";
+import { buildFurniture, numberParts, quote, samplePriceList, specForSelection } from "@/lib/engine";
 import { piecesOf } from "@/features/viewer3d/pieces";
 import { topOf } from "@/features/viewer3d/room-shape";
 import type { CardFacts, ColorGroup } from "./filter";
@@ -124,9 +123,11 @@ export const samplesOf = (kind: FurnitureKind): Sample[] => samples.filter((samp
 
 /** What the browser needs to filter and to write a caption. */
 export function cardOf(sample: Sample): CardFacts {
-  const { kind, quote: price, color, ratio } = factsOf(sample);
+  const { kind, build, quote: price, color, ratio } = factsOf(sample);
+  // Boards only: a television on top is not furniture.
+  const top = Math.max(...build.parts.map((part) => part.y + part.h));
   const { width, height, depth } = sample.spec;
-  return { slug: sample.slug, title: sample.title, kind, width, height, depth, price: price.total, days: price.leadDays, style: sample.style, color, ratio };
+  return { slug: sample.slug, title: sample.title, kind, width, height, depth, price: price.total, days: price.leadDays, tier: sample.selection.tier, top: top > height + 20 ? Math.round(top) : null, style: sample.style, color, ratio };
 }
 
 /** The cheapest sample of a kind: "from" prices are prices of something one can open. */

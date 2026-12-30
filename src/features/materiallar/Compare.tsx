@@ -3,7 +3,7 @@ import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { SamplePriceTag } from "@/components/ui";
 import type { MaterialText } from "@/content/materials";
-import { materialIdSchema, type MaterialId, type Tier } from "@/lib/contracts";
+import { materialIdSchema, type MaterialId } from "@/lib/contracts";
 import { formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -11,7 +11,7 @@ const text = t.katalog.materials;
 const names = t.engine.materials;
 
 export interface MaterialRow extends MaterialText {
-  tiers: Tier[];
+  used: string;
   price: number | null;
 }
 interface CompareProps {
@@ -34,7 +34,6 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
     const next = new URLSearchParams({ a: pair.a.id, b: pair.b.id, [key]: id });
     window.history.replaceState(null, "", `${window.location.pathname}?${next}`);
   };
-  const tiers = (row: MaterialRow) => (row.tiers.length === 3 ? text.everywhere : row.tiers.map((tier) => t.configurator.budget.tiers[tier].title).join(", "));
   const price = (row: MaterialRow) =>
     row.price === null ? (
       text.priceNone
@@ -45,14 +44,14 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
       </span>
     );
   const questions: { name: string; answer: (row: MaterialRow) => ReactNode }[] = [
+    { name: text.rows.price, answer: price },
     { name: text.rows.what, answer: (row) => row.what },
     { name: text.rows.good, answer: (row) => row.good },
     { name: text.rows.bad, answer: (row) => row.bad },
     { name: text.rows.wet, answer: (row) => row.wet },
     { name: text.rows.scratch, answer: (row) => row.scratch },
     { name: text.rows.clean, answer: (row) => row.clean },
-    { name: text.rows.budget, answer: tiers },
-    { name: text.rows.price, answer: price },
+    { name: text.rows.budget, answer: (row) => row.used },
   ];
   return (
     <section aria-label={text.compare} id="solishtirish" className="scroll-mt-4">
@@ -62,11 +61,14 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
             <div className="aspect-[3/4] overflow-hidden md:aspect-[5/4] md:max-h-[74svh] md:w-full">{pictures[pair[key].id]}</div>
             <label className="absolute inset-x-0 top-0 block p-3 md:p-6">
               <span className="sr-only">{key === "a" ? text.left : text.right}</span>
-              <span className="relative flex w-full max-w-md items-center rounded-md bg-paper">
+              <span className="relative flex w-full max-w-md items-center rounded-md bg-paper focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-measure">
+                <span aria-hidden className="min-h-12 w-full content-center rounded-md py-1.5 pl-3 pr-8 font-semibold leading-tight md:min-h-14 md:pl-5 md:text-xl">
+                  {names[pair[key].id]}
+                </span>
                 <select
                   value={pair[key].id}
                   onChange={(event) => choose(key, event.target.value)}
-                  className="min-h-12 w-full cursor-pointer appearance-none truncate rounded-md bg-transparent py-2 pl-3 pr-9 font-semibold md:min-h-14 md:pl-5 md:text-xl"
+                  className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
                 >
                   {rows.map((row) => (
                     <option key={row.id} value={row.id}>
@@ -98,6 +100,7 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
               <tr>
                 <th colSpan={2} scope="rowgroup" className="pt-4 text-base font-normal text-graphite-soft">
                   {name}
+                  {name === text.rows.price ? <span className="block max-w-[80ch]">{priceNote}</span> : null}
                 </th>
               </tr>
               <tr>
@@ -107,7 +110,6 @@ export function Compare({ rows, pictures, priceNote }: CompareProps) {
             </tbody>
           ))}
         </table>
-        <p className="mt-2 max-w-[70ch] text-graphite-soft">{priceNote}</p>
       </div>
     </section>
   );

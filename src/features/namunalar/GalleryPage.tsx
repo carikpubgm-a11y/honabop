@@ -7,11 +7,13 @@ import { t } from "@/lib/i18n";
 import { mixKinds } from "./order";
 
 const text = t.katalog.gallery;
+/** Wide pieces that carry a row of their own between the smaller ones. */
+const FEATURED = ["past-tv-tumba", "kichik-oq-oshxona", "katta-kabinet-stoli"];
 
 export function GalleryPage() {
   const list = mixKinds(samples);
   const pictures = Object.fromEntries(
-    list.map((sample, i) => [sample.slug, <SamplePicture key={sample.slug} sample={sample} ratio={factsOf(sample).ratio} priority={i < 3} sizes="(min-width: 768px) 38vw, 92vw" />]),
+    list.map((sample, i) => [sample.slug, <SamplePicture key={sample.slug} sample={sample} ratio={factsOf(sample).ratio} priority={i < 3} sizes={FEATURED.includes(sample.slug) ? "(min-width: 768px) 65vw, 92vw" : "(min-width: 768px) 38vw, 60vw"} />]),
   );
   return (
     <>
@@ -21,7 +23,7 @@ export function GalleryPage() {
           <h1 className="text-poster">{text.title(list.length)}</h1>
           <p className="max-w-[44ch] pb-1 text-lg">{text.intro}</p>
         </div>
-        <Gallery cards={list.map(cardOf)} pictures={pictures} />
+        <Gallery cards={list.map(cardOf)} pictures={pictures} featured={FEATURED} />
       </main>
       <SiteFooter />
     </>

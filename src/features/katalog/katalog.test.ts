@@ -49,6 +49,10 @@ describe("numbers on the pages", () => {
     }
   });
 
+  it("total height is told only where something stands on the piece, and a television does not count", () => {
+    expect(cards.filter(({ top }) => top !== null).map(({ slug, top }) => [slug, top])).toEqual([["maktab-oquvchisi-stoli", 1350]]);
+  });
+
   it("the from price is the price of a sample that can be opened", () => {
     for (const kind of readyKinds) {
       const least = Math.min(...samplesOf(kind).map((sample) => factsOf(sample).quote.total));

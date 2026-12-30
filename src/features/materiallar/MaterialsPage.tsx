@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
-import { BACK_MATERIAL, FRONT_MATERIALS, WORKTOP_MATERIALS, tiersOf, type MaterialText } from "@/content/materials";
+import { BACK_MATERIAL, FRONT_MATERIALS, WORKTOP_MATERIALS, type MaterialText } from "@/content/materials";
 import { NO_FILTER, writeFilter } from "@/features/katalog/filter";
 import { COLORS } from "@/features/katalog/facts";
+import { SamplePicture } from "@/features/katalog/SamplePicture";
+import { findSample } from "@/content/samples";
+import type { MaterialId } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
 import { Compare, type MaterialRow } from "./Compare";
 import { Swatch } from "./Swatch";
 import { YARDSTICK, wardrobePrice } from "./facts";
+import { whereUsed } from "./words";
 
 const text = t.katalog.materials;
 const names = t.engine.materials;
@@ -15,8 +19,8 @@ const link = "inline-flex min-h-11 items-center font-semibold underline decorati
 
 /** Big and small by turns, so that eight boards do not become eight equal cards. */
 const PLACES = [
-  "col-span-2 md:col-span-7 aspect-[4/3]",
-  "md:col-span-5 aspect-[4/5] md:aspect-auto md:h-full",
+  "col-span-2 md:col-span-7 aspect-[4/3] md:aspect-auto md:h-[34rem]",
+  "md:col-span-5 aspect-[4/5] md:aspect-auto md:h-[34rem]",
   "md:col-span-4 aspect-[4/5] md:aspect-[3/4]",
   "md:col-span-4 aspect-[4/5] md:aspect-[3/4]",
   "md:col-span-4 aspect-[4/5] md:aspect-[3/4]",
@@ -25,9 +29,19 @@ const PLACES = [
   "md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[28rem]",
 ];
 
+/** Mirror and glass are nothing by themselves, and paint is only a colour: these are shown on real furniture. */
+const SEEN_IN: Partial<Record<MaterialId, string>> = {
+  mirror: "kozguli-yolak-shkafi",
+  "glass-alu": "shisha-eshikli-garderob",
+  "mdf-painted": "toq-kulrang-shkaf",
+  "mdf-film-matte": "yashil-komod",
+  "mdf-film-oak": "sakkiz-tortmali-komod",
+  "veneer-oak": "shpon-kechki-shkaf",
+};
+
 export function MaterialsPage() {
-  const rows: MaterialRow[] = FRONT_MATERIALS.map((item) => ({ ...item, tiers: tiersOf(item.id), price: wardrobePrice(item.id) }));
-  const pictures = Object.fromEntries(rows.map(({ id }) => [id, <Swatch key={id} id={id} sizes="50vw" priority />]));
+  const rows: MaterialRow[] = FRONT_MATERIALS.map((item) => ({ ...item, used: whereUsed(item.id), price: wardrobePrice(item.id) }));
+  const pictures = Object.fromEntries(rows.map(({ id }) => [id, <Swatch key={id} id={id} sizes="(min-width: 768px) 80vw, 50vw" priority close />]));
   const { width, height, depth } = YARDSTICK;
   return (
     <>
@@ -46,21 +60,23 @@ export function MaterialsPage() {
           <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-12 md:gap-x-6 md:grid-cols-12 md:gap-y-14">
             {FRONT_MATERIALS.map((item, i) => {
               const words = PLACES[i]!.split(" ");
+              const seen = findSample(SEEN_IN[item.id] ?? "");
               const spans = (word: string) => word.includes("col-span");
               return (
                 <li key={item.id} className={cx("flex flex-col", words.filter(spans).join(" "))}>
                   <div className={cx("overflow-hidden rounded-sm", words.filter((word) => !spans(word)).join(" "))}>
-                    <Swatch id={item.id} sizes="(min-width: 768px) 55vw, 92vw" />
+                    {seen ? <SamplePicture sample={seen} sizes="(min-width: 768px) 55vw, 92vw" /> : <Swatch id={item.id} sizes="(min-width: 768px) 55vw, 92vw" />}
                   </div>
                   <h3 className="mt-4 text-xl leading-tight md:text-2xl">{names[item.id]}</h3>
-                  <p className="mt-1 text-graphite-soft">{tiersOf(item.id).map((tier) => t.configurator.budget.tiers[tier].title).join(", ")}</p>
+                  <p className="mt-1 text-graphite-soft">{whereUsed(item.id)}</p>
                   <p className="mt-2 max-w-[52ch]">{item.good}</p>
+                  {seen ? <p className="mt-2 text-sm text-graphite-soft">{text.seenIn(seen.title)}</p> : null}
                   <p className="mt-1 flex flex-wrap gap-x-6">
                     <Link href={`/materiallar?a=${item.id}&b=${item.id === "ldsp-white" ? "mdf-painted" : "ldsp-white"}#solishtirish`} prefetch={false} aria-label={text.takeIn(names[item.id])} className={link}>
                       {text.choose}
                     </Link>
                     <Link href={`/namunalar${writeFilter({ ...NO_FILTER, color: COLORS[item.id] })}`} prefetch={false} className={link}>
-                      {text.samples}
+                      {COLORS[item.id] === "shisha" ? text.glassSamples : text.samples}
                     </Link>
                   </p>
                 </li>
@@ -84,9 +100,9 @@ export function MaterialsPage() {
         </section>
 
         <section aria-labelledby="back" className="page-x grid gap-x-12 gap-y-6 py-16 md:grid-cols-[1fr_1.4fr] md:items-center md:py-24">
-          <div className="aspect-[3/2] overflow-hidden rounded-sm">
-            <Swatch id={BACK_MATERIAL.id} sizes="(min-width: 768px) 40vw, 92vw" />
-          </div>
+          <p aria-hidden className="display text-mega">
+            {text.thickness}
+          </p>
           <div>
             <h2 id="back" className="text-head">
               {text.back}: {names[BACK_MATERIAL.id]}

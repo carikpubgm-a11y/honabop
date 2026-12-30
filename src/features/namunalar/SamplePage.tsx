@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { ButtonLink, SamplePriceTag } from "@/components/ui";
@@ -33,6 +34,14 @@ export function SamplePage({ sample }: { sample: Sample }) {
         <Sizes facts={facts} />
         <Budgets facts={facts} />
         <More facts={facts} />
+        {/* On a phone the price and the one main button stay in reach on the whole page. */}
+        <div className="sticky bottom-0 z-20 flex items-center justify-between gap-3 border-t border-line bg-paper px-5 py-2.5 lg:hidden">
+          <p>
+            <span className="display block text-[1.6rem]">{formatSom(facts.quote.total)}</span>
+            <SamplePriceTag />
+          </p>
+          <ButtonLink href={adaptPath(facts)}>{text.adapt}</ButtonLink>
+        </div>
       </main>
       <SiteFooter />
     </>
@@ -68,18 +77,18 @@ function Top({ facts }: { facts: SampleFacts }) {
           <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5">
             <Row name={text.material} value={names.materials[facts.front]} />
             {body === facts.front ? null : <Row name={text.body} value={names.materials[body]} />}
-            <Row name={text.inside} value={insideText(sample.spec)} />
+            <Row name={text.inside} value={insideWords(sample.spec)} />
           </dl>
         </div>
         <div className="mt-7 lg:mt-0">
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 max-lg:hidden">
             <span className="display text-[3.2rem]">{formatSom(quote.total)}</span>
             <SamplePriceTag />
           </p>
           <p className="mt-1.5 text-lg">
             {t.katalog.days(quote.leadDays)}, {text.parts(partCount)}
           </p>
-          <ButtonLink href={adaptPath(facts)} className="mt-5 w-full py-4 text-lg">
+          <ButtonLink href={adaptPath(facts)} className="mt-5 w-full py-4 text-lg max-lg:hidden">
             {text.adapt}
           </ButtonLink>
           <p className="mt-3 text-graphite-soft">
@@ -89,6 +98,14 @@ function Top({ facts }: { facts: SampleFacts }) {
       </div>
     </section>
   );
+}
+
+/** A wardrobe is told by its sections, the same ones counted together: "Ilgichli 2 boʻlim, tokchali 1 boʻlim". */
+function insideWords(spec: Sample["spec"]): string {
+  if (!("sections" in spec)) return insideText(spec);
+  const kinds = [...new Set(spec.sections)];
+  const words = kinds.map((kind) => text.insideCount(t.konstruktor.inside.kinds[kind], spec.sections.filter((other) => other === kind).length)).join(", ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 const Row = ({ name, value }: { name: string; value: string }) => (
@@ -127,41 +144,60 @@ function Apart({ facts }: { facts: SampleFacts }) {
           </ul>
           <p className="mt-5 max-w-[46ch] text-paper/75">{text.unconfirmed}</p>
         </div>
-        <details className="group min-w-0 self-start" open={parts.length <= 14}>
-          <summary className="flex min-h-12 items-center justify-between gap-4 border-b-2 border-paper/60 pb-2 font-semibold focus-visible:outline-paper [&::-webkit-details-marker]:hidden">
-            {text.allParts(parts.length)}
-            <svg viewBox="0 0 12 8" className="w-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <path d="m1 1 5 5 5-5" />
-            </svg>
-          </summary>
-          <table className="w-full text-left tabular-nums">
-            <thead className="sr-only">
-              <tr>
-                <th>{text.table.no}</th>
-                <th>{text.table.name}</th>
-                <th>{text.table.size}</th>
-                <th>{text.table.qty}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {parts.map((row) => (
-                <tr key={row.no} className="border-b border-paper/20">
-                  <td className="display w-10 py-2.5 text-[1.25rem]">{row.no}</td>
-                  <td className="py-2.5 pr-3">
-                    {names.parts[row.name]}
-                    <span className="block text-sm text-paper/70">{row.material ? names.materials[row.material] : names.metal}</span>
-                  </td>
-                  <td className="py-2.5 pr-2 text-right whitespace-nowrap">{row.b === 0 ? `${row.a}, Ø${row.thickness}` : `${row.a} × ${row.b} × ${row.thickness}`}</td>
-                  <td className="display w-10 py-2.5 text-right text-[1.25rem]">{row.qty}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
+        <div className="min-w-0 self-start">
+          <h3 className="border-b-2 border-paper/60 pb-3 text-lg">{text.partsTable}</h3>
+          <PartsTable rows={parts.slice(0, SHOWN)} />
+          {parts.length > SHOWN ? (
+            <details className="group">
+              <summary className="flex min-h-14 items-center justify-between gap-4 font-semibold group-open:hidden focus-visible:outline-paper [&::-webkit-details-marker]:hidden">
+                {text.restParts(parts.length - SHOWN)}
+                <svg viewBox="0 0 12 8" className="w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                  <path d="m1 1 5 5 5-5" />
+                </svg>
+              </summary>
+              <PartsTable rows={parts.slice(SHOWN)} />
+            </details>
+          ) : null}
+        </div>
       </div>
     </section>
   );
 }
+
+/** Enough rows to see what the table is; the rest opens. */
+const SHOWN = 6;
+
+const PartsTable = ({ rows }: { rows: SampleFacts["parts"] }) => (
+  <table className="w-full table-fixed text-left tabular-nums">
+    <colgroup>
+      <col className="w-9" />
+      <col />
+      <col className="w-36" />
+      <col className="w-9" />
+    </colgroup>
+    <thead className="sr-only">
+      <tr>
+        <th>{text.table.no}</th>
+        <th>{text.table.name}</th>
+        <th>{text.table.size}</th>
+        <th>{text.table.qty}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr key={row.no} className="border-b border-paper/20">
+          <td className="display py-2.5 text-[1.25rem]">{row.no}</td>
+          <td className="py-2.5 pr-3">
+            {names.parts[row.name]}
+            <span className="block text-sm text-paper/70">{row.material ? names.materials[row.material] : names.metal}</span>
+          </td>
+          <td className="py-2.5 text-right whitespace-nowrap">{row.b === 0 ? `${row.a}, Ø${row.thickness}` : `${row.a} × ${row.b} × ${row.thickness}`}</td>
+          <td className="display py-2.5 text-right text-[1.25rem]">{row.qty}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+);
 
 const Count = ({ value, word }: { value: number; word: string }) => (
   <span className="flex items-baseline gap-3">
@@ -169,6 +205,9 @@ const Count = ({ value, word }: { value: number; word: string }) => (
     <span className="text-lg">{word}</span>
   </span>
 );
+
+/** The scale is true on paper only. */
+const onScreen = (svg: string) => svg.replace(/<text[^>]*>M 1:[^<]*<\/text>/g, "");
 
 function Sizes({ facts }: { facts: SampleFacts }) {
   const { sample, build, parts } = facts;
@@ -190,12 +229,16 @@ function Sizes({ facts }: { facts: SampleFacts }) {
         </h2>
         <p className="mt-3 max-w-[52ch] text-balance text-lg">{text.sizesText}</p>
       </div>
-      {/* One scale on paper: letters stay readable, a narrow phone scrolls sideways. */}
+      {/* One scale on paper side by side; on a phone one under another, each as wide as the screen. */}
       <div className="overflow-x-auto overscroll-x-contain pb-14 pt-8 md:pb-20" tabIndex={0} role="group" aria-labelledby="sizes">
-        <div className="page-x flex w-max items-end gap-8 lg:w-full lg:gap-12">
+        <div className="page-x flex flex-col gap-10 md:w-max md:flex-row md:items-end md:gap-8 lg:w-full lg:gap-12">
           {shown.map(({ name, drawing }) => (
-            <figure key={name} style={{ width: `max(${drawing.width * 3.6}px, calc((min(100vw, 96rem) - 14rem) * ${Math.min(0.62, drawing.width / width)}))` }} className="shrink-0">
-              <div className="[&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: drawing.svg }} />
+            <figure
+              key={name}
+              style={{ "--wide": `max(${drawing.width * 3.6}px, calc((min(100vw, 96rem) - 14rem) * ${Math.min(0.62, drawing.width / width)}))`, "--phone": `max(min(100%, ${drawing.width * 3.6}px), ${drawing.width * 2.9}px)` } as CSSProperties}
+              className="w-(--phone) shrink-0 md:w-(--wide)"
+            >
+              <div className="max-md:[&_text]:[font-size:4.4px] [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: onScreen(drawing.svg) }} />
               <figcaption className="mt-3 font-semibold">{name}</figcaption>
             </figure>
           ))}

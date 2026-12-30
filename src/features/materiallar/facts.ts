@@ -1,4 +1,4 @@
-import { MATERIALS, type FurnitureSpec, type MaterialId } from "@/lib/contracts";
+import { type FurnitureSpec, type MaterialId } from "@/lib/contracts";
 import { defaultSpec } from "@/lib/engine";
 import { doorVariantOf } from "@/content/materials";
 import { made, priceOf } from "@/features/katalog/facts";

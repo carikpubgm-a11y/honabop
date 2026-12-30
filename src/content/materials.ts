@@ -27,11 +27,11 @@ export const FRONT_MATERIALS: readonly MaterialText[] = [
   },
   {
     id: "ldsp-oak",
-    what: "Oʻsha taxta, faqat yuziga eman naqshi bosilgan. Haqiqiy yogʻoch emas.",
+    what: "Yogʻoch zarrasidan presslangan taxta, yuziga eman naqshi bosilgan. Haqiqiy yogʻoch emas.",
     good: "Shkaf, javon, ish stoli. Ichi va old tomoni bir xil boʻlsa, eng arzon yechim.",
     bad: "Suv turib qoladigan joy. Haqiqiy yogʻoch kutgan odamga ham mos emas.",
-    wet: "Oq LDSP bilan bir xil: yuzi chidaydi, chetidan suv kirmasligi kerak.",
-    scratch: "Naqsh ustida mayda iz oq yuzadagidan kamroq bilinadi.",
+    wet: "Yuzi nam lattaga chidaydi. Chetidan suv kirsa, taxta shishadi, shuning uchun chetiga kromka yopishtiriladi.",
+    scratch: "Mayda iz naqsh ustida kam bilinadi. Chuqur tirnalgan joyi tuzatilmaydi.",
     clean: "Nam yumshoq latta, keyin quruq latta.",
   },
   {
@@ -45,10 +45,10 @@ export const FRONT_MATERIALS: readonly MaterialText[] = [
   },
   {
     id: "mdf-film-oak",
-    what: "Oʻsha MDF, ustida eman naqshli plyonka.",
+    what: "MDF, yogʻoch tolasidan presslangan zich taxta. Old yuzida eman naqshli plyonka.",
     good: "Yogʻoch koʻrinishi kerak, lekin shponga pul yetmasa.",
     bad: "Duxovka va plitaning yoniga, orasida himoya boʻlmasa.",
-    wet: "Mat plyonka bilan bir xil: darrov artilsa, zarar qilmaydi.",
+    wet: "Sachragan suvni arting, zarar qilmaydi. Plyonkasi koʻchgan joydan suv kirsa, taxta shishadi.",
     scratch: "Naqsh mayda izni yashiradi. Chuqur kesilgan joyi tuzatilmaydi.",
     clean: "Yumshoq latta va sovunli suv. Qirgʻich va kukun ishlatilmaydi.",
   },
@@ -102,7 +102,7 @@ export const WORKTOP_MATERIALS: readonly MaterialText[] = [
   },
   {
     id: "worktop-stone",
-    what: "Tosh naqshli stol usti. Qoplama yoki sunʼiy tosh ekanini usta aytadi.",
+    what: "Qoplama yoki sunʼiy tosh ekanini usta aytadi.",
     good: "Och yoki toʻq oshxona old tomoniga mos betaraf rang.",
     bad: "Ustida toʻgʻridan-toʻgʻri kesish va issiq qozon qoʻyish.",
     wet: "Moyka kesigi va choklari germetik bilan yopilishi shart.",
@@ -123,6 +123,9 @@ const variants = variantSchema.options.map((option) => option.value);
 export function tiersOf(id: MaterialId): Tier[] {
   return TIERS.filter((tier) => variants.some((variant) => Object.values(VARIANTS[tier][variant]).includes(id)));
 }
+
+/** Budgets whose doors and drawer fronts are of this material; the rest use it for the box behind them. */
+export const frontTiersOf = (id: MaterialId): Tier[] => TIERS.filter((tier) => variants.some((variant) => VARIANTS[tier][variant].door === id));
 
 /** The first of the nine variants whose doors are of this material. null: never a door. */
 export function doorVariantOf(id: MaterialId): TierSelection | null {
