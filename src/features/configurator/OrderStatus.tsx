@@ -128,23 +128,24 @@ function Order({ order, mode }: { order: PublicOrder; mode: DataMode }) {
 
         <div className="grid content-start gap-6">
           <div className="grid gap-2">
-            <div className="relative">
-              <WardrobeViewer
-                build={build}
-                selection={selection}
-                doorsOpen={open}
-                showDimensions
-                lite={weakDevice()}
-                label={t.configurator.viewer.label(size, "sections" in spec ? spec.sections.length : 1, material)}
-                className="h-80 rounded-lg bg-clay-pale"
-              />
-              <span className="absolute left-3 top-3 rounded-sm bg-paper px-1.5 py-0.5 text-[13px]">{t.common.render}</span>
+            <WardrobeViewer
+              build={build}
+              selection={selection}
+              doorsOpen={open}
+              showDimensions
+              lite={weakDevice()}
+              label={t.configurator.viewer.label(size, "sections" in spec ? spec.sections.length : 1, material)}
+              className="h-80 rounded-lg bg-clay-pale"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Not on the picture: there it would stand on the lines with the sizes. */}
+              <span className="text-sm text-graphite-soft">{t.common.render}</span>
+              {!isWardrobe(spec) || spec.doors ? (
+                <Button tone="secondary" onClick={() => setOpen(!open)}>
+                  {open ? t.configurator.viewer.closeDoors : t.configurator.viewer.openDoors}
+                </Button>
+              ) : null}
             </div>
-            {!isWardrobe(spec) || spec.doors ? (
-              <Button tone="secondary" onClick={() => setOpen(!open)} className="justify-self-start">
-                {open ? t.configurator.viewer.closeDoors : t.configurator.viewer.openDoors}
-              </Button>
-            ) : null}
           </div>
           {spec.mount === "wall-to-wall" && !order.siteMeasured ? (
             <Message tone="warning">

@@ -129,14 +129,16 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
       </p>
       <div className="flex items-center gap-4 border-t border-line pt-3">
         <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:h-20 lg:w-20" />
-        <dl className="grid grow gap-1 text-sm">
-          <Row name={text.look.inside}>{insideText(spec).toLowerCase()}</Row>
-          <Row name={text.look.parts}>{text.look.pieces(buildOf(specForSelection(spec, selection)).parts.length)}</Row>
-          {leadDays === null ? null : <Row name={text.look.ready}>{text.look.by(formatDate(addWorkingDays(todayIso(), leadDays)))}</Row>}
+        <div className="grid grow gap-1 text-sm">
+          <dl className="grid gap-1">
+            <Row name={text.look.inside}>{insideText(spec).toLowerCase()}</Row>
+            <Row name={text.look.parts}>{text.look.pieces(buildOf(specForSelection(spec, selection)).parts.length)}</Row>
+            {leadDays === null ? null : <Row name={text.look.ready}>{text.look.by(formatDate(addWorkingDays(todayIso(), leadDays)))}</Row>}
+          </dl>
           <div>
             <TextButton onClick={onInside}>{text.look.change}</TextButton>
           </div>
-        </dl>
+        </div>
       </div>
     </div>
   );
