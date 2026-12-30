@@ -1,0 +1,379 @@
+import {
+  MATERIALS,
+  kindOf,
+  offsetAt,
+  type Design,
+  type ExplodePlan,
+  type Finish,
+  type FurnitureBuild,
+  type HardwarePlace,
+  type HardwareType,
+  type MaterialId,
+  type Part,
+  type RoomStyle,
+  type TierSelection,
+  type Vec3,
+} from "@/lib/contracts";
+import { buildFurniture, drillHoles, materialCutList, numberParts, specForSelection } from "@/lib/engine";
+import { cellsOf } from "./cells";
+import { corners, frame } from "./camera";
+import { dress } from "./dress";
+import { random, seedOf, type Random } from "./random";
+import type { Box, Camera, Face, RoomStage, Scene, SceneFitting, ScenePiece, Turn } from "./types";
+
+export * from "./types";
+export { cellsOf } from "./cells";
+
+export interface Shape {
+  /** Pixels of the biggest file. */
+  width: number;
+  height: number;
+  widths: number[];
+}
+
+export const SHAPES = {
+  wide: { width: 1920, height: 1280, widths: [640, 1280, 1920] },
+  screen: { width: 1920, height: 1080, widths: [640, 1280, 1920] },
+  phone: { width: 1080, height: 1920, widths: [640, 1080] },
+  square: { width: 1280, height: 1280, widths: [640, 1280] },
+} as const satisfies Record<string, Shape>;
+
+interface Common {
+  id: string;
+  design: Design;
+  shape: Shape;
+  /** Another number: other clothes, other books, same furniture. */
+  seed?: number;
+}
+
+/** The build exactly as it is made in this variant. */
+export function madeOf({ spec, selection }: Design): FurnitureBuild {
+  const build = buildFurniture(specForSelection(spec, selection));
+  if (!build.ok) throw new Error(`Cannot be made: ${build.errors.map((issue) => issue.message).join(" ")}`);
+  return build;
+}
+
+const STILL: Vec3 = [0, 0, 0];
+
+/** Handles follow the front they sit on, everything that holds the furniture together is zinc. */
+function finishOf(type: HardwareType, front: Finish): Finish {
+  if (type === "handle") return front === "mdf-painted" || front === "veneer-oak" || front === "glass-alu" || front === "mdf-film-matte" ? "metal-light" : "metal-dark";
+  if (type === "leg") return "metal-dark";
+  if (type === "dowel") return "worktop-oak";
+  return "zinc";
+}
+
+/** On which narrow sides the edge banding of a part lies. Read from the cut list, placed by where it is seen. */
+function bandedFaces(build: FurnitureBuild, selection: TierSelection): Map<string, Face[]> {
+  const byId = new Map(build.parts.map((part) => [part.id, part]));
+  const faces = new Map<string, Face[]>();
+  const axes = ["x", "y", "z"] as const;
+  for (const item of materialCutList(build, selection).cutList)
+    for (const id of item.partIds) {
+      const part = byId.get(id);
+      if (!part) continue;
+      const size = { x: part.w, y: part.h, z: part.d };
+      const thick = axes.reduce((a, b) => (size[a] <= size[b] ? a : b));
+      const across = axes.find((axis) => axis !== thick && axis !== part.grain)!;
+      const seen = (axis: "x" | "y" | "z"): Face => (part.drawer !== undefined && axis === "y" ? "y+" : axis === "z" ? "z+" : axis === "y" ? "y+" : "x+");
+      const list: Face[] = [];
+      const put = (axis: "x" | "y" | "z", first: number, second: number) => {
+        if (first > 0) list.push(seen(axis));
+        if (second > 0) list.push(seen(axis).replace("+", "-") as Face);
+      };
+      // Edge `a` runs along the grain, so it lies on a side across it.
+      put(across, item.edges.a1, item.edges.a2);
+      put(part.grain, item.edges.b1, item.edges.b2);
+      faces.set(id, list);
+    }
+  return faces;
+}
+
+interface Pose {
+  offset(id: string): Vec3;
+  turn(id: string): Turn | undefined;
+}
+
+/** Id of the door a fitting turns with. */
+function doorOf(place: HardwarePlace, places: Map<string, HardwarePlace>, parts: Map<string, Part>): string | undefined {
+  for (const anchor of place.joins) {
+    if (anchor.kind === "part" && parts.get(anchor.id)?.name === "door") return anchor.id;
+    // Screws of a handle hold on to the handle, which sits on the door. A screw in the side of the body does not move.
+    if (anchor.kind === "place" && !place.joins.some((other) => other.kind === "part")) {
+      const next = places.get(anchor.id);
+      if (next) return doorOf(next, places, parts);
+    }
+  }
+  return undefined;
+}
+
+function furniture(build: FurnitureBuild, selection: TierSelection, pose: Pose): { pieces: ScenePiece[]; fittings: SceneFitting[] } {
+  const rows = new Map(numberParts(build, selection).flatMap((row) => row.partIds.map((id) => [id, row] as const)));
+  const banded = bandedFaces(build, selection);
+  const parts = new Map(build.parts.map((part) => [part.id, part]));
+  const pieces = build.parts.map((part): ScenePiece => {
+    const row = rows.get(part.id)!;
+    const turn = pose.turn(part.id);
+    return {
+      id: part.id,
+      no: row.no,
+      name: part.name,
+      finish: row.material ?? "metal-light",
+      grain: part.grain,
+      banded: banded.get(part.id) ?? [],
+      x: part.x,
+      y: part.y,
+      z: part.z,
+      w: part.w,
+      h: part.h,
+      d: part.d,
+      offset: pose.offset(part.id),
+      ...(turn && { turn }),
+    };
+  });
+  const finishes = new Map(pieces.map((piece) => [piece.id, piece.finish]));
+  const places = new Map(build.hardwareItems.flatMap((item) => item.places.map((place) => [place.id, place] as const)));
+  const fittings = build.hardwareItems.flatMap((item) =>
+    item.places.map((place): SceneFitting => {
+      const door = doorOf(place, places, parts);
+      const turn = door ? pose.turn(door) : undefined;
+      const host = place.joins.find((anchor) => anchor.kind === "part");
+      return {
+        id: place.id,
+        type: item.type,
+        size: item.size,
+        diameter: item.diameter,
+        length: item.length,
+        finish: finishOf(item.type, (host?.kind === "part" && finishes.get(host.id)) || "ldsp-white"),
+        at: place.at,
+        axis: place.axis,
+        box: place.box,
+        offset: pose.offset(place.id),
+        ...(turn && { turn }),
+      };
+    }),
+  );
+  return { pieces, fittings };
+}
+
+const outside = ({ spec }: FurnitureBuild): Box => ({ x: 0, y: 0, z: 0, w: spec.width, h: spec.height, d: spec.depth });
+
+export interface RoomOptions extends Common {
+  room: RoomStyle;
+  /** Which doors stand open: none, those of some sections, or all. */
+  doors?: "closed" | "some" | "open";
+  yaw?: number;
+  window?: "left" | "right";
+  floor?: RoomStage["floor"];
+}
+
+/** Furniture standing in a lived-in room. */
+export function roomScene(options: RoomOptions): Scene {
+  const { id, design, shape, room: style } = options;
+  const build = madeOf(design);
+  const seed = options.seed ?? seedOf(id);
+  const dice = random(seed);
+  const { width, height } = build.spec;
+  const kind = kindOf(build.spec);
+  const side = options.window ?? (dice.chance(0.5) ? "left" : "right");
+  // Looking slightly towards the window keeps the light on the fronts.
+  const yaw = options.yaw ?? (side === "left" ? 1 : -1) * dice.pick([14, 20, 26]);
+
+  const doors = build.parts.filter((part) => part.name === "door");
+  const open = new Set<string>();
+  if (options.doors === "open") for (const door of doors) open.add(door.id);
+  if (options.doors === "some") {
+    // Whole sections, on the far side of the camera: an open leaf then hides nothing.
+    const cells = cellsOf(build).filter((cell) => cell.doors.length > 0);
+    const starts = [...new Set(cells.map((cell) => cell.doors.join()))];
+    if (yaw < 0) starts.reverse();
+    const skip = starts.length > 2 ? 1 : 0;
+    for (const group of starts.slice(skip, skip + Math.max(1, Math.floor(starts.length / 2)))) for (const door of group.split(",")) open.add(door);
+  }
+  const turns = new Map<string, Turn>();
+  for (const door of doors) {
+    if (!open.has(door.id)) continue;
+    const left = (door.hinge ?? "left") === "left";
+    const outer = left ? door.x < 20 : door.x + door.w > width - 20;
+    turns.set(door.id, { x: left ? door.x : door.x + door.w, z: door.z + door.d, angle: (left ? -1 : 1) * (outer ? 104 : 88) });
+  }
+
+  const { pieces, fittings } = furniture(build, design.selection, { offset: () => STILL, turn: (partId) => turns.get(partId) });
+  const seeThrough = new Set(pieces.filter((piece) => piece.finish === "glass-alu").map((piece) => piece.id));
+  const things = dress(build, cellsOf(build), (cell) => cell.doors.every((door) => open.has(door) || seeThrough.has(door)), dice);
+
+  const low = height < 1300;
+  const box = outside(build);
+  // Room for things standing on low furniture.
+  const framed = low ? { ...box, h: Math.max(height + 650, 1250) } : box;
+  const camera = frame(framed, {
+    yaw,
+    pitch: 0,
+    lens: shape.width < shape.height ? 30 : 34,
+    aspect: shape.width / shape.height,
+    fill: shape.width < shape.height ? { width: 0.86, height: 0.62 } : { width: low ? 0.62 : 0.66, height: 0.8 },
+    eye: low ? 1120 : 1320,
+  });
+  const floor = options.floor ?? defaultFloor(kind, dice.chance(0.5));
+  return {
+    id,
+    kind,
+    size: { w: width, h: height, d: build.spec.depth },
+    pieces,
+    fittings,
+    holes: [],
+    things,
+    stage: { type: "room", style, niche: build.spec.mount === "wall-to-wall", window: side, floor },
+    camera,
+    image: { ...shape, samples: 48 },
+    seed,
+  };
+}
+
+function defaultFloor(kind: Scene["kind"], other: boolean): RoomStage["floor"] {
+  switch (kind) {
+    case "wardrobe":
+      return other ? ["rug", "pouf", "plant"] : ["rug", "bench", "basket"];
+    case "walk-in":
+      return ["rug", "pouf"];
+    case "chest":
+      return other ? ["rug", "plant", "mirror"] : ["rug", "lamp", "mirror"];
+    case "tv":
+      return ["rug", "plant", "lamp"];
+    case "bookcase":
+      return other ? ["rug", "chair", "lamp"] : ["rug", "pouf", "plant"];
+    case "desk":
+      return ["rug", "chair", "plant"];
+    case "kitchen":
+    case null:
+      return ["rug"];
+  }
+}
+
+export interface EmberOptions extends Common {
+  plan: ExplodePlan;
+  /** 0 assembled, 1 completely apart. */
+  t: number;
+  yaw?: number;
+  pitch?: number;
+  /** Keep the camera of the fully exploded picture, so a sequence does not jump. */
+  steady?: boolean;
+}
+
+/** Furniture coming apart in warm light. Every board and screw is one of the engine. */
+export function emberScene(options: EmberOptions): Scene {
+  const { id, design, shape, plan, t } = options;
+  const build = madeOf(design);
+  const seed = options.seed ?? seedOf(id);
+  const offset = (key: string): Vec3 => {
+    const move = plan.moves[key];
+    return move ? offsetAt(move, t) : STILL;
+  };
+  const { pieces, fittings } = furniture(build, design.selection, { offset, turn: () => undefined });
+  const boards: Box[] = pieces.map((piece) => ({ ...piece, x: piece.x + piece.offset[0], y: piece.y + piece.offset[1], z: piece.z + piece.offset[2] }));
+  const apart = (t100: number): Vec3[] =>
+    build.parts.flatMap((part) => {
+      const move = plan.moves[part.id];
+      const [x, y, z] = move ? offsetAt(move, t100) : STILL;
+      return corners({ ...part, x: part.x + x, y: part.y + y, z: part.z + z });
+    });
+  const tall = shape.width < shape.height;
+  const view = {
+    yaw: options.yaw ?? -44,
+    pitch: options.pitch ?? 17,
+    lens: 60,
+    aspect: shape.width / shape.height,
+    fill: tall ? { width: 0.94, height: 0.8 } : { width: 0.86, height: 0.88 },
+    aperture: 8,
+  };
+  const camera = frame(around(boards), view, apart(options.steady ? 1 : t));
+  return {
+    id,
+    kind: kindOf(build.spec),
+    size: { w: build.spec.width, h: build.spec.height, d: build.spec.depth },
+    pieces,
+    fittings: t > 0.4 ? flyPast(fittings, camera, shape, random(seed), Math.min(1, (t - 0.4) / 0.4)) : fittings,
+    holes: t > 0 ? drillHoles(build).map(({ partId, face, at, diameter }) => ({ piece: partId, face, at, diameter })) : [],
+    things: [],
+    stage: { type: "ember" },
+    camera,
+    image: { ...shape, samples: 96 },
+    seed,
+  };
+}
+
+const NEAR_TYPES: HardwareType[] = ["confirmat", "handle-screw", "hinge-screw", "dowel", "shelf-pin", "leg-screw", "board-screw"];
+/** Spots in the picture, -1..1 from the middle, that hold no furniture: corners and edges. And the share of the way to the furniture. */
+const NEAR_SPOTS = [
+  [-0.84, 0.66, 0.085],
+  [0.8, 0.8, 0.1],
+  [-0.78, -0.74, 0.075],
+  [0.3, -0.84, 0.13],
+  [0.88, -0.6, 0.09],
+  [-0.95, -0.1, 0.14],
+  [0.36, 0.86, 0.16],
+] as const;
+
+/**
+ * A few of the real fasteners fly close past the camera and are out of focus.
+ * They are taken from the furniture, not added: the counts stay those of the list.
+ */
+function flyPast(fittings: SceneFitting[], camera: Camera, shape: Shape, dice: Random, way: number): SceneFitting[] {
+  const long = fittings.filter((item) => NEAR_TYPES.includes(item.type) && item.length >= 12);
+  if (long.length < 40) return fittings;
+  const chosen = new Map<string, readonly [number, number, number]>();
+  const kinds = [...new Set(long.map((item) => item.type))];
+  NEAR_SPOTS.forEach((spot, i) => {
+    // Mostly the long screws, they are the ones one recognises.
+    const type = kinds.includes("confirmat") && i % 3 !== 2 ? "confirmat" : kinds[i % kinds.length]!;
+    const free = long.filter((item) => item.type === type && !chosen.has(item.id));
+    if (free.length > 0) chosen.set(dice.pick(free).id, spot);
+  });
+  const back: Vec3 = [camera.at[0] - camera.to[0], camera.at[1] - camera.to[1], camera.at[2] - camera.to[2]];
+  const distance = Math.hypot(...back);
+  const n: Vec3 = [back[0] / distance, back[1] / distance, back[2] / distance];
+  const flat = Math.hypot(n[0], n[2]);
+  const right: Vec3 = [n[2] / flat, 0, -n[0] / flat];
+  const up: Vec3 = [n[1] * right[2] - n[2] * right[1], n[2] * right[0] - n[0] * right[2], n[0] * right[1] - n[1] * right[0]];
+  const half = 18 / camera.lens;
+  return fittings.map((item) => {
+    const spot = chosen.get(item.id);
+    if (!spot) return item;
+    const [u, v, share] = spot;
+    const depth = distance * share;
+    const goal = [0, 1, 2].map((i) => camera.at[i]! - n[i]! * depth + right[i]! * u * half * depth + up[i]! * v * ((half * shape.height) / shape.width) * depth);
+    const middle = [0, 1, 2].map((i) => item.at[i]! + (item.axis[i]! * item.length) / 2);
+    const offset = item.offset.map((from, i) => Math.round((from + (goal[i]! - middle[i]! - from) * way) * 10) / 10) as unknown as Vec3;
+    return { ...item, offset, tumble: [dice.whole(-70, 70), dice.whole(-70, 70), dice.whole(-70, 70)] };
+  });
+}
+
+/** Two boards of one material and one lying across, close enough to see pores, banding and core. */
+export function swatchScene({ id, finish, shape }: { id: string; finish: MaterialId; shape: Shape }): Scene {
+  const thick = finish === "hdf" ? 3 : finish === "worktop-oak" || finish === "worktop-stone" ? 38 : finish === "mirror" ? 4 : 16;
+  const piece = (no: number, box: Box, grain: ScenePiece["grain"], banded: Face[], turn?: Turn): ScenePiece => ({
+    id: `${finish}-${no}`, no, name: finish === "glass-alu" ? "door" : "shelf", finish, grain, banded, ...box, offset: STILL, ...(turn && { turn }),
+  });
+  const standing = finish === "glass-alu" ? 16 : thick;
+  const pieces = [
+    piece(1, { x: -330, y: 0, z: -standing, w: 420, h: 560, d: standing }, "y", ["x-", "x+", "y-", "y+"]),
+    piece(2, { x: 60, y: 0, z: 20, w: 330, h: 400, d: standing }, "y", ["x-", "x+", "y-", "y+"], { x: 60, z: 20, angle: -16 }),
+    // Lying in front, its sawn end towards the viewer. Glass and mirrors are never sawn.
+    ...(finish === "glass-alu" ? [] : [piece(3, { x: -250, y: 0, z: 150, w: 460, h: thick, d: 210 }, "x", ["x-", "x+"], { x: -250, z: 150, angle: 9 })]),
+  ];
+  const box: Box = { x: -300, y: 0, z: -20, w: 620, h: 470, d: 340 };
+  const camera = frame(box, { yaw: 24, pitch: 16, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.14, height: 1.12 }, aperture: 5.6 });
+  return {
+    id, kind: null, size: { w: 620, h: 560, d: 400 }, pieces, fittings: [], holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 96 }, seed: seedOf(id),
+  };
+}
+
+function around(boxes: Box[]): Box {
+  const min = (f: (box: Box) => number) => boxes.reduce((low, box) => Math.min(low, f(box)), Infinity);
+  const max = (f: (box: Box) => number) => boxes.reduce((high, box) => Math.max(high, f(box)), -Infinity);
+  const [x, y, z] = [min((b) => b.x), min((b) => b.y), min((b) => b.z)];
+  return { x, y, z, w: max((b) => b.x + b.w) - x, h: max((b) => b.y + b.h) - y, d: max((b) => b.z + b.d) - z };
+}
+
+/** Finish names Blender must know. */
+export const FINISHES: Finish[] = [...(Object.keys(MATERIALS) as Finish[]), "metal-dark", "metal-light", "zinc", "glass-frame", "rubber"];
