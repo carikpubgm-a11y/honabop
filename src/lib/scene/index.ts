@@ -150,13 +150,16 @@ function furniture(build: FurnitureBuild, selection: TierSelection, pose: Pose):
         at: place.at,
         axis: place.axis,
         box: place.box,
-        offset: pose.offset(place.id),
+        offset: item.type === "handle" && host?.kind === "part" ? before(pose.offset(place.id), pose.offset(host.id)) : pose.offset(place.id),
         ...(turn && { turn }),
       };
     }),
   );
   return { pieces, fittings };
 }
+
+/** A handle flies ahead of the front it belongs to, never behind it, where nobody could see it. */
+const before = ([x, y, z]: Vec3, front: Vec3): Vec3 => [x, y, front[2] > z ? Math.round((front[2] + front[2] * 0.05) * 100) / 100 : z];
 
 const outside = ({ spec }: FurnitureBuild): Box => ({ x: 0, y: 0, z: 0, w: spec.width, h: spec.height, d: spec.depth });
 
@@ -321,7 +324,7 @@ export function emberScene(options: EmberOptions): Scene {
     things: [],
     stage: { type: "ember" },
     camera,
-    image: { ...shape, samples: 56 },
+    image: { ...shape, samples: 64 },
     seed,
   };
 }

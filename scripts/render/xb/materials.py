@@ -100,6 +100,8 @@ class Nodes:
 
 #: How much of their colour woods keep, see `wood`. The ember stage shows colours as they are.
 TONE = 0.88
+#: Seen from many metres away the pearl of laminate is finer than a pixel and only makes noise.
+FAR = False
 
 
 @lru_cache(None)
@@ -125,7 +127,7 @@ def plain(name, color, roughness, grain_mm=0.0, coat=0.0, sheen=0.0, metallic=0.
     base = srgb(color)
     fine = n.noise(900, 2)
     n.set(Base_Color=base, Roughness=n.range(n.noise(14, 3), 0.3, 0.7, roughness - 0.035, roughness + 0.035), Coat_Weight=coat, Coat_Roughness=0.12, Sheen_Weight=sheen, Metallic=metallic, Specular_IOR_Level=specular)
-    if grain_mm:
+    if grain_mm and not FAR:
         n.bump(fine, grain_mm, 0.6)
     return n.material
 
@@ -199,7 +201,7 @@ def basin():
 def steel():
     """Fronts of kitchen machines: even, softly blurred."""
     n = Nodes("steel")
-    n.set(Base_Color=srgb("#b4babf"), Metallic=0.82, Roughness=0.36)
+    n.set(Base_Color=srgb("#b4babf"), Metallic=0.6, Roughness=0.36)
     return n.material
 
 

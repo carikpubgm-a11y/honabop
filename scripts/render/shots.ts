@@ -59,7 +59,7 @@ export function allShots(): Shot[] {
   const story = samples.find((sample) => sample.slug === STORY)!;
   for (const [suffix, shape] of [["", SHAPES.screen], ["-telefon", SHAPES.phone]] as const) {
     // Same camera in all three, so one picture turns into the next.
-    const steady = { shape, steady: true, seed: 5, ...(suffix && { spread: [0.8, 1.7, 0.72] as [number, number, number], yaw: -58, pitch: 23 }) };
+    const steady = { shape, steady: true, seed: 5, ...(suffix && { spread: [0.85, 1.7, 0.72] as [number, number, number], yaw: -61, pitch: 22 }) };
     add(`bosh-1-yigilgan${suffix}`, ember(story, 0, steady));
     add(`bosh-2-yarim${suffix}`, ember(story, 0.5, steady));
     add(`bosh-3-ajratilgan${suffix}`, ember(story, 1, steady));

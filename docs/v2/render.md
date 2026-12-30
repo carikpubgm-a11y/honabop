@@ -44,3 +44,23 @@ Topilgan va tuzatilgan:
 - Deraza ortidagi kulrang blok o'rniga fokusdan tashqaridagi osmon va daraxtlar.
 - Xonalar bir xil edi: yorug' uslubda 4 xil devor rangi, har uslubda 2-4 xil gilam, 2 ta namuna boshqa uslubga o'tdi, tumba karavot yonida turadi.
 - Sotib olingan ish yuzasining old qirrasi xom DSP bo'lib chiqqan edi: u tayyor qirra bilan keladi, tuzatildi.
+
+### 2-aylana: O'TMADI, o'rtacha 7,4
+| Mezon | Baho |
+|---|---|
+| Birinchi taassurot | 8 |
+| Tasvir sifati | 7 |
+| Ierarxiya | 8 |
+| Bo'shliq va ritm | 7 |
+| Aniqlik | 7 |
+| O'ziga xoslik | 8 |
+| Telefon | 7 |
+
+Topilgan va tuzatilgan:
+- Telefondagi ajratilgan shkaf chetda kesilardi va eshiklar tortmalarni yopardi: hamma detal kadr ichida, eshiklar yon tomonda.
+- Ajratilgan oshxonada ish yuzasi butun edi, xonada esa moyka bor edi: endi moyka va plita teshigi dvigateldagi o'lchamda ochiladi. Soya yumshadi, fon to'qroq.
+- Telefonda uzun oshxona ikki tomondan kesilardi: telefon kadrida 2 metrlik oshxona turadi.
+- Uchayotgan vintlar taxtalar ustiga tushardi: bo'sh joy hisoblab tanlanadi.
+- Stul stolning oldini yopardi, karavot tumbani yopardi: yonga surildi. Noutbuk ekrani o'chiq.
+- Bir xil puf va savat takrorlanardi: kreslo, chiroq, skameyka almashib turadi, 4 ta kadr deyarli to'g'ridan.
+- To'q shkaf to'q devorda yo'qolardi: u endi och beton xonada.

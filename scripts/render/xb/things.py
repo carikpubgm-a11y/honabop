@@ -96,7 +96,9 @@ def garment(name, x, top, z, length, material, rng, sleeves, thick=20, half=205)
         body = thick * (0.45 + 0.75 * min(1, t * 3)) * (abs(s) ** 0.7) * math.copysign(1, s)
         fold = (math.sin(dz / 26 + phase[1] + t * 1.2) * 7 + math.sin(dz / 13 + phase[2] - t) * 3.2) * min(1, 0.12 + t * 1.25)
         wide = 1 + 0.25 * t
-        shoulder = -abs(dz) / half * drop - max(0, 38 - abs(dz)) * 0.1
+        # Slopes from the collar, then rounds over into the sleeve.
+        far = min(1.0, abs(dz) / half)
+        shoulder = -drop * (0.72 * far + 0.28 * far**6) - max(0, 38 - abs(dz)) * 0.45
         y = shoulder * (1 - t) - length * t + 6 * math.sin(a * 2 + phase[3]) * t
         return (x + body * wide + fold + lean * y, top + y, z + dz)
 
@@ -109,8 +111,8 @@ def garment(name, x, top, z, length, material, rng, sleeves, thick=20, half=205)
             def arm(i, j, side=side, sway=sway, turn=turn):
                 t = i / 19
                 a = 2 * math.pi * j / 19
-                r = 40 - 13 * t + 3.5 * math.sin(t * 17 + turn) * min(1, t * 3) + 2.5 * math.sin(3 * a + t * 9 + turn)
-                squash = 0.42 + 0.22 * t
+                r = (46 - 21 * t) * min(1, 0.55 + t * 5) + 4.5 * math.sin(t * 15 + turn) * min(1, t * 3) + 2.5 * math.sin(3 * a + t * 9 + turn)
+                squash = 0.4 + 0.3 * t
                 cz = z + side * (half - 14 + 24 * math.sin(min(1, t * 1.5) * 1.3))
                 return (x + sway * t + math.cos(a) * r * squash, top - drop * 0.82 - long * t + 5 * math.sin(a), cz + math.sin(a) * r)
 
@@ -370,14 +372,14 @@ def vase(thing, palette, extra):
 
 def leaf_mesh(name, length, width, material, bend=0.25, fold=0.18, tip=1.0):
     """A leaf along +x of Blender, base in the origin, in metres."""
-    rows, cols = 9, 5
+    rows, cols = 21, 9
     v, f = [], []
     for i in range(rows):
         t = i / (rows - 1)
         half = width / 2 * math.sin(math.pi * min(1, t * 0.97 + 0.03) ** (0.75 * tip)) ** 0.85 if 0 < i < rows - 1 else width * 0.02
         for j in range(cols):
             s = j / (cols - 1) * 2 - 1
-            v.append((length * t * MM, s * half * MM, (-(t**2) * length * bend + abs(s) * half * fold * 2 + math.sin(t * 9 + s * 2) * width * 0.02) * MM))
+            v.append((length * t * MM, s * half * MM, (-(t**2) * length * bend + (abs(s) ** 1.4) * half * fold * 2 - math.exp(-((s / 0.13) ** 2)) * width * 0.012 + math.sin(t * 34 - abs(s) * 5) * width * 0.006 * min(1, abs(s) * 3) + math.sin(t * 9 + s * 2) * width * 0.02) * MM))
     for i in range(rows - 1):
         for j in range(cols - 1):
             f.append((i * cols + j, (i + 1) * cols + j, (i + 1) * cols + j + 1, i * cols + j + 1))

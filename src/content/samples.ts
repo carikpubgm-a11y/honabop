@@ -196,7 +196,7 @@ const ALL: Sample[] = [
     slug: "past-javon",
     title: "Past keng javon",
     text: "Deraza tagiga yoki divan orqasiga. Ustiga gul va chiroq qoʻyiladi.",
-    room: "terracotta",
+    room: "sage",
     style: "zamonaviy",
     spec: { kind: "bookcase", width: 1800, height: 900, depth: 350, columns: 4, rows: 2, closedRows: 0, base: "legs", mount: "freestanding" },
     selection: { tier: "economy", variant: 3 },

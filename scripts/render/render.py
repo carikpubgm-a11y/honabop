@@ -103,6 +103,7 @@ def main():
     stage = scene["stage"]
     if stage["type"] == "ember":
         mat.TONE = 1.0
+        mat.FAR = True
     furniture(scene)
     if stage["type"] == "room":
         place = room.Room(scene)

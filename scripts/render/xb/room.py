@@ -11,7 +11,7 @@ from .things import PALETTES, leaf_mesh, picture, put_leaf, shade, soft_box, ste
 
 STYLES = {
     "light": dict(wall="#ece7dd", floor=("planks", "floor-oak", 0.42), ceiling="#f7f5f0", rug="#e4dccd", rug2="#b9a88e", curtain="#f4efe6", trim="#f5f2ea", sun=(3.4, "#fff0dc", 38), sky=(1.0, "#dfeaf5"), seat="#d8cdb9", accent="#b77f62", exposure=-0.1, walls=[{}, dict(wall="#ddd3c4", trim="#ebe5d9"), dict(wall="#d3d6d4", trim="#eceeec"), dict(wall="#e2cfc0", trim="#efe4da")]),
-    "terracotta": dict(wall="#c99580", wall2="#bd846d", floor=("herringbone", "floor-oak", 0.4), ceiling="#f1e6da", rug="#ecdfcb", rug2="#a9512f", curtain="#efe3d0", trim="#c48d77", sun=(4.2, "#ffd9ae", 29), sky=(0.9, "#efe6da"), seat="#e7d8c1", accent="#7a3b28", exposure=0.0),
+    "terracotta": dict(wall="#c99580", wall2="#bd846d", floor=("herringbone", "floor-oak", 0.4), ceiling="#f1e6da", rug="#ecdfcb", rug2="#a9512f", curtain="#efe3d0", trim="#c48d77", sun=(4.2, "#ffe6cb", 29), sky=(1.0, "#e9e9e6"), seat="#e7d8c1", accent="#7a3b28", exposure=0.0),
     "sage": dict(wall="#a7ad98", floor=("planks", "floor-oak", 0.42), ceiling="#f0efe7", rug="#e9e5d6", rug2="#7f8f78", curtain="#f0ede2", trim="#a7ad98", panels=True, sun=(3.2, "#fff2df", 42), sky=(1.0, "#e2ebee"), seat="#cfc6b0", accent="#5f7059", exposure=0.0),
     "night": dict(wall="#65707b", floor=("planks", "walnut", 0.4), ceiling="#b4b8bc", rug="#8b8d90", rug2="#39434d", curtain="#8f959b", trim="#65707b", sun=(0.0, "#a8c0e0", 25), sky=(0.55, "#8fa9d0"), seat="#8a6f5a", accent="#a0643f", glow=5.0, exposure=0.75),
     "loft": dict(wall="concrete", floor=("planks", "walnut", 0.45), ceiling="#b9b6b0", rug="#c9c3b7", rug2="#54504a", curtain="#d8d3c8", trim="#2b2d30", loft=True, sun=(3.6, "#ffe9cf", 34), sky=(1.25, "#dbe6f0"), seat="#7d4f33", accent="#2b2d30", exposure=0.6),
@@ -223,8 +223,9 @@ class Room:
         w = 34 if loft else 58
         box("sash", x - 30, sill, a, 60, head - sill, w, paint, 2)
         box("sash", x - 30, sill, b - w, 60, head - sill, w, paint, 2)
-        box("sash", x - 30, sill, a, 60, w, b - a, paint, 2)
-        box("sash", x - 30, head - w, a, 60, w, b - a, paint, 2)
+        # Between the uprights: two faces in one plane would flicker black.
+        box("sash", x - 30, sill, a + w - 1, 60, w, b - a - 2 * w + 2, paint, 0.5)
+        box("sash", x - 30, head - w, a + w - 1, 60, w, b - a - 2 * w + 2, paint, 0.5)
         columns, rows = (3, 4) if loft else (2, 1)
         for i in range(1, columns):
             box("bar", x - 22, sill, a + (b - a) * i / columns - w / 3, 44, head - sill, w / 1.5, paint, 2)
@@ -344,7 +345,7 @@ class Room:
         # Beside the furniture, turned to the room: it hides neither drawers nor shelves.
         side = 1 if self.left else -1
         x = (self.w if self.left else 0) + side * (430 if desk else 520)
-        chair(x, 330 if desk else self.d + 160, rng, self.style["seat"], math.pi + side * 0.55, not desk)
+        chair(x, 210 if desk else self.d + 160, rng, self.style["seat"], math.pi + side * 0.55, not desk)
 
     def put_bed(self, rng):
         """The edge of a bed next to a bedside cabinet, cut off by the picture."""
@@ -457,7 +458,13 @@ def rug(x, z, w, d, color, other, rng):
     split = n.add("SeparateXYZ", {"Vector": uv})
     u, v = split.outputs[0], split.outputs[1]
     pattern = rng.randint(0, 2)
-    loops = n.add("TexVoronoi", {"Vector": uv, "Scale": 1 / 9.0}).outputs[0]
+    # Flat weave: rows of yarn, each stitch a little longer than wide, no two quite alike.
+    drift = n.math("MULTIPLY", n.noise(9, 3), 9)
+    row = n.math("DIVIDE", n.math("ADD", v, drift), 7.5)
+    odd = n.math("MULTIPLY", n.math("FLOOR", row), 0.5)
+    stitch = n.math("ADD", n.math("DIVIDE", n.math("ADD", u, drift), 13), odd)
+    ridge = n.math("ABSOLUTE", n.math("SINE", n.math("MULTIPLY", row, math.pi)))
+    loops = n.math("SUBTRACT", 1.0, n.math("MULTIPLY", n.math("POWER", ridge, 0.6), n.math("POWER", n.math("ABSOLUTE", n.math("SINE", n.math("MULTIPLY", stitch, math.pi))), 0.35)))
     if pattern == 0:
         edge = n.math("MINIMUM", n.math("MINIMUM", u, n.math("SUBTRACT", w, u)), n.math("MINIMUM", v, n.math("SUBTRACT", d, v)))
         lines = n.math("COMPARE", edge, 120, 16)
@@ -471,10 +478,10 @@ def rug(x, z, w, d, color, other, rng):
     soft = n.math("MULTIPLY", lines, 0.8)
     blotch = n.range(n.noise(5, 5), 0.3, 0.7, 0.86, 1.06)
     base = n.blend(soft, srgb(color), srgb(other))
-    shade_ = n.math("MULTIPLY", blotch, n.range(loops, 0.0, 0.8, 1.05, 0.6))
+    shade_ = n.math("MULTIPLY", blotch, n.range(loops, 0.0, 0.9, 1.04, 0.72))
     base = n.blend(1.0, base, n.add("CombineColor", {0: shade_, 1: shade_, 2: shade_}).outputs[0], "MULTIPLY")
     n.set(Base_Color=base, Roughness=1.0, Specular_IOR_Level=0.05, Sheen_Weight=0.4)
-    n.bump(n.math("SUBTRACT", 1.0, loops), 5.0, 0.8)
+    n.bump(n.math("SUBTRACT", 1.0, loops), 1.6, 0.6)
     r = 10
 
     def at(i, j):
@@ -498,7 +505,7 @@ def tree(x, z, rng, palette, height):
     ph = 330
     pot = [(0.0, 0.0), (0.72, 0.0), (0.8, 0.03), (0.98, 0.85), (1.0, 0.97), (0.97, 1.0), (0.9, 1.0), (0.88, 0.9), (0.0, 0.88)]
     turned("big pot", pot, x, 0, z, r, ph, mat.ceramic(rng.choice(palette["clay"]), 0.7))
-    lathe("soil", [(0, ph * 0.885), (r * 0.88, ph * 0.885), (r * 0.88, ph * 0.87)], mat.plain("soil", "#3b2c20", 1.0, 3.0), (x, 0, z), 32, False)
+    lathe("soil", [(0, ph * 0.935), (r * 0.5, ph * 0.93), (r * 0.9, ph * 0.915), (r * 0.9, ph * 0.86)], mat.plain("soil", "#3b2c20", 1.0, 3.0), (x, 0, z), 32, False)
     bark = mat.plain("trunk", "#77624c", 0.9, 0.8)
     if rng.random() < 0.6:
         skin = mat.leaf("#5d6f4a", "#93a07a")
@@ -528,12 +535,16 @@ def tree(x, z, rng, palette, height):
                 up = 0.15 + 0.9 * (i / 16) ** 2
                 q = trunk[i]
                 way = (math.cos(a), up, math.sin(a))
-                stalk = tuple(q[m] + way[m] * 40 for m in range(3))
-                tube("stalk", [q, stalk], 2.6, skin, resolution=2)
                 size = rng.uniform(0.72, 1.02) * (1 - 0.35 * (i / 16) ** 3)
-                if stalk[2] + way[2] * 250 * size < 20:
+                if q[2] + way[2] * 250 * size < 20:
                     way = (way[0], way[1] + 0.9, abs(way[2]) * 0.2)
-                put_leaf(rng.choice(leaves), stalk, way, rng.uniform(-0.35, 0.35), size)
+                # The stalk rises first and bends over into the leaf.
+                bend = [(way[0] * 0.25, way[1] * 0.4 + 0.5, way[2] * 0.25), way, way]
+                path = [q]
+                for step in bend:
+                    path.append(tuple(path[-1][m] + step[m] * 17 for m in range(3)))
+                tube("stalk", path, 2.6, skin, resolution=2)
+                put_leaf(rng.choice(leaves), path[-1], way, rng.uniform(-0.35, 0.35), size)
 
 
 def pouf(x, z, rng, color, accent):
