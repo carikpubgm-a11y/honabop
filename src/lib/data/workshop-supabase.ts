@@ -3,7 +3,7 @@ import { DataError, makerSiteSchema, type WorkshopRepository } from "@/lib/contr
 import { t } from "@/lib/i18n";
 import { errorFromBody } from "./api-error";
 import { byNewest, byTime, parseDemoRequest, parseDemoStatus, parseEvent, parseRemnant, parseSite } from "./workshop-rules";
-import { eventToRow, rowToDemoRequest, rowToEvent, rowToRemnant, rowToSite, siteToRow } from "./workshop-rows";
+import { eventToRow, rowToDemoRequest, rowToEvent, rowToMakerSummary, rowToRemnant, rowToSite, siteToRow } from "./workshop-rows";
 
 const text = t.ustalar.data;
 
@@ -91,6 +91,9 @@ export function createSupabaseWorkshop(connect: () => Promise<SupabaseClient>): 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parseDemoRequest(input)),
       });
+    },
+    async listMakers() {
+      return many(await (await connect()).rpc("list_makers"), rowToMakerSummary);
     },
     async listDemoRequests() {
       return many(await (await connect()).from("demo_requests").select("*"), rowToDemoRequest).sort(byNewest);

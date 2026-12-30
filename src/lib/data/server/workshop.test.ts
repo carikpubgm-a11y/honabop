@@ -108,6 +108,15 @@ describe("demo requests", () => {
   });
 });
 
+describe("site owner's list of makers", () => {
+  it("has names only, and only for the owner", async () => {
+    const list = await workshop(owner).listMakers();
+    expect(list.map((maker) => maker.slug)).toEqual(expect.arrayContaining(["usta-a", "usta-b"]));
+    expect(Object.keys(list[0]!).sort()).toEqual(["city", "createdAt", "id", "name", "slug"]);
+    expect(await workshop(userA).listMakers()).toEqual([]);
+  });
+});
+
 describe("GET /api/makers/[slug]/site", () => {
   const get = async (slug: string) => {
     ip++;

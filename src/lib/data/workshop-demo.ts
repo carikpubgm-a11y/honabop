@@ -11,6 +11,7 @@ import { t } from "@/lib/i18n";
 import { DEMO_MAKER_SLUG } from "@/lib/site";
 import { createDemoRepository } from "./demo";
 import { newId } from "./random";
+import { toPublicMaker } from "./rules";
 import { byNewest, byTime, parseDemoRequest, parseDemoStatus, parseEvent, parseRemnant, parseSite } from "./workshop-rules";
 
 const text = t.ustalar.data;
@@ -129,6 +130,10 @@ export function createDemoWorkshop(getStorage: () => Storage): WorkshopRepositor
         .list()
         .some((r) => r.status === "new" && r.phone === request.phone && r.name === request.name && r.city === request.city && r.note === request.note);
       if (!same) requests.add({ ...request, id: newId(), createdAt: new Date().toISOString(), status: "new" });
+    },
+    async listMakers() {
+      const maker = await createDemoRepository(getStorage).getCurrentMaker();
+      return maker ? [{ ...toPublicMaker(maker), createdAt: null }] : [];
     },
     async listDemoRequests() {
       return requests.list().sort(byNewest);
