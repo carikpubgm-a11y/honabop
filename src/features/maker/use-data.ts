@@ -51,3 +51,14 @@ export function useAction() {
   }, []);
   return { busy, error, run };
 }
+
+/** A note at the edge of the screen that goes away by itself. */
+export function useNote<T>(ms = 10_000) {
+  const [note, setNote] = useState<T | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const timer = setTimeout(() => setNote(null), ms);
+    return () => clearTimeout(timer);
+  }, [note, ms]);
+  return [note, setNote] as const;
+}

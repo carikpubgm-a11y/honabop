@@ -18,3 +18,8 @@ Konstruktordagi "Detallar" ko'rinishi ham shu sahnani ishlatadi (7,7, o'tmadi). 
 5. Kichik telefonda (oshxona, 360 × 640) tanlangan mahkamlagich belgisi ko'rinmay qolishi mumkin. Oshxona u yerda juda mayda.
 6. Eshiklar 1-bo'limni to'sadi: eshiklar yon tomonga yoki uzoqroqqa ketsin. Ikki detal hali ham bir-birini kesmasligi testda qoladi.
 7. Detal chizmasida teshik turlariga izoh (qaysi belgi nima va diametri). "2 300" va "2300" bir xil yozilsin. Xira belgilar kontrasti oshsin.
+8. `src/lib/drawing` dagi old ko'rinish chizmasida tutqichlar yo'q, ro'yxat esa ularni sanaydi (C6 topdi).
+
+## Katalog (C6)
+
+`/namunalar` 7,6 va `/materiallar` 7,4 da o'tmadi, keyin o'zgartirildi, lekin qayta baholanmagan. B3 rasmlari qo'shilgach qayta baholanadi.
