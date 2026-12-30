@@ -88,6 +88,7 @@ export const konstruktor = {
     material: "Material",
     tier: "Daraja",
     from: (price: string) => `${price} mln dan`,
+    sheets: "Taxta butun list bilan sotib olinadi: ikki rangga ikki xil list ketadi.",
     delivery: "Narxga yetkazish va oʻrnatish kiradi.",
     inside: "Ichida",
     parts: "Detallar",
@@ -95,7 +96,7 @@ export const konstruktor = {
     ready: "Tayyor",
     by: (date: string) => `${date}gacha`,
     change: "Ichini oʻzgartirish",
-    looks: { allWood: "Butunlay yogʻoch naqshli", paintedInWood: "Boʻyalgan MDF, yogʻoch naqshli yon" },
+    looks: { allWood: "Butunlay yogʻoch naqshli", allWoodShort: "Butunlay naqshli", paintedInWood: "Boʻyalgan MDF, yogʻoch naqshli yon" },
   },
 
   inside: {

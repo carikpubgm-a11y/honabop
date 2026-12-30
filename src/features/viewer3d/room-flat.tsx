@@ -70,8 +70,10 @@ export function FlatFront({ build, selection, doors = "closed" }: FlatFrontProps
             fill={fill(finish)}
             fillOpacity={glass ? 0.45 : 1}
             stroke={glass ? MATERIALS["glass-alu"].accent : JOINT}
-            strokeWidth={glass ? 36 : 3}
-            strokeOpacity={glass ? 1 : 0.5 + 0.1 * hash01(part.id)}
+            strokeWidth={glass ? 36 : 1}
+            // One pixel at any size: thinner lines come and go in the small pictures.
+            vectorEffect={glass ? undefined : "non-scaling-stroke"}
+            strokeOpacity={glass ? 1 : 0.6 + 0.1 * hash01(part.id)}
             style={part.role === "back" ? { filter: "brightness(0.8)" } : undefined}
           />
         );
