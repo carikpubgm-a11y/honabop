@@ -82,3 +82,26 @@ Topilgan va tuzatilgan:
 - Tortma tutqichlari old panel ortida qolardi. Sababi ajratish rejasida edi (B2 tuzatdi), sahnada ham tekshiruv bor.
 - Bosh sahifaning telefon kadrida tortmalar endi eshiklardan ajralib turadi.
 - Oq fasadlar pushti ko'rinardi: terrakota xonadagi nur neytralroq.
+
+### 4-aylana (oxirgisi): O'TMADI, o'rtacha 7,7
+| Mezon | Baho |
+|---|---|
+| Birinchi taassurot | 8 |
+| Tasvir sifati | 7 |
+| Ierarxiya | 8 |
+| Bo'shliq va ritm | 8 |
+| Aniqlik | 7 |
+| O'ziga xoslik | 8 |
+| Telefon | 8 |
+
+Darvoza 8, demak modul o'tmagan. Quyidagilar bahodan **keyin** tuzatildi, qayta baholanmagan (qoida bo'yicha ko'pi bilan 4 aylana). Mustaqil qayta baho D to'lqinda kerak.
+- Taxlangan kiyimning yoni qop-qora edi: uchlari ochiq qolgan ekan, endi yopiq va bukilgan qatlami ko'rinadi.
+- Osilgan kiyim naychaga o'xshardi: notekis burma, to'lqinli etak, har yeng boshqacha, uzun kiyim kamroq.
+- Devor bo'laklari orasidagi ingichka chok yo'q. Eshiklar kengroq ochiladi, telefonda kamera to'g'riroq qaraydi.
+- Idish yuvish mashinasi va havo tortgichda tirqish, tugma va ekran bor. Noutbuk ekrani qora emas.
+- Ajratilgan ko'rinishda to'ldiruvchi nur kuchaydi.
+
+Qolgan ma'lum kamchiliklar:
+- Ajratilgan oshxonaning o'ng pastida tortmalar zich turadi.
+- Oshxonada devor ramkasi osma shkafga yaqin tugaydi.
+- Duxovka oynasi qora, aks kam.
