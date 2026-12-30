@@ -87,7 +87,7 @@ export const engine = {
     "handle-screw": "Tutqich vinti",
     "rail-holder": "Shtanga tutgich",
     "rail-holder-screw": "Shtanga tutgich vinti",
-    "back-nail": "Orqa devor mixi",
+    "back-nail": "Mix",
     leg: "Oyoq",
     "leg-screw": "Oyoq vinti",
     "wall-bracket": "Devorga mahkamlash burchagi",

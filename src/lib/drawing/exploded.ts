@@ -1,5 +1,6 @@
 import { MATERIALS, offsetAt, type Drawing, type Drawings, type HardwareItem, type HardwarePlace, type NumberedPart, type Vec3 } from "@/lib/contracts";
 import { VIEW } from "@/lib/explode/parts";
+import { assembly } from "@/lib/explode/assembly";
 import { boxesOf, isRound, letterOf } from "@/lib/explode/shapes";
 import { t } from "@/lib/i18n";
 import { placeBubbles, type BubbleWish } from "./bubbles";
@@ -20,8 +21,46 @@ export const colorOf = (row: NumberedPart | undefined) => (row?.material ? MATER
 
 const add = (p: readonly number[], o: readonly number[]): Vec3 => [p[0]! + o[0]!, p[1]! + o[1]!, p[2]! + o[2]!];
 
-export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options = {}): Drawing => {
-  const { t: share = 1, highlight } = options;
+type Input = Parameters<Drawings["exploded"]>[0];
+
+export const exploded: Drawings["exploded"] = (input, options = {}) => draw(input, options);
+
+/**
+ * One step of the assembly for a page with several of them: what stands
+ * already is pale, the pieces of this step wait beside it with their numbers.
+ */
+export function stepDrawing(input: Input, no: number, page: { width: number; height: number }): Drawing {
+  const { build, plan, parts } = input;
+  const { at, stepOf } = assembly(build, plan);
+  // While one carcass is built the others would only make it small.
+  const own = plan.steps[no - 1]?.unit === undefined ? undefined : new Set(unitsIn(input, no));
+  const unitOf = new Map([...build.parts, ...build.hardwareItems.flatMap((item) => item.places)].map((piece) => [piece.id, piece.unit]));
+  const here = (id: string) => (stepOf.get(id) ?? 1) <= no && (!own || own.has(unitOf.get(id)));
+  const now = new Set([...stepOf].filter(([, step]) => step === no).map(([id]) => id));
+  return draw(
+    {
+      ...input,
+      build: {
+        ...build,
+        parts: build.parts.filter((p) => here(p.id)),
+        // The whole list stays, empty lines too: letters go by place in it.
+        hardwareItems: build.hardwareItems.map((item) => ({ ...item, places: item.places.filter((p) => here(p.id)) })),
+      },
+      parts: parts.map((row) => ({ ...row, partIds: row.partIds.filter(here) })).filter((row) => row.partIds.length > 0),
+      plan: { ...plan, moves: Object.fromEntries(Object.entries(plan.moves).map(([id, move]) => [id, { ...move, offset: at(id, no, 1) ?? move.offset, from: 0, to: 1 }])) },
+    },
+    { now },
+    page,
+  );
+}
+
+const unitsIn = ({ build, plan }: Input, no: number) => {
+  const ids = new Set([...plan.steps[no - 1]!.partIds, ...plan.steps[no - 1]!.hardware.flatMap((line) => line.placeIds)]);
+  return [...build.parts, ...build.hardwareItems.flatMap((item) => item.places)].filter((piece) => ids.has(piece.id)).map((piece) => piece.unit);
+};
+
+function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: number; now?: Set<string> }, page: { width: number; height: number } = { width: PAPER.width, height: HEIGHT }): Drawing {
+  const { t: share = 1, highlight, now } = options;
   const rowOf = new Map(parts.flatMap((row) => row.partIds.map((id) => [id, row] as const)));
   const offset = (id: string) => (plan.moves[id] ? offsetAt(plan.moves[id], share) : ([0, 0, 0] as const));
 
@@ -42,10 +81,10 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
     return points.length ? { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) } : { x: 0, y: 0, w: 1, h: 1 };
   };
   const real = extent(solids.flatMap((s) => cornersOf(s).map((c) => flat.project(c))));
-  const denominator = Math.max(2, Math.ceil(Math.max(real.w / (PAPER.width - 2 * MARGIN), real.h / (HEIGHT - 2 * MARGIN))));
+  const denominator = Math.max(2, Math.ceil(Math.max(real.w / (page.width - 2 * MARGIN), real.h / (page.height - 2 * MARGIN))));
   const scale = 1 / denominator;
-  const width = PAPER.width;
-  const height = Math.min(HEIGHT, real.h * scale + 2 * MARGIN);
+  const width = page.width;
+  const height = Math.min(page.height, real.h * scale + 2 * MARGIN);
   const [dx, dy] = [(width - real.w * scale) / 2 - real.x * scale, (height - real.h * scale) / 2 - real.y * scale];
   const base = parallelView(VIEW.yaw, VIEW.pitch, scale);
   const view = {
@@ -62,8 +101,9 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
     const row = rowOf.get(solid.id);
     if (row && partIds.has(solid.id)) {
       const on = row.no === highlight;
-      const color = on ? "#6f90f2" : colorOf(row);
-      const open = `<g data-part="${solid.id}" data-no="${row.no}" stroke="${INK}" stroke-width="${n(LINE * 0.62)}" stroke-linejoin="round">`;
+      const pale = now && !now.has(solid.id);
+      const color = pale ? "#f4f4f1" : on ? "#6f90f2" : colorOf(row);
+      const open = `<g data-part="${solid.id}" data-no="${row.no}" stroke="${pale ? "#a9aba9" : INK}" stroke-width="${n(LINE * 0.62)}" stroke-linejoin="round">`;
       if (row.role === "metal") sheet.add(`${open}${rod(solid, color)}</g>`);
       else {
         const faces = facesOf(solid, view).map(({ key, corners }) => `<path d="${path(corners.map((c) => view.project(c)))}" fill="${shade(color, SHADE[key as keyof typeof SHADE] ?? 0.9)}"/>`);
@@ -72,6 +112,8 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
       continue;
     }
     const { item, place } = places.get(solid.id)!;
+    // Driven in already: what can still be seen of it only crowds a small picture.
+    if (now && !now.has(solid.id)) continue;
     sheet.add(`<g data-place="${solid.id}" data-key="${item.key}">${isRound(item.type) ? fastener(item, place, offset(solid.id)) : fitting(solid)}</g>`);
   }
 
@@ -84,8 +126,11 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
     return rowOf.get(id)?.role === "metal" ? { ...placed, outline: rodOutline(placed.solid) } : placed;
   });
   const seen = look(drawn, { x: 0, y: 0, w: width, h: height }, 0.5);
-  const numbers: BubbleWish[] = parts.map((row) => ({ key: `n${row.no}`, ids: row.partIds, radius: BUBBLE }));
-  const letters: BubbleWish[] = build.hardwareItems.map((item, i) => ({ key: `h${letterOf(i)}`, ids: item.places.map((p) => p.id), radius: BUBBLE * 0.9 }));
+  const fresh = (ids: string[]) => (now ? ids.filter((id) => now.has(id)) : ids);
+  const numbers: BubbleWish[] = parts.map((row) => ({ key: `n${row.no}`, ids: fresh(row.partIds), radius: BUBBLE })).filter((wish) => wish.ids.length > 0);
+  const letters: BubbleWish[] = build.hardwareItems
+    .map((item, i) => ({ key: `h${letterOf(i)}`, ids: fresh(item.places.map((p) => p.id)), radius: BUBBLE * 0.9 }))
+    .filter((wish) => wish.ids.length > 0);
   const { bubbles } = placeBubbles(seen, [...numbers, ...letters], { must: (key) => key[0] === "n" });
   for (const { key, id, x, y, radius, target } of bubbles) {
     const name = key.slice(1);
@@ -144,4 +189,4 @@ export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options =
       .map(({ key, corners }) => `<path d="${path(corners.map((c) => view.project(c)))}" fill="${shade("#aeb4b8", SHADE[key as keyof typeof SHADE] ?? 0.9)}" stroke="${INK}" stroke-width=".12"/>`)
       .join("");
   }
-};
+}

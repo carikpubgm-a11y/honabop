@@ -20,5 +20,7 @@ export function boxesOf(item: Pick<HardwareItem, "type">, { box }: Pick<Hardware
   ];
 }
 
+/** Without I, O and Q: they look like 1 and 0. */
+const LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ";
 /** Letters of the fastener list: A, B, C, ... the same on screen and on paper. */
-export const letterOf = (index: number) => String.fromCharCode(65 + (index % 26)) + (index >= 26 ? String(Math.floor(index / 26)) : "");
+export const letterOf = (index: number) => LETTERS[index % LETTERS.length]! + (index >= LETTERS.length ? String(Math.floor(index / LETTERS.length)) : "");
