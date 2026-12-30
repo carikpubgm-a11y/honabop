@@ -131,6 +131,8 @@ export const side: Drawings["side"] = ({ build, parts }, options = {}): Drawing 
   sheet.dimension(ox, ox + D * s, TOP - 5, D);
   sheet.dimension(oy - H * s, oy, LEFT - 5, H, { upright: true });
   sheet.add(`<path d="M${n(ox - 4)} ${n(oy)}H${n(x(0) + 4)}" stroke="${INK}" stroke-width="${LINE}"/>`);
+  sheet.text(t.explode.drawing.ends.front, ox, oy + 3, { anchor: "start", color: "#565b61", weight: 560 });
+  sheet.text(t.explode.drawing.ends.back, x(0), oy + 3, { anchor: "end", color: "#565b61", weight: 560 });
   sheet.text(scaleText(1 / s), width, height - 2, { anchor: "end", color: "#565b61", weight: 560 });
   return sheet.done(width, height, s, t.explode.drawing.side(section + 1));
 };

@@ -1,4 +1,4 @@
-import type { DrawingInput, Drawing, Drawings, DrillHole, NumberedPart, Part, Vec3 } from "@/lib/contracts";
+import type { Drawing, DrawingInput, Drawings, DrillHole, NumberedPart, Part, Vec3 } from "@/lib/contracts";
 import { drillHoles } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { colorOf } from "./exploded";
@@ -94,12 +94,21 @@ export function drillingPlans({ build }: Pick<DrawingInput, "build">, row: Numbe
   return plans;
 }
 
-export const part: Drawings["part"] = (input, no): Drawing => {
+/** On paper no more than two patterns share a page: small drawings of holes help nobody. */
+export function partSheets(input: DrawingInput, no: number): Drawing[] {
   const row = input.parts.find((p) => p.no === no);
-  const sheet = new Sheet();
-  if (!row) return sheet.done(PAPER.width, 10, 1, text.part(no, ""));
+  const count = !row || row.role === "metal" ? 1 : Math.max(1, Math.ceil(drillingPlans(input, row).length / 2));
+  return Array.from({ length: count }, (_, i) => drawPart(input, no, [i * 2, i * 2 + 2]));
+}
+
+export const part: Drawings["part"] = (input, no) => drawPart(input, no, [0, Infinity]);
+
+function drawPart(input: DrawingInput, no: number, [from, to]: readonly [number, number]): Drawing {
+  const row = input.parts.find((p) => p.no === no);
+  if (!row) return new Sheet().done(PAPER.width, 10, 1, text.part(no, ""));
   const title = text.part(no, t.engine.parts[row.name]);
   if (row.role === "metal") {
+    const sheet = new Sheet();
     const s = 1 / scaleFor([row.a, row.thickness], [PAPER.width - 34, 20]);
     const [x, y] = [17, 14];
     const w = row.a * s;
@@ -110,13 +119,22 @@ export const part: Drawings["part"] = (input, no): Drawing => {
     sheet.text(scaleText(1 / s), PAPER.width, y + h + 8, { anchor: "end", color: "#565b61", weight: 560 });
     return sheet.done(PAPER.width, y + h + 11, s, title);
   }
-  const plans = drillingPlans(input, row);
-  const room = plans.length === 1 ? 92 : plans.length === 2 ? 78 : Math.max(24, (PAPER.height - 20) / plans.length - 46);
-  const s = 1 / scaleFor([plans[0]!.U, plans[0]!.V], [PAPER.width - 38, room]);
-  let y = 0;
-  for (const plan of plans) y = board(sheet, plan, row, s, y, plans.length > 1);
-  return sheet.done(PAPER.width, y, s, title);
-};
+  const all = drillingPlans(input, row);
+  const plans = all.slice(from, to);
+  const several = all.length > 1;
+  const width = PAPER.width - (several ? 47 : 38);
+  let room = plans.length === 1 ? 92 : plans.length === 2 ? 78 : 36;
+  // Many patterns of one board share the page: smaller until all of them fit.
+  for (;;) {
+    const s = 1 / scaleFor([plans[0]!.U, plans[0]!.V], [width, room]);
+    const sheet = new Sheet();
+    let y = 0;
+    for (const plan of plans) y = board(sheet, plan, row, s, y, several);
+    if (several) sheet.text(scaleText(1 / s), PAPER.width, 3, { anchor: "end", color: "#565b61", weight: 560 });
+    if (y <= PAPER.height || room < 8) return sheet.done(PAPER.width, y, s, title);
+    room = plans[0]!.V * s * 0.95;
+  }
+}
 
 function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: number, several: boolean): number {
   const { U, V, marks, ends, bands } = plan;
@@ -128,7 +146,9 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   let y0 = top + 12;
   if (several || plan.mirrored.length > 0) {
     const notes = [text.pieces(plan.partIds.length), ...(plan.mirrored.length > 0 ? [text.mirrored(plan.mirrored.length)] : [])];
-    sheet.text(notes.join(", "), 0, top + 3, { anchor: "start", weight: 720 });
+    const note = notes.join(", ");
+    sheet.text(note, 0, top + 3, { anchor: "start", weight: 720 });
+    if (several) summary(sheet, plan, row, textWidth(note) + 6, top + 3);
     y0 += 5;
   }
   const oy = y0 + h;
@@ -170,6 +190,11 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   sheet.dimension(y0, oy, ox - 6, V, { upright: true });
   sheet.text(`${ends.left} ←`, ox - 1, y0 - 7.6, { anchor: "start", color: soft, weight: 520 });
   sheet.text(`→ ${ends.right}`, ox + w + 1, y0 - 7.6, { anchor: "end", color: soft, weight: 520 });
+  // Several boards on one page: heights in two columns, so they take half the room.
+  const columns = several ? 2 : 1;
+  const apart = STEP / columns;
+  const right = spread(vs.map(Y), apart, y0 - 2, Math.max(oy + 2, y0 - 2 + (vs.length - 1) * apart));
+  const wide = Math.max(0, ...vs.map((v) => textWidth(mmHalf(v)))) + 1.6;
   let bottom = oy + 3;
   if (us.length > 0) {
     const capacity = Math.floor((PAPER.width - ox) / STEP);
@@ -178,7 +203,9 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
     for (let layer = 0; layer < layers; layer++) {
       const own = us.filter((_, i) => i % layers === layer);
       const at = spread(own.map(X), STEP, ox - 2, PAPER.width - 3);
-      const start = oy + 7.5 + layer * (reach + 2);
+      // Numbers under the right side make way for a long column there.
+      const free = at.some((x) => x > ox + w + 4) ? Math.max(oy + 6, Math.max(0, ...right) + 2) : oy + 6;
+      const start = free + 1.5 + layer * (reach + 2);
       own.forEach((u, i) => {
         sheet.add(`<path d="M${n(X(u))} ${n(oy + 1.8)}V${n(oy + 3)}L${n(at[i]!)} ${n(oy + 6)}V${n(start - 0.7)}" stroke="${MEASURE}" stroke-width="${HAIR}"/>`);
         sheet.text(mmHalf(u), at[i]!, start, { color: MEASURE, anchor: "end", turn: true });
@@ -187,22 +214,23 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
     }
   }
   if (vs.length > 0) {
-    const at = spread(vs.map(Y), STEP, y0 - 2, Math.max(oy + 2, y0 - 2 + (vs.length - 1) * STEP));
     vs.forEach((v, i) => {
-      sheet.add(`<path d="M${n(ox + w + 1.8)} ${n(Y(v))}h1.2L${n(ox + w + 5.5)} ${n(at[i]!)}h1" stroke="${MEASURE}" stroke-width="${HAIR}"/>`);
-      sheet.text(mmHalf(v), ox + w + 7.2, at[i]!, { color: MEASURE, anchor: "start" });
-      bottom = Math.max(bottom, at[i]! + 3);
+      sheet.add(`<path d="M${n(ox + w + 1.8)} ${n(Y(v))}h1.2L${n(ox + w + 5.5)} ${n(right[i]!)}h${n(1 + (i % columns) * wide)}" stroke="${MEASURE}" stroke-width="${HAIR}"/>`);
+      sheet.text(mmHalf(v), ox + w + 7.2 + (i % columns) * wide, right[i]!, { color: MEASURE, anchor: "start" });
+      bottom = Math.max(bottom, right[i]! + 3);
     });
   }
   sheet.text(`${ends.top} ↑`, 0, y0 + 2, { anchor: "start", color: soft, weight: 520 });
+  if (several) return bottom + 5;
   sheet.text(scaleText(1 / s), PAPER.width, bottom + 3, { anchor: "end", color: soft, weight: 560 });
-  if (row.material && plan.grainAlong !== undefined) grain(sheet, plan, row, ox, bottom + 3);
+  summary(sheet, plan, row, ox, bottom + 3);
   return bottom + 6;
 }
 
 const mmHalf = (value: number) => (Number.isInteger(value) ? mm(value) : `${mm(Math.floor(value))},5`);
 
-function grain(sheet: Sheet, { grainAlong, bands }: Plan, row: NumberedPart, x: number, y: number) {
+/** How the board is cut out of the sheet and what is glued on. */
+function summary(sheet: Sheet, { grainAlong, bands }: Plan, row: NumberedPart, x: number, y: number) {
   const words = [`A ${grainAlong ? "↔" : "↕"} ${mm(row.a)}, B ${grainAlong ? "↕" : "↔"} ${mm(row.b)}`, `${row.thickness} mm`];
   const banded = [...new Set(Object.values(bands).filter((b) => b > 0))];
   if (banded.length > 0) words.push(text.band(banded.map((b) => String(b).replace(".", ",")).join(", ")));

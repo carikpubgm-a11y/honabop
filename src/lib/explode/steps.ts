@@ -30,6 +30,11 @@ const STAGE_OF: Record<PartName, Stage> = {
   door: "doors",
 };
 
+interface Spot {
+  stage: Stage;
+  unit: string | undefined;
+}
+
 /** Stages done on every carcass on its own, before the carcasses meet. */
 const PER_UNIT = new Set<Stage>(["base", "dividers", "top", "back", "stand", "runners", "inside", "boxes"]);
 
@@ -57,7 +62,7 @@ export function assemblySteps(build: FurnitureBuild): AssemblyStep[] {
     return found;
   };
 
-  const at = new Map<string, { stage: Stage; unit: string | undefined }>();
+  const at = new Map<string, Spot>();
   for (const part of build.parts) {
     const stage = STAGE_OF[part.name];
     at.set(part.id, { stage, unit: part.unit });
@@ -65,30 +70,29 @@ export function assemblySteps(build: FurnitureBuild): AssemblyStep[] {
   }
 
   const places = new Map(build.hardwareItems.flatMap((item) => item.places.map((place) => [place.id, { item, place }] as const)));
-  const placeAt = (id: string, trail: string[] = []): { stage: Stage; unit: string | undefined } => {
-    const done = at.get(id);
-    if (done) return done;
-    const { item, place } = places.get(id)!;
-    const held = place.joins.flatMap((a) => {
-      if (a.kind === "part") return at.get(a.id) ?? [];
-      return a.kind === "place" && places.has(a.id) && !trail.includes(a.id) ? placeAt(a.id, [...trail, id]) : [];
-    });
-    let last = held.reduce<{ stage: Stage; unit: string | undefined } | null>(
-      (best, one) => (!best || rank(one.stage, one.unit) > rank(best.stage, best.unit) ? one : best),
-      null,
-    ) ?? { stage: "base", unit: place.unit };
+  const later = (a: Spot, b: Spot) => (rank(b.stage, b.unit) > rank(a.stage, a.unit) ? b : a);
+  for (const [id, { item, place }] of places) {
+    const held = place.joins.flatMap((a) => (a.kind === "part" ? (at.get(a.id) ?? []) : []));
+    let spot = held.length > 0 ? held.reduce(later) : { stage: "base" as Stage, unit: place.unit };
     // Things that come after the boards they hold are already together.
-    const later = (stage: Stage) => {
-      if (rank(stage, last.unit) > rank(last.stage, last.unit)) last = { stage, unit: last.unit };
-    };
-    if (item.type === "unit-bolt") later("join");
-    if (item.type === "leg" || item.type === "leg-screw") later("stand");
-    if (item.type === "wall-bracket" || item.type === "wall-bracket-screw") later("stand");
-    at.set(id, last);
-    return last;
-  };
+    if (item.type === "unit-bolt") spot = later(spot, { stage: "join", unit: spot.unit });
+    if (item.type.startsWith("leg") || item.type.startsWith("wall-bracket")) spot = later(spot, { stage: "stand", unit: spot.unit });
+    at.set(id, spot);
+  }
+  // A fitting and its screws name each other: pass the latest step along until nothing changes.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const [id, { place }] of places)
+      for (const a of place.joins) {
+        const own = at.get(id)!;
+        const other = a.kind === "place" ? at.get(a.id) : undefined;
+        if (!other || later(own, other) === own) continue;
+        at.set(id, other);
+        changed = true;
+      }
+  }
   for (const [id, { item }] of places) {
-    const { stage, unit } = placeAt(id);
+    const { stage, unit } = at.get(id)!;
     const { hardware } = slot(stage, unit);
     const line = hardware.get(item.key) ?? { key: item.key, placeIds: [] };
     line.placeIds.push(id);

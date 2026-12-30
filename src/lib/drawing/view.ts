@@ -195,14 +195,20 @@ export function look(order: Placed[], area: { x: number; y: number; w: number; h
   for (let r = 1; r < rows; r++)
     for (let c = 0; c < columns; c++) {
       const i = r * columns + c;
-      if (c > 0) relax(i, i - 1, near), relax(i, i - columns - 1, slant);
+      if (c > 0) {
+        relax(i, i - 1, near);
+        relax(i, i - columns - 1, slant);
+      }
       relax(i, i - columns, near);
       if (c < columns - 1) relax(i, i - columns + 1, slant);
     }
   for (let r = rows - 2; r >= 0; r--)
     for (let c = columns - 1; c >= 0; c--) {
       const i = r * columns + c;
-      if (c < columns - 1) relax(i, i + 1, near), relax(i, i + columns + 1, slant);
+      if (c < columns - 1) {
+        relax(i, i + 1, near);
+        relax(i, i + columns + 1, slant);
+      }
       relax(i, i + columns, near);
       if (c > 0) relax(i, i + columns - 1, slant);
     }
