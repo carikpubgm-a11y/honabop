@@ -3,6 +3,7 @@ import { insideHeight, type Target } from "./edit";
 
 const BOARD = 16;
 const LEGS = 100;
+const STAND = 700;
 
 /** One upright part of the furniture as seen from the front: a section, a column or a kitchen cabinet. */
 export interface Bay {
@@ -12,7 +13,10 @@ export interface Bay {
 
 export const limitsOf = (spec: FurnitureSpec) => {
   const kind = kindOf(spec);
-  return kind === "wardrobe" ? LIMITS : KIND_LIMITS[kind];
+  if (kind === "wardrobe") return LIMITS;
+  const limits = KIND_LIMITS[kind];
+  // A stand with nothing over the screen is as high as a stand can be.
+  return spec.kind === "tv" && spec.upper === "none" ? { ...limits, height: { ...limits.height, max: STAND } } : limits;
 };
 
 export function baysOf({ spec, parts, sectionWidths }: FurnitureBuild): Bay[] {

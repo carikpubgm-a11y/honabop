@@ -119,7 +119,6 @@ export function createFurniture(build: FurnitureBuild, selection: TierSelection,
   };
 
   const pieces = piecesOf(build, selection);
-  const metal = handleFinish(build, selection);
   const handles = new Map(handleBars(build).map(({ partId, box }) => [partId, box]));
 
   // Only the top drawer of a stack comes out: the ones below would hide it.
@@ -147,7 +146,7 @@ export function createFurniture(build: FurnitureBuild, selection: TierSelection,
     }
     put(target, finish, boardGeometry(part), centreOf(part));
     const handle = handles.get(part.id);
-    if (handle) handleBoxes(handle).forEach((box, i) => putBox(target, metal, `${part.id}h${i}`, box, "x", 3));
+    if (handle) handleBoxes(handle).forEach((box, i) => putBox(target, handleFinish(finish), `${part.id}h${i}`, box, "x", 3));
   }
 
   for (const { part, finish } of pieces) {
@@ -171,7 +170,7 @@ export function createFurniture(build: FurnitureBuild, selection: TierSelection,
       put(parts, finish, boardGeometry(part), [x - pivot[0], y, z - pivot[2]]);
     }
     const handle = handles.get(part.id);
-    if (handle) handleBoxes(handle).forEach((box, i) => putBox(parts, metal, `${part.id}h${i}`, local(box), "x", 3));
+    if (handle) handleBoxes(handle).forEach((box, i) => putBox(parts, handleFinish(finish), `${part.id}h${i}`, local(box), "x", 3));
     const group = new Group();
     group.position.set(...pivot);
     meshes(parts, group);

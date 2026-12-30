@@ -186,7 +186,11 @@ test("the A4 set: one general drawing on its side, numbered pages, nothing cut o
   await expect(page.getByRole("status").filter({ hasText: "varaq" })).toHaveText(`${count} varaq, A4`);
   for (const view of ["front", "inside", "cut", "above"]) await expect(page.locator(`#general [data-view=${view}]`)).toHaveCount(1);
   await expect(page.locator("#general")).toContainText(`2 / ${count}`);
-  await expect(pages.last()).toContainText(`oʻzgarish 0 · ${count} / ${count}-varaq`);
+  await expect(pages.last()).toContainText(`oʻzgarish 0 ${count} / ${count}-varaq`);
+
+  // "Detal chizmalari" leads to a drawing, not to the table of what has none.
+  const link = page.getByRole("link", { name: /^Detal chizmalari/ });
+  await expect(page.locator((await link.getAttribute("href"))!).locator("[data-drawing]").first()).toBeAttached();
 
   // The list sends the reader to the page where the part really is.
   for (const cell of await page.locator("[data-drawn-on]").all()) {
@@ -220,7 +224,7 @@ test("measuring for the first time is not a change of the drawings, measuring ag
   const printed = async (revision: number, width: string) => {
     await page.goto(`/usta/buyurtma/${id}/hujjatlar`);
     await expect(print).toBeEnabled({ timeout: 30_000 });
-    await expect(cover).toContainText(`oʻzgarish ${revision} ·`);
+    await expect(cover).toContainText(`oʻzgarish ${revision} 1 / `);
     await expect(cover).toContainText(`${width} × `);
     await page.goto(`/usta/buyurtma/${id}`);
   };

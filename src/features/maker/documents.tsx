@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Button, ButtonLink, Message } from "@/components/ui";
 import { kindOf, type Maker, type Order } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { formatPhone, insideText, selectionName, sizeText } from "./describe";
-import { GROUPS, documentInfo, documentPieces, generalDrawing, inPairs, packPages, pageLine, pagesOf, rulesConfirmed, spreadOf, type DocumentGroup, type PartBlock, type Piece } from "./documents-list";
+import { GROUPS, chosenPieces, documentInfo, documentPieces, generalDrawing, packPages, pageLine, pagesOf, rowsOf, rulesConfirmed, spreadOf, tallerOf, type DocumentGroup, type PartBlock, type Piece } from "./documents-list";
 import { orderPath } from "./next-step";
 import { OrderMissing } from "./order";
 import { isCut, workOf, type OrderWork } from "./order-work";
@@ -76,7 +76,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
   }, [ready]);
 
   // Where a drawing fits is known only when all of them are there: until then nothing jumps around.
-  const packed = useMemo(() => (ready ? packPages(inPairs(pieces.filter(({ group }) => chosen.has(group)))) : []), [ready, pieces, chosen]);
+  const packed = useMemo(() => (ready ? packPages(chosenPieces(pieces, chosen)) : []), [ready, pieces, chosen]);
   const general = ready && chosen.has("overview");
   const before = general ? 2 : 1;
   const total = before + packed.length;
@@ -85,10 +85,12 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
   const pageOf = useMemo(() => pagesOf(packed, before), [packed, before]);
   const firstPage = (group: DocumentGroup) => {
     if (group === "overview") return general ? { no: 2, key: GENERAL } : null;
-    const at = packed.findIndex((page) => page.some((piece) => piece.group === group));
-    return at < 0 ? null : { no: before + at + 1, key: packed[at]!.find((piece) => piece.group === group)!.key };
+    // Drawings are looked for, not the table of what has none.
+    const own = packed.flatMap((page, i) => page.filter((piece) => piece.group === group).map((piece) => ({ no: before + i + 1, key: piece.key, drawn: piece.patterns !== undefined })));
+    return own.find(({ drawn }) => drawn) ?? own[0] ?? null;
   };
   const confirmed = rulesConfirmed(order, maker);
+  const line = pageLine(info, order.spec);
   // Cut before orders kept their rules: whoever drills by any of these pages must know it.
   const unknown = isCut(order) && !order.cutRules;
 
@@ -134,7 +136,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
         {isCut(order) ? <p className="mt-3 text-[15px] text-graphite-soft">{order.cutRules ? text.rulesKept : text.rulesUnknownNote}</p> : null}
       </aside>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 bg-paper-deep px-3 py-6 sm:px-8 lg:min-h-dvh lg:py-10 print:block print:bg-white print:p-0">
-        <Paper id={COVER} no={1} line={pageLine({ ...info, sheet: { no: 1, ...(ready && { of: total }) } }, order.spec)}>
+        <Paper id={COVER} no={1} of={ready ? total : undefined} line={line}>
           <Cover order={order} work={work} />
         </Paper>
         {drawing ? (
@@ -146,13 +148,13 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
           </Paper>
         ) : null}
         {packed.map((page, i) => (
-          <Paper key={page[0]!.key} id={`page-${page[0]!.key}`} no={before + i + 1} warning={unknown ? text.rulesUnknownShort : undefined} line={pageLine({ ...info, sheet: { no: before + i + 1, of: total } }, order.spec)}>
-            <div className="grid grid-cols-[minmax(0,1fr)]" style={{ rowGap: `calc(var(--mm) * ${spreadOf(page)})` }}>
+          <Paper key={page[0]!.key} id={`page-${page[0]!.key}`} no={before + i + 1} warning={unknown ? text.rulesUnknownShort : undefined} of={total} line={line}>
+            <div className="grid grid-cols-[minmax(0,1fr)]" style={{ rowGap: `calc(var(--mm) * ${spreadOf(page)})`, "--taller": tallerOf(page) } as CSSProperties}>
               {page.map((piece) =>
                 piece.patterns ? (
                   <Patterns key={piece.key} piece={piece} />
                 ) : (
-                  <section key={piece.key} id={piece.key} data-piece={piece.group} className="a4-piece" style={{ height: `calc(var(--mm) * ${piece.height})` }}>
+                  <section key={piece.key} id={piece.key} data-piece={piece.group} className="a4-piece" style={{ height: `calc(var(--mm) * (${piece.height} + ${rowsOf(piece)} * var(--taller)))` }}>
                     <h3>
                       {piece.title}
                       {piece.note ? <small>{piece.note}</small> : null}
@@ -162,7 +164,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
                       // Real size on paper, the same share of the page on a screen.
                       <div data-drawing={piece.key} className="a4-figure" style={{ width: `calc(var(--mm) * ${piece.drawing.width})` }} dangerouslySetInnerHTML={{ __html: piece.drawing.svg }} />
                     ) : null}
-                    {piece.list ? <PartsList blocks={piece.list} letters={piece.letters} lettersNote={piece.lettersNote} pageOf={chosen.has("parts") ? pageOf : null} /> : null}
+                    {piece.list ? <PartsList blocks={piece.list} letters={piece.letters} foot={piece.foot} pageOf={chosen.has("parts") ? pageOf : null} /> : null}
                     {piece.plain ? <PlainList rows={piece.plain} /> : null}
                     {piece.hardware ? <Hardware work={work} order={order} /> : null}
                   </section>
@@ -176,7 +178,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
   );
 }
 
-function Paper({ id, no, line, warning, lying = false, children }: { id: string; no: number; line?: string; warning?: string | undefined; lying?: boolean; children: ReactNode }) {
+function Paper({ id, no, of, line, warning, lying = false, children }: { id: string; no: number; of?: number | undefined; line?: string; warning?: string | undefined; lying?: boolean; children: ReactNode }) {
   const [large, setLarge] = useState(false);
   return (
     <div className="a4-place">
@@ -193,6 +195,13 @@ function Paper({ id, no, line, warning, lying = false, children }: { id: string;
             <header className="a4-line">
               <span>{line}</span>
               {warning ? <b>{warning}</b> : null}
+              {/* The parts list sends to a page by its number: it is found by leafing through. */}
+              {/* The space keeps two numbers apart for whoever copies or hears the line. */}
+              {" "}
+              <span className="a4-no">
+                <b className="display">{of === undefined ? no : `${no} / ${of}`}</b>
+                {text.pageSuffix}
+              </span>
             </header>
           ) : null}
           {children}
@@ -206,11 +215,11 @@ function Paper({ id, no, line, warning, lying = false, children }: { id: string;
 function Patterns({ piece: { key, group, height, patterns = [] } }: { piece: Piece }) {
   return (
     <div id={key} data-piece={group} className="a4-piece a4-patterns" style={{ height: `calc(var(--mm) * ${height})` }}>
-      {patterns.map(({ key, names, name, note, drawing }) => (
+      {patterns.map(({ key, names, name, qty, note, drawing }) => (
         <section key={key} id={key} style={{ width: `calc(var(--mm) * ${drawing.width})` }}>
           <h3>
             <b className="display">{names}</b>
-            {name}
+            {name}, {text.pieces(qty)}
           </h3>
           <p>{note}</p>
           <div data-drawing={key} className="a4-figure" dangerouslySetInnerHTML={{ __html: drawing.svg }} />
@@ -295,7 +304,7 @@ const Head = ({ columns }: { columns: [name: string, width: number][] }) => (
 );
 
 /** `pageOf`: the pages on which a part is drawn, null when drawings are left out. */
-function PartsList({ blocks, letters, lettersNote, pageOf }: { blocks: PartBlock[] } & Pick<Piece, "letters" | "lettersNote"> & { pageOf: ReadonlyMap<number, string> | null }) {
+function PartsList({ blocks, letters, foot = [], pageOf }: { blocks: PartBlock[] } & Pick<Piece, "letters" | "foot"> & { pageOf: ReadonlyMap<number, string> | null }) {
   const words = t.maker.parts;
   const columns: [string, number][] = [[words.no, 14], [words.name, 35], [words.saw, 28], [words.qty, 11], [words.finished, 27], [words.edges, 38.5 + (pageOf ? 0 : 13.5)], [words.grain, 19], ...(pageOf ? [[text.onPage, 13.5] as [string, number]] : [])];
   return (
@@ -326,11 +335,13 @@ function PartsList({ blocks, letters, lettersNote, pageOf }: { blocks: PartBlock
           ))}
         </tbody>
       ))}
-      {lettersNote ? (
+      {foot.length > 0 ? (
         <tfoot>
-          <tr>
-            <td colSpan={columns.length}>{text.lettersNote}</td>
-          </tr>
+          {foot.map((line) => (
+            <tr key={line}>
+              <td colSpan={columns.length}>{line}</td>
+            </tr>
+          ))}
         </tfoot>
       ) : null}
     </table>

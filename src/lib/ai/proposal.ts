@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isWardrobe, kindOf, sectionKindSchema, type AssistantReply, type FurnitureSpec, type Issue } from "@/lib/contracts";
 import { place, setSectionKind, splitSection, removeSection, addShelf, attempt, type Outcome } from "@/features/konstruktor/logic/edit";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 const text = t.konstruktor.assistant;
@@ -68,7 +69,7 @@ export function carryOut(start: FurnitureSpec, wish: Proposal): Outcome {
 export function describe(before: FurnitureSpec, { spec, reason }: Outcome): string {
   if (spec === before && !reason) return text.same;
   const lines = reason ? [text.limited, `${reason.message}.`, ...(reason.fix ? [`${reason.fix}.`] : [])] : [text.done];
-  lines.push(text.now(spec.width, spec.height, spec.depth));
+  lines.push(text.now(formatNumber(spec.width), formatNumber(spec.height), formatNumber(spec.depth)));
   // Only when it is news: the picture may have its doors on.
   if (isWardrobe(spec) && !(isWardrobe(before) && before.sections.join() === spec.sections.join()))
     lines.push(text.inside(spec.sections.map((kind) => t.konstruktor.inside.kinds[kind].toLowerCase()).join(", ")));

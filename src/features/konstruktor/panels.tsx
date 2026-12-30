@@ -1,30 +1,32 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Segmented, Slider } from "@/components/ui";
+import { Swatch } from "@/features/materiallar/Swatch";
 import { FlatFront } from "@/features/viewer3d/room-flat";
 import { topOf } from "@/features/viewer3d/room-shape";
 import { selectionKey, type Quotes } from "@/features/configurator/logic/quotes";
 import {
-  LIMITS, isWardrobe, mountSchema, sectionKindSchema, tierSchema,
-  type FurnitureBuild, type FurnitureSpec, type TierSelection, type VariantIndex, type WardrobeSpec,
+  LIMITS, VARIANTS, isWardrobe, mountSchema, sectionKindSchema, tierSchema,
+  type FurnitureBuild, type FurnitureSpec, type MaterialId, type TierSelection, type WardrobeSpec,
 } from "@/lib/contracts";
+import { PAGES } from "@/lib/site-map";
 import { cx } from "@/lib/cx";
 import { addWorkingDays, specForSelection } from "@/lib/engine";
-import { formatDate, formatSom, todayIso } from "@/lib/format";
+import { formatDate, formatNumber, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { NumberInput, SmallButton, Stepper, TextButton } from "./controls";
-import { addShelf, attempt, buildOf, evenShelves, evenWidths, insideOf, removeSection, removeShelf, setDrawers, setSectionKind, splitSection, type Axis, type Outcome } from "./logic/edit";
+import { HelpLink, NumberInput, SmallButton, Stepper, TextButton } from "./controls";
+import { addShelf, attempt, buildOf, evenShelves, evenWidths, insideOf, reachOf, removeSection, removeShelf, setDrawers, setSectionKind, splitSection, type Axis, type Outcome } from "./logic/edit";
 import { limitsOf } from "./logic/bays";
 import { readMm, readSize } from "./logic/number";
-import { insideText, shortLook, variantsOf } from "./logic/words";
+import { isLeast, leastOf } from "./logic/least";
+import { insideText, shortLook, surfacesOf, variantsOf } from "./logic/words";
 import { tagOf } from "./Overlay";
 import type { DesignState } from "./useDesign";
 
 const text = t.konstruktor;
 const names = t.configurator.budget;
 const AXES: Axis[] = ["width", "height", "depth"];
-const VARIANT_LIST: VariantIndex[] = [1, 2, 3];
 
 const sizeInput = (design: DesignState, axis: Axis) => ({
   label: `${text.size[axis]}, mm`,
@@ -36,10 +38,11 @@ const sizeInput = (design: DesignState, axis: Axis) => ({
 });
 
 export function SizeHeader({ design }: { design: DesignState }) {
+  const limits = limitsOf(design.spec);
   return (
-    <div role="group" aria-label={text.size.legend} className="flex items-end gap-1.5 lg:gap-2">
+    <div role="group" aria-label={text.size.legend} className="flex flex-wrap items-end gap-x-1 min-[380px]:gap-x-1.5 lg:gap-x-2">
       {AXES.map((axis, i) => (
-        <div key={axis} className="flex items-end gap-1.5 lg:gap-2">
+        <div key={axis} className="flex items-end gap-1 min-[380px]:gap-1.5 lg:gap-2">
           {i > 0 ? (
             <span aria-hidden className="display pb-2 text-3xl text-graphite-soft">
               ×
@@ -49,14 +52,34 @@ export function SizeHeader({ design }: { design: DesignState }) {
             <span aria-hidden className="block text-sm text-graphite-soft">
               {text.size[axis]}
             </span>
-            <NumberInput {...sizeInput(design, axis)} className={cx("text-4xl lg:text-6xl", axis === "depth" ? "w-[3.3ch]" : "w-[4.4ch]")} />
+            <NumberInput {...sizeInput(design, axis)} className={cx("text-[2rem] min-[380px]:text-4xl lg:text-6xl", limits[axis].max < 1000 ? "w-[3ch]" : "w-[4.4ch]")} />
+            {i === AXES.length - 1 ? (
+              <span aria-hidden className="ml-1 text-sm text-graphite-soft">
+                mm
+              </span>
+            ) : null}
           </span>
         </div>
       ))}
-      <span aria-hidden className="pb-1.5 text-sm text-graphite-soft">
-        mm
-      </span>
+      <HelpLink href={PAGES.measure.href} className="ml-auto max-w-22 text-sm leading-tight lg:-mb-3 lg:ml-0 lg:max-w-none lg:basis-full lg:text-base">
+        {text.size.how}
+      </HelpLink>
     </div>
+  );
+}
+
+/** On a small tile only the sawn boards are shown large. A mirror and glass are told by what is seen in them. */
+const NEAR: Partial<Record<MaterialId, string>> = { mirror: "", "glass-alu": "" };
+
+/** The material as it is made: its picture, with a strip of what the body is made of when that is something else. */
+function Surface({ spec, selection }: { spec: FurnitureSpec; selection: TierSelection }) {
+  const { front, body } = useMemo(() => surfacesOf(spec, selection), [spec, selection]);
+  return (
+    // The word for rendered pictures stands once under the group: three times it would hide them.
+    <span className="flex aspect-[5/3] [@media(max-height:700px)_and_(orientation:portrait)]:aspect-[7/2] w-full lg:aspect-[3/2] gap-0.5 overflow-hidden rounded-md [&_figcaption]:sr-only">
+      <Swatch id={front} sizes="180px" className={cx("min-w-0 flex-1", NEAR[front] ?? "[&_img]:origin-[52%_88%] [&_img]:scale-[1.55] [@media(max-height:700px)_and_(orientation:portrait)]:[&_img]:origin-[72%_60%]! [@media(max-height:700px)_and_(orientation:portrait)]:[&_img]:scale-[2.6]!")} />
+      {body ? <Swatch id={body} sizes="180px" className="w-1/4! shrink-0 [&_img]:origin-[60%_0%] [&_img]:object-[20%_0%]! [&_img]:scale-[2]" /> : null}
+    </span>
   );
 }
 
@@ -70,7 +93,6 @@ export function Mini({ spec, selection, doors, className }: { spec: FurnitureSpe
   );
 }
 
-const cheapest = (quotes: Quotes, tier: TierSelection["tier"]) => Math.min(...VARIANT_LIST.map((variant) => quotes[selectionKey({ tier, variant })]!.total));
 const million = (sum: number) => (sum / 1e6).toFixed(1).replace(".", ",");
 
 interface LookPanelProps {
@@ -85,8 +107,10 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
   const { tier } = selection;
   // Two colours need two kinds of sheets, so a small piece may cost less all in wood. That looks like a mistake unless it is said.
   const twoSheets = !isWardrobe(spec) && tier === "economy" && quotes !== null && quotes[selectionKey({ tier, variant: 3 })]!.total < quotes[selectionKey({ tier, variant: 2 })]!.total;
+  const [plain, mirror] = [quotes?.[selectionKey({ tier: "medium", variant: 1 })], quotes?.[selectionKey({ tier: "medium", variant: 3 })]];
+  const mirrorSaves = quotes && plain && mirror && VARIANTS.medium[3].door === "mirror" && mirror.total < plain.total && (tier === "medium" || (tier === "economy" && !isLeast(quotes, tier)));
   return (
-    <div className="grid gap-4 lg:gap-5">
+    <div className="grid gap-4">
       <fieldset className="min-w-0">
         <legend className="display text-head max-lg:sr-only">{text.look.material}</legend>
         <div role="radiogroup" aria-label={text.look.tier} className="grid grid-cols-3 border-b border-line lg:mt-3">
@@ -100,43 +124,61 @@ export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps
             >
               <input type="radio" name="tier" className="sr-only" checked={option === tier} onChange={() => select({ ...selection, tier: option })} />
               <span className="block font-semibold">{names.tiers[option].title}</span>
-              <span className="block min-h-5 text-sm tabular-nums">{quotes ? text.look.from(million(cheapest(quotes, option))) : null}</span>
+              <span className="block min-h-5 text-sm tabular-nums">{quotes ? text.look.from(million(leastOf(quotes, option))) : null}</span>
             </label>
           ))}
         </div>
-        <div role="radiogroup" aria-label={text.look.material} className="mt-3 grid grid-cols-3 gap-3 lg:mt-4">
+        <div role="radiogroup" aria-label={text.look.material} className="mt-3 [@media(max-height:700px)_and_(orientation:portrait)]:mt-2 grid grid-cols-3 gap-3 min-[380px]:gap-4 lg:mt-4">
           {variantsOf(spec, selection).map((variant) => {
             const on = variant === selection.variant;
             const price = quotes?.[selectionKey({ tier, variant })]?.total;
+            // Not another material but another build, so it stands apart and shows itself.
+            const bare = isWardrobe(spec) && VARIANTS[tier][variant].door === null;
             return (
-              <label key={variant} className="grid cursor-pointer content-start gap-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-measure">
+              <label key={variant} className={cx("grid cursor-pointer grid-cols-[minmax(0,1fr)] content-start gap-2", bare && "relative before:absolute before:-left-1.5 min-[380px]:before:-left-2 before:inset-y-0 before:w-px before:bg-line", "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-measure")}>
                 <input type="radio" name="variant" className="sr-only" checked={on} onChange={() => select({ tier, variant })} />
-                <span className={cx("grid place-items-center rounded-md bg-paper-deep p-2 lg:p-3", on && "outline-3 outline-offset-2 outline-graphite")}>
-                  <Mini spec={spec} selection={{ tier, variant }} className="h-14 w-full lg:h-24" />
+                <span className={cx("block rounded-md", on && "outline-3 outline-offset-2 outline-graphite")}>
+                  {bare ? (
+                    <span className="grid aspect-[5/3] [@media(max-height:700px)_and_(orientation:portrait)]:aspect-[7/2] [@media(max-height:700px)_and_(orientation:portrait)]:p-0.5 place-items-center rounded-md bg-paper-deep p-2 lg:aspect-[3/2]">
+                      <Mini spec={spec} selection={{ tier, variant }} className="h-full w-full" />
+                    </span>
+                  ) : (
+                    <Surface spec={spec} selection={{ tier, variant }} />
+                  )}
                 </span>
-                <span className={cx("text-sm leading-snug", on && "font-semibold")}>
-                  {shortLook(spec, { tier, variant })}
-                  <span className="block min-h-5 font-normal tabular-nums text-graphite-soft">{price === undefined ? null : formatSom(price)}</span>
+                <span className={cx("text-[13px] leading-snug min-[380px]:text-sm max-[379px]:tracking-[-0.035em]", on && "font-semibold")}>
+                  {bare ? text.look.open : shortLook(spec, { tier, variant })}
+                  <span className="block min-h-5 font-normal tabular-nums whitespace-nowrap text-graphite-soft max-[379px]:text-xs max-[379px]:leading-5">{price === undefined ? null : formatSom(price)}</span>
+                  {bare ? <span className="block font-normal text-graphite-soft">{text.look.noDoors}</span> : null}
                 </span>
               </label>
             );
           })}
         </div>
+        <p className="mt-1 flex flex-wrap items-center justify-between gap-x-4 text-sm text-graphite-soft">
+          {text.look.render}
+          <HelpLink href={PAGES.materials.href} className="text-graphite">
+            {text.look.compare}
+          </HelpLink>
+        </p>
       </fieldset>
       <p className="text-sm text-graphite-soft">
-        {names.tiers[tier].why} {twoSheets ? `${text.look.sheets} ` : null}
+        {tier === "economy" ? text.look.economy(quotes !== null && isLeast(quotes, tier)) : names.tiers[tier].why} {twoSheets ? `${text.look.sheets} ` : null}
+        {mirrorSaves ? `${text.look.mirror} ` : null}
         {text.look.delivery}
       </p>
       <div className="flex items-center gap-4 border-t border-line pt-3">
-        <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:h-20 lg:w-20" />
-        <dl className="grid grow gap-1 text-sm">
-          <Row name={text.look.inside}>{insideText(spec).toLowerCase()}</Row>
-          <Row name={text.look.parts}>{text.look.pieces(buildOf(specForSelection(spec, selection)).parts.length)}</Row>
-          {leadDays === null ? null : <Row name={text.look.ready}>{text.look.by(formatDate(addWorkingDays(todayIso(), leadDays)))}</Row>}
-          <div>
+        <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:hidden" />
+        <div className="relative grow text-sm">
+          <dl className="grid gap-1">
+            <Row name={text.look.inside}>{insideText(spec).toLowerCase()}</Row>
+            <Row name={text.look.parts}>{text.look.pieces(buildOf(specForSelection(spec, selection)).parts.length)}</Row>
+            {leadDays === null ? null : <Row name={text.look.ready}>{text.look.by(formatDate(addWorkingDays(todayIso(), leadDays)))}</Row>}
+          </dl>
+          <div className="lg:absolute lg:-bottom-3 lg:right-0">
             <TextButton onClick={onInside}>{text.look.change}</TextButton>
           </div>
-        </dl>
+        </div>
       </div>
     </div>
   );
@@ -286,9 +328,27 @@ export function InsidePanel({ design, section, shelf, onPick }: InsidePanelProps
   );
 }
 
-export function SizesPanel({ design, build }: { design: DesignState; build: FurnitureBuild }) {
-  const { spec, edit, move, settle } = design;
+const reaches = (spec: FurnitureSpec) => {
   const limits = limitsOf(spec);
+  return { width: reachOf(spec, "width", limits.width), height: reachOf(spec, "height", limits.height), depth: reachOf(spec, "depth", limits.depth) };
+};
+
+/** What can be reached with the inside as it is. It is counted when the hand rests, so that the slider does not change under a finger. */
+function useReach(spec: FurnitureSpec) {
+  const [reach, setReach] = useState(() => reaches(spec));
+  const first = useRef(spec);
+  useEffect(() => {
+    if (first.current === spec) return;
+    const timer = setTimeout(() => setReach(reaches(spec)), 250);
+    return () => clearTimeout(timer);
+  }, [spec]);
+  return Object.fromEntries(AXES.map((axis) => [axis, { min: Math.min(reach[axis].min, spec[axis]), max: Math.max(reach[axis].max, spec[axis]) }])) as typeof reach;
+}
+
+export function SizesPanel({ design, build, why }: { design: DesignState; build: FurnitureBuild; why: string | null }) {
+  const { spec, edit, move, settle } = design;
+  const limits = useReach(spec);
+  const stopped = AXES.find((axis) => axis === design.reason?.field) ?? "width";
   return (
     <div className="grid lg:gap-7">
       {AXES.map((axis) => (
@@ -296,7 +356,7 @@ export function SizesPanel({ design, build }: { design: DesignState; build: Furn
           <div className="flex items-end justify-between">
             <span aria-hidden>
               <span className="block font-semibold">{text.size[axis]}</span>
-              <span className="text-sm text-graphite-soft">{text.size.range(limits[axis].min, limits[axis].max)}</span>
+              <span className="text-sm text-graphite-soft">{text.size.range(formatNumber(limits[axis].min), formatNumber(limits[axis].max))}</span>
             </span>
             <span className="flex items-end gap-1.5">
               <NumberInput {...sizeInput(design, axis)} className="w-[4.4ch] text-right text-4xl lg:text-6xl" />
@@ -312,12 +372,21 @@ export function SizesPanel({ design, build }: { design: DesignState; build: Furn
               max={limits[axis].max}
               step={10}
               value={spec[axis]}
-              valueText={`${spec[axis]} mm`}
+              valueText={`${formatNumber(spec[axis])} mm`}
               onChange={(value) => move({ type: "size", axis }, value, `size:${axis}`)}
             />
           </div>
+          {/* Under its own slider: only what is below the hand moves. */}
+          {why && axis === stopped ? (
+            <p role="status" className="mt-2 rounded-md bg-clay-pale px-4 py-3 text-sm font-medium">
+              {why}
+            </p>
+          ) : null}
         </div>
       ))}
+      <HelpLink href={PAGES.measure.href} className="justify-self-start">
+        {text.size.how}
+      </HelpLink>
       <Segmented
         label={text.size.mount}
         options={mountSchema.options.map((value) => ({ value, label: text.size.mounts[value] }))}
