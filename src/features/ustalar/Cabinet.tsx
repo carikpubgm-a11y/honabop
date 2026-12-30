@@ -23,6 +23,7 @@ const specOf = (width: number): WardrobeSpec => ({
 export default function Cabinet() {
   const [width, setWidth] = useState(2200);
   const [view, setView] = useState<"parts" | "plan">("parts");
+  const [atEnd, setAtEnd] = useState(false);
   const settled = useDeferredValue(width);
   const { build, rows, plans, labels } = useMemo(() => {
     const spec = specOf(settled);
@@ -64,11 +65,21 @@ export default function Cabinet() {
             hideLabel
             options={[{ value: "parts", label: text.views.parts }, { value: "plan", label: text.views.plan }]}
             value={view}
-            onChange={setView}
+            onChange={(next) => {
+              setView(next);
+              setAtEnd(false);
+            }}
           />
         </div>
         <div className="relative">
-          <div tabIndex={0} role="group" aria-label={text.scroll} className="h-[34rem] overflow-y-auto px-5 pb-8 pt-4 md:px-7 lg:h-[37rem]">
+          <div
+            key={view}
+            tabIndex={0}
+            role="group"
+            aria-label={text.scroll}
+            onScroll={({ currentTarget: box }) => setAtEnd(box.scrollTop + box.clientHeight > box.scrollHeight - 24)}
+            className="h-[34rem] overflow-y-auto px-5 pb-8 pt-4 md:px-7 lg:h-[37rem]"
+          >
           {view === "parts" ? (
             <>
               <p className="mb-4 max-w-[60ch] text-graphite-soft">{text.legend}</p>
@@ -80,7 +91,7 @@ export default function Cabinet() {
           </div>
           {view === "parts" ? (
             <p aria-hidden className="relative border-t border-line bg-paper px-5 py-3.5 font-semibold before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:mb-px before:h-10 before:bg-gradient-to-t before:from-paper before:to-transparent md:px-7">
-              {text.more(build.parts.length)}
+              {(atEnd ? text.all : text.more)(build.parts.length)}
             </p>
           ) : null}
         </div>

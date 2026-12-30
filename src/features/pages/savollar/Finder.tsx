@@ -56,7 +56,7 @@ export function Finder({ visuals, boards }: { visuals: Record<VisualId, ReactNod
               </button>
             </>
           ) : (
-            <nav aria-label={text.title} className="flex flex-wrap gap-x-8">
+            <nav aria-label={text.title} className="grid grid-cols-2 gap-x-8 sm:flex sm:flex-wrap">
               {GROUPS.map((group) => (
                 <a key={group} href={`#${group}`} className="inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-8 hover:decoration-graphite">
                   {text.groups[group]}
@@ -127,7 +127,7 @@ function Answer({ question: { id, q, a, visual, link }, open, visuals }: { quest
   return (
     <details id={id} open={open} className="group border-b border-graphite/25 scroll-mt-4">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-5 text-xl font-semibold md:py-6 md:text-2xl [&::-webkit-details-marker]:hidden">
-        <h3 className="text-[length:inherit]">{q}</h3>
+        <h3 className="text-[length:inherit] leading-snug">{q}</h3>
         <svg aria-hidden viewBox="0 0 24 24" className="mt-1 size-6 shrink-0 stroke-graphite" strokeWidth="2" fill="none">
           <path d="M3 12h18" />
           <path d="M12 3v18" className="group-open:hidden" />

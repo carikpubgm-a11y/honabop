@@ -119,7 +119,7 @@ function Measured({ upright, children }: { upright?: boolean; children: string }
     <span className={cx("flex items-center gap-0 whitespace-nowrap", upright && "flex-col")}>
       <span aria-hidden className={tick} />
       <span aria-hidden className={cx(line, side)} />
-      <span className={cx("px-2 py-1", upright && "[writing-mode:vertical-rl] !px-0 !py-2")}>{children}</span>
+      <span className={cx("px-2 py-1", upright && "[writing-mode:vertical-rl]")}>{children}</span>
       <span aria-hidden className={cx(line, side)} />
       <span aria-hidden className={tick} />
     </span>

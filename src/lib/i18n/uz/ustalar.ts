@@ -50,6 +50,7 @@ export const ustalar = {
     viewer: (size: string) => `${size} shkafning 3D koʻrinishi`,
     planName: "Namuna",
     more: (parts: number) => `Pastga aylantiring: jami ${parts} ta detal`,
+    all: (parts: number) => `Jami ${parts} ta detal`,
     scroll: "Kabinet boʻlagi, ichida aylantirsa boʻladi",
   },
   change: {

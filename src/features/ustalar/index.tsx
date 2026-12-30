@@ -1,12 +1,13 @@
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { ButtonLink, RenderImage } from "@/components/ui";
 import { dataMode } from "@/lib/data/mode";
-import { buildFurniture, fitToRoom, readyKinds } from "@/lib/engine";
+import { buildFurniture, fitToRoom } from "@/lib/engine";
 import { cx } from "@/lib/cx";
 import { partRows } from "@/features/maker/parts";
 import { MATERIALS, ORDER_STATUSES, WALL_FIT_GAP_MM, type RoomInput } from "@/lib/contracts";
 import { formatMm, formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { orderKinds } from "@/features/pages/kinds";
 import { PAGES } from "@/lib/site-map";
 import { CabinetSlot } from "./CabinetSlot";
 import { DemoForm } from "./DemoForm";
@@ -124,7 +125,6 @@ function Change() {
 }
 
 function Questions() {
-  const kinds = readyKinds.map((kind) => t.engine.kinds[kind].toLowerCase()).join(", ");
   return (
     <section className="bg-paper-deep">
       <div className="page-x grid gap-x-16 gap-y-10 py-20 md:grid-cols-[1fr_1.6fr] md:py-28">
@@ -133,7 +133,7 @@ function Questions() {
           {text.questions.items.map(({ q, a }) => (
             <div key={q} className="py-6 first:pt-0 last:pb-0">
               <dt className="text-xl font-semibold">{q}</dt>
-              <dd className="mt-2 max-w-[58ch] text-lg">{typeof a === "string" ? a : a(kinds, demo)}</dd>
+              <dd className="mt-2 max-w-[58ch] text-lg">{typeof a === "string" ? a : a(orderKinds, demo)}</dd>
             </div>
           ))}
         </dl>

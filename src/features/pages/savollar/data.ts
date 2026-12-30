@@ -1,8 +1,7 @@
 import { LEAD_DAYS, LIMITS, SIDE_CLEARANCE_MM, WALL_FIT_GAP_MM, TIERS } from "@/lib/contracts";
-import { readyKinds } from "@/lib/engine";
-import { t } from "@/lib/i18n";
 import { formatMm } from "@/lib/format";
 import { dataMode } from "@/lib/data/mode";
+import { orderKinds } from "../kinds";
 
 export type GroupId = "price" | "size" | "material" | "order";
 export type VisualId = "price" | "days" | "sheet" | "edge";
@@ -16,11 +15,10 @@ export interface Question {
 }
 
 const demo = dataMode === "demo";
-const kinds = readyKinds.map((kind) => t.engine.kinds[kind].toLowerCase()).join(", ");
 const days = TIERS.map((tier) => LEAD_DAYS[tier]);
 
 /** Questions that stand open: the first of each group, and the one whose picture carries its group. */
-export const OPEN = new Set(["narx", "chegara", "haqiqiy"]);
+export const OPEN = new Set(["narx", "chegara", "ldsp", "haqiqiy"]);
 
 /** Every number comes from the engine or the contracts, so an answer cannot disagree with the program. */
 export const QUESTIONS: Question[] = [
@@ -116,7 +114,7 @@ export const QUESTIONS: Question[] = [
     id: "mebel",
     group: "order",
     q: "Shkafdan boshqa mebel ham boʻladimi?",
-    a: `Hozir tayyori: ${kinds}. Boshqa turlar hisobi minglab tasodifiy buyurtmada sinovdan oʻtgach ochiladi: xato kesilgan taxta qimmatga tushadi.`,
+    a: `Hozir buyurtma qilsa boʻladigani: ${orderKinds}. Boshqa mebellar konstruktori tayyorlanmoqda. Har biri hisobi sinovdan oʻtgach ochiladi: xato kesilgan taxta qimmatga tushadi.`,
   },
   {
     id: "malumot",

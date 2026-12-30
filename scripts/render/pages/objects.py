@@ -155,7 +155,7 @@ def edges():
     s.view_settings.exposure = 0.35
 
 
-def tabletop(planks, chips, handle, blue, tape, blade):
+def tabletop(planks, chips, blue, tape, blade):
     every = ("x-", "x+", "y-", "y+", "z-", "z+")
     for i in range(planks):
         board(f"plank{i}", "worktop-oak", -900 - 71 * (i * 5 % 7), -30, -560 + i * 160, 2300, 30, 159.4, banded=every, bevel=0.8)
@@ -171,12 +171,6 @@ def tabletop(planks, chips, handle, blue, tape, blade):
     for mm in range(6, blade - 4, 10):
         box("tick", x + 53, 3.5, z + 78 + mm, 13 if mm % 50 == 6 else 7, 0.15, 1.0, ink, 0)
     box("hook", x + 51.5, 0.5, z + 77 + blade, 22, 6, 1.6, mat.metal("hook", "#c3c7cb", 0.3), 0)
-    dark = mat.metal("handle", "#34363a", 0.36)
-    (x0, z0), (x1, z1) = handle
-    tube("handle", [(x0, 14, z0), (x1, 14, z1)], 5, dark, resolution=8)
-    for t in (0.14, 0.86):
-        a, b = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
-        tube("handle foot", [(a, 0, b), (a, 14, b)], 4.4, dark)
     world = bpy.data.worlds.new("day")
     world.use_nodes = True
     node = world.node_tree.nodes["Background"]
@@ -198,14 +192,14 @@ def above(width_mm, z):
 def table():
     s.render.resolution_x, s.render.resolution_y = 1920, 1900
     chips = [("ldsp-white", -520, -300, -9), ("ldsp-oak", -468, -196, 6), ("mdf-film-matte", -545, -96, -3), ("mdf-painted", -470, 6, 8)]
-    tabletop(10, chips, ((-530, 150), (-392, 128)), ((400, 4, -250), (462, 4, -96)), (452, 20), 260)
+    tabletop(10, chips, ((400, 4, -250), (462, 4, -96)), (452, 20), 260)
     above(1150, 1150 * 1900 / 1920 / 2 - 374)
 
 
 def table_phone():
     s.render.resolution_x, s.render.resolution_y = 1200, 4800
     chips = [("ldsp-white", -262, -150, -8), ("ldsp-oak", -128, -128, 5), ("mdf-film-matte", -250, -44, 4), ("mdf-painted", -112, -22, -6)]
-    tabletop(17, chips, ((104, -110), (114, 20)), ((62, 4, -120), (52, 4, 40)), (150, -146), 170)
+    tabletop(17, chips, ((62, 4, -120), (52, 4, 40)), (150, -146), 170)
     above(560, 560 * 2 - 178)
 
 
