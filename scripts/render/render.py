@@ -104,6 +104,7 @@ def main():
     if stage["type"] == "ember":
         mat.TONE = 1.0
         mat.FAR = True
+    mat.NEAR = stage["type"] == "swatch"
     furniture(scene)
     if stage["type"] == "room":
         place = room.Room(scene)

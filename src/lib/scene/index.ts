@@ -401,23 +401,29 @@ function covers(points: [number, number][], u: number, v: number, air: number): 
   return true;
 }
 
-/** Two boards of one material and one lying across, close enough to see pores, banding and core. */
+/** The corner of a door with its handle and two offcuts in front, the same for every material: grain, banding and the sawn core from near. */
 export function swatchScene({ id, finish, shape }: { id: string; finish: MaterialId; shape: Shape }): Scene {
-  const thick = finish === "hdf" ? 3 : finish === "worktop-oak" || finish === "worktop-stone" ? 38 : finish === "mirror" ? 4 : 16;
+  const slab = finish === "worktop-oak" || finish === "worktop-stone";
+  const thick = finish === "hdf" ? 3 : slab ? 38 : finish === "mirror" ? 4 : 16;
+  const door = !slab && finish !== "hdf" && finish !== "mirror";
   const piece = (no: number, box: Box, grain: ScenePiece["grain"], banded: Face[], turn?: Turn): ScenePiece => ({
     id: `${finish}-${no}`, no, name: finish === "glass-alu" ? "door" : "shelf", finish, grain, banded, ...box, offset: STILL, ...(turn && { turn }),
   });
-  const standing = finish === "glass-alu" ? 16 : thick;
+  const offcut = (no: number, y: number, box: Omit<Box, "y" | "h">, angle: number) => piece(no, { ...box, y, h: thick }, "x", ["x+"], { x: box.x, z: box.z, angle });
+  const edge = 70;
   const pieces = [
-    piece(1, { x: -330, y: 0, z: -standing, w: 420, h: 560, d: standing }, "y", ["x-", "x+", "y-", "y+"]),
-    piece(2, { x: 60, y: 0, z: 20, w: 330, h: 400, d: standing }, "y", ["x-", "x+", "y-", "y+"], { x: 60, z: 20, angle: -16 }),
-    // Lying in front, its sawn end towards the viewer. Glass and mirrors are never sawn.
-    ...(finish === "glass-alu" ? [] : [piece(3, { x: -250, y: 0, z: 150, w: 460, h: thick, d: 210 }, "x", ["x-", "x+"], { x: -250, z: 150, angle: 9 })]),
+    piece(1, { x: edge - 396, y: 0, z: -thick, w: 396, h: 700, d: thick }, "y", ["x-", "x+", "y-", "y+"]),
+    // The sawn sides look at the viewer. Glass and mirrors are never sawn.
+    ...(finish === "glass-alu" || finish === "mirror" ? [] : [offcut(2, 0, { x: -70, z: 95, w: 240, d: 135 }, -7), ...(slab ? [] : [offcut(3, thick, { x: -20, z: 80, w: 170, d: 125 }, 13)])]),
   ];
-  const box: Box = { x: -300, y: 0, z: -20, w: 620, h: 470, d: 340 };
-  const camera = frame(box, { yaw: 24, pitch: 16, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.14, height: 1.12 }, aperture: 5.6 });
+  const x = edge - (finish === "glass-alu" ? 18 : 40);
+  const fittings: SceneFitting[] = door
+    ? [{ id: "handle", type: "handle", size: "128 mm", diameter: 10, length: 136, finish: finishOf("handle", finish), at: [x, 230, 0], axis: [0, 0, -1], box: { x: x - 5, y: 162, z: 0, w: 10, h: 136, d: 32 }, offset: STILL }]
+    : [];
+  const box: Box = { x: -130, y: -10, z: 0, w: 320, h: 320, d: 255 };
+  const camera = frame(box, { yaw: 30, pitch: 17, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.02, height: 1.02 }, aperture: 11 });
   return {
-    id, kind: null, size: { w: 620, h: 560, d: 400 }, pieces, fittings: [], holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 64 }, seed: seedOf(id),
+    id, kind: null, size: { w: 396, h: 700, d: 260 }, pieces, fittings, holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 64 }, seed: seedOf(id),
   };
 }
 
