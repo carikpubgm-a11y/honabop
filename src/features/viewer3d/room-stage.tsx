@@ -32,6 +32,8 @@ export interface RoomStageProps {
   inset?: Inset;
   /** Turning by hand. */
   turnable?: boolean;
+  /** Something else is shown in its place: it keeps its room and draws nothing. */
+  covered?: boolean;
   handleRef?: RefObject<StageHandle | null>;
   /** What is drawn, for screen readers. */
   label: string;
@@ -60,6 +62,7 @@ export function RoomStage({
   pad = NO_PAD,
   inset = NO_INSET,
   turnable = true,
+  covered = false,
   handleRef,
   label,
   onMode,
@@ -76,9 +79,11 @@ export function RoomStage({
   const state = { build, selection, style, doors, view, things, pad, inset };
   const latest = useRef(state);
   const report = useRef(onMode);
+  const sight = useRef({ covered, away: false });
   useEffect(() => {
     latest.current = state;
     report.current = onMode;
+    sight.current.covered = covered;
   });
 
   useEffect(() => {
@@ -109,7 +114,10 @@ export function RoomStage({
         });
         renderer.current = made;
         const sizes = new ResizeObserver(() => made.resize(box.clientWidth, box.clientHeight));
-        const seen = new IntersectionObserver(([entry]) => made.sleep(!entry?.isIntersecting));
+        const seen = new IntersectionObserver(([entry]) => {
+          sight.current.away = !entry?.isIntersecting;
+          made.sleep(sight.current.away || sight.current.covered);
+        });
         stop = () => {
           stop = () => {};
           sizes.disconnect();
@@ -132,10 +140,11 @@ export function RoomStage({
     };
   }, [lite, link]);
 
-  // The picture follows every change at once.
+  // The picture follows every change at once, or all of them together when it is seen again.
   useEffect(() => {
-    renderer.current?.set({ build, selection, style, doors, view, things, pad, inset });
-  }, [build, selection, style, doors, view, things, pad, inset]);
+    if (!covered) renderer.current?.set({ build, selection, style, doors, view, things, pad, inset });
+    renderer.current?.sleep(sight.current.away || covered);
+  }, [covered, build, selection, style, doors, view, things, pad, inset]);
 
   // Overlays talk to whichever of the two pictures is on.
   useEffect(() => {
@@ -149,7 +158,7 @@ export function RoomStage({
 
   const can3d = mode === "3d" && turnable;
   return (
-    <div ref={host} role="group" aria-label={label} data-mode={mode} className={cx("relative overflow-hidden", className)}>
+    <div ref={host} role="group" aria-label={label} data-mode={mode} className={cx("relative overflow-hidden", covered && "invisible", className)}>
       {mode === "3d" ? null : <RoomFlat ref={flat} {...state} />}
       <canvas
         ref={canvas}
