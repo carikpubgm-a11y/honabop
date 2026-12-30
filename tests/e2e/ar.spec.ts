@@ -1,4 +1,4 @@
-import { button, expect, test } from "./helpers";
+import { accessibilityFaults, button, expect, test } from "./helpers";
 
 /* The furniture in one's own room, through the camera of a phone. The camera itself cannot be tested here. */
 
@@ -9,6 +9,7 @@ test.describe("on Android", () => {
   test("the furniture goes to the camera app, and its absence is explained", async ({ page }) => {
     await page.goto("/konstruktor/shkaf");
     await button(page, "Kamerada koʻrish").click();
+    expect(await accessibilityFaults(page)).toEqual([]);
     const client = await page.context().newCDPSession(page);
     await client.send("Page.enable");
     const asked = new Promise<string>((resolve) => client.on("Page.frameRequestedNavigation", ({ url }) => resolve(url)));

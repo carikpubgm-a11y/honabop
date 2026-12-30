@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { button, expect, heading, test } from "./helpers";
+import { accessibilityFaults, button, expect, heading, test } from "./helpers";
 
 /* What leaves the cabinet for the saw and the workshop floor. */
 
@@ -20,6 +20,7 @@ test("the saw gets a DXF and every board gets one sticker", async ({ page }) => 
   const labels = page.locator("[data-label]");
   await expect(labels.first().locator("img")).toBeVisible({ timeout: 20_000 });
   expect(await labels.filter({ hasText: /\d-list/ }).count()).toBe(sawn);
+  expect(await accessibilityFaults(page)).toEqual([]);
   // Nothing runs over the edge of its sticker, not even the longest banding there is (labels-list.test.ts).
   await labels.first().evaluate((label) => {
     const line = label.querySelector<HTMLElement>("div:last-child > p:last-child")!;
@@ -52,4 +53,17 @@ test("the saw gets a DXF and every board gets one sticker", async ({ page }) => 
     const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
     expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(pages);
   }
+});
+
+test("orders cut together leave for the saw in one file", async ({ page }) => {
+  await page.goto("/usta");
+  await button(page, "Namuna buyurtmalar qoʻshish").click();
+  await expect(heading(page, "Navbatdagi ishlar")).toBeVisible({ timeout: 30_000 });
+  await page.goto("/usta/kesish");
+  // One button on every screen, wherever it stands.
+  const save = button(page, "Stanok uchun (DXF)").filter({ visible: true });
+  await expect(save).toHaveCount(1);
+  const [file] = await Promise.all([page.waitForEvent("download"), save.click()]);
+  expect(file.suggestedFilename()).toMatch(/-kesish\.dxf$/);
+  expect(readFileSync(await file.path(), "utf8").trimEnd()).toMatch(/EOF$/);
 });

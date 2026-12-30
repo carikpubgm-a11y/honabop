@@ -92,3 +92,12 @@ export async function openInCabinet(page: Page, number: string) {
   await page.getByRole("link", { name: new RegExp(number) }).click();
   await expect(heading(page, `Buyurtma ${number}`)).toBeVisible();
 }
+
+/** axe-core comes with the lint rules, so no new library is needed. */
+export async function accessibilityFaults(page: Page): Promise<string[]> {
+  await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+  return page.evaluate(async () => {
+    const { violations } = await (window as unknown as { axe: { run(): Promise<{ violations: { id: string; nodes: { html: string }[] }[] }> } }).axe.run();
+    return violations.map(({ id, nodes }) => `${id} ×${nodes.length}: ${nodes[0]!.html.slice(0, 160)}`);
+  });
+}

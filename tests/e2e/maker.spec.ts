@@ -305,7 +305,7 @@ for (const full of [false, true])
     if (full) {
       await addSamples(page);
       const { id } = (await orders(page)).find(({ number }) => number === "X-1004")!;
-      paths.push(`/usta/buyurtma/${id}`, `/usta/buyurtma/${id}/hujjatlar`);
+      paths.push(`/usta/buyurtma/${id}`, `/usta/buyurtma/${id}/hujjatlar`, `/usta/buyurtma/${id}/yorliqlar`);
     }
     for (const path of paths) {
       await page.goto(path);

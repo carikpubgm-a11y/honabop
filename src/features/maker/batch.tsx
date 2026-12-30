@@ -168,6 +168,7 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
         setThrown(new Set());
       }
     });
+  const saveDxf = () => downloadText(t.maker.dxf.file(`${text.file}-${todayIso()}`), sheetsDxf(sheets, (piece) => pieceOf(piece).no), "application/dxf");
   const finishing = work ? (
     <Finish
       work={work}
@@ -176,7 +177,7 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
       busy={action.busy}
       error={action.error}
       onFinish={finish}
-      onDxf={() => downloadText(t.maker.dxf.file(`${text.file}-${todayIso()}`), sheetsDxf(sheets, (piece) => pieceOf(piece).no), "application/dxf")}
+      onDxf={saveDxf}
       onCsv={() => downloadCsv(t.maker.parts.csvFile(`${text.file}-${todayIso()}`), partsCsv(batch!.lists.map(({ order, rows }) => ({ number: order.number, rows }))))}
     />
   ) : null;
@@ -236,6 +237,13 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
             <div className="hidden print:block">
               <p className="text-xl font-semibold">{text.title}, {formatDate(todayIso())}</p>
               <p className="mb-4">{chosen.map(({ id, number, customer }) => `${letterOf(place.get(id)!)}: ${number}, ${customer.name}`).join(". ")}. {text.labels}</p>
+            </div>
+            {/* On a phone the other buttons come after ten drawings; the saw needs its file first. */}
+            <div className="-mb-4 items-center gap-4 sm:flex xl:hidden print:hidden">
+              <Button tone="secondary" className="min-h-13 shrink-0 max-sm:w-full" onClick={saveDxf}>
+                {t.maker.dxf.download}
+              </Button>
+              <p className="text-[15px] text-graphite-soft max-sm:mt-2">{t.maker.dxf.hint}</p>
             </div>
             {work.plans.map((plan) => (
               <section key={plan.material} className="min-w-0 print:mb-6">
@@ -388,11 +396,11 @@ function Finish({ work: { offcuts }, thrown, onThrow, busy, error, onFinish, onC
         <Button tone="secondary" className="min-h-13 px-2" onClick={onCsv}>
           {text.csv}
         </Button>
-        <Button tone="secondary" className="col-span-2 min-h-13 px-2" onClick={onDxf}>
+        <Button tone="secondary" className="col-span-2 min-h-13 px-2 max-xl:hidden" onClick={onDxf}>
           {t.maker.dxf.download}
         </Button>
       </div>
-      <p className="mt-2 text-[15px] text-graphite-soft">{t.maker.dxf.hint}</p>
+      <p className="mt-2 text-[15px] text-graphite-soft max-xl:hidden">{t.maker.dxf.hint}</p>
       <h2 className="mt-7 text-[1.6rem]">{text.toStore}</h2>
       {offcuts.length ? (
         <div className="mt-3 border-b border-line">

@@ -28,6 +28,7 @@ export const telegram = {
   customer: {
     title: "Holat oʻzgarsa, xabar beramiz",
     text: "Telegram ochiladi, unda “Start” tugmasini bosing. Istagan payt toʻxtatasiz.",
+    example: "Xabar shunday keladi:",
     follow: "Telegramda kuzatish",
   },
 } as const;
