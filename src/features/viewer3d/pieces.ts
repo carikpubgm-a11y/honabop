@@ -1,4 +1,4 @@
-import { MATERIALS, VARIANTS, isWardrobe, kindOf, type Finish, type FurnitureBuild, type Part, type TierSelection } from "@/lib/contracts";
+import type { Finish, FurnitureBuild, Part, TierSelection } from "@/lib/contracts";
 import { numberParts } from "@/lib/engine";
 
 /** One movable board of the 3D scene. */
@@ -18,9 +18,6 @@ export function piecesOf(build: FurnitureBuild, selection: TierSelection): Piece
   });
 }
 
-/** Handles, hinges and runners: light metal on painted and veneered fronts, dark on the rest. */
-export function handleFinish(build: FurnitureBuild, { tier, variant }: TierSelection): Finish {
-  const { front, door } = VARIANTS[tier][variant];
-  const seen = isWardrobe(build.spec) ? (door ?? front) : front;
-  return MATERIALS[seen].id === "mdf-painted" || MATERIALS[seen].id === "veneer-oak" || kindOf(build.spec) === "kitchen" ? "metal-light" : "metal-dark";
-}
+/** A handle goes by the front it sits on, the same as in the rendered pictures (`src/lib/scene`). */
+export const handleFinish = (front: Finish | undefined): Finish =>
+  front === "mdf-painted" || front === "veneer-oak" || front === "glass-alu" || front === "mdf-film-matte" ? "metal-light" : "metal-dark";

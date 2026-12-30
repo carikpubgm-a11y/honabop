@@ -4,9 +4,9 @@ import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type 
 import { appliancesOf } from "@/lib/engine";
 import { MATERIALS, type FurnitureBuild, type MaterialId, type TierSelection } from "@/lib/contracts";
 import { hash01 } from "./boards";
-import { piecesOf } from "./pieces";
+import { handleFinish, piecesOf } from "./pieces";
 import { handleBars } from "./room-furniture-handles";
-import { topOf } from "./room-shape";
+import { topOf, type Pad } from "./room-shape";
 import type { DoorState, Inset, Projection } from "./room-render";
 import type { StageHandle } from "./room-stage";
 
@@ -33,6 +33,7 @@ export function FlatFront({ build, selection, doors = "closed" }: FlatFrontProps
   // Handles of drawers behind closed doors are not seen.
   const closed = pieces.some(({ part }) => part.name === "door");
   const covered = new Set(closed ? pieces.filter(({ part }) => part.name === "drawer-front").map(({ part }) => part.id) : []);
+  const finishes = new Map(pieces.map(({ part, finish }) => [part.id, finish]));
   const bars = handleBars(build).filter(({ partId }) => shown.has(partId) && !covered.has(partId));
   const woods = [...new Set(pieces.map((p) => p.finish))].filter((f): f is MaterialId => f in MATERIALS && MATERIALS[f as MaterialId].look === "wood");
   const fill = (finish: string) => {
@@ -92,14 +93,14 @@ export function FlatFront({ build, selection, doors = "closed" }: FlatFrontProps
         ),
       )}
       {bars.map(({ partId, box }) => (
-        <rect key={`${partId}h`} x={box.x} y={H - box.y - box.h} width={box.w} height={box.h} fill="#34373a" />
+        <rect key={`${partId}h`} x={box.x} y={H - box.y - box.h} width={box.w} height={box.h} fill={handleFinish(finishes.get(partId)) === "metal-light" ? "#a3a7a9" : "#34373a"} />
       ))}
     </g>
   );
 }
 
 interface RoomFlatProps extends FlatFrontProps {
-  pad: { x: number; top: number; bottom: number };
+  pad: Pad;
   inset: Inset;
   ref: Ref<StageHandle>;
 }
@@ -116,10 +117,12 @@ export function RoomFlat({ build, selection, doors, pad, inset, ref }: RoomFlatP
     const w = size.width - inset.left - inset.right;
     const h = size.height - inset.top - inset.bottom;
     if (w < 20 || h < 20) return null;
-    const all = H + over + pad.top + pad.bottom;
-    const scale = Math.min(w / (W + 2 * pad.x), h / all);
-    const x = inset.left + (w - W * scale) / 2;
-    const y = inset.top + (h - all * scale) / 2 + (pad.top + over) * scale;
+    const head = Math.max(over + pad.top, (pad.tall ?? 0) - H);
+    const before = pad.left ?? pad.x;
+    const all = H + head + pad.bottom;
+    const scale = Math.min(w / (W + before + pad.x), h / all);
+    const x = inset.left + (w - (W + before + pad.x) * scale) / 2 + before * scale;
+    const y = inset.top + (h - all * scale) / 2 + head * scale;
     return {
       ...size,
       scale,

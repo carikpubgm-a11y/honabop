@@ -21,7 +21,7 @@ import {
 } from "three";
 import type { FurnitureBuild, RoomStyle, TierSelection } from "@/lib/contracts";
 import { createFurniture, type RoomFurniture } from "./room-furniture";
-import { TURN_LIMIT, fitCamera, frameOf, roomAround, type Frame, type RoomShape } from "./room-shape";
+import { TURN_LIMIT, fitCamera, frameOf, roomAround, type Frame, type Pad, type RoomShape } from "./room-shape";
 import { ROOM_LOOKS } from "./room-styles";
 import { createThings } from "./room-things";
 import { createRoom, type Room } from "./room-walls";
@@ -53,7 +53,7 @@ export interface RoomInputState {
   view: RoomView;
   things: boolean;
   /** Millimetres kept free around the furniture for lines and handles. */
-  pad: { x: number; top: number; bottom: number };
+  pad: Pad;
   inset: Inset;
 }
 
