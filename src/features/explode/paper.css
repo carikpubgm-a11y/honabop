@@ -29,15 +29,24 @@
   .paper-page + .paper-page {
     break-before: page;
   }
+  /* A table, only because its head comes back on every page. */
+  .paper-page:not(.paper-general) {
+    display: table;
+    table-layout: fixed;
+    width: 186mm;
+  }
   .paper-page > header {
+    display: table-header-group;
+    break-inside: avoid;
+  }
+  .paper-page > header > div {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 6mm;
-    margin-bottom: 4mm;
+    margin-bottom: 3mm;
     border-bottom: 0.4mm solid #17191c;
     padding-bottom: 1.5mm;
-    break-after: avoid;
   }
   .paper-page h2 {
     font-size: 20pt;
@@ -54,6 +63,12 @@
     width: 273mm;
     height: 185.9mm;
     overflow: hidden;
+  }
+  .paper-row {
+    break-inside: avoid;
+  }
+  .paper-row h3 {
+    font-size: 11pt;
   }
   .paper-figure svg {
     display: block;
@@ -102,27 +117,80 @@
     line-height: 1;
     white-space: nowrap;
   }
+  .paper-own {
+    break-before: page;
+  }
+  .paper-parts {
+    font-size: 8.4pt;
+  }
+  .paper-parts :is(th, td) {
+    padding-inline: 0.8mm;
+  }
+  .paper-hardware td:nth-child(3) {
+    white-space: nowrap;
+  }
+  .paper-hardware td:last-child {
+    font-size: 8pt;
+    line-height: 1.25;
+  }
   .paper-hardware td {
     vertical-align: middle;
   }
   .paper-steps {
     display: grid;
     grid-template-columns: 90mm 90mm;
-    gap: 5mm 6mm;
+    gap: 3.5mm 6mm;
   }
   .paper-steps > li {
     break-inside: avoid;
     border-top: 0.3mm solid #17191c;
     padding-top: 2mm;
   }
+  .paper-steps > [data-wide] {
+    grid-column: span 2;
+  }
   .paper-step {
     display: flex;
     gap: 2.5mm;
-    min-height: 9mm;
+    min-height: 8.5mm;
   }
   .paper-step > b {
     color: #2b59e0;
     font-size: 24pt;
+  }
+  .paper-patterns {
+    display: grid;
+    grid-template-columns: 90mm 90mm;
+    gap: 2.5mm 6mm;
+  }
+  .paper-patterns > section {
+    grid-column: span 2;
+    break-inside: avoid;
+    border-top: 0.15mm solid #a9aba9;
+    padding-top: 1mm;
+  }
+  .paper-patterns > [data-half] {
+    grid-column: span 1;
+  }
+  .paper-patterns h3 {
+    font-size: 10.5pt;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+  .paper-patterns h3 b {
+    margin-right: 2mm;
+    color: #2b59e0;
+    font-size: 15pt;
+    line-height: 1;
+  }
+  .paper-patterns small {
+    margin-left: 1.5mm;
+    font-size: 8.5pt;
+    font-weight: 400;
+  }
+  .paper-hardware + .paper-part {
+    margin-top: 5mm;
+    margin-bottom: 0;
   }
   .paper-part {
     break-inside: avoid;
