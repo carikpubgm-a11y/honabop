@@ -53,4 +53,72 @@ Doiralarda eng koʻp oʻzgargan joylar:
 - Kesishda bir xil raqam ikki buyurtmada takrorlanardi: endi har buyurtmaning harfi va rangi bor (A1, B1).
 - Hamma son engine'dan chiqadi va ekranda oʻzaro teng: detal, mahkamlagich, list, narx.
 
-Ishda tuzatiladi (tanqidchi aytgan): “Yana N ta list” soni, telefonda asosiy tugma pastda qotib turadi, kalendarda tashrif yonida buyurtma raqami.
+## 7. Nima qurildi
+
+| Sahifa | Manzil |
+|---|---|
+| Ish stoli: sex poli, navbatdagi ishlar, hafta | `/usta` |
+| Taxta: sichqon, barmoq, klaviatura, qaytarish | `/usta/buyurtmalar` |
+| Buyurtma: 3D, detallar, mahkamlagich, kesish, narx, CSV | `/usta/buyurtma/[id]` |
+| Ajratilgan koʻrinish (`features/explode`) | `/usta/buyurtma/[id]/detallar` |
+| A4 toʻplam | `/usta/buyurtma/[id]/hujjatlar` |
+| Birga kesish va qoldiqlar ombori | `/usta/kesish`, `/usta/qoldiqlar` |
+| Kalendar | `/usta/kalendar` |
+| Narxlar, mahkamlagich qoidalari | `/usta/narxlar`, `/usta/qoidalar` |
+| Mijozlar, hisobot (CSV) | `/usta/mijozlar`, `/usta/hisobot` |
+| Doʻkon sahifasi, havola va chop etiladigan QR varaq | `/usta/sahifa`, `/usta/havola` |
+| Sayt egasi | `/admin` |
+
+Tayyor holat rasmlari: `docs/v2/maket/usta-tayyor-*`.
+
+## 8. Maketdan farqi
+
+- Kesish: ikki ustunli koʻrinish 1280 px dan boshlanadi, 1024 da joy yetmasdi. Telefonda jami list va tugma pastda qotib turadi.
+- Birga kesish oʻzi bir xil korpus listidagi eng katta guruhni belgilab qoʻyadi: maketda hammasi belgilangan edi va list tejalmasdi.
+- Taxta: orqaga tugmasi nomi bilan yoziladi (“← Yangi”), kechikkan ish telefondagi bosqich tugmasida koʻrinadi.
+- Kalendar: javob berilmagan buyurtmalar alohida roʻyxat.
+- Hisobot: faqat usta qabul qilgan buyurtmalar qoʻshiladi, javob kutayotgani yonida alohida turadi.
+- Narx yozilganda oʻzi saqlanadi. “Sahifam” esa tugma bilan: u ochiq sahifa, yarim yozilgan gap oʻzi chiqib ketmasin.
+
+## 9. Haqiqiy sahifalar bahosi (`design-critic`)
+
+Bitta mustaqil tanqidchi, 1440 va 390. Oʻtish: oʻrtacha 8, 7 dan past yoʻq. Har katakdagi son oʻsha davradagi ball.
+
+| Sahifa | 1 | 2 | 3 | 4 | Natija |
+|---|---|---|---|---|---|
+| Ish stoli | 8,3 | 8,4 | **8,4** | | oʻtdi |
+| Taxta | 7,7 | 7,9 | **8,0** | | oʻtdi |
+| Buyurtma | 8,1 | 8,0 | **8,0** | | oʻtdi |
+| Birga kesish | 7,1 | 8,0 | **8,0** | | oʻtdi |
+| Kalendar | 8,0 | 8,0 | **8,0** | | oʻtdi |
+| Boʻsh holatlar | 5,6 | 8,0 | **8,0** | | oʻtdi |
+| A4 hujjatlar | **8,1** | | | | oʻtdi, birinchi ekran |
+| Mahkamlagich qoidalari | 8,0 | **8,0** | | | oʻtdi, birinchi ekran |
+| Mijozlar | 7,3 | **8,0** | | | oʻtdi, birinchi ekran |
+| Qoldiqlar, boʻsh | 6,9 | **8,0** | | | oʻtdi, birinchi ekran |
+| Qoldiqlar, toʻla | 7,4 | **8,0** | | | oʻtdi, birinchi ekran |
+| Narxlar | 7,4 | 7,4 | **8,0** | | oʻtdi |
+| Havola va QR | 6,7 | 7,7 | **8,0** | | oʻtdi |
+| Hisobot | 7,3 | 7,4 | 7,9 | **8,0** | oʻtdi |
+| Sahifam | 7,7 | 7,9 | 7,9 | **8,0** | oʻtdi |
+| `/admin` | 7,0 | 7,7 | **8,0** | | oʻtdi |
+
+8,0 olganlarda zaxira yoʻq. Oxirgi bahodan keyin mayda tuzatishlar kirdi (hisobot jadvali eni, “1 tasi ishlatildi” tugmasi, `/admin` matnlari): ular qayta baholanmagan. Tanqidchi “Kun tanlash” oynasini va A4 toʻplamning ichki betlarini koʻrmagan; betlarni men PDF qilib oʻzim koʻrdim (18 bet).
+
+## 10. Tekshirildi
+
+- `npm run lint`, `typecheck`, `build` toza. `npm test`: 1001 ta oʻtdi.
+- `test:e2e`: 130 ta oʻtdi, 6 tasi oʻzi oʻtkazib yuboradi (boshqa modullar, faqat bitta qurilma uchun). Toʻliq yurishda 128 tasi oʻtgan edi; qolgan bitta test (telefon va kompyuter) tugmaning yangi nomiga moslandi va qayta yurgizilganda oʻtdi.
+- 27 namunada detal soni 3D, jadval, CSV va chop etiladigan betlarda teng; har detal bir marta kesiladi (`order-work.test.ts`).
+- Qoldiq bilan kesish: 300 ta tasodifiy ishda joylash xatosi 0.
+- Taxta: sichqon, barmoq, klaviatura, ikki oyna. Hisobot = qabul qilingan buyurtmalar yigʻindisi.
+- `/admin` production build'da 404.
+- QR varaq PDF qilinib, kod dastur bilan oʻqildi: manzil toʻgʻri.
+
+## 11. Ochiq qolgani
+
+- Haqiqiy telefon va haqiqiy printerda sinalmagan.
+- Haqiqiy Supabase bilan sinalmagan. Server rejimida `/admin` egasi boʻlmaganga “topilmadi” koʻrsatadi, lekin HTTP kodi 200: kirish brauzerda saqlanadi, server uni bilmaydi. Maʼlumot RLS bilan yopiq. Egasi avval `/usta` da kiradi.
+- Sana maydonlarining koʻrinishi brauzer tiliga bogʻliq.
+- Mahkamlagich sonlarini duradgor tasdiqlamagan (`docs/v2/engine.md`, 7-boʻlim), shuning uchun “tasdiqlanmagan” yozuvi turadi.
+- Boshqa modullarga: 3D da devordagi soya 1440 da donador; ajratilgan koʻrinishda 390 da “3D tasvir” yozuvi va buyurtma raqami yoʻq.

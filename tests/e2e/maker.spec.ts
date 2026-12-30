@@ -115,7 +115,7 @@ test("a piece used from the shelf leaves it and can be put back", async ({ page 
   await page.evaluate(() => localStorage.setItem("xonabop.demo.remnants", JSON.stringify([{ id: "a", material: "ldsp-white", a: 1400, b: 900, qty: 2, note: "", createdAt: new Date().toISOString() }])));
   await page.reload();
   const kept = () => page.evaluate(() => (JSON.parse(localStorage.getItem("xonabop.demo.remnants") ?? "[]") as { qty: number }[]).reduce((sum, { qty }) => sum + qty, 0));
-  const use = page.getByRole("button", { name: /^Ishlatildi/ });
+  const use = page.getByRole("button", { name: /ishlatildi: 1/i });
   await use.click();
   await expect.poll(kept).toBe(1);
   await use.click();
