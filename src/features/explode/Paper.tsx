@@ -4,7 +4,7 @@ import { drawings, drillingPlans, explodedSheet, generalSheet, partPatterns, PAP
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { HardwareIcon } from "./HardwareIcon";
-import { Letter, Num } from "./PartCard";
+import { Letter } from "./PartCard";
 import { Needed, neededWords } from "./ExplodeView";
 import { grainText } from "@/features/maker/parts";
 import { rowsOf } from "./rows";
