@@ -5,6 +5,7 @@ import type { FurnitureBuild, RoomStyle, TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { RoomFlat } from "./room-flat";
 import { StageLink } from "./room-link";
+import type { Pad } from "./room-shape";
 import type { DoorState, Inset, Projection, RoomView } from "./room-render";
 
 export type { DoorState, Inset, Projection, RoomView } from "./room-render";
@@ -27,7 +28,7 @@ export interface RoomStageProps {
   things?: boolean;
   /** Fewer pixels and smaller shadows, for weak phones. */
   lite?: boolean;
-  pad?: { x: number; top: number; bottom: number };
+  pad?: Pad;
   /** Edges of the stage that something else covers, px. */
   inset?: Inset;
   /** Turning by hand. */

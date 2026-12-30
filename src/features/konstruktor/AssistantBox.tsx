@@ -35,7 +35,7 @@ function Ask({ assistant, className }: { assistant: AssistantState; className?: 
         onChange={(event) => setWords(event.target.value)}
         className="min-h-11 min-w-0 grow bg-transparent text-ellipsis pl-2.5 outline-none placeholder:text-graphite-soft"
       />
-      <button type="submit" aria-disabled={assistant.busy} className="min-h-11 shrink-0 rounded-md bg-graphite px-4 font-semibold text-paper hover:bg-graphite-deep aria-disabled:opacity-50">
+      <button type="submit" aria-disabled={assistant.busy} className="min-h-11 shrink-0 rounded-md border border-graphite bg-white px-4 font-semibold hover:bg-paper-deep aria-disabled:opacity-50">
         {text.send}
       </button>
     </form>

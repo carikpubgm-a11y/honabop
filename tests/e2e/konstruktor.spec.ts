@@ -35,10 +35,13 @@ test("from an empty page to an order", async ({ page }) => {
   await start(page);
   await expect(page.getByText("namuna narx").first()).toBeVisible();
   await type(width(page), "2 metr");
+  await expect(width(page)).toHaveValue(/^2\s000$/);
+  // Read with a space, edited without one.
+  await width(page).click();
   await expect(width(page)).toHaveValue("2000");
   await tab(page, "Ichi").click();
   await choose(page, "Ilgich");
-  await tab(page, "Tayyor").click();
+  await tab(page, "Koʻrinishi").click();
   await choose(page, "Oʻrta");
   await expect(page.getByTestId("total")).not.toHaveCSS("opacity", "0.45");
   await expect.poll(() => total(page)).toBeGreaterThan(1_000_000);
@@ -113,18 +116,18 @@ test("the work is there after a reload, undo and redo are exact", async ({ page 
   await type(width(page), "2100");
   await type(field(page, "Boʻyi, mm"), "2400");
   await button(page, "Orqaga qaytarish").click();
-  await expect(field(page, "Boʻyi, mm")).toHaveValue("2300");
+  await expect(field(page, "Boʻyi, mm")).toHaveValue(/^2\s300$/);
   await button(page, "Qaytadan qilish").click();
-  await expect(field(page, "Boʻyi, mm")).toHaveValue("2400");
+  await expect(field(page, "Boʻyi, mm")).toHaveValue(/^2\s400$/);
   await page.reload();
-  await expect(width(page)).toHaveValue("2100");
-  await expect(field(page, "Boʻyi, mm")).toHaveValue("2400");
+  await expect(width(page)).toHaveValue(/^2\s100$/);
+  await expect(field(page, "Boʻyi, mm")).toHaveValue(/^2\s400$/);
 });
 
 test("a link opens the same design for someone else, a broken one says so", async ({ page, browser, baseURL }) => {
   await start(page);
   await type(width(page), "1500");
-  await expect(width(page)).toHaveValue("1500");
+  await expect(width(page)).toHaveValue(/^1\s500$/);
   const price = async (where: Page) => {
     await expect(where.getByTestId("total")).not.toHaveCSS("opacity", "0.45");
     return where.getByTestId("total").innerText();
@@ -139,12 +142,12 @@ test("a link opens the same design for someone else, a broken one says so", asyn
   const other = await browser.newContext({ baseURL });
   const guest = await other.newPage();
   await start(guest, link);
-  await expect(width(guest)).toHaveValue("1500");
+  await expect(width(guest)).toHaveValue(/^1\s500$/);
   await expect.poll(() => price(guest)).toBe(mine);
   await guest.goto(link.slice(0, -9));
   await expect(guest.getByText("Havoladagi dizayn ochilmadi")).toBeVisible();
   // One's own work is still there.
-  await expect(width(guest)).toHaveValue("1500");
+  await expect(width(guest)).toHaveValue(/^1\s500$/);
   await other.close();
 });
 
@@ -161,7 +164,7 @@ test("variants are compared side by side", async ({ page }) => {
   await expect(dialog).toContainText(/1\s800 × 2\s300 × 600 mm/);
   await expect(dialog).toContainText(/soʻm qimmat/);
   await button(page, "Shuni ochish").click();
-  await expect(width(page)).toHaveValue("1800");
+  await expect(width(page)).toHaveValue(/^1\s800$/);
 });
 
 test("the assistant builds from words and can be undone", async ({ page, isMobile }) => {
@@ -170,12 +173,12 @@ test("the assistant builds from words and can be undone", async ({ page, isMobil
   const words = field(page, "Qanday mebel kerakligini yozing");
   await words.fill("2 metrli shkaf, ko'p kiyim uchun");
   await words.press("Enter");
-  await expect(page.getByText(/Hozir 2000 × 2300 × 600 mm/)).toBeVisible();
+  await expect(page.getByText(/Hozir 2\s000 × 2\s300 × 600 mm/)).toBeVisible();
   // The picture stays in sight while they talk.
   await expect(page.locator("canvas")).toBeInViewport({ ratio: 0.9 });
   await button(page, "Bekor qilish").click();
   if (isMobile) await button(page, "Yopish").click();
-  await expect(width(page)).toHaveValue("1800");
+  await expect(width(page)).toHaveValue(/^1\s800$/);
 });
 
 test("every kind can be made: a chest is changed and offered, a sample opens", async ({ page }) => {
@@ -188,7 +191,7 @@ test("every kind can be made: a chest is changed and offered, a sample opens", a
   await choose(page, "Eshik");
   await expect(page.getByTestId("total")).not.toHaveCSS("opacity", "0.45");
   await start(page, "/konstruktor/shkaf?namuna=eman-yotoqxona-shkafi");
-  await expect(width(page)).toHaveValue("2200");
+  await expect(width(page)).toHaveValue(/^2\s200$/);
   await expect(page).toHaveURL(/\/konstruktor\/shkaf$/);
 });
 
@@ -227,7 +230,7 @@ test("without WebGL the drawing and the numbers still work", async ({ page }) =>
   await page.mouse.up();
   await expect(field(page, "Ichki eni, mm")).not.toHaveValue("579");
   await type(width(page), "2000");
-  await expect(width(page)).toHaveValue("2000");
+  await expect(width(page)).toHaveValue(/^2\s000$/);
 });
 
 test("the changed design comes apart, part by part, with the price in sight", async ({ page }) => {
@@ -261,9 +264,9 @@ test("the changed design comes apart, part by part, with the price in sight", as
   await expect.poll(drawn, { timeout: 30_000 }).toBe(rows);
 
   // The room is still there, with the same furniture.
-  await tab(page, "Tayyor").click();
+  await tab(page, "Koʻrinishi").click();
   await expect(page.locator("[data-stage]")).toHaveCount(0);
-  await expect(width(page)).toHaveValue("2000");
+  await expect(width(page)).toHaveValue(/^2\s000$/);
   // The list was scrolled down to its line; the next view starts from its top.
   expect(await page.evaluate(() => [window.scrollY, document.querySelector('[role="tabpanel"]')!.scrollTop])).toEqual([0, 0]);
 });
@@ -308,5 +311,44 @@ test("another kind of furniture is one step away and the first one is kept", asy
   await expect(page).toHaveURL(/\/konstruktor\/oshxona$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Oshxona");
   await page.goBack();
-  await expect(width(page)).toHaveValue("2000");
+  await expect(width(page)).toHaveValue(/^2\s000$/);
+});
+
+test("the picture that is pressed on the start page is what opens, one's own work comes first", async ({ page }) => {
+  await page.goto("/konstruktor");
+  await expect(heading(page, "Nima yigʻamiz?")).toBeVisible();
+  const chest = page.getByRole("link", { name: /Komod/ });
+  const from = amountIn((await chest.innerText()).match(/[\d\s]+soʻm/)![0]);
+  await chest.click();
+  await expect(page).toHaveURL(/\/konstruktor\/komod$/);
+  await expect(width(page)).toHaveValue(/^1\s400$/, { timeout: 20_000 });
+  await expect(page.getByTestId("total")).not.toHaveText(/^0/, { timeout: 20_000 });
+  expect(await total(page)).toBeGreaterThanOrEqual(from);
+  await type(width(page), "1300");
+  await expect(width(page)).toHaveValue(/^1\s300$/);
+  await page.goto("/konstruktor");
+  await page.getByRole("link", { name: /Komod/ }).click();
+  await expect(width(page)).toHaveValue(/^1\s300$/, { timeout: 20_000 });
+  // It says why, and the pressed one is one step away with one's own work kept.
+  await page.getByRole("button", { name: "Rasmdagini ochish" }).click();
+  await expect(width(page)).toHaveValue(/^1\s400$/);
+  await expect(page.getByRole("button", { name: "Rasmdagini ochish" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Variantlar" }).click();
+  await expect(page.getByRole("textbox", { name: /Avvalgi ishim/ })).toBeVisible();
+});
+
+test("somebody stands beside the furniture in the sizes only, the help opens beside the work", async ({ page, context }) => {
+  await start(page);
+  await expect(page.getByTestId("person")).toHaveCount(0);
+  await type(width(page), "2000");
+  await tab(page, "Oʻlchamlar").click();
+  await expect(page.getByTestId("person")).toContainText(/1\s700 mm/, { timeout: 20_000 });
+  const opened = context.waitForEvent("page");
+  await page.getByRole("link", { name: /Qanday oʻlchayman/ }).click();
+  await expect(await opened).toHaveURL(/\/olchash$/);
+  await expect(width(page)).toHaveValue(/^2\s000$/);
+  await tab(page, "Ichi").click();
+  await expect(page.getByTestId("person")).toHaveCount(0);
+  await tab(page, "Koʻrinishi").click();
+  await expect(page.getByRole("link", { name: /Yuzalarni solishtirish/ })).toHaveAttribute("target", "_blank");
 });

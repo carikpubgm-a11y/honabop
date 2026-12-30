@@ -2,7 +2,10 @@ import { Box3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { buildFurniture, defaultSpec } from "@/lib/engine";
 import { boardGeometry } from "./boards";
-import { piecesOf } from "./pieces";
+import { swatchScene, SHAPES } from "@/lib/scene";
+import { MATERIALS, TIERS, variantSchema, type MaterialId } from "@/lib/contracts";
+import { hardwareGroups } from "./hardware";
+import { handleFinish, piecesOf } from "./pieces";
 
 describe("boardGeometry", () => {
   it.each([
@@ -38,5 +41,24 @@ describe("piecesOf", () => {
     expect(pieces.map((piece) => piece.part.id)).toEqual(build.parts.map((part) => part.id));
     expect(pieces.find((piece) => piece.part.name === "rail")!.finish).toBe("metal-light");
     expect(pieces.find((piece) => piece.part.name === "door")!.finish).toBe("mdf-film-matte");
+  });
+});
+
+describe("handles", () => {
+  it.each((Object.keys(MATERIALS) as MaterialId[]).filter((id) => id !== "mirror"))("on %s have the colour of the rendered picture", (finish) => {
+    const handle = swatchScene({ id: "x", finish, shape: SHAPES.square }).fittings.find((item) => item.type === "handle");
+    if (handle) expect(handleFinish(finish)).toBe(handle.finish);
+  });
+  it("go by their own front: with mirror doors the drawers keep theirs", () => {
+    const build = buildFurniture(defaultSpec("wardrobe"));
+    for (const tier of TIERS)
+      for (const { value: variant } of variantSchema.options) {
+        const selection = { tier, variant };
+        const fronts = new Map(piecesOf(build, selection).map(({ part, finish }) => [part.id, finish]));
+        const wanted = build.hardwareItems.filter((item) => item.type === "handle").flatMap((item) => item.places.map(({ id, joins }) => [id, handleFinish(joins.flatMap((a) => (a.kind === "part" ? [fronts.get(a.id)] : []))[0])] as const));
+        const drawn = new Map(hardwareGroups(build, selection, { lite: true }).filter(({ type }) => type === "handle").flatMap(({ finish, copies }) => copies.map(({ placeId }) => [placeId, finish] as const)));
+        expect(wanted.length).toBeGreaterThan(0);
+        for (const [id, finish] of wanted) expect(drawn.get(id)).toBe(finish);
+      }
   });
 });

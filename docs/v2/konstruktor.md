@@ -38,8 +38,12 @@ Mebel sotib oladigan odam menyu emas, mebelni ko'radi. O'lchash esa oxirida, buy
 ## 5. Nima ishlaydi
 
 - Yetti turning hammasi: `/konstruktor/shkaf`, `komod`, `oshxona`, `tv-zona` va boshqalar. `?namuna=<slug>` namunani, `?d=` ulashilgan dizaynni, `?usta=<slug>` tanlangan ustani ochadi.
-- Ko'rinishlar: Tayyor (material, narx, muddat), Ichi (sudrash, klaviatura, raqam), O'lchamlar (chiziqlar va surgichlar), Detallar (pastda).
+- Boshlanish sahifasi `/konstruktor` (`StartPage.tsx`): yetti tur, rasm ustida mebelning haqiqiy o'lchami, "...dan" narxi va rasmdagi mebelning o'z narxi. Rasm bosilsa, ayni shu mebel ochiladi (`?rasm=`). O'z ishi bo'lsa, u ochiladi va "Rasmdagini ochish" taklif qilinadi. Rasm kamerasi `logic/start.ts` da, test uni `scripts/render/shots.ts` bilan solishtiradi.
+- Ko'rinishlar: Ko'rinishi (material, narx, muddat), Ichi (sudrash, klaviatura, raqam), O'lchamlar (chiziqlar, surgichlar, yonida 1 700 mm odam silueti va o'lchash qo'llanmasiga havola), Detallar (pastda).
 - Detallar: `src/features/konstruktor/Explode.tsx`, faqat shu yorliq ochilganda yuklanadi. Sahna `ExplodeStage` (B2), ro'yxat `tableOf` dan. Mijozning ayni dizayni ajraladi: o'lcham shu yerda o'zgarsa, ro'yxat darrov, rasm 0,2 soniyadan keyin yangilanadi, tanlangan detal ochiq qoladi. "48 ta detal" va "482 ta mahkamlagich" tanlovi rasmdagi belgilarni ham almashtiradi. Bu payt xona sahnasi uxlaydi (`RoomStage covered`).
+- Material rasmi `public/render/material-*` dan. Tutqich rangi qoidasi (`handleFinish`, `viewer3d/pieces.ts`) tayyor rasmlardagi bilan bir xil.
+- O'lcham chegarasi hozirgi tarkibga qarab yoziladi (`reachOf`), ikkala chetni ham yozib bo'ladi. Oshxona kengayganda chegarasiga yetgan shkafcha to'xtaydi, qolgani kengayaveradi. Birliksiz juda kichik son sm deb o'qiladi (240 = 2 400 mm), faqat shunday o'lcham yasalsa.
+- Sonlar "2 300" ko'rinishida o'qiladi, bosilganda "2300" bo'lib tahrirlanadi. Bir-biriga tegadigan o'lcham yozuvlari chizilmaydi (`crowded`, `clearOf`).
 - Boshqa turga o'tish: "Boshqa mebel" (telefonda rasm ustidagi "Shkaf ▾"). Har turning tugallanmagan ishi alohida saqlanadi, tanlangan usta (`?usta=`) o'zgarmaydi.
 - Yordamchi: qoidalar bilan, kalitsiz ham ishlaydi. `ANTHROPIC_API_KEY` bo'lsa `/api/ai` Claude'dan so'raydi. Claude faqat taklif beradi, o'lcham va narx dvigateldan chiqadi. Cheklov: 10 daqiqada bitta manzildan 20 ta, hammasi bo'lib 300 ta so'rov. Hisob server xotirasida, bir nechta serverda umumiy emas.
 - Brauzer xotirasi: tugallanmagan ish `xonabop.konstruktor.v1.<tur>`, saqlangan variantlar `xonabop.projects.v2` (ko'pi bilan 12 ta).
@@ -56,14 +60,23 @@ Mebel sotib oladigan odam menyu emas, mebelni ko'radi. O'lchash esa oxirida, buy
 | 5 | tuzatilgandan keyin, uch ko'rinish | 8,0 | 8 | o'tdi, zaxirasiz |
 | 6 | to'rt ko'rinish | 7,7 | 7 | o'tmadi: mahkamlagich ro'yxati topilmaydi, kichik telefonda ro'yxat ekrandan tashqarida, sahna kamchiliklari |
 | 7 | panel tuzatilgandan keyin | 7,7 | 7 | **o'tmadi**: qolgani asosan ajratish sahnasida (7-bo'lim) |
+| 8 | Tylko, Pickawood, IKEA andozalari qo'llangan | 8,0 / 7,4 | 7 / 6 | boshlanish sahifasi o'tmadi: "...dan" narxi noto'g'ri |
+| 9 | tuzatilgandan keyin | 8,0 / 7,7 | 7 / 7 | boshlanish sahifasi o'tmadi |
+| 10 | tuzatilgandan keyin | 8,00 / 8,00 | 7 / 8 | o'tdi, zaxirasiz |
+| 11 | tuzatilgandan keyin | 8,00 / 8,00 | 7 / 8 | konstruktor o'tmadi: tor oshxonada yozuvlar ustma-ust |
+| 12 | tuzatilgandan keyin | 8,14 / 8,00 | 8 / 8 | konstruktor o'tmadi: tutqich son ustida (390) |
+| 13 | tuzatilgandan keyin | 8,14 / 8,00 | 8 / 8 | konstruktor o'tmadi: shu holat 1440 da |
+| 14 | tuzatilgandan keyin | **8,14** / 8,00 | 8 / 8 | ikkalasi **o'tdi** |
+| 15 | faqat boshlanish sahifasi | - / **8,14** | - / 8 | **o'tdi** |
 
-7-aylanadan keyin telefonga mebel turi tugmasi qo'yildi va ro'yxat tanlovi panel tepasida qoladigan bo'ldi. Bular qayta baholanmagan. Keyingi baho sahna tuzatilgandan keyin so'raladi.
-
-5-aylanadan keyin yana: kichik chizmalarda chiziqlar tekislandi, oshxona sokolidagi tirqish yopildi, uzun material nomi qisqardi. Bu qismi qayta baholanmagan. Baho faqat suratlar bo'yicha: tanqidchi sahifani bosib ko'rmagan, buni brauzer testlari tekshiradi.
+8-aylanadan boshlab birinchi son konstruktorniki, ikkinchisi `/konstruktor` boshlanish sahifasiniki. 15-aylanadan keyin o'lcham chizig'i son ostida uzildi, telefonda "Ichi" dagi balandlik chizig'i 14-aylanadan keyin 5 px chapga surildi: bular qayta baholanmagan.
 
 ## 7. Qolgani
 
-- **Dizayn darvozasi o'tilmagan (7,7).** `src/features/explode` va `src/lib/explode` da (B2): tanlangan mahkamlagichning belgisi kichik telefonda chiqmasligi mumkin (oshxona 360×640, "Tokcha tutgich"); shkafda eshiklar 1-bo'limni to'sadi; belgi chiziqlari boshqa belgi ustidan o'tadi; oshxona kichik telefonda mayda; detal chizmasida teshik turlari izohsiz, "2 300" va "2300" ikki xil yozilgan; xira belgilar kontrasti past. `ExplodeStage` propslari o'zgarmasa, konstruktorda ish yo'q.
+- "Detallar" sahnasida (B2): telefonda oshxonaning 1-belgisi chizig'i oq taxtani kesib o'tadi, kompyuterda shkafning 15-raqami sahnada ko'rinmaydi.
+- Rasmlarda (B3): yozuv stoli kadrida stulning burchagi va gul chetda kesilgan. Idish yuvgich jonli 3D da tekis kulrang.
+- 360×640 da material rasmining balandligi 28 px, yuzani tanish qiyin.
+- Keyingi g'oya: boshlanish sahifasidagi shkaf kartasida jonli "Eni" maydoni.
 - Yig'ish tartibi va A4 chop etish konstruktorda yo'q, ular `ExplodeView` da.
 - **Claude bilan jonli sinov** bo'lmagan (kalit yo'q), faqat soxta javoblar bilan sinalgan.
 - Haqiqiy telefonda sinalmagan, faqat brauzerning telefon rejimida.

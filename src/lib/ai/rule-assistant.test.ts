@@ -161,7 +161,7 @@ describe("other kinds", () => {
     const reply = await say("eni 1 metr", defaultSpec("chest"), "chest");
     expect(reply.spec).toMatchObject({ kind: "chest", width: 1000, height: 850 });
     expect(buildFurniture(reply.spec!).ok).toBe(true);
-    expect(reply.text).toContain("1000 × 850 × 450");
+    expect(reply.text).toMatch(/1\s000 × 850 × 450/);
   });
   it("knows the limits of the kind", async () => {
     expect((await say("3 metrli oshxona", defaultSpec("kitchen"), "kitchen")).spec).toMatchObject({ width: 3000 });

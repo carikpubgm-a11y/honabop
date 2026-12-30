@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Design, FurnitureKind, FurnitureSpec, Issue, RoomStyle, SavedProject, TierSelection } from "@/lib/contracts";
+import type { Design, FurnitureKind, FurnitureSpec, Issue, RoomStyle, Sample, SavedProject, TierSelection } from "@/lib/contracts";
 import { findSample } from "@/content/samples";
 import { defaultSpec } from "@/lib/engine";
 import { t } from "@/lib/i18n";
@@ -12,7 +12,7 @@ import { loadProjects, loadWork, MAX_PROJECTS, newProject, sameDesign, saveProje
 
 export type Edit = (change: (spec: FurnitureSpec) => Outcome, tag?: string) => void;
 /** Why the page did not open what the address asked for, or what it did with the earlier work. */
-export type Arrival = "bad-link" | "shared" | "sample" | null;
+export type Arrival = "bad-link" | "shared" | "sample" | "mine" | null;
 
 interface State {
   history: History<Design>;
@@ -32,6 +32,8 @@ export function useDesign(kind: FurnitureKind) {
   const [maker, setMaker] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
   const [saved, setSaved] = useState(true);
+  /** The furniture of the picture that was pressed, while one's own work is open instead of it. */
+  const [pictured, setPictured] = useState<Sample | null>(null);
   const opened = useRef(false);
 
   // Before the next paint, but after React has matched the server's HTML.
@@ -66,6 +68,22 @@ export function useDesign(kind: FurnitureKind) {
         // From now on a reload opens the work as it is, not the link again.
         address.searchParams.delete("d");
         address.searchParams.delete("namuna");
+        window.history.replaceState(window.history.state, "", address);
+      }
+      // From the start page: with nothing of one's own yet, the furniture of the picture that was pressed.
+      const pressed = address.searchParams.get("rasm");
+      if (pressed !== null) {
+        const seen = findSample(pressed);
+        if (seen && usable(seen, kind)) {
+          if (!next || sameDesign(next, startOf(kind))) {
+            next = { spec: seen.spec, selection: seen.selection };
+            setRoom(seen.room);
+          } else if (!sameDesign(next, seen)) {
+            setPictured(seen);
+            setArrival("mine");
+          }
+        }
+        address.searchParams.delete("rasm");
         window.history.replaceState(window.history.state, "", address);
       }
       setProjects(list);
@@ -122,6 +140,14 @@ export function useDesign(kind: FurnitureKind) {
     keep,
     arrival,
     dismiss: () => setArrival(null),
+    /** Opens the furniture of the picture after all; the work that was open goes to the variants. */
+    openPictured: () => {
+      if (!pictured) return;
+      if (projects.length < MAX_PROJECTS && !projects.some((project) => sameDesign(project, work))) keep([...projects, newProject(t.konstruktor.shared.kept, work)]);
+      open({ spec: pictured.spec, selection: pictured.selection });
+      setRoom(pictured.room);
+      setArrival(null);
+    },
     /** Set by ?usta=, otherwise the maker of the site. */
     maker,
     restored,
