@@ -78,6 +78,7 @@ export function DemoForm() {
 
   return (
     <form ref={form} noValidate onSubmit={submit} className="grid content-start self-start gap-5 rounded-lg bg-paper p-6 text-graphite sm:grid-cols-2 md:p-10">
+      {demo ? <h3 className="text-2xl sm:col-span-2">{text.cardDemo}</h3> : null}
       {demo ? <Message tone="warning" className="sm:col-span-2">{text.demoBefore}</Message> : null}
       <TextField label={text.name} name="name" autoComplete="name" maxLength={80} value={values.name} onChange={set("name")} error={tried ? errors.name : null} />
       <TextField

@@ -42,6 +42,7 @@ export function Savings() {
     <>
       <fieldset className="mt-10 min-w-0 md:mt-14">
         <legend className="sr-only">{text.choose}</legend>
+        <p className="mb-3 text-graphite-soft sm:hidden">{text.widthNote}</p>
         <div className="mm-paper flex flex-wrap items-end bg-white pt-4 [--mm:4px] [--s:0.0385px] sm:[--s:0.05px] md:justify-between md:[--s:0.056px] lg:[--s:0.074px] xl:[--s:0.09px]">
           {builds.map(({ id, build }) => {
             const on = chosen.includes(id);
@@ -89,7 +90,7 @@ export function Savings() {
             <p className="text-xl font-semibold">{text.chooseMore}</p>
           ) : result.saved > 0 ? (
             <>
-              <p className="display text-title">{text.saved(result.saved)}</p>
+              <p className="display text-title">{text.saved(result.separately, result.shared, result.saved)}</p>
               {Number.isNaN(money) ? null : (
                 <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg">
                   {text.money}: <strong className="text-2xl">{formatSom(money)}</strong>

@@ -1,19 +1,22 @@
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { ButtonLink, RenderImage } from "@/components/ui";
 import { dataMode } from "@/lib/data/mode";
-import { readyKinds } from "@/lib/engine";
+import { buildFurniture, fitToRoom, readyKinds } from "@/lib/engine";
 import { cx } from "@/lib/cx";
-import { MATERIALS } from "@/lib/contracts";
+import { partRows } from "@/features/maker/parts";
+import { MATERIALS, ORDER_STATUSES, WALL_FIT_GAP_MM, type RoomInput } from "@/lib/contracts";
+import { formatMm, formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { PAGES } from "@/lib/site-map";
 import { CabinetSlot } from "./CabinetSlot";
 import { DemoForm } from "./DemoForm";
 import { Savings } from "./Savings";
 import { SheetMap } from "./SheetMap";
-import { FIRST_CHOICE, savingsOf } from "./logic/savings";
+import { EXAMPLES, FIRST_CHOICE, savingsOf, SELECTION } from "./logic/savings";
 
 const text = t.ustalar;
 const demo = dataMode === "demo";
+const PLACE: RoomInput = { widths: [0, 0, 0], heights: [2500, 2500, 2500], ceiling: 2700, depth: 600, mount: "wall-to-wall", sections: ["shelves"], doors: true };
 
 export function MakersPage() {
   return (
@@ -40,12 +43,12 @@ export function MakersPage() {
         <section id="demo" className="bg-graphite text-paper">
           <div className="page-x grid gap-x-16 gap-y-10 py-20 md:grid-cols-[1fr_1.3fr] md:py-32">
             <div>
-              <h2 className="text-poster">{text.form.title}</h2>
+              <h2 className="text-title lg:text-poster">{demo ? text.form.titleDemo : text.form.title}</h2>
               <p className="mt-6 max-w-[40ch] text-lg">{demo ? text.form.textDemo : text.form.text}</p>
               <ButtonLink href={PAGES.cabinet.href} tone="light" className="mt-7 min-h-13 px-7 text-lg">
                 {text.hero.cabinet}
               </ButtonLink>
-              <BusiestSheet />
+              <BusySheet rank={0} className="mt-12 max-md:hidden" />
             </div>
             <DemoForm />
           </div>
@@ -73,8 +76,8 @@ function Hero() {
           <ButtonLink href={PAGES.cabinet.href} tone={demo ? "light" : "ghost"} className="min-h-13 px-7 text-lg max-sm:w-full">
             {text.hero.cabinet}
           </ButtonLink>
-          <ButtonLink href="#demo" tone={demo ? "ghost" : "light"} className={cx("min-h-13 px-7 text-lg max-sm:w-full", !demo && "-order-1")}>
-            {text.hero.demo}
+          <ButtonLink href={demo ? "#hisob" : "#demo"} tone={demo ? "ghost" : "light"} className={cx("min-h-13 px-7 text-lg max-sm:w-full", !demo && "-order-1")}>
+            {demo ? text.hero.proof : text.hero.demo}
           </ButtonLink>
         </div>
       </div>
@@ -85,7 +88,7 @@ function Hero() {
         sizes="100vw"
         priority
         cover
-        className="!relative aspect-[10/11] md:aspect-[16/9] lg:!absolute lg:inset-0 lg:-z-10 lg:aspect-auto"
+        className="!relative aspect-[10/9] md:aspect-[16/9] lg:!absolute lg:inset-0 lg:-z-10 lg:aspect-auto"
       />
       <p className="px-5 py-3 text-sm lg:absolute lg:bottom-2 lg:right-28 lg:px-2 lg:py-0.5">{text.hero.caption(shared, saved)}</p>
     </section>
@@ -96,24 +99,41 @@ function Change() {
   return (
     <section className="page-x py-20 md:py-32">
       <h2 className="text-title">{text.change.title}</h2>
-      <div className="mt-10 md:mt-16">
-        <div aria-hidden className="hidden gap-x-10 pb-3 text-graphite-soft md:grid md:grid-cols-[1.1fr_1fr_1.5fr]">
-          <span />
-          <span>{text.change.now}</span>
-          <span>{text.change.then}</span>
-        </div>
-        <dl>
-          {text.change.rows.map(({ topic, now, then }) => (
-            <div key={topic} className="grid gap-x-10 gap-y-2 border-t border-graphite py-6 md:grid-cols-[1.1fr_1fr_1.5fr] md:items-baseline md:py-8">
-              <dt className="display text-head md:text-title">{topic}</dt>
-              <dd className="text-graphite-soft">
-                <span className="font-medium md:sr-only">{text.change.now}: </span>
+      <dl className="mt-10 md:mt-16">
+        {text.change.rows.map(({ topic, now, then, proof }) => (
+          <div key={topic} className="grid gap-x-14 gap-y-6 border-t border-graphite py-8 md:grid-cols-[1.2fr_1fr] md:py-10">
+            <div>
+              <dt className="display text-title">{topic}</dt>
+              <dd className="mt-4 text-lg text-graphite-soft">
+                <span className="font-medium">{text.change.now}: </span>
                 {now}
               </dd>
-              <dd className="text-xl font-medium leading-snug md:text-2xl">
+              <dd className="mt-1 max-w-[44ch] text-xl font-medium leading-snug">
                 <span className="sr-only">{text.change.then}: </span>
                 {then}
               </dd>
+            </div>
+            <dd className="self-center">
+              <Proof kind={proof} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function Questions() {
+  const kinds = readyKinds.map((kind) => t.engine.kinds[kind].toLowerCase()).join(", ");
+  return (
+    <section className="bg-paper-deep">
+      <div className="page-x grid gap-x-16 gap-y-10 py-20 md:grid-cols-[1fr_1.6fr] md:py-28">
+        <h2 className="text-title">{text.questions.title}</h2>
+        <dl className="divide-y divide-line">
+          {text.questions.items.map(({ q, a }) => (
+            <div key={q} className="py-6 first:pt-0 last:pb-0">
+              <dt className="text-xl font-semibold">{q}</dt>
+              <dd className="mt-2 max-w-[58ch] text-lg">{typeof a === "string" ? a : a(kinds, demo)}</dd>
             </div>
           ))}
         </dl>
@@ -122,36 +142,73 @@ function Change() {
   );
 }
 
-function Questions() {
-  const kinds = readyKinds.map((kind) => t.engine.kinds[kind].toLowerCase()).join(", ");
-  return (
-    <section className="page-x pb-20 md:pb-32">
-      <h2 className="text-title">{text.questions.title}</h2>
-      <dl className="mt-10 gap-x-20 gap-y-9 md:mt-14 md:grid md:grid-cols-2 max-md:space-y-9">
-        {text.questions.items.map(({ q, a }) => (
-          <div key={q}>
-            <dt className="text-xl font-semibold">{q}</dt>
-            <dd className="mt-2 max-w-[52ch] text-lg">{typeof a === "string" ? a : a(kinds, demo)}</dd>
-          </div>
+/** Not described but shown: every number here is read from the engine. */
+function Proof({ kind }: { kind: (typeof text.change.rows)[number]["proof"] }) {
+  const example = EXAMPLES[0];
+  if (kind === "size") {
+    // Any three readings, the engine takes the smallest one.
+    const readings: [number, number, number] = [1858, 1851, 1846];
+    const { width } = fitToRoom({ ...PLACE, widths: readings });
+    const least = width + WALL_FIT_GAP_MM;
+    return (
+      <ul className="text-measure">
+        {readings.map((mm) => (
+          <li key={mm} className={cx("flex items-center gap-3 py-1.5", mm !== least && "opacity-55")}>
+            <span aria-hidden className="flex items-center" style={{ width: `${(mm / readings[0]) * 52}%` }}>
+              <span className="h-3 w-0.5 bg-current" />
+              <span className="h-0.5 grow bg-current" />
+              <span className="h-3 w-0.5 bg-current" />
+            </span>
+            <span className={cx("whitespace-nowrap text-lg", mm === least && "font-semibold")}>
+              {formatMm(mm)}
+              {mm === least ? `, ${text.proofs.taken}` : null}
+            </span>
+          </li>
         ))}
-      </dl>
-    </section>
+      </ul>
+    );
+  }
+  if (kind === "parts")
+    return (
+      <ul>
+        {partRows(buildFurniture(example.spec), SELECTION).slice(0, 3).map(({ no, name, item }) => (
+          <li key={no} className="grid grid-cols-[2rem_1fr_auto_4.5rem] gap-x-3 border-b border-line py-2.5 text-lg last:border-0">
+            <span className="font-semibold">{no}</span>
+            <span>{name}</span>
+            <span className="font-semibold">
+              {formatNumber(item.cutA)} × {formatNumber(item.cutB)}
+            </span>
+            <span className="text-right">{text.proofs.pieces(item.qty)}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  if (kind === "sheet") return <BusySheet rank={1} className="max-w-md" />;
+  const at = ORDER_STATUSES.indexOf("cut");
+  return (
+    <ol className="grid grid-cols-2 gap-x-6 gap-y-2 text-lg sm:grid-cols-3">
+      {ORDER_STATUSES.map((status, i) => (
+        <li key={status} className={cx("border-t-4 pt-2", i <= at ? "border-graphite" : "border-line text-graphite-soft", i === at && "font-semibold")}>
+          {t.configurator.status.statuses[status].title}
+        </li>
+      ))}
+    </ol>
   );
 }
 
-/** The shared sheet that serves the most orders, large enough to read. */
-function BusiestSheet() {
+/** Shared sheets that serve the most orders come first. Shown large enough to read. */
+function BusySheet({ rank, className }: { rank: number; className?: string }) {
   const sheets = savingsOf(FIRST_CHOICE).together.flatMap(({ material, nest }) =>
     nest.sheets.map(({ placements }) => ({ material, sheet: nest.sheet, placements, orders: [...new Set(placements.map((p) => p.orderRef))].sort() })),
   );
-  const most = Math.max(...sheets.map(({ orders }) => orders.length));
-  const index = sheets.findIndex(({ orders }) => orders.length === most);
-  const { material, sheet, placements, orders } = sheets[index]!;
-  const list = orders.join(", ");
+  const chosen = [...sheets].sort((a, b) => b.orders.length - a.orders.length)[rank]!;
+  const { material, sheet, placements } = chosen;
+  const index = sheets.indexOf(chosen) + 1;
+  const list = chosen.orders.join(", ");
   return (
-    <figure className="mt-12 max-md:hidden">
-      <SheetMap sheet={sheet} placements={placements} grain={MATERIALS[material].grain} label={text.savings.sheet(index + 1, t.engine.materials[material], list)} />
-      <figcaption className="mt-3 text-paper/75">{text.form.sheetCaption(index + 1, list)}</figcaption>
+    <figure className={className}>
+      <SheetMap large sheet={sheet} placements={placements} grain={MATERIALS[material].grain} label={text.savings.sheet(index, t.engine.materials[material], list)} />
+      <figcaption className="mt-3 text-base opacity-75">{text.form.sheetCaption(index, list)}</figcaption>
     </figure>
   );
 }
