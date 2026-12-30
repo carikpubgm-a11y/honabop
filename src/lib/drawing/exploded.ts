@@ -1,0 +1,122 @@
+import { MATERIALS, offsetAt, type Drawing, type Drawings, type HardwareItem, type HardwarePlace, type NumberedPart, type Vec3 } from "@/lib/contracts";
+import { boxesOf, isRound, letterOf } from "@/lib/explode/shapes";
+import { t } from "@/lib/i18n";
+import { placeBubbles, type BubbleWish } from "./bubbles";
+import { INK, LINE, MEASURE, PAPER, Sheet, n, path, scaleText } from "./svg";
+import { cornersOf, facesOf, hull, look, paintOrder, parallelView, solidOf, type Point, type Solid } from "./view";
+
+export const YAW = (28 * Math.PI) / 180;
+export const PITCH = (17 * Math.PI) / 180;
+/** Around the furniture, for bubbles that stand beside it. */
+const MARGIN = 9;
+const HEIGHT = 158;
+export const BUBBLE = 3.3;
+
+/** Light on the three faces that are seen. */
+const SHADE = { "y+": 1, "z+": 0.95, "x+": 0.84 } as const;
+export const shade = (hex: string, k: number) =>
+  `#${[1, 3, 5].map((i) => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, "0")).join("")}`;
+
+export const colorOf = (row: NumberedPart | undefined) => (row?.material ? MATERIALS[row.material].color : "#b4b8bb");
+
+const add = (p: readonly number[], o: readonly number[]): Vec3 => [p[0]! + o[0]!, p[1]! + o[1]!, p[2]! + o[2]!];
+
+export const exploded: Drawings["exploded"] = ({ build, parts, plan }, options = {}): Drawing => {
+  const { t: share = 1, highlight } = options;
+  const rowOf = new Map(parts.flatMap((row) => row.partIds.map((id) => [id, row] as const)));
+  const offset = (id: string) => (plan.moves[id] ? offsetAt(plan.moves[id], share) : ([0, 0, 0] as const));
+
+  const boards = build.parts.filter((p) => rowOf.has(p.id));
+  const partIds = new Set(boards.map((p) => p.id));
+  const places = new Map<string, { item: HardwareItem; place: HardwarePlace }>();
+  const solids: Solid[] = boards.map((p) => solidOf(p.id, p, offset(p.id)));
+  for (const item of build.hardwareItems)
+    for (const place of item.places) {
+      places.set(place.id, { item, place });
+      for (const box of boxesOf(item, place)) solids.push(solidOf(place.id, box, offset(place.id)));
+    }
+
+  // Paper millimetres: measure at 1:1, then choose the scale that fills the sheet.
+  const flat = parallelView(YAW, PITCH, 1);
+  const extent = (points: Point[]) => {
+    const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
+    return points.length ? { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) } : { x: 0, y: 0, w: 1, h: 1 };
+  };
+  const real = extent(solids.flatMap((s) => cornersOf(s).map((c) => flat.project(c))));
+  const denominator = Math.max(2, Math.ceil(Math.max(real.w / (PAPER.width - 2 * MARGIN), real.h / (HEIGHT - 2 * MARGIN))));
+  const scale = 1 / denominator;
+  const width = PAPER.width;
+  const height = Math.min(HEIGHT, real.h * scale + 2 * MARGIN);
+  const [dx, dy] = [(width - real.w * scale) / 2 - real.x * scale, (height - real.h * scale) / 2 - real.y * scale];
+  const base = parallelView(YAW, PITCH, scale);
+  const view = {
+    ...base,
+    project: (p: Vec3): Point => {
+      const [x, y] = base.project(p);
+      return [x + dx, y + dy];
+    },
+  };
+
+  const sheet = new Sheet();
+  const { order } = paintOrder(solids, view);
+  for (const { solid } of order) {
+    const row = rowOf.get(solid.id);
+    if (row && partIds.has(solid.id)) {
+      const on = row.no === highlight;
+      const color = on ? "#6f90f2" : colorOf(row);
+      const open = `<g data-part="${solid.id}" data-no="${row.no}" stroke="${INK}" stroke-width="${n(LINE * 0.62)}" stroke-linejoin="round">`;
+      if (row.role === "metal") sheet.add(`${open}${rod(solid, color)}</g>`);
+      else {
+        const faces = facesOf(solid, view).map(({ key, corners }) => `<path d="${path(corners.map((c) => view.project(c)))}" fill="${shade(color, SHADE[key as keyof typeof SHADE] ?? 0.9)}"/>`);
+        sheet.add(open + faces.join("") + "</g>");
+      }
+      continue;
+    }
+    const { item, place } = places.get(solid.id)!;
+    sheet.add(`<g data-place="${solid.id}" data-key="${item.key}">${isRound(item.type) ? fastener(item, place, offset(solid.id)) : fitting(solid)}</g>`);
+  }
+
+  // Numbers. A place in front of a board hides it too, so the picture is looked at as a whole.
+  const seen = look(order, { x: 0, y: 0, w: width, h: height }, 0.5);
+  const numbers: BubbleWish[] = parts.map((row) => ({ key: `n${row.no}`, ids: row.partIds, radius: BUBBLE }));
+  const letters: BubbleWish[] = build.hardwareItems.map((item, i) => ({ key: `h${letterOf(i)}`, ids: item.places.map((p) => p.id), radius: BUBBLE * 0.9 }));
+  const { bubbles } = placeBubbles(seen, numbers);
+  for (const { key, id, x, y, radius, target } of bubbles) {
+    const no = Number(key.slice(1));
+    sheet.bubble(String(no), x, y, radius, { target, label: { no, partId: id }, data: ` data-no="${no}"` });
+  }
+  void letters;
+  sheet.text(scaleText(denominator), width, height - 2, { anchor: "end", color: "#565b61", weight: 560 });
+  return sheet.done(width, height, scale, t.explode.drawing.exploded(boards.length));
+
+  function rod({ min, max }: Solid, color: string) {
+    const c = [0, 1, 2].map((i) => (min[i]! + max[i]!) / 2);
+    const long = [0, 1, 2].reduce((best, i) => (max[i]! - min[i]! > max[best]! - min[best]! ? i : best), 0);
+    const [u, v] = [0, 1, 2].filter((i) => i !== long) as [number, number];
+    const ring = (end: number) =>
+      Array.from({ length: 12 }, (_, k) => {
+        const p = [...c];
+        p[long] = end;
+        p[u] = c[u]! + ((max[u]! - min[u]!) / 2) * Math.cos((k * Math.PI) / 6);
+        p[v] = c[v]! + ((max[v]! - min[v]!) / 2) * Math.sin((k * Math.PI) / 6);
+        return view.project(p as unknown as Vec3);
+      });
+    const near = ring(max[long]!);
+    return `<path d="${path(hull([...ring(min[long]!), ...near]))}" fill="${color}"/><path d="${path(near)}" fill="${shade(color, 0.75)}"/>`;
+  }
+
+  /** At 1:25 a screw is a line two millimetres long with a thicker head. */
+  function fastener(item: HardwareItem, place: HardwarePlace, o: Vec3) {
+    const at = (mm: number) => view.project(add(place.at, add(o, [place.axis[0] * mm, place.axis[1] * mm, place.axis[2] * mm])));
+    const thick = Math.max(0.28, item.diameter * scale);
+    const head = item.type === "dowel" ? "" : `<path d="${path([at(0), at(Math.max(4, thick / scale / 2))], false)}" stroke-width="${n(thick * 2)}"/>`;
+    return `<g stroke="${item.type === "dowel" ? "#a8763f" : "#4b5157"}"><path d="${path([at(0), at(item.length)], false)}" stroke-width="${n(thick)}"/>${head}</g>`;
+  }
+
+  function fitting(solid: Solid) {
+    return facesOf(solid, view)
+      .map(({ key, corners }) => `<path d="${path(corners.map((c) => view.project(c)))}" fill="${shade("#aeb4b8", SHADE[key as keyof typeof SHADE] ?? 0.9)}" stroke="${INK}" stroke-width=".12"/>`)
+      .join("");
+  }
+};
+void MEASURE;
