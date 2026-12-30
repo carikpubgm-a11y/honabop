@@ -21,7 +21,7 @@ const ALL: Sample[] = [
     slug: "devordan-devorgacha-oq",
     title: "Devordan devorgacha oq shkaf",
     text: "Tokchaga oʻrnatiladi va devor rangida yoʻqolib ketadi. Eni aniq joyida oʻlchanadi.",
-    room: "terracotta",
+    room: "light",
     style: "sokin",
     spec: { width: 2700, height: 2500, depth: 600, sections: ["rail", "drawers", "shelves"], doors: true, mount: "wall-to-wall" },
     selection: { tier: "economy", variant: 1 },

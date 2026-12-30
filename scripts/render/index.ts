@@ -17,8 +17,9 @@ import path from "node:path";
 import type { RenderEntry } from "@/content/renders";
 import { allShots } from "./shots";
 
-/** Raise when the look of the Python side changes on purpose: everything is made again. */
-const LOOK = 7;
+/** Raise one when the look of its Python side changes on purpose: those pictures are made again. */
+const LOOKS = { room: 8, apart: 8, material: 7 };
+const lookOf = (id: string) => (id.startsWith("material-") ? LOOKS.material : id.includes("-ajratilgan") ? LOOKS.apart : LOOKS.room);
 
 const root = path.resolve(import.meta.dirname, "../..");
 const cache = path.join(import.meta.dirname, ".cache");
@@ -57,7 +58,7 @@ for (const shot of shots) {
     process.exitCode = 1;
     continue;
   }
-  const hash = createHash("sha256").update(`${LOOK}\n${json}`).digest("hex").slice(0, 16);
+  const hash = createHash("sha256").update(`${lookOf(shot.id)}\n${json}`).digest("hex").slice(0, 16);
   const done = readJson<Record<string, string>>(manifestFile, {})[shot.id] === hash;
   if (flags.has("--list")) {
     console.log(`${done ? "ready  " : "to make"} ${shot.id}`);

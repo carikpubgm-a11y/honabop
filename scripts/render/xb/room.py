@@ -14,7 +14,7 @@ STYLES = {
     "terracotta": dict(wall="#c99580", wall2="#bd846d", floor=("herringbone", "floor-oak", 0.4), ceiling="#f1e6da", rug="#ecdfcb", rug2="#a9512f", curtain="#efe3d0", trim="#c48d77", sun=(4.2, "#ffe6cb", 29), sky=(1.0, "#e9e9e6"), seat="#e7d8c1", accent="#7a3b28", exposure=0.0),
     "sage": dict(wall="#a7ad98", floor=("planks", "floor-oak", 0.42), ceiling="#f0efe7", rug="#e9e5d6", rug2="#7f8f78", curtain="#f0ede2", trim="#a7ad98", panels=True, sun=(3.2, "#fff2df", 42), sky=(1.0, "#e2ebee"), seat="#cfc6b0", accent="#5f7059", exposure=0.0),
     "night": dict(wall="#65707b", floor=("planks", "walnut", 0.4), ceiling="#b4b8bc", rug="#8b8d90", rug2="#39434d", curtain="#8f959b", trim="#65707b", sun=(0.0, "#a8c0e0", 25), sky=(0.55, "#8fa9d0"), seat="#8a6f5a", accent="#a0643f", glow=5.0, exposure=0.75),
-    "loft": dict(wall="concrete", floor=("planks", "walnut", 0.45), ceiling="#b9b6b0", rug="#c9c3b7", rug2="#54504a", curtain="#d8d3c8", trim="#2b2d30", loft=True, sun=(3.6, "#ffe9cf", 34), sky=(1.25, "#dbe6f0"), seat="#7d4f33", accent="#2b2d30", exposure=0.6),
+    "loft": dict(wall="concrete", floor=("planks", "walnut", 0.45), ceiling="#b9b6b0", rug="#c9c3b7", rug2="#54504a", curtain="#d8d3c8", trim="#2b2d30", loft=True, sun=(3.6, "#ffe9cf", 34), sky=(1.25, "#dbe6f0"), seat="#7d4f33", accent="#2b2d30", blanket="#a08a72", exposure=0.6),
 }
 
 
@@ -337,13 +337,13 @@ class Room:
     def put_pouf(self, rng):
         # Beside the furniture, so that no door opens on to it.
         x = -140 if self.left else self.w + 140
-        pouf(x, self.d + rng.uniform(700, 900), rng, self.style["seat"], self.style["accent"])
+        pouf(x, self.d + rng.uniform(700, 900), rng, self.style["seat"], self.style.get("blanket", self.style["accent"]))
 
     def put_bench(self, rng):
         w = 1050
         # On the window side, clear of the fronts the camera looks at.
         x = -400 - w * 0.35 if self.left else self.w + 400 - w * 0.65
-        bench(x, self.d + 620, w, rng, self.style["seat"], self.style["accent"])
+        bench(x, self.d + 620, w, rng, self.style["seat"], self.style.get("blanket", self.style["accent"]))
 
     def put_chair(self, rng):
         desk = self.scene["kind"] == "desk"
@@ -514,14 +514,22 @@ def rug(x, z, w, d, color, other, rng):
     base = n.blend(1.0, base, n.add("CombineColor", {0: shade_, 1: shade_, 2: shade_}).outputs[0], "MULTIPLY")
     n.set(Base_Color=base, Roughness=1.0, Specular_IOR_Level=0.05, Sheen_Weight=0.4)
     n.bump(n.math("SUBTRACT", 1.0, loops), 1.6, 0.6)
-    r = 10
+    # The rim is narrow: a wide one, seen from low, bends the pattern near the edge.
+    def spots(length, count):
+        return [0, 7] + [7 + (length - 14) * k / (count - 2) for k in range(1, count - 2)] + [length - 7, length]
+
+    us, vs = spots(w, 60), spots(d, 40)
 
     def at(i, j):
-        a, b = j / 60 * w, i / 40 * d
-        lift = 13 * min(1, min(a, w - a) / r * 0.5 + 0.35, min(b, d - b) / r * 0.5 + 0.35)
+        a, b = us[j], vs[i]
+        lift = 5 if i in (0, 40) or j in (0, 60) else 12
         return (x + a + 3 * math.sin(b / 210), lift + 1.2 * math.sin(a / 170) * math.sin(b / 230), z + b + 4 * math.sin(a / 260))
 
-    grid("rug", 41, 61, at, n.material, (w, d))
+    flat = grid("rug", 41, 61, at, n.material, (w, d)).data
+    layer = flat.uv_layers.active.data
+    for loop in flat.loops:
+        i, j = divmod(loop.vertex_index, 61)
+        layer[loop.index].uv = (us[j], vs[i])
     fringe = mat.cloth(mix(color, "#ffffff", 0.25), 30)
     m = int(d / 14)
     for side, sx in ((-1, x), (1, x + w)):
@@ -657,14 +665,16 @@ def chair(x, z, rng, color, turn, armchair):
     back = 400 if armchair else 370
     # Built around the origin, the back of the chair towards the viewer.
     for sx in (-1, 1):
-        for sz in (-1, 1):
+        for sz in (1,) if armchair else (-1, 1):
             tube("leg", [(sx * (w / 2 - 30), seat - 40, sz * (d / 2 - 40)), (sx * (w / 2 - 6), 0, sz * (d / 2 - 4))], 15, timber, radii=[1.1, 0.72])
         tube("post", [(sx * (w / 2 - 28), seat - 40, d / 2 - 42), (sx * (w / 2 - 18), seat + back * 0.6, d / 2 + 10), (sx * (w / 2 - 26), seat + back, d / 2 + 52)], 14, timber, radii=[1.1, 1, 0.8])
         if armchair:
             tube("arm", [(sx * (w / 2 - 6), seat + 190, d / 2), (sx * (w / 2 + 2), seat + 205, 0), (sx * (w / 2 - 6), seat + 200, -d / 2 + 60)], 17, timber)
-            tube("arm post", [(sx * (w / 2 - 10), seat - 40, -d / 2 + 70), (sx * (w / 2 - 4), seat + 200, -d / 2 + 76)], 13, timber)
+            # Arm and front leg are one piece of wood.
+            tube("arm post", [(sx * (w / 2 - 4), seat + 200, -d / 2 + 74), (sx * (w / 2 - 4), seat - 40, -d / 2 + 56), (sx * (w / 2 + 2), 0, -d / 2 + 26)], 15, timber, radii=[0.9, 1.1, 0.72])
     for sz in (-1, 1):
-        wood_box("rail", -w / 2 + 30, seat - 66, sz * (d / 2 - 40) - 11, w - 60, 44, 22, timber, 4, rng.random())
+        reach = 10 if armchair and sz < 0 else 30
+        wood_box("rail", -w / 2 + reach, seat - 66, sz * (d / 2 - (54 if reach == 10 else 40)) - 11, w - 2 * reach, 44, 22, timber, 4, rng.random())
     soft_box("seat", -w / 2 + 14, seat - 26, -d / 2 + 14, w - 28, 74 if not armchair else 130, d - 40, skin, 30, 5, rng.random() * 40, 14)
 
     def at(i, j):

@@ -1,4 +1,4 @@
-import { FURNITURE_KINDS, KIND_SLUGS, MATERIALS, kindOf, type Design, type FurnitureKind, type MaterialId, type Vec3 } from "@/lib/contracts";
+import { FURNITURE_KINDS, KIND_SLUGS, MATERIALS, kindOf, type Design, type FurnitureKind, type MaterialId } from "@/lib/contracts";
 import { samples } from "@/content/samples";
 import { explode } from "@/lib/explode";
 import { SHAPES, emberScene, madeOf, roomScene, swatchScene, type RoomOptions, type Scene } from "@/lib/scene";
@@ -44,7 +44,7 @@ const FACES: Record<FurnitureKind, string> = {
   tv: "tokchali-tv-devor",
   bookcase: "uy-kutubxonasi",
   desk: "ish-stoli-tortmali",
-  kitchen: "kichik-oq-oshxona",
+  kitchen: "yashil-oshxona",
 };
 
 /** The wardrobe of the story on the front page. Its pictures (`bosh-*`) are made by the front page itself, with its own camera. */
