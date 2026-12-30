@@ -95,7 +95,7 @@ export function Planner() {
     <fieldset className="flex gap-1.5">
       <legend className="sr-only">{text.add.legend}</legend>
       {empty ? null : (
-      <button type="button" onClick={() => setSheet("furniture")} className="min-h-11 whitespace-nowrap rounded-md bg-graphite px-4 font-semibold text-paper hover:bg-graphite-deep max-lg:grow lg:min-h-12 lg:px-5">
+      <button type="button" onClick={() => setSheet("furniture")} className="min-h-11 whitespace-nowrap rounded-md bg-graphite px-2 font-semibold text-paper hover:bg-graphite-deep max-lg:grow max-lg:text-[15px] min-[380px]:px-3 lg:min-h-12 lg:px-5">
         + {text.add.furniture}
       </button>
       )}
@@ -106,8 +106,8 @@ export function Planner() {
           [text.add.window, () => addWall("window")],
         ] as const
       ).slice(empty ? 1 : 0).map(([label, onClick]) => (
-        <button key={label} type="button" onClick={onClick} className="min-h-11 rounded-md bg-paper-deep px-2.5 font-semibold hover:bg-line min-[380px]:px-3 lg:min-h-12 lg:bg-paper lg:px-4 lg:outline lg:outline-line lg:hover:bg-white">
-          <span aria-hidden className="max-lg:hidden">+ </span>
+        <button key={label} type="button" onClick={onClick} className="min-h-11 whitespace-nowrap rounded-md bg-paper-deep px-1.5 font-semibold hover:bg-line max-lg:grow max-lg:text-[15px] min-[380px]:px-2 lg:min-h-12 lg:bg-paper lg:px-4 lg:outline lg:outline-line lg:hover:bg-white">
+          <span aria-hidden>+ </span>
           {label}
         </button>
       ))}

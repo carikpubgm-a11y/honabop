@@ -1,5 +1,8 @@
 import type { OrderStatus } from "@/lib/contracts";
 
+/** "Oq LDSP" in the middle of a sentence. */
+const lower = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
+
 export const hisobim = {
   metaTitle: "Hisobim",
   metaDescription: "Saqlangan mebellaringiz, xona rejalaringiz va buyurtmalaringiz holati.",
@@ -10,7 +13,7 @@ export const hisobim = {
   deviceMore: "Bu haqda batafsil",
   blocked: "Brauzer saqlashga ruxsat bermadi, shuning uchun bu yerda hech narsa turmaydi.",
   failed: "Saqlanmadi: brauzer xotirasi toʻlgan yoki yopiq.",
-  count: (n: number, max: number) => `${max} ta joydan ${n} tasi band`,
+  count: (n: number, max: number) => `${n} ta mebel saqlangan, ${max} tagacha mumkin`,
   full: (max: number) => `${max} ta joy toʻldi. Nusxa olish uchun bittasini oʻchiring.`,
   unfinished: "saqlanmagan",
   pick: (name: string) => `${name}ni tanlash`,
@@ -30,7 +33,7 @@ export const hisobim = {
     save: "Saqlab qoʻyish",
     removed: (name: string) => `${name} oʻchirildi.`,
     undo: "Qaytarish",
-    changed: (date: string) => `oxirgi oʻzgarish ${date}`,
+    changed: (date: string) => `Oxirgi oʻzgarish: ${date}`,
     price: "Narxi",
     broken: "Bu mebel hozirgi qoidalar bilan yasalmaydi.",
   },
@@ -51,8 +54,9 @@ export const hisobim = {
     days: "Tayyor boʻladi",
     cheapest: "eng arzoni",
     fastest: "eng tezi",
-    cheaper: "arzonroq",
-    faster: "tezroq",
+    cheaper: (sum: string) => `${sum} soʻm arzon`,
+    faster: (days: number) => `${days} kun tez`,
+    body: (name: string) => `korpusi ${lower(name)}`,
     parts: { rail: "ilgich", shelf: "tokcha", drawer: "tortma" },
     more: (sum: string) => `+${sum} soʻm`,
   },
@@ -86,7 +90,16 @@ export const hisobim = {
     forget: "Roʻyxatdan olish",
     details: "Batafsil",
     see: "Buyurtmani koʻrish",
-    now: (number: string, status: string) => `${number}: ${status}`,
+    /** Title of the page. The number is for the maker, what is happening is for the customer. */
+    now: {
+      new: (what: string) => `${what} buyurtmangiz yuborildi`,
+      accepted: (what: string) => `${what} buyurtmangiz qabul qilindi`,
+      cut: (what: string) => `${what}: detallari kesildi`,
+      assembled: (what: string) => `${what} yigʻildi`,
+      delivering: (what: string) => `${what} yoʻlda`,
+      installed: (what: string) => `${what} oʻrnatildi`,
+    } satisfies Record<OrderStatus, (what: string) => string>,
+    number: (number: string) => `Buyurtma ${number}`,
     after: (what: string) => `Keyingisi: ${what}`,
     next: {
       new: "",

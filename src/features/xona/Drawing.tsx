@@ -223,7 +223,7 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
       ))}
     </g>
   );
-  const beside = small || print || chosen ? null : namesBeside(plan, bodies, problems, u);
+  const beside = print || chosen ? null : namesBeside(plan, bodies, problems, u, small ? 0 : BADGE);
 
   return (
     <g>
@@ -294,7 +294,6 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
             ) : (
               <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} rx={2 * u} fill={`url(#${uid}own)`} stroke={INK} strokeOpacity="0.55" strokeWidth={1.2 * u} strokeDasharray={`${7 * u} ${4 * u}`} />
             )}
-            {on ? <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill="none" stroke="#fff" strokeWidth={11 * u} /> : null}
             <rect
               x={rect.x}
               y={rect.y}
@@ -302,7 +301,7 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
               height={rect.h}
               fill="transparent"
               stroke={state === "error" && !small ? RED : INK}
-              strokeWidth={(on ? 5 : state === "error" && !small ? 3 : print ? 1.6 : small ? 0.8 : 1.2) * u}
+              strokeWidth={(state === "error" && !small ? 3 : print ? 1.6 : small ? 0.8 : 1.2) * u}
             />
             {interactive ? (
               <rect
@@ -324,18 +323,25 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
       {low === order.length ? sunlight : null}
 
       <Walls plan={plan} wall={wall} u={u} print={print} />
+      {/* Over the walls, so that a piece at a wall does not grow into it. */}
+      {chosen && !print ? (
+        <g fill="none" pointerEvents="none">
+          <rect x={chosen.rect.x - 1.25 * u} y={chosen.rect.y - 1.25 * u} width={chosen.rect.w + 2.5 * u} height={chosen.rect.h + 2.5 * u} rx={u} stroke="#fff" strokeWidth={2.5 * u} />
+          <rect x={chosen.rect.x + 1.25 * u} y={chosen.rect.y + 1.25 * u} width={chosen.rect.w - 2.5 * u} height={chosen.rect.h - 2.5 * u} stroke={wrong.get(chosen.id) === "error" ? RED : INK} strokeWidth={2.5 * u} />
+        </g>
+      ) : null}
 
       <g pointerEvents="none">
         {small ? null : problems.map((problem, i) => (problem.area ? <Wrong key={i} area={problem.area} fill={`url(#${uid}${problem.level === "warning" ? "tight" : "wrong"})`} u={u} soft={problem.level === "warning"} tight={problem.code === "passage" || problem.code === "overlap" ? problem.has : undefined} bodies={bodies} /> : null))}
         {lines.map(({ axis, at }) => (
           <path key={`${axis}${at}`} d={axis === "x" ? `M${at} 0V${L}` : `M0 ${at}H${W}`} stroke={BLUE} strokeWidth={1.4 * u} strokeDasharray={`${5 * u} ${4 * u}`} />
         ))}
+        {beside?.map(({ name, x, y }) => <Plate key={`${name}${x}${y}`} name={name} x={x} y={y} u={u} />)}
         {small ? bodies.map((body) => <Name key={body.id} body={body} u={u} />) : (
           <>
             {bodies.map((body) => (
               <Label key={body.id} body={body} n={number.get(body.id)!} u={u} print={print} words={!print} />
             ))}
-            {beside?.map(({ name, x, y }) => <Plate key={`${name}${x}${y}`} name={name} x={x} y={y} u={u} />)}
             {chosen && !print ? <Gaps plan={plan} body={chosen} u={u} /> : null}
           </>
         )}
@@ -476,6 +482,8 @@ function Plate({ name, x, y, u, stands = false }: { name: string; x: number; y: 
 function nameIn({ name, rect }: Body, u: number, badge: number): "lies" | "stands" | null {
   const long = wordWidth(name) + 2 * PLATE.edge;
   const [w, h] = [rect.w / u, rect.h / u];
+  // In a small picture a plate as wide as its piece hides it: turned, it leaves something to see.
+  if (badge === 0 && w * 0.8 < long && w > PLATE.h + 8 && h * 0.9 > long) return "stands";
   if (w > long && h > PLATE.h + 2 + badge) return "lies";
   return w > PLATE.h + 2 && h > long + 2 + badge ? "stands" : null;
 }
@@ -488,16 +496,16 @@ function Name({ body, u, badge = 0 }: { body: Body; u: number; badge?: number })
 }
 
 /** Names that do not fit on their pieces stand next to them, on free floor. */
-function namesBeside(plan: Plan, bodies: Body[], problems: Problem[], u: number): { name: string; x: number; y: number }[] {
+function namesBeside(plan: Plan, bodies: Body[], problems: Problem[], u: number, badge: number): { name: string; x: number; y: number }[] {
   const doors = plan.openings.filter(({ kind }) => kind === "door").map((door) => alongWall(plan, door.wall, door.offset, door.width, swingOf(door) === "out" ? 0 : door.width));
   const taken = [...bodies.map(({ rect }) => rect), ...doors, ...problems.flatMap(({ area }) => area ?? [])];
   const list: { name: string; x: number; y: number }[] = [];
   for (const body of bodies) {
-    if (nameIn(body, u, BADGE)) continue;
+    if (nameIn(body, u, badge)) continue;
     const { name, rect } = body;
     const [w, h, away] = [(wordWidth(name) + 2 * PLATE.edge) * u, PLATE.h * u, 9 * u];
     const [x, y] = [rect.x + rect.w / 2, rect.y + rect.h / 2];
-    const places = [[right(rect) + away + w / 2, y], [x, rect.y - away - h / 2], [x, bottom(rect) + away + h / 2], [rect.x - away - w / 2, y]] as const;
+    const places = [[right(rect) + away + w / 2, y], [x, rect.y - away - h / 2], [x, bottom(rect) + away + h / 2], [rect.x - away - w / 2, y], [right(rect) + away + w / 2, rect.y + h / 2], [rect.x - away - w / 2, rect.y + h / 2]] as const;
     const found = places
       .map(([cx, cy]) => ({ x: cx - w / 2, y: cy - h / 2, w, h }))
       .find((spot) => spot.x > 0 && spot.y > 0 && right(spot) < plan.width && bottom(spot) < plan.length && !taken.some((other) => hits(other, spot)));

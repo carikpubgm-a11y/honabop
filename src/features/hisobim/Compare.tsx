@@ -31,6 +31,12 @@ function Colour({ design: { spec, selection } }: { design: Design }) {
   );
 }
 
+/** The second colour beside the front, in the engine's words. */
+function bodyOf({ spec, selection }: Design): string | null {
+  const { body, front, door } = VARIANTS[selection.tier][selection.variant];
+  return (isWardrobe(spec) ? (door ?? front) : front) === body ? null : text.body(t.engine.materials[body]);
+}
+
 /** Two or three pieces measured against each other: drawn at one scale, then row by row. */
 export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: (PublicQuote | null)[]; onClear: () => void }) {
   const designs = pieces.map(({ design }) => design);
@@ -69,10 +75,10 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                 ))}
               </tr>
             ) : null}
-            <tr className={SCENE}>
+            <tr>
               <td className="w-40 max-lg:hidden" />
               {pieces.map(({ id, design }) => (
-                <th key={id} scope="col" className="px-2 pt-4 text-left align-bottom font-normal lg:px-4 lg:pt-8">
+                <th key={id} scope="col" className={cx(SCENE, "px-2 pt-4 text-left align-bottom font-normal lg:px-4 lg:pt-8")}>
                   <span className="block [--tall:11rem] lg:[--tall:21rem]">
                     <span className="@container grid items-end justify-items-start">
                       {twice && hasDoors(design) ? (
@@ -89,10 +95,10 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
               ))}
             </tr>
             {/* One floor under all of them. */}
-            <tr className="border-t-2 border-graphite">
+            <tr>
               <td className="max-lg:hidden" />
               {pieces.map(({ id, name }) => (
-                <td key={id} className="px-2 pb-4 pt-3 align-baseline lg:px-4">
+                <td key={id} className="border-t-2 border-graphite px-2 pb-4 pt-3 align-baseline lg:px-4">
                   <span className="display block text-[1.75rem] leading-none lg:text-head">{name}</span>
                 </td>
               ))}
@@ -110,7 +116,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                   </span>
                   <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                     <SamplePriceTag />
-                    {least !== null && quote && new Set(known).size > 1 ? <span className={cx(quote.total === least && "font-semibold")}>{quote.total === least ? (three ? text.cheapest : text.cheaper) : text.more(formatNumber(quote.total - least))}</span> : null}
+                    {least !== null && quote && new Set(known).size > 1 && (three || quote.total === least) ? <span className={cx(quote.total === least && "font-semibold")}>{quote.total === least ? (three ? text.cheapest : text.cheaper(formatNumber(Math.max(...known) - least))) : text.more(formatNumber(quote.total - least))}</span> : null}
                   </span>
                 </td>
               ))}
@@ -128,6 +134,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                       {fronts ? <Colour design={designs[i]!} /> : null}
                       {/* What is the same everywhere does not help to choose. */}
                       <span className={same ? "text-graphite-soft" : "font-semibold"}>{value}</span>
+                      {fronts && bodyOf(designs[i]!) ? <span className="text-graphite-soft">, {bodyOf(designs[i]!)}</span> : null}
                       {notes?.[i] ? <span className="ml-2 text-sm font-semibold">{notes[i]}</span> : null}
                     </td>
                   ))}

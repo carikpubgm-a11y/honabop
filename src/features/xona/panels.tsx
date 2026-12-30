@@ -266,7 +266,8 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
   const mine = room.problems.filter(({ bodies }) => bodies.includes(id));
   const gap = (side: keyof Gaps, className: string) => (
     <span className={cx("grid justify-items-center self-end lg:self-center", className)}>
-      <span aria-hidden className="text-center text-[13px] leading-tight text-graphite-soft">
+      {/* Both numbers beside the piece stand at one height, also when one of them says more. */}
+      <span aria-hidden className={cx("text-center text-[13px] leading-tight text-graphite-soft", (side === "left" || side === "right") && toDoor.some((one) => one === "left" || one === "right") && "lg:grid lg:min-h-[2.5em] lg:content-end")}>
         <span className={cx(toDoor.includes(side) && "max-lg:hidden")}>{text.edit.sides[side]}</span>
         {toDoor.includes(side) ? <span className="block font-medium text-graphite max-lg:first-letter:uppercase">{text.edit.toDoor}</span> : null}
       </span>

@@ -74,11 +74,12 @@ export function rowsOf(designs: readonly Design[], quotes: readonly (PublicQuote
   const { compare } = text;
   const days = quotes.map((quote) => quote?.leadDays ?? null);
   const fastest = Math.min(...days.map((value) => value ?? Infinity));
+  const second = Math.min(...days.map((value) => (value === null || value === fastest ? Infinity : value)));
   const differ = new Set(days).size > 1 && !days.includes(null);
   return [
     { name: compare.size, values: designs.map(sizeOf) },
     { name: compare.inside, values: designs.map(({ spec }) => insideOf(spec)) },
     { name: compare.material, values: designs.map(({ spec, selection }) => lookName(spec, selection)), fronts: true },
-    { name: compare.days, values: days.map((value) => (value === null ? "" : t.konstruktor.price.days(value))), notes: days.map((value) => (differ && value === fastest ? (designs.length > 2 ? compare.fastest : compare.faster) : null)) },
+    { name: compare.days, values: days.map((value) => (value === null ? "" : t.konstruktor.price.days(value))), notes: days.map((value) => (differ && value === fastest ? (designs.length > 2 ? compare.fastest : compare.faster(second - fastest)) : null)) },
   ];
 }

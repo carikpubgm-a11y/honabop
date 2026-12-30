@@ -103,7 +103,7 @@ export function View3d({ plan, inset, lite, label, selected, onSelect, className
             const one = numbers.get(id);
             return one ? (
               <button key={id} type="button" aria-label={one.name} aria-pressed={id === selected} onClick={() => onSelect(id)} className="absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center" style={{ left: x, top: y }}>
-                <Badge n={one.n} className={cx("outline-2", id === selected ? "outline-3 outline-graphite" : "outline-white")} />
+                <Badge n={one.n} className={cx("max-lg:size-6 max-lg:text-[13px] outline-2", id === selected ? "outline-3 outline-graphite" : "outline-white")} />
               </button>
             ) : null;
           })}

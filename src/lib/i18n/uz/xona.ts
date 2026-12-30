@@ -118,7 +118,7 @@ export const xona = {
 
   problems: {
     good: "Hammasi sigʻadi",
-    goodText: "Eshik ochiladi, yoʻlaklar 600 mm dan keng.",
+    goodText: "Eshik ochiladi, har mebelga kamida 600 mm yoʻl bor.",
     goodNoDoor: "Eshikni qoʻying, yoʻlak ham tekshiriladi.",
     count: (errors: number, warnings: number) => [errors > 0 ? `${errors} ta xato` : "", warnings > 0 ? `${warnings} ta ogohlantirish` : ""].filter(Boolean).join(", "),
     fix: "Joy topish",

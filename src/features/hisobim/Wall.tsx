@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { KIND_SLUGS } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { t } from "@/lib/i18n";
@@ -17,10 +17,13 @@ const PAINT = "absolute inset-x-0 bottom-(--words) top-0 -z-10 bg-[#cfcabd] bg-[
 /** The floor begins a little above the feet of the furniture and ends below them. */
 const FLOOR = "absolute inset-x-0 bottom-(--words) -z-10 h-14 border-t-[6px] border-[#f4f2ea] lg:h-18";
 const FEET = "pt-13 lg:pt-17";
-const ROW = "page-x flex min-w-max items-end gap-7 pt-12 lg:gap-12 lg:pt-18";
+const ROW = "page-x flex min-w-max items-end gap-7 pt-16 lg:gap-12 lg:pt-18";
 /** On the wall behind, away from the window, and a dark line where the piece meets the floor. */
 const SHADOW = "relative drop-shadow-[9px_2px_7px_rgb(35_30_20/0.26)]";
 const STAND = "relative block before:absolute before:-bottom-1.5 before:left-1 before:-right-2 before:h-2.5 before:rounded-full before:bg-[#1d150c]/60 before:blur-[3px]";
+
+/** A line on the floor under the piece that the words below are about. */
+const MARK = "after:absolute after:-inset-x-1 after:-bottom-4 after:h-1 after:rounded-full after:bg-graphite";
 
 /** The words of a piece that the edge of the screen cuts would look like a mistake, so they wait until it is whole. */
 const WORDS_SEEN = "transition-opacity duration-200 group-data-cut/one:opacity-0";
@@ -29,11 +32,12 @@ const smooth = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matc
 /** Boards that lie along the wall; the nearer to us, the wider they look. */
 function Floor() {
   const rows = [[0, 9, 210, 690], [9, 14, 640, 130], [23, 22, 60, 560], [45, 33, 480, 860], [78, 50, 300, 770], [128, 80, 700, 180]] as const;
+  const id = useId();
   return (
     <div aria-hidden className={FLOOR}>
       <svg className="h-full w-full">
         <defs>
-          <pattern id="account-floor" width="900" height="208" patternUnits="userSpaceOnUse">
+          <pattern id={id} width="900" height="208" patternUnits="userSpaceOnUse">
             <rect width="900" height="208" fill="#cbb192" />
             {rows.map(([y, h, cut, end], i) => (
               <g key={y}>
@@ -43,11 +47,23 @@ function Floor() {
             ))}
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill="url(#account-floor)" />
+        <rect width="100%" height="100%" fill={`url(#${id})`} />
       </svg>
     </div>
   );
 }
+
+/** The same wall and floor behind one piece on its own. `children` stand on the floor. */
+export const Corner = ({ className, children }: { className?: string; children: ReactNode }) => (
+  <div aria-hidden className={cx(SCENE, "flex flex-col justify-end overflow-hidden rounded-md pb-11 [--words:0px] lg:pb-13", className)}>
+    <div className={PAINT} />
+    <Floor />
+    {children}
+  </div>
+);
+/** A piece that stands on that floor. */
+export const Standing = ({ children }: { children: ReactNode }) => <span className={STAND}>{children}</span>;
+export { SHADOW };
 
 /** Width of the longest size under a piece, px: `min-w-42`. */
 const WORDS = 168;
@@ -91,22 +107,19 @@ interface WallProps {
 /** Everything the customer has made, side by side at one scale, as it would stand in a room. */
 export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) {
   return (
-    <Row className="[--words:7.5rem] lg:[--words:8.25rem]" metre={metreFor(pieces.map(({ design }) => design.spec.width), useScreenWidth())}>
+    <Row className="[--words:7.5rem] lg:[--words:8.25rem]" metre={metreFor(pieces.map(({ design }) => design.spec.width), useScreenWidth())} selected={selected} onRest={onSelect}>
       {pieces.map((piece) => {
         const on = piece.id === selected;
         return (
-          <li key={piece.id} onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })} className="group/one grid justify-items-center">
+          <li key={piece.id} data-piece={piece.id} onFocus={(event) => event.target.matches(":focus-visible") && event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })} className="group/one grid justify-items-center">
             <button
               type="button"
               aria-pressed={on}
               aria-label={text.pick(piece.name)}
-              onClick={(event) => {
-                onSelect(piece.id);
-                event.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: smooth() });
-              }}
+              onClick={() => onSelect(piece.id)}
               className={cx("rounded-sm focus-visible:outline-paper", !on && "hover:outline-3 hover:outline-offset-8 hover:outline-paper")}
             >
-              <span className={STAND}>
+              <span className={cx(STAND, on && MARK)}>
                 <Front design={piece.design} scale="var(--m)" className={SHADOW} />
               </span>
             </button>
@@ -148,7 +161,16 @@ export function EmptyWall() {
 }
 
 /** Things along the wall. What does not fit on the screen is reached by a swipe or by the arrows. */
-function Row({ className, metre, children }: { className: string; metre: number; children: ReactNode }) {
+interface RowProps {
+  className: string;
+  metre: number;
+  /** This one is brought into sight when it changes. */
+  selected?: string | null;
+  /** The row was moved until the selected piece was out of sight: this one stands in the middle now. */
+  onRest?: (id: string) => void;
+  children: ReactNode;
+}
+function Row({ className, metre, selected = null, onRest, children }: RowProps) {
   const strip = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState({ left: false, right: false });
   const look = () => {
@@ -165,11 +187,33 @@ function Row({ className, metre, children }: { className: string; metre: number;
     if (strip.current?.firstElementChild) watch.observe(strip.current.firstElementChild);
     return () => watch.disconnect();
   }, []);
+  // What is said under the wall is about a piece that can be seen on it.
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const rest = () => {
+    const [row, all] = [strip.current, [...(strip.current?.querySelectorAll<HTMLElement>("li[data-piece]") ?? [])]];
+    if (!row || !onRest || !all.some((one) => one.dataset.piece === selected && one.hasAttribute("data-cut"))) return;
+    const away = (one: HTMLElement) => Math.abs(one.offsetLeft + one.offsetWidth / 2 - row.scrollLeft - row.clientWidth / 2);
+    const whole = all.filter((one) => !one.hasAttribute("data-cut"));
+    const next = (whole.length > 0 ? whole : all).reduce((a, b) => (away(b) < away(a) ? b : a));
+    if (next.dataset.piece !== selected) onRest(next.dataset.piece!);
+  };
+  const moved = () => {
+    look();
+    clearTimeout(timer.current);
+    timer.current = setTimeout(rest, 160);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    const row = strip.current;
+    const one = [...(row?.querySelectorAll<HTMLElement>("li[data-piece]") ?? [])].find(({ dataset }) => dataset.piece === selected);
+    if (!row || !one || (one.offsetLeft >= row.scrollLeft && one.offsetLeft + one.offsetWidth <= row.scrollLeft + row.clientWidth)) return;
+    row.scrollTo({ left: one.offsetLeft + one.offsetWidth / 2 - row.clientWidth / 2, behavior: smooth() });
+  }, [selected]);
   const go = (way: 1 | -1) => strip.current?.scrollBy({ left: way * strip.current.clientWidth * 0.7, behavior: smooth() });
   return (
     <div className={cx(SCENE, className)} style={{ ["--m" as string]: `${metre}px` }}>
       <div aria-hidden className={PAINT} />
-      <div ref={strip} onScroll={look} className="overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
+      <div ref={strip} onScroll={moved} className="overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
         <div className="relative min-w-max">
           <Floor />
           <ul className={ROW}>{children}</ul>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button, ButtonLink, SamplePriceTag, TextField } from "@/components/ui";
 import { TextButton } from "@/features/konstruktor/controls";
 import { Mini } from "@/features/konstruktor/panels";
@@ -11,7 +11,9 @@ import { getRepository } from "@/lib/data";
 import { addWorkingDays } from "@/lib/engine";
 import { formatDate, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { Front, hasDoors, heightOf } from "./Front";
 import { sizeOf } from "./logic";
+import { Corner, SHADOW, Standing } from "./Wall";
 import { forgetOrder, orderLinks, rememberOrder, tokenFrom, type OrderLink } from "@/lib/projects";
 
 const text = t.hisobim.orders;
@@ -55,58 +57,39 @@ export function useOrders(): OrdersState {
   return { state, current, expected: known && state === "loading", again: () => setRound((n) => n + 1) };
 }
 
+const TITLE = "display text-[2.75rem] leading-[0.95] lg:text-[5rem]";
+
 /** `first`: they open the page, and its title says how the current one is doing. */
 export function Orders({ orders: { state, current, again }, first }: { orders: OrdersState; first: boolean }) {
   const [note, setNote] = useState<string | null>(null);
   const list = typeof state === "object" ? state.list : [];
-  const sorted = first ? [...list].sort((a, b) => Number(b.order === current) - Number(a.order === current)) : list;
-  return (
-    <section aria-labelledby="orders" className={cx("page-x", first ? "pb-12 pt-5 lg:pb-16 lg:pt-10" : list.length ? "py-12 lg:py-20" : "py-10 lg:py-14")}>
-      {first ? (
-        <h1 id="orders" className="text-poster">
-          {current ? text.now(current.number, text.track[current.status].toLowerCase()) : text.title}
-        </h1>
-      ) : (
-        <h2 id="orders" className="text-title">
-          {text.title}
-        </h2>
+  const top = first ? list.find(({ order }) => order !== null && order === current) : undefined;
+  const rest = list.filter((one) => one !== top);
+  const others = (
+    <ul aria-label={text.title} className={cx("border-t-2 border-graphite", top ? "mt-10" : "mt-6")}>
+      {rest.map(({ link, order }) =>
+        order ? (
+          <OrderRow key={link.token} order={order} />
+        ) : (
+          <li key={link.token} className="flex flex-wrap items-center justify-between gap-x-6 border-b border-line py-3">
+            <p>{text.gone(link.number)}</p>
+            <TextButton
+              onClick={() => {
+                forgetOrder(link.token);
+                again();
+              }}
+            >
+              {text.forget}
+            </TextButton>
+          </li>
+        ),
       )}
-      {state === "loading" ? (
-        <p role="status" className={cx("mt-4", first && "min-h-80")}>
-          {text.loading}
-        </p>
-      ) : state === "failed" ? (
-        <div className="mt-4 flex flex-wrap items-center gap-x-4">
-          <p role="alert">{text.failed}</p>
-          <TextButton onClick={again}>{t.common.retry}</TextButton>
-        </div>
-      ) : list.length === 0 ? (
-        <p className="mt-3 text-lg text-graphite-soft">{text.empty}</p>
-      ) : (
-        <ul aria-label={text.title} className={first ? "mt-4 lg:mt-8" : "mt-6 border-t-2 border-graphite"}>
-          {sorted.map(({ link, order }) =>
-            order && first && order === current ? (
-              <Current key={link.token} order={order} />
-            ) : order ? (
-              <OrderRow key={link.token} order={order} />
-            ) : (
-              <li key={link.token} className="flex flex-wrap items-center justify-between gap-x-6 border-b border-line py-3">
-                <p>{text.gone(link.number)}</p>
-                <TextButton
-                  onClick={() => {
-                    forgetOrder(link.token);
-                    again();
-                  }}
-                >
-                  {text.forget}
-                </TextButton>
-              </li>
-            ),
-          )}
-        </ul>
-      )}
+    </ul>
+  );
+  const more = (
+    <div>
       {note ? (
-        <p role="status" className="mt-4 font-medium">
+        <p role="status" className="mb-2 font-medium">
           {note}
         </p>
       ) : null}
@@ -116,6 +99,38 @@ export function Orders({ orders: { state, current, again }, first }: { orders: O
           again();
         }}
       />
+    </div>
+  );
+  if (top?.order)
+    return (
+      <section aria-labelledby="orders" className="page-x pb-10 pt-5 lg:pb-14 lg:pt-10">
+        <Current order={top.order}>{more}</Current>
+        {rest.length > 0 ? others : null}
+      </section>
+    );
+  const nothing = typeof state === "object" && list.length === 0;
+  const Heading = first ? "h1" : "h2";
+  return (
+    <section aria-labelledby="orders" className={cx("page-x", first ? "pb-12 pt-5 lg:pb-16 lg:pt-10" : nothing ? "py-10 lg:grid lg:grid-cols-[auto_1fr] lg:items-baseline lg:gap-x-20 lg:py-14" : "py-12 lg:py-20")}>
+      <Heading id="orders" className={first ? "text-poster" : "text-title"}>
+        {text.title}
+      </Heading>
+      {state === "loading" ? (
+        <p role="status" className={cx("mt-4", first && "min-h-80")}>
+          {text.loading}
+        </p>
+      ) : state === "failed" ? (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4">
+          <p role="alert">{text.failed}</p>
+          <TextButton onClick={again}>{t.common.retry}</TextButton>
+        </div>
+      ) : nothing ? null : (
+        others
+      )}
+      <div className={nothing ? "max-lg:mt-3" : "mt-6"}>
+        {nothing ? <p className="text-lg">{text.empty}</p> : null}
+        {more}
+      </div>
     </section>
   );
 }
@@ -138,7 +153,7 @@ function Track({ order, large = false }: { order: PublicOrder; large?: boolean }
         {ORDER_STATUSES.map((status, i) => (
           <li key={status} aria-current={i === reached ? "step" : undefined}>
             <span aria-hidden className={cx("block rounded-full", large ? "h-2" : "h-1.5", i <= reached ? "bg-graphite" : "bg-line")} />
-            <span className={cx("mt-2 block max-lg:sr-only", large ? "text-base" : "text-sm", i === reached ? "font-semibold" : i > reached && "text-graphite-soft")}>{text.track[status]}</span>
+            <span className={cx("mt-2 block max-lg:sr-only", "text-sm", i === reached ? "font-semibold" : i > reached && "text-graphite-soft")}>{text.track[status]}</span>
           </li>
         ))}
       </ol>
@@ -161,37 +176,51 @@ const Facts = ({ order }: { order: PublicOrder }) => (
   </>
 );
 
-/** The order that is being made now: what it is, how far it is and what comes next. */
-function Current({ order }: { order: PublicOrder }) {
-  const next = ORDER_STATUSES[ORDER_STATUSES.indexOf(order.status) + 1];
+/** Between the closed and the open picture of the piece, mm. */
+const BETWEEN = 260;
+
+/** The order that is being made now: how far it is, what it is and what comes next. */
+function Current({ order, children }: { order: PublicOrder; children: ReactNode }) {
+  const twice = hasDoors(order);
+  const wide = (twice ? 2 : 1) * order.spec.width + (twice ? BETWEEN : 0);
+  const metre = `min(${100000 / wide}cqw, ${1000 / heightOf(order)} * var(--tall))`;
   return (
-    <li className="grid gap-x-16 gap-y-6 lg:grid-cols-[auto_1fr] lg:items-end">
-      <div className="flex items-end gap-5 max-lg:order-2">
-        <span className="shrink-0 border-b-2 border-graphite bg-[#e3dfd4] px-3 pt-3 lg:px-9 lg:pt-7">
-          <Mini spec={order.spec} selection={order.selection} className="h-32 w-auto max-w-36 lg:h-68 lg:max-w-88" />
-        </span>
-        <div className="grid min-w-0 gap-0.5 max-lg:text-[15px] lg:hidden">
-          <Facts order={order} />
-        </div>
+    <div className="grid gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-y-8">
+      <div>
+        <p className="mb-1 text-graphite-soft lg:text-lg">{text.number(order.number)}</p>
+        <h1 id="orders" className={TITLE}>
+          {text.now[order.status](t.konstruktor.kinds[kindOf(order.spec)])}
+        </h1>
+        <p className="mt-3 lg:text-xl">{whenOf(order)}.</p>
       </div>
-      <div className="grid gap-6 max-lg:contents lg:gap-9">
-        <div className="max-lg:order-1">
-          <p className="mb-5 text-lg lg:mb-7 lg:text-xl">
-            <span className="font-semibold">{whenOf(order)}.</span>
-            {next ? <span className="max-lg:hidden"> {text.after(text.next[next])}.</span> : null}
-          </p>
-          <Track order={order} large />
+      {/* Closed, as it will stand, and open, as it was ordered. */}
+      <Corner className="px-5 pt-7 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:px-12 lg:pt-12">
+        <div className="@container [--tall:12rem] lg:[--tall:21rem]">
+          <div className="flex items-end justify-center" style={{ gap: `calc(${metre} * ${BETWEEN / 1000})` }}>
+            <Standing>
+              <Front design={order} scale={metre} className={SHADOW} />
+            </Standing>
+            {twice ? (
+              <Standing>
+                <Front design={order} scale={metre} doors="open" className={SHADOW} />
+              </Standing>
+            ) : null}
+          </div>
         </div>
-        <div className="flex flex-wrap items-end justify-between gap-6 max-lg:order-3">
-          <div className="flex flex-wrap gap-x-6 gap-y-1 max-lg:hidden">
+      </Corner>
+      <ul aria-label={text.title}>
+        <li className="grid gap-6 lg:gap-8">
+          <Track order={order} large />
+          <div className="flex flex-wrap gap-x-6 gap-y-1">
             <Facts order={order} />
           </div>
-          <ButtonLink href={`/b/${order.token}`} aria-label={`${order.number}: ${text.details}`} className="min-h-12 max-lg:w-full">
+          <ButtonLink href={`/b/${order.token}`} aria-label={`${order.number}: ${text.details}`} className="min-h-12 max-lg:w-full lg:justify-self-start lg:px-8">
             {text.see}
           </ButtonLink>
-        </div>
-      </div>
-    </li>
+        </li>
+      </ul>
+      {children}
+    </div>
   );
 }
 
@@ -238,8 +267,8 @@ function AddLink({ onAdd }: { onAdd: (order: PublicOrder) => void }) {
     }
   };
   return (
-    <details className="mt-6 max-w-2xl">
-      <summary className="flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">{text.addTitle}</summary>
+    <details className="max-w-2xl">
+      <summary className="flex min-h-11 items-center text-graphite-soft underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">{text.addTitle}</summary>
       <form
         noValidate
         className="mt-3 grid items-start gap-3 sm:grid-cols-[1fr_auto]"

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ButtonLink } from "@/components/ui";
 import { TextButton } from "@/features/konstruktor/controls";
-import { Drawing } from "@/features/xona/Drawing";
+import { Dimension, Drawing } from "@/features/xona/Drawing";
 import { problemsOf } from "@/features/xona/logic/issues";
 import { samplePlan } from "@/features/xona/logic/start";
+import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { useScreenWidth } from "./useScreenWidth";
@@ -14,14 +15,22 @@ import { MAX_ROOMS, loadRooms, removeRoom, saveRoom, split, type Plan } from "@/
 
 const text = t.hisobim.rooms;
 /** The largest plan is this large on a wide screen, the others keep its scale. A phone shows all of them smaller. */
-const LARGEST = { w: 480, h: 360 };
+const LARGEST = { w: 430, h: 340 };
 const EDGE = 110;
 
+/** Room for the size of the plan at its left and below it, px. */
+const LINES = 48;
+
 function Picture({ plan, u }: { plan: Plan; u: number }) {
-  const [w, h] = [plan.width + 2 * EDGE, plan.length + 2 * EDGE];
+  const { width, length } = plan;
+  const [w, h] = [width + EDGE + LINES * u, length + EDGE + LINES * u];
+  // Clear of the wall, which is never thinner than 90 mm.
+  const line = Math.max(90, 5 * u) + 11 * u;
   return (
-    <svg aria-hidden viewBox={`${-EDGE} ${-EDGE} ${w} ${h}`} className="block" style={{ width: `calc(var(--metre) * ${w / 1000})`, height: `calc(var(--metre) * ${h / 1000})` }}>
+    <svg aria-hidden viewBox={`${-LINES * u} ${-EDGE} ${w} ${h}`} className="block" style={{ width: w / u, height: h / u }}>
       <Drawing plan={plan} u={u} mode="small" />
+      <Dimension axis="x" at={length + line} from={0} to={width} u={u} value={width} side={1} />
+      <Dimension axis="y" at={-line} from={0} to={length} u={u} value={length} />
     </svg>
   );
 }
@@ -35,15 +44,18 @@ const Bare = () => (
   </svg>
 );
 
+/** Millimetre paper lies only behind the drawings: ten of its squares are a metre of the plans. */
+const PAPER = "mm-paper [--mm:calc(var(--metre)/10)]!";
+
 export function Rooms() {
   const [plans, setPlans] = useState(() => loadRooms());
   const [gone, setGone] = useState<Plan | null>(null);
   const drawn = plans.map((plan) => split(plan).plan);
   const wide = Math.max(drawn.length > 0 ? 10 : 7.4, ...drawn.map(({ width, length }) => Math.max(width / LARGEST.w, length / LARGEST.h)));
-  const most = Math.max(...drawn.map(({ width }) => width + 2 * EDGE), 4420) / 1000;
+  const most = Math.max(...drawn.map(({ width }) => width + EDGE), 4310) / 1000;
   // On a phone the plans are drawn smaller, but not the words on them.
   const screen = useScreenWidth();
-  const u = 1000 / Math.min(1000 / wide, (screen - 40) / most);
+  const u = 1000 / Math.min(1000 / wide, (screen - 40 - LINES) / most);
   const example = useMemo(() => (plans.length === 0 ? samplePlan(t.xona.sampleName) : null), [plans.length]);
   const title = (
     <h2 id="rooms" className="text-title">
@@ -52,31 +64,31 @@ export function Rooms() {
   );
   return (
     <section aria-labelledby="rooms" className="bg-white">
-      <div className="mm-paper [--mm:calc(var(--metre)/10)]!" style={{ ["--metre" as string]: `${1000 / u}px` }}>
-        <div className="page-x py-12 lg:py-20">
+      <div style={{ ["--metre" as string]: `${1000 / u}px` }}>
+        <div className="page-x pt-12 lg:pt-20">
           {example ? null : (
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
               <div>
                 {title}
-                {plans.length > 1 ? <p className="mt-2 w-fit bg-white pr-2">{text.scale}</p> : null}
+                {plans.length > 1 ? <p className="mt-2">{text.scale}</p> : null}
               </div>
               {plans.length >= MAX_ROOMS ? <p>{text.full(MAX_ROOMS)}</p> : null}
             </div>
           )}
           {example ? (
-            <div className="grid items-center gap-x-16 gap-y-8 lg:grid-cols-[auto_auto] lg:justify-start lg:gap-x-24">
+            <div className="grid items-center lg:pb-20 gap-x-16 gap-y-8 lg:grid-cols-[auto_auto] lg:justify-start lg:gap-x-24">
               <div className="grid justify-items-start gap-5">
                 {title}
-                <p className="max-w-[40ch] bg-white text-lg">{text.empty}</p>
+                <p className="max-w-[40ch] text-lg">{text.empty}</p>
                 <ButtonLink href="/xona" tone="secondary">{text.start}</ButtonLink>
               </div>
-              <Link href="/xona?reja=namuna" className="group block">
+              <Link href="/xona?reja=namuna" className={cx(PAPER, "group block max-lg:-mx-5 max-lg:px-5 max-lg:py-8 lg:px-14 lg:py-10")}>
                 <Picture plan={example} u={u} />
                 <span className="mt-3 block font-semibold underline-offset-4 group-hover:underline">{t.xona.sampleName}</span>
               </Link>
             </div>
           ) : (
-            <ul className="mt-8 flex flex-wrap items-end gap-x-12 lg:mt-12 gap-y-10">
+            <ul className={cx(PAPER, "mt-6 flex flex-wrap items-end gap-x-12 gap-y-10 [margin-inline:calc(50%-50vw)] [padding-inline:calc(50vw-50%)] py-8 lg:mt-8 lg:py-12")}>
               {drawn.map((plan) => {
                 const errors = problemsOf(plan).filter(({ level }) => level === "error").length;
                 return (
@@ -123,7 +135,7 @@ export function Rooms() {
             </ul>
           )}
           {gone ? (
-            <p role="status" className="mt-6 flex flex-wrap items-center gap-x-4">
+            <p role="status" className="py-4 flex flex-wrap items-center gap-x-4">
               {t.hisobim.piece.removed(gone.name)}
               <TextButton
                 onClick={() => {

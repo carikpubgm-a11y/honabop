@@ -62,6 +62,9 @@ test("two orders placed one after another are both here, and one from another de
   const second = await placeOrder(page);
   expect(second.link).not.toBe(first.link);
   await page.goto("/hisobim");
+  // Who has an order sees first how it is doing.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shkaf buyurtmangiz yuborildi");
+  await expect(page.getByText(`Buyurtma ${second.number}`, { exact: true })).toBeVisible();
   for (const { number, price, link } of [first, second]) {
     const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: `${number}: Batafsil` }) });
     await expect(row).toContainText("Yuborildi");
@@ -129,4 +132,15 @@ test("fits every width from 360 to 1440, full and empty", async ({ page }) => {
       expect(await sideways(page), `${width}, ${full ? "full" : "empty"}`).toBeLessThanOrEqual(0);
     }
   }
+});
+
+test("the panel under the wall is about a piece that can be seen on it", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones only");
+  await seed(page);
+  await page.goto("/hisobim");
+  await expect(page.getByRole("region", { name: "Yotoqxona shkafi" })).toBeVisible();
+  const wall = page.getByRole("button", { name: "TV devorni tanlash" }).locator("xpath=ancestor::ul/../..");
+  await wall.evaluate((row) => row.scrollTo({ left: row.scrollWidth }));
+  await expect(page.getByRole("region", { name: "TV devor" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "TV devorni tanlash" })).toHaveAttribute("aria-pressed", "true");
 });
