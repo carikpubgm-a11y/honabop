@@ -1,9 +1,11 @@
-import { CylinderGeometry, Group, Mesh, type BufferGeometry } from "three";
+import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, type BufferGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { MATERIALS, type Finish, type FurnitureBuild, type Part, type TierSelection } from "@/lib/contracts";
 import { boardGeometry, centreOf } from "./boards";
+import { createEquipment } from "./room-equipment";
 import { handleFinish, piecesOf } from "./pieces";
 import { handleBars, type Box } from "./room-furniture-handles";
+import { blocksOf } from "./room-shape";
 import type { Surfaces } from "./surfaces";
 
 const GLASS_FRAME_MM = 38;
@@ -35,12 +37,58 @@ export interface RoomFurniture {
   root: Group;
   doors: Leaf[];
   drawers: Box3D[];
+  /** The dark lines between closed doors. Hidden as soon as one opens. */
+  seams: Mesh;
   dispose(): void;
+}
+
+/** A gap is 3 mm and both edges are rounded: this much is always in the shade. */
+const SEAM_MM = 6;
+
+/**
+ * Too thin for a shadow map and too thin for one pixel, yet these lines are
+ * what makes three boards look like three doors.
+ */
+function createSeams(build: FurnitureBuild): Mesh {
+  const doors = build.parts.filter((part) => part.name === "door");
+  const strips = doors.flatMap((door) => {
+    const front = door.z + door.d + 0.4;
+    const list: BufferGeometry[] = [];
+    // Between this door and the next one on the right.
+    const next = doors.find((other) => other.x > door.x && other.x - door.x - door.w < 12 && other.y < door.y + door.h && other.y + other.h > door.y);
+    if (next) list.push(new PlaneGeometry(SEAM_MM, door.h - 2).translate((door.x + door.w + next.x) / 2, door.y + door.h / 2, front));
+    // Under the door, above the plinth.
+    if (door.y > 20) list.push(new PlaneGeometry(door.w, SEAM_MM).translate(door.x + door.w / 2, door.y - SEAM_MM / 2 + 1, front - door.d / 2));
+    return list;
+  });
+  const geometry = strips.length > 0 ? mergeGeometries(strips) : new PlaneGeometry(0, 0);
+  strips.forEach((strip) => strip.dispose());
+  return new Mesh(geometry, new MeshBasicMaterial({ color: "#1a120b", transparent: true, opacity: 0.62, depthWrite: false }));
+}
+
+/** Where a heavy piece stands against the floor and the wall, light hardly gets in. */
+function createContact(w: number, along: number, reach: number, strength: number): Mesh {
+  return new Mesh(
+    new PlaneGeometry(w + 2 * reach, along + 2 * reach),
+    new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      uniforms: { halfSize: { value: [w / 2, along / 2] }, reach: { value: reach }, strength: { value: strength } },
+      vertexShader: "varying vec2 p; void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform vec2 half; uniform float reach; uniform float strength; varying vec2 p;
+        void main() {
+          float away = length(max(abs(p) - half, 0.0)) / reach;
+          float shade = 1.0 - clamp(away, 0.0, 1.0);
+          gl_FragColor = vec4(0.05, 0.035, 0.02, strength * shade * shade * shade);
+        }`.replaceAll("half", "halfSize"),
+    }),
+  );
 }
 
 /** Engine boards as few meshes as possible: one per material and moving piece. */
 export function createFurniture(build: FurnitureBuild, selection: TierSelection, surfaces: Surfaces): RoomFurniture {
-  const { width: W } = build.spec;
+  const { width: W, depth: D } = build.spec;
   const root = new Group();
   root.position.x = -W / 2;
   const geometries: BufferGeometry[] = [];
@@ -138,12 +186,35 @@ export function createFurniture(build: FurnitureBuild, selection: TierSelection,
     return { group, pull };
   });
 
+  const seams = createSeams(build);
+  const blocks = blocksOf(build);
+  const lifted = blocks[0]?.y ?? 0;
+  // The higher it hangs, the wider and paler the shadow under it. Legs let some light in too.
+  const floor = createContact(W, D, 170 + lifted * 0.6, lifted > 120 ? 0.3 : lifted > 40 ? 0.5 : 0.62);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(W / 2, 1.5, D / 2);
+  const walls = blocks.map((block) => {
+    const wall = createContact(block.w, block.h, 200, 0.4);
+    wall.position.set(block.x + block.w / 2, block.y + block.h / 2, 1.5);
+    return wall;
+  });
+  const extras = [seams, floor, ...walls];
+  const equipment = createEquipment(build, surfaces);
+  root.add(equipment.root);
+  root.add(...extras);
+
   return {
     root,
     doors,
     drawers,
+    seams,
     dispose() {
       geometries.forEach((g) => g.dispose());
+      equipment.dispose();
+      for (const { geometry, material } of extras) {
+        geometry.dispose();
+        (material as MeshBasicMaterial).dispose();
+      }
       root.removeFromParent();
     },
   };

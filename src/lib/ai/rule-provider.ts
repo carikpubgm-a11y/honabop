@@ -6,6 +6,8 @@ const text = t.maker.ai;
 const MAX_CHARS = 2000;
 
 type Dimension = "width" | "height" | "depth";
+type Range = { min: number; max: number };
+export type SizeLimits = Record<Dimension, Range>;
 type Reading = { mm: number; confidence: number } | "unclear" | null;
 
 const WORDS: Record<Dimension, string> = {
@@ -33,7 +35,7 @@ const UNIT = "(?: ?(mm|sm|santi[a-z]*|metr[a-z]*|m)(?![a-z']))?";
 // "40" in "2 metr 40", but not "3" in "2 metr 3 bo'lim".
 const REST = "(?: (\\d{1,3})(?!\\d|[.,]\\d| ?(?:ta|bo'?lim|eshik|tortma|tokcha))(?: ?(mm|sm|santi[a-z]*))?)?";
 
-function readDimension(input: string, words: string): Reading {
+function readDimension(input: string, words: string, { min, max }: Range): Reading {
   const match = input.match(
     new RegExp(`(?<![a-z'])(?:${words})(?:ni|ga|si)?(?: (?:taxminan|esa|ham|kamida))* ?[:=-]? ?${NUMBER}( yarim)?${UNIT}${REST}`),
   );
@@ -53,9 +55,29 @@ function readDimension(input: string, words: string): Reading {
   }
   if (unit === "mm") return { mm: Math.round(value), confidence: 0.95 };
   if (unit) return { mm: Math.round(value * 10), confidence: 0.95 };
-  // No unit: nobody orders a 9 mm or a 390 mm tall wardrobe.
-  const scale = value < 10 ? 1000 : value < 400 ? 10 : 1;
+  // No unit: nobody orders a 9 mm or a 180 mm wide piece.
+  const scale = value >= min && value <= max ? 1 : value < 10 ? 1000 : value < 400 ? 10 : 1;
   return { mm: Math.round(value * scale), confidence: 0.7 };
+}
+
+/** Outer sizes named in a text, as far as they are inside the limits, and what to say about the others. */
+export function readSizes(raw: string, limits: SizeLimits) {
+  const input = normalize(raw);
+  const patch: Partial<Record<Dimension, number>> = {};
+  const questions: string[] = [];
+  const confidence: Record<string, number> = {};
+  const missing: Dimension[] = [];
+  for (const key of ["width", "height", "depth"] as const) {
+    const { min, max } = limits[key];
+    const reading = readDimension(input, WORDS[key], limits[key]);
+    if (reading === "unclear") questions.push(text.unclear[key]);
+    else if (reading && (reading.mm < min || reading.mm > max)) questions.push(text.outOfRange[key](formatMm(reading.mm), formatMm(min), formatMm(max)));
+    else if (reading) {
+      patch[key] = reading.mm;
+      confidence[key] = reading.confidence;
+    } else missing.push(key);
+  }
+  return { patch, questions, confidence, missing };
 }
 
 function readSectionCount(input: string): number | null {
@@ -98,21 +120,10 @@ export const ruleProvider: AiProvider = {
 
   async parseRequest({ text: raw = "", current }) {
     const input = normalize(raw);
-    const patch: Partial<WardrobeSpec> = {};
-    const questions: string[] = [];
-    const confidence: Record<string, number> = {};
-
-    for (const key of ["width", "height", "depth"] as const) {
-      const reading = readDimension(input, WORDS[key]);
-      const { min, max } = LIMITS[key];
-      if (reading === "unclear") questions.push(text.unclear[key]);
-      else if (reading && (reading.mm < min || reading.mm > max))
-        questions.push(text.outOfRange[key](formatMm(reading.mm), formatMm(min), formatMm(max)));
-      else if (reading) {
-        patch[key] = reading.mm;
-        confidence[key] = reading.confidence;
-      } else if (!current) questions.push(text.missing[key]);
-    }
+    const sizes = readSizes(raw, LIMITS);
+    const patch: Partial<WardrobeSpec> = { ...sizes.patch };
+    const questions = [...sizes.questions, ...(current ? [] : sizes.missing.map((key) => text.missing[key]))];
+    const { confidence } = sizes;
 
     const count = readSectionCount(input);
     const { wanted, rejected } = readKinds(input);

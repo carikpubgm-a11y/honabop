@@ -1,0 +1,328 @@
+"use client";
+
+import { useMemo, type ReactNode } from "react";
+import { Segmented, Slider } from "@/components/ui";
+import { FlatFront } from "@/features/viewer3d/room-flat";
+import { topOf } from "@/features/viewer3d/room-shape";
+import { selectionKey, type Quotes } from "@/features/configurator/logic/quotes";
+import {
+  LIMITS, isWardrobe, mountSchema, sectionKindSchema, tierSchema,
+  type FurnitureBuild, type FurnitureSpec, type TierSelection, type VariantIndex, type WardrobeSpec,
+} from "@/lib/contracts";
+import { cx } from "@/lib/cx";
+import { addWorkingDays, specForSelection } from "@/lib/engine";
+import { formatDate, formatSom, todayIso } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { NumberInput, SmallButton, Stepper, TextButton } from "./controls";
+import { addShelf, attempt, buildOf, evenShelves, evenWidths, insideOf, removeSection, removeShelf, setDrawers, setSectionKind, splitSection, type Axis, type Outcome } from "./logic/edit";
+import { limitsOf } from "./logic/bays";
+import { readMm, readSize } from "./logic/number";
+import { insideText, shortLook, variantsOf } from "./logic/words";
+import { tagOf } from "./Overlay";
+import type { DesignState } from "./useDesign";
+
+const text = t.konstruktor;
+const names = t.configurator.budget;
+const AXES: Axis[] = ["width", "height", "depth"];
+const VARIANT_LIST: VariantIndex[] = [1, 2, 3];
+
+const sizeInput = (design: DesignState, axis: Axis) => ({
+  label: `${text.size[axis]}, mm`,
+  value: design.spec[axis],
+  read: (raw: string) => readSize(raw, limitsOf(design.spec)[axis]),
+  onChange: (value: number) => design.move({ type: "size", axis }, value),
+  onStep: (value: number) => design.move({ type: "size", axis }, value, `size:${axis}`),
+  onSettle: design.settle,
+});
+
+export function SizeHeader({ design }: { design: DesignState }) {
+  return (
+    <div role="group" aria-label={text.size.legend} className="flex items-end gap-1.5 lg:gap-2">
+      {AXES.map((axis, i) => (
+        <div key={axis} className="flex items-end gap-1.5 lg:gap-2">
+          {i > 0 ? (
+            <span aria-hidden className="display pb-2 text-3xl text-graphite-soft">
+              ×
+            </span>
+          ) : null}
+          <span className="block">
+            <span aria-hidden className="block text-sm text-graphite-soft">
+              {text.size[axis]}
+            </span>
+            <NumberInput {...sizeInput(design, axis)} className={cx("text-4xl lg:text-6xl", axis === "depth" ? "w-[3.3ch]" : "w-[4.4ch]")} />
+          </span>
+        </div>
+      ))}
+      <span aria-hidden className="pb-1.5 text-sm text-graphite-soft">
+        mm
+      </span>
+    </div>
+  );
+}
+
+/** The front from the same parts as the big picture. */
+export function Mini({ spec, selection, doors, className }: { spec: FurnitureSpec; selection: TierSelection; doors?: "closed" | "off"; className?: string }) {
+  const build = useMemo(() => buildOf(specForSelection(spec, selection)), [spec, selection]);
+  return (
+    <svg aria-hidden viewBox={`-10 ${spec.height - topOf(build) - 10} ${spec.width + 20} ${topOf(build) + 20}`} className={className}>
+      <FlatFront build={build} selection={selection} doors={doors} />
+    </svg>
+  );
+}
+
+const cheapest = (quotes: Quotes, tier: TierSelection["tier"]) => Math.min(...VARIANT_LIST.map((variant) => quotes[selectionKey({ tier, variant })]!.total));
+const million = (sum: number) => (sum / 1e6).toFixed(1).replace(".", ",");
+
+interface LookPanelProps {
+  design: DesignState;
+  quotes: Quotes | null;
+  leadDays: number | null;
+  onInside: () => void;
+}
+
+export function LookPanel({ design, quotes, leadDays, onInside }: LookPanelProps) {
+  const { spec, selection, select } = design;
+  const { tier } = selection;
+  return (
+    <div className="grid gap-4 lg:gap-5">
+      <fieldset className="min-w-0">
+        <legend className="display text-head max-lg:sr-only">{text.look.material}</legend>
+        <div role="radiogroup" aria-label={text.look.tier} className="grid grid-cols-3 border-b border-line lg:mt-3">
+          {tierSchema.options.map((option) => (
+            <label
+              key={option}
+              className={cx(
+                "-mb-px cursor-pointer border-b-[3px] pb-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-measure",
+                option === tier ? "border-graphite" : "border-transparent text-graphite-soft hover:text-graphite",
+              )}
+            >
+              <input type="radio" name="tier" className="sr-only" checked={option === tier} onChange={() => select({ ...selection, tier: option })} />
+              <span className="block font-semibold">{names.tiers[option].title}</span>
+              <span className="block min-h-5 text-sm tabular-nums">{quotes ? text.look.from(million(cheapest(quotes, option))) : null}</span>
+            </label>
+          ))}
+        </div>
+        <div role="radiogroup" aria-label={text.look.material} className="mt-3 grid grid-cols-3 gap-3 lg:mt-4">
+          {variantsOf(spec, selection).map((variant) => {
+            const on = variant === selection.variant;
+            const price = quotes?.[selectionKey({ tier, variant })]?.total;
+            return (
+              <label key={variant} className="grid cursor-pointer content-start gap-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-measure">
+                <input type="radio" name="variant" className="sr-only" checked={on} onChange={() => select({ tier, variant })} />
+                <span className={cx("grid place-items-center rounded-md bg-paper-deep p-2 lg:p-3", on && "outline-3 outline-offset-2 outline-graphite")}>
+                  <Mini spec={spec} selection={{ tier, variant }} className="h-14 w-full lg:h-24" />
+                </span>
+                <span className={cx("text-sm leading-snug", on && "font-semibold")}>
+                  {shortLook(spec, { tier, variant })}
+                  <span className="block min-h-5 font-normal tabular-nums text-graphite-soft">{price === undefined ? null : formatSom(price)}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+      <p className="text-sm text-graphite-soft">
+        {names.tiers[tier].why} {text.look.delivery}
+      </p>
+      <div className="flex items-center gap-4 border-t border-line pt-3">
+        <Mini spec={spec} selection={selection} doors="off" className="h-24 w-24 shrink-0 lg:h-20 lg:w-20" />
+        <dl className="grid grow gap-1 text-sm">
+          <Row name={text.look.inside}>{insideText(spec).toLowerCase()}</Row>
+          <Row name={text.look.parts}>{text.look.pieces(buildOf(specForSelection(spec, selection)).parts.length)}</Row>
+          {leadDays === null ? null : <Row name={text.look.ready}>{text.look.by(formatDate(addWorkingDays(todayIso(), leadDays)))}</Row>}
+          <div>
+            <TextButton onClick={onInside}>{text.look.change}</TextButton>
+          </div>
+        </dl>
+      </div>
+    </div>
+  );
+}
+
+const Row = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div className="flex gap-2">
+    <dt className="shrink-0 text-graphite-soft">{name}</dt>
+    <dd className="font-medium">{children}</dd>
+  </div>
+);
+
+interface InsidePanelProps {
+  design: DesignState;
+  section: number;
+  shelf: number | null;
+  onPick: (section: number, shelf: number | null) => void;
+}
+
+export function InsidePanel({ design, section, shelf, onPick }: InsidePanelProps) {
+  const { spec, move, settle } = design;
+  const inside = insideOf(spec);
+  if (!isWardrobe(spec) || !inside) return null;
+  const edit = (change: (old: WardrobeSpec) => Outcome) => design.edit((old) => (isWardrobe(old) ? change(old) : { spec: old, reason: null }));
+  const kind = spec.sections[section]!;
+  const shelves = inside.shelves[section]!;
+  const count = spec.sections.length;
+  return (
+    <div className="grid gap-5 lg:gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h2 className="text-head">{text.inside.section(section + 1)}</h2>
+        <span className="flex gap-1.5 text-sm font-semibold">
+          <SmallButton disabled={count >= LIMITS.sections.max} onClick={() => edit((old) => splitSection(old, section))}>
+            {text.inside.split}
+          </SmallButton>
+          <SmallButton
+            disabled={count <= LIMITS.sections.min}
+            onClick={() => {
+              edit((old) => removeSection(old, section));
+              onPick(Math.max(0, section - 1), null);
+            }}
+          >
+            {text.inside.remove}
+          </SmallButton>
+        </span>
+      </div>
+
+      {count > 1 ? (
+        <Segmented
+          label={text.inside.pick}
+          hideLabel
+          options={spec.sections.map((_, i) => ({ value: i, label: i + 1 }))}
+          value={section}
+          onChange={(next) => onPick(next, null)}
+          className="[&>div]:grid [&>div]:grid-flow-col [&>div]:auto-cols-fr"
+        />
+      ) : null}
+      <Segmented
+        label={text.inside.kind(section + 1)}
+        options={sectionKindSchema.options.map((value) => ({ value, label: text.inside.kinds[value] }))}
+        value={kind}
+        onChange={(next) => {
+          edit((old) => setSectionKind(old, section, next));
+          onPick(section, null);
+        }}
+        className="[&>div]:grid [&>div]:grid-cols-3"
+      />
+
+      {count > 1 ? (
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-semibold">{text.inside.width}</span>
+          <Stepper
+            label={`${text.inside.width}, mm`}
+            value={inside.widths[section]!}
+            read={readMm}
+            onChange={(value) => move({ type: "section", section }, value)}
+            onStep={(value) => move({ type: "section", section }, value, tagOf({ type: "section", section }))}
+            onSettle={settle}
+          />
+        </div>
+      ) : null}
+      {kind === "drawers" ? (
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-semibold">{text.inside.drawers}</span>
+          <Stepper
+            label={text.inside.drawers}
+            step={1}
+            value={inside.drawers[section]!}
+            read={readMm}
+            onChange={(value) => edit((old) => setDrawers(old, section, value))}
+            onStep={(value) => edit((old) => setDrawers(old, section, value))}
+            onSettle={settle}
+          />
+        </div>
+      ) : null}
+
+      <section aria-label={text.inside.shelves(shelves.length)}>
+        <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
+          <span className="font-semibold">{text.inside.shelves(shelves.length)}</span>
+          {shelves.length > 0 ? <span className="text-sm text-graphite-soft">{text.inside.from}</span> : null}
+        </div>
+        {/* The top shelf first, as in the picture. */}
+        {shelves
+          .map((value, i) => ({ value, i }))
+          .reverse()
+          .map(({ value, i }) => {
+            const target = { type: "shelf", section, shelf: i } as const;
+            return (
+              <div key={i} className={cx("flex items-center justify-between gap-1 border-b border-line py-1.5", i === shelf && "bg-paper-deep")}>
+                <span className="flex items-center">
+                  <button
+                    type="button"
+                    aria-label={text.inside.removeShelf(i + 1)}
+                    onClick={() => {
+                      edit((old) => removeShelf(old, section, i));
+                      onPick(section, null);
+                    }}
+                    className="grid size-11 place-items-center rounded-md text-xl text-graphite-soft hover:bg-line hover:text-graphite"
+                  >
+                    ×
+                  </button>
+                  {text.inside.shelf(i + 1)}
+                </span>
+                <Stepper
+                  size="md"
+                  label={`${text.inside.shelf(i + 1)}, mm`}
+                  value={value}
+                  read={readMm}
+                  onChange={(next) => move(target, next)}
+                  onStep={(next) => move(target, next, tagOf(target))}
+                  onSettle={settle}
+                  onFocus={() => onPick(section, i)}
+                />
+              </div>
+            );
+          })}
+        <div className="mt-2 flex flex-wrap gap-x-5">
+          <TextButton onClick={() => edit((old) => addShelf(old, section))}>{text.inside.addShelf}</TextButton>
+          {spec.interior?.shelves?.[section] ? <TextButton onClick={() => edit((old) => evenShelves(old, section))}>{text.inside.even}</TextButton> : null}
+          {spec.interior?.widths ? <TextButton onClick={() => edit(evenWidths)}>{text.inside.evenWidths}</TextButton> : null}
+        </div>
+      </section>
+      <p className="text-sm text-graphite-soft">
+        {text.inside.hint} <span className="max-lg:hidden">{text.inside.keys}</span>
+      </p>
+    </div>
+  );
+}
+
+export function SizesPanel({ design, build }: { design: DesignState; build: FurnitureBuild }) {
+  const { spec, edit, move, settle } = design;
+  const limits = limitsOf(spec);
+  return (
+    <div className="grid gap-4 lg:gap-7">
+      {AXES.map((axis) => (
+        <div key={axis}>
+          <div className="flex items-end justify-between">
+            <span aria-hidden>
+              <span className="block font-semibold">{text.size[axis]}</span>
+              <span className="text-sm text-graphite-soft">{text.size.range(limits[axis].min, limits[axis].max)}</span>
+            </span>
+            <span className="flex items-end gap-1.5">
+              <NumberInput {...sizeInput(design, axis)} className="w-[4.4ch] text-right text-4xl lg:text-6xl" />
+              <span aria-hidden className="pb-1 text-sm text-graphite-soft">
+                mm
+              </span>
+            </span>
+          </div>
+          <div onPointerUp={settle} onKeyUp={settle}>
+            <Slider
+              label={text.size[axis]}
+              min={limits[axis].min}
+              max={limits[axis].max}
+              step={10}
+              value={spec[axis]}
+              valueText={`${spec[axis]} mm`}
+              onChange={(value) => move({ type: "size", axis }, value, `size:${axis}`)}
+            />
+          </div>
+        </div>
+      ))}
+      <Segmented
+        label={text.size.mount}
+        options={mountSchema.options.map((value) => ({ value, label: text.size.mounts[value] }))}
+        value={spec.mount}
+        onChange={(mount) => edit((old) => attempt(old, { ...old, mount }))}
+        className="[&>div]:grid [&>div]:grid-cols-2"
+      />
+      <p className="border-t border-line pt-3 text-graphite-soft">{text.size.parts(build.parts.length)}</p>
+    </div>
+  );
+}
