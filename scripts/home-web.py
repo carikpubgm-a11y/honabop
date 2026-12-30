@@ -1,0 +1,74 @@
+"""Turns the rendered PNG frames of the home page story into the files of the site.
+
+    python scripts/home-web.py scripts/render/.cache/home
+
+Frames go to public/hero/<shape>/<name>.webp, the four scenes that also stand
+alone to public/render/bosh-*, with their lines in src/content/renders.json.
+"""
+
+import json
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+WIDTH = {"wide": 1600, "tall": 900}
+QUALITY = 78
+STILLS = {"home-0": "bosh-1-xona", "apart-16": "bosh-2-ochilgan", "apart-47": "bosh-3-ajratilgan", "home-4": "bosh-4-xonada"}
+STILL_WIDTHS = {"wide": [960, 1440, 1920], "tall": [480, 720, 900]}
+# Daylight for the room: middle tones up, black and white stay where they are.
+ROOM = 1.16
+
+
+def toned(file, name):
+    picture = Image.open(file).convert("RGB")
+    if not name.startswith("home"):
+        return picture
+    return picture.point([round(255 * (i / 255) ** (1 / ROOM)) for i in range(256)] * 3)
+
+
+def frame(file):
+    shape, name = file.stem.split("-", 1)
+    picture = toned(file, name)
+    width = WIDTH[shape]
+    out = ROOT / "public/hero" / shape / f"{name}.webp"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    picture.resize((width, round(picture.height * width / picture.width)), Image.LANCZOS).save(out, quality=QUALITY, method=6)
+    return out.stat().st_size
+
+
+def still(file):
+    shape, name = file.stem.split("-", 1)
+    identity = STILLS[name] + ("-telefon" if shape == "tall" else "")
+    picture = toned(file, name)
+    widths = [w for w in STILL_WIDTHS[shape] if w < picture.width] + [picture.width]
+    with tempfile.TemporaryDirectory() as folder:
+        source = Path(folder) / "still.png"
+        picture.save(source)
+        made = subprocess.run(
+            [sys.executable, ROOT / "scripts/render/pictures.py", source, ROOT / "public/render" / identity, json.dumps(sorted(set(widths)))],
+            check=True, capture_output=True, text=True,
+        ).stdout
+    return {"id": identity, **json.loads(made)}
+
+
+def main():
+    folder = Path(sys.argv[1])
+    files = sorted(file for file in folder.glob("*.png") if file.stem.split("-")[0] in WIDTH)
+    with ProcessPoolExecutor() as pool:
+        size = sum(pool.map(frame, files))
+        rows = list(pool.map(still, [file for file in files if file.stem.split("-", 1)[1] in STILLS]))
+    listing = ROOT / "src/content/renders.json"
+    entries = {entry["id"]: entry for entry in json.loads(listing.read_text())}
+    entries.update({row["id"]: row for row in rows})
+    lines = [json.dumps(entries[key], separators=(",", ":")) for key in sorted(entries)]
+    listing.write_text("[\n  " + ",\n  ".join(lines) + "\n]\n")
+    print(f"{len(files)} frames, {size / 1e6:.2f} MB; {len(rows)} stills")
+
+
+if __name__ == "__main__":
+    main()

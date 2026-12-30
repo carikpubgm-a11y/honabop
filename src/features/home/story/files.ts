@@ -7,8 +7,8 @@ export const DOOR_FRAMES = 4;
 
 /** A phone, or anything held upright. The same border as in story.module.css. */
 export const TALL = "(max-aspect-ratio: 1/1)";
-/** Where the picture is held when the screen has another shape: share of its height that is cut off above. */
-export const anchorOf = (width: number, height: number): number => (width > height ? 0.55 : width / height < 0.65 ? 1 : 0.5);
+/** Where a picture is held that is larger than the screen: shares of what is cut off left and above. As .cover in story.module.css. */
+export const ANCHOR = { wide: { x: 0.75, y: 0.55 }, tall: { x: 0.5, y: 1 } } as const;
 
 export type FrameName = `apart-${number}` | `home-${number}`;
 export const framePath = (shape: Shape, name: FrameName) => `/hero/${shape}/${name}.webp`;

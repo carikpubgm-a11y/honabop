@@ -1,0 +1,119 @@
+/*
+ * One set of markup, two ways to see it. Plain: four full screens one under the
+ * other. Moving: the same four lie on one another, a canvas below their words.
+ */
+.scene {
+  position: relative;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* Covers the screen like object-fit: cover, so shares of the picture are shares of this box. */
+.cover {
+  --w: max(100cqw, 100cqh * 16 / 9);
+  position: absolute;
+  width: var(--w);
+  aspect-ratio: 16 / 9;
+  left: calc((100cqw - var(--w)) * 0.75);
+  top: calc((100cqh - var(--w) * 9 / 16) * 0.55);
+}
+.cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tallOnly {
+  display: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .cover {
+    --w: max(100cqw, 100cqh / 2);
+    aspect-ratio: 1 / 2;
+    left: calc((100cqw - var(--w)) * 0.5);
+    top: calc(100cqh - var(--w) * 2);
+  }
+  .wideOnly {
+    display: none;
+  }
+  .tallOnly {
+    display: block;
+  }
+}
+
+.canvas {
+  display: none;
+}
+.words {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .story[data-mode="moving"] {
+    height: 560svh;
+  }
+  .story[data-mode="moving"] .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 34rem;
+    overflow: hidden;
+    container-type: size;
+  }
+  .story[data-mode="moving"] .scene {
+    position: static;
+    height: auto;
+    min-height: 0;
+    container-type: normal;
+  }
+  .story[data-mode="moving"] .scene + .scene .cover:not(.labels) {
+    display: none;
+  }
+  .story[data-mode="moving"] .canvas {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+  .story[data-canvas="ready"] .canvas {
+    opacity: 1;
+  }
+  .story[data-mode="moving"] .scene + .scene .words,
+  .story[data-mode="moving"] .labels {
+    opacity: 0;
+  }
+  .story[data-mode="moving"] .words {
+    pointer-events: none;
+  }
+  .story[data-mode="moving"] .words[data-on="true"] :is(a, button) {
+    pointer-events: auto;
+  }
+  .story[data-mode="moving"] .scene + .scene .tag {
+    display: none;
+  }
+}
+.labels {
+  z-index: 2;
+  pointer-events: none;
+}
+.tag {
+  position: absolute;
+  z-index: 3;
+}
+/* Says that there is more only where the scroll moves something. */
+.hint {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .story[data-mode="moving"] .hint {
+    visibility: visible;
+  }
+}

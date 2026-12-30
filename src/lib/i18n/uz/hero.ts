@@ -1,98 +1,118 @@
+import type { MaterialId } from "@/lib/contracts";
+
+/** Bosh sahifa. Sonlar dvigateldan keladi, bu yerda yozilmaydi. */
 export const hero = {
-  storyLabel: "Gʻoyadan tayyor mebelgacha",
-  scenes: [
-    { title: "Gʻoyangizni yuboring", text: "Rasm yoki oʻlcham yetadi" },
-    { title: "3D modelini quramiz", text: "Har oʻlcham xonangizga mos" },
-    { title: "Oʻzingizga moslang", text: "Byudjetingizga mos variantni tanlang" },
-    { title: "Tayyor mebelni oling", text: "Usta yasaydi, yetkazadi va oʻrnatadi" },
-  ],
-  sofaNote: "Hozircha shkaflar. Divan bu yerda faqat tasvir.",
+  storyLabel: "Bitta shkaf: xonada, detallarga ajralgan va yana yigʻilgan",
   sceneAlt: [
-    "Qalamda chizilgan divan eskizi, oldidan koʻrinish",
-    "Divanning uch oʻlchamli karkasi, eni, boʻyi va chuqurligi koʻrsatilgan",
-    "Mato bilan qoplangan divan",
-    "Iliq devorli xonada turgan tayyor divan",
+    "Yorugʻ xonada turgan olti eshikli yogʻoch naqshli shkaf",
+    "Shkafning eshiklari ajralgan, ichida tokchalar va tortmalar koʻrinadi",
+    "Shkafning hamma detali havoda: yon devorlar, tokchalar, tortmalar va eshiklar",
+    "Shkaf yana yigʻilgan, xonada oʻrta eshiklari ochiq turibdi",
   ],
-  steps: {
-    title: "Qanday ishlaydi",
-    items: [
-      {
-        title: "Joyni oʻlchang",
-        text: "Eni va boʻyini uch joydan oʻlchaysiz. Eng kichigi olinadi, shunda shkaf joyiga sigʻadi.",
-      },
-      {
-        title: "3D koʻring va tanlang",
-        text: "Boʻlimlarni joylaysiz, byudjetga mos variantni tanlaysiz. Narx va muddat shu zahoti chiqadi.",
-      },
-      {
-        title: "Buyurtma bering",
-        text: "Buyurtma ustaga tushadi. U detallarni kesadi, shkafni yigʻadi va oʻrnatib beradi.",
-      },
-    ],
+  story: {
+    first: {
+      title: "Oʻlchamingizga mos mebel",
+      text: "Xonangiz oʻlchamini kiriting. 3D koʻrinishi va narxi shu zahoti chiqadi, usta yasab beradi.",
+      cta: "Shkaf yigʻish",
+      hint: "Pastga suring, shkaf ajraladi",
+    },
+    second: {
+      title: (count: number) => `Bitta shkaf, ${count}\u00A0ta\u00A0detal`,
+      text: "Oʻlchamni siz kiritasiz, detallarni dastur chiqaradi.",
+    },
+    third: {
+      title: "Har biri hisoblangan",
+      text: (count: number) => `Kesish oʻlchami, kromkasi va ${count}\u00A0ta mahkamlagich oʻrni`,
+    },
+    fourth: {
+      title: "Usta yigʻadi, xonangizga qoʻyadi",
+      cta: "Oʻzimnikini boshlash",
+    },
+    label: (qty: number) => `${qty} ta`,
+  },
+  kinds: {
+    title: "Nima yigʻamiz?",
+    upTo: (width: string) => `eni ${width} gacha`,
+    build: "Yigʻish",
+    alt: (name: string, size: string) => `${name}, ${size}`,
   },
   sample: {
     title: "Enini oʻzgartirib koʻring",
-    text: "Bu rasm emas. Oʻlcham yoki byudjet oʻzgarsa, detallar va narx qaytadan hisoblanadi.",
     width: "Shkaf eni",
-    tier: "Byudjet",
-    tiers: { economy: "Tejamkor", medium: "Oʻrta", premium: "Premium" },
-    openDoors: "Eshiklarni ochish",
-    closeDoors: "Eshiklarni yopish",
     parts: "Detallar",
     partsCount: (count: number) => `${count} ta`,
     lead: "Muddat",
     leadDays: (days: number) => `${days} ish kuni`,
     price: "Narx",
-    viewerLabel: (width: string) => `Eni ${width} boʻlgan shkafning 3D koʻrinishi`,
+    viewerLabel: (width: string) => `Eni ${width} boʻlgan shkafning 3D koʻrinishi. Sudrab aylantirsa boʻladi.`,
     toDemo: "Oʻz oʻlchamimni kiritish",
+  },
+  drawing: {
+    title: "Ustaga shu chizma boradi",
+    text: (rows: number, parts: number) => `Yuqoridagi shkafning oʻzi: ${parts} ta detal, ${rows} ta raqam. Raqam chizmada, jadvalda va kesish listida bir xil.`,
+    alt: (parts: number) => `Shkafning raqamlangan ajratilgan chizmasi, ${parts} ta detal`,
+    pick: "Raqamni bosing, detal chizmada boʻyaladi.",
+    no: "Raqam",
+    name: "Detal",
+    size: "Oʻlchami, mm",
+    qty: "Soni",
+  },
+  materials: {
+    title: "Yuzasini tanlang",
+    text: {
+      "ldsp-white": "Eng arzoni. Silliq, tozalash oson.",
+      "ldsp-oak": "Yogʻoch naqshi bosilgan taxta.",
+      "mdf-film-matte": "Yaltiramaydi, barmoq izi kam bilinadi.",
+      "mdf-film-oak": "MDF ustida yogʻoch naqshli plyonka.",
+      "mdf-painted": "Tekis boʻyoq, chokisiz yuza.",
+      "veneer-oak": "Haqiqiy eman, har taxtasi boshqacha.",
+    } satisfies Partial<Record<MaterialId, string>>,
+    all: "Hamma materiallar",
+  },
+  samples: {
+    title: "Tayyor loyihadan boshlang",
+    text: "Yoqqanini oching, keyin oʻlchamini oʻzingizniki bilan almashtiring.",
+    open: "Oʻzimga moslash",
+    all: "Hamma namunalar",
+    alt: (title: string, size: string) => `${title}, ${size}`,
   },
   makers: {
     title: "Mebel ustasimisiz?",
-    text: "Mijoz oʻlchamini oʻzi kiritadi. Detallar roʻyxati va kesish sxemasini dastur hisoblaydi.",
-    items: [
-      { title: "Oʻz havolangiz", text: "Mijozlarga yuborasiz, buyurtma faqat sizga tushadi." },
-      { title: "Detallar roʻyxati", text: "Har detalning kesish oʻlchami va kromkasi hisoblangan." },
-      { title: "Kesish sxemasi", text: "Bir xil materialli buyurtmalarni birga joylaydi va necha list tejalishini koʻrsatadi." },
-      { title: "Oʻz narxlaringiz", text: "Material va ish haqini oʻzingiz kiritasiz." },
-    ],
-    cta: "Demo soʻrash",
+    text: "Mijoz oʻlchamini oʻzi kiritadi. Sizga detallar roʻyxati va mana shunday kesish sxemasi tayyor keladi.",
+    sheet: (no: number, count: number) => `${count} ta listdan ${no}-si`,
+    used: (share: number) => `Listning ${share} foizi ishlatiladi`,
+    sheetAlt: (pieces: number, size: string) => `Kesish sxemasi: ${size} listda ${pieces} ta boʻlak`,
+    cta: "Ustalar uchun",
     /** What the button opens depends on where the site keeps its data. */
-    ctaNote: {
-      demo: "Namuna kabinet ochiladi, roʻyxatdan oʻtish kerak emas. Undagi buyurtmalar faqat shu qurilmada saqlanadi.",
-      supabase: "Usta kabinetiga kirish sahifasi ochiladi. Email va parolni sayt egasi beradi.",
+    note: {
+      demo: "Demo rejim: namuna kabinet roʻyxatdan oʻtmasdan ochiladi, buyurtmalar faqat shu qurilmada saqlanadi.",
+      supabase: "Kabinetga kirish uchun email va parolni sayt egasi beradi.",
     },
   },
   faq: {
-    title: "Koʻp soʻraladigan savollar",
-    items: (limits: { width: string; height: string; days: readonly [number, number, number]; demo: boolean }) => [
+    title: "Koʻp soʻraladi",
+    all: "Hamma savollar",
+    items: (facts: { kinds: string; days: readonly [number, number, number]; demo: boolean }) => [
       {
-        q: "Hozir nimaga buyurtma bersa boʻladi?",
-        a: `Faqat toʻgʻri shkaf: eni ${limits.width} gacha, boʻyi ${limits.height} gacha. Oshxona, burchakli shkaf va divan hozircha yoʻq.${limits.demo ? " Sayt demo rejimda: buyurtma ustaga bormaydi, faqat shu qurilmada saqlanadi." : ""}`,
+        q: "Nimaga buyurtma bersa boʻladi?",
+        a: `Hozir: ${facts.kinds}. Burchakli shkaf va yumshoq mebel yoʻq.${facts.demo ? " Sayt demo rejimda: buyurtma ustaga bormaydi, faqat shu qurilmada saqlanadi." : ""}`,
       },
       {
         q: "Koʻrsatilgan narx yakuniymi?",
-        a: "Yoʻq. Usta oʻz narxlarini tasdiqlamaguncha har bir summa yonida “namuna narx” yozuvi turadi. Yakuniy narxni usta bilan kelishasiz.",
-      },
-      {
-        q: "Saytda toʻlov qilinadimi?",
-        a: "Yoʻq, onlayn toʻlov yoʻq. Toʻlov tartibini usta bilan oʻzingiz kelishasiz.",
+        a: "Yoʻq. Usta oʻz narxlarini tasdiqlamaguncha har summa yonida “namuna narx” yozuvi turadi. Yakuniy narxni usta bilan kelishasiz.",
       },
       {
         q: "Oʻlchashda adashsam-chi?",
-        a: "Buyurtma berishdan oldin oʻlchamlarni yana bir marta tekshirib, tasdiqlaysiz: usta shu oʻlchamda kesadi. Shkaf devordan devorgacha boʻlsa, usta avval joyida oʻzi oʻlchaydi.",
-      },
-      {
-        q: "Rasm yuborsam boʻladimi?",
-        a: "Ha, rasm ustaga koʻrinadi. Lekin oʻlchamni rasmdan aniqlab boʻlmaydi, uni oʻzingiz kiritasiz.",
+        a: "Buyurtmadan oldin oʻlchamlarni yana bir marta tekshirib, tasdiqlaysiz: usta shu oʻlchamda kesadi. Shkaf devordan devorgacha boʻlsa, usta avval joyida oʻzi oʻlchaydi.",
       },
       {
         q: "Qancha kutaman?",
-        a: `Taxminan ${limits.days[0]}, ${limits.days[1]} yoki ${limits.days[2]} ish kuni, tanlangan byudjetga qarab. Ustaning navbati bunga qoʻshiladi.`,
+        a: `Taxminan ${facts.days[0]}, ${facts.days[1]} yoki ${facts.days[2]} ish kuni, tanlangan byudjetga qarab. Ustaning navbati bunga qoʻshiladi.`,
       },
     ],
   },
   final: {
-    title: "Oʻlchamni kiriting, shkafingizni koʻring",
-    text: "Buyurtma berishdan oldin hammasini 3D koʻrib chiqasiz.",
+    title: "Oʻlchamingiz tayyormi?",
+    measure: "Qanday oʻlchash kerak",
   },
 } as const;
