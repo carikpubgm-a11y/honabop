@@ -11,3 +11,10 @@ export function whereUsed(id: MaterialId): string {
   const { asFront, asBody } = t.katalog.materials;
   return [front.length > 0 ? asFront(names(front)) : null, body.length > 0 ? asBody(names(body)) : null].filter(Boolean).join(", ");
 }
+
+/** The box a door material is also used for in other budgets, if any. */
+export function usedAsBody(id: MaterialId): string | null {
+  const front = frontTiersOf(id);
+  const body = tiersOf(id).filter((tier) => !front.includes(tier));
+  return body.length > 0 ? t.katalog.materials.asBody(names(body)) : null;
+}

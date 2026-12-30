@@ -34,9 +34,13 @@ function straight(
   forward: boolean,
   diameter: number,
 ): DrillHole | null {
+  // Most boards are nowhere near the fastener: leave before making anything.
+  if (axis !== 0 && (centre[0] <= part.x || centre[0] >= part.x + part.w)) return null;
+  if (axis !== 1 && (centre[1] <= part.y || centre[1] >= part.y + part.h)) return null;
+  if (axis !== 2 && (centre[2] <= part.z || centre[2] >= part.z + part.d)) return null;
   const [lo, hi] = [low(part), high(part)];
   const [a, b] = [Math.max(from, lo[axis]!), Math.min(to, hi[axis]!)];
-  if (b <= a || centre.some((v, i) => i !== axis && (v <= lo[i]! || v >= hi[i]!))) return null;
+  if (b <= a) return null;
   const [opensLow, opensHigh] = [a === lo[axis], b === hi[axis]];
   const through = opensLow && opensHigh;
   const side = through ? (forward ? 0 : 1) : opensLow ? 0 : 1;
@@ -78,10 +82,13 @@ function holesOf(item: HardwareItem, place: HardwarePlace, parts: Part[]): Drill
   const pilot = PILOT_TYPES.has(type) || (type === "wall-bracket-screw" && box.d < 10);
   const bits = pilot ? ([PILOT, PILOT] as const) : BITS[type];
   if (!bits) return [];
-  return parts.flatMap((part) => {
-    const inTip = place.joins[1].kind === "part" && place.joins[1].id === part.id;
-    return straight(part, place, type, axis, lo[axis]!, hi[axis]!, centre, forward, bits[inTip ? 1 : 0]) ?? [];
-  });
+  const tip = place.joins[1].kind === "part" ? place.joins[1].id : null;
+  const holes: DrillHole[] = [];
+  for (const part of parts) {
+    const hole = straight(part, place, type, axis, lo[axis]!, hi[axis]!, centre, forward, bits[tip === part.id ? 1 : 0]);
+    if (hole) holes.push(hole);
+  }
+  return holes;
 }
 
 const cache = new WeakMap<FurnitureBuild, DrillHole[]>();

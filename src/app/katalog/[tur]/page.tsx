@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { faceOf } from "@/features/katalog/CatalogPage";
+import { faceOf } from "@/features/katalog/faces";
 import { KindPage } from "@/features/katalog/KindPage";
 import { cheapestOf, samplesOf } from "@/features/katalog/facts";
 import { shareImage } from "@/features/katalog/share-image";
