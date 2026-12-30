@@ -1,4 +1,5 @@
 import {
+  DEFAULT_HARDWARE_RULES,
   DataError,
   ORDER_STATUSES,
   TIERS,
@@ -165,6 +166,12 @@ export function moveStatus(order: Order, status: OrderStatus, at: string): Pick<
   return { status, history: [...order.history, { status, at }] };
 }
 
+/** An order keeps the rules it is cut by. Taken back from "cut", it follows the maker's rules again. */
+export function rulesAfterMove(from: OrderStatus, to: OrderStatus, current: HardwareRules = DEFAULT_HARDWARE_RULES): Pick<Order, "cutRules"> {
+  if (from === "accepted" && to === "cut") return { cutRules: current };
+  return from === "cut" && to === "accepted" ? { cutRules: undefined } : {};
+}
+
 export type MakerPatch = Partial<Omit<Maker, "id">>;
 
 const MAKER_MESSAGES: Record<string, string> = {
@@ -187,6 +194,6 @@ export function applyMakerPatch(maker: Maker, patch: MakerPatch): Maker {
 export const toPublicMaker = ({ id, slug, name, city }: PublicMaker): PublicMaker => ({ id, slug, name, city });
 
 export function toPublicOrder(order: Order, makerName: string): PublicOrder {
-  const { makerId: _makerId, images: _images, quote, ...rest } = order;
+  const { makerId: _makerId, images: _images, cutRules: _cutRules, quote, ...rest } = order;
   return { ...rest, quote: toPublicQuote(quote), makerName };
 }

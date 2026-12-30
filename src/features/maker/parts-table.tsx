@@ -104,11 +104,16 @@ export function PartsTable({ rows }: { rows: PartRow[] }) {
   );
 }
 
+/** Why a material has no sheet in the cutting plan, null when it has. */
+export const apartText = (material: MaterialId | null) =>
+  material === null || MATERIALS[material].unit === "sheet" ? null : material === "hdf" ? text.cutApart : text.orderedToSize;
+
 function NotOnPlan({ material }: { material: MaterialId | null }) {
-  if (material === null || MATERIALS[material].unit === "sheet") return null;
+  const why = apartText(material);
+  if (!why) return null;
   return (
     <span className="block text-base font-normal text-graphite-soft print:text-[10pt] print:text-black">
-      {material === "hdf" ? text.cutApart : text.orderedToSize}
+      {why}
     </span>
   );
 }

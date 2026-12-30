@@ -190,13 +190,20 @@ test("the A4 set: one general drawing on its side, numbered pages, nothing cut o
 
   // The list sends the reader to the page where the part really is.
   for (const cell of await page.locator("[data-drawn-on]").all()) {
-    const [no, at] = [await cell.getAttribute("data-drawn-on"), await cell.textContent()];
+    const [no, at] = [await cell.getAttribute("data-drawn-on"), (await cell.textContent())!];
     if (at === "–") continue;
-    await expect(pages.nth(Number(at) - 1).locator(`[id="part-${no}"], [data-plain-row="${no}"]`).first()).toBeAttached();
+    await expect(pages.nth(parseInt(at) - 1).locator(`[id="part-${no}"], [data-plain-row="${no}"]`).first()).toBeAttached();
   }
   // Nothing is cut off, on any page.
   const cut = () => [...document.querySelectorAll(".a4-table :is(td, th), .a4-piece, .a4-piece h3, .a4-line")].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).length;
-  if (!isPhone(page)) expect(await page.evaluate(cut)).toBe(0);
+  expect(await page.evaluate(cut)).toBe(0);
+  if (isPhone(page)) {
+    // A page fits the screen, and one tap makes its letters large enough to read.
+    await page.getByRole("button", { name: "Kattalashtirish" }).nth(1).click();
+    expect((await page.locator("#general").boundingBox())!.width).toBeGreaterThan(1000);
+    await page.getByRole("button", { name: "Kichraytirish" }).click();
+  }
+  await expect(page.locator("[data-offcut]").first()).toBeAttached();
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
   const sizes = [...pdf.matchAll(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)].map(([, w, h]) => Number(w) > Number(h));
   expect(sizes).toHaveLength(count);

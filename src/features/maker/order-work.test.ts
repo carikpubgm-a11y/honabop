@@ -4,8 +4,8 @@ import { DEFAULT_HARDWARE_RULES, type Order } from "@/lib/contracts";
 import { specForSelection } from "@/lib/engine";
 import { explode } from "@/lib/explode";
 import { titleLine } from "@/lib/drawing";
-import { GROUPS, PAGE_MM, documentInfo, documentPieces, generalDrawing, packPages, partPages, rulesConfirmed } from "./documents-list";
-import { sheetsOf, workOf } from "./order-work";
+import { GROUPS, PAGE_MM, documentInfo, documentPieces, generalDrawing, packPages, pagesOf, partPages, rulesConfirmed } from "./documents-list";
+import { rulesOfOrder, sheetsOf, workOf } from "./order-work";
 import { partsCsv } from "./parts";
 import { hardwareRows } from "./parts-table";
 import { buildForSelection } from "@/lib/engine/material";
@@ -62,6 +62,20 @@ describe.each(samples.map((sample) => [sample.slug, sample] as const))("%s", (_,
     for (const group of GROUPS) expect(packPages(pieces.filter((piece) => piece.group === group)).flat()).toHaveLength(pieces.filter((piece) => piece.group === group).length);
   });
 
+  it("keeps the sheets of one part together and in their order, and lists every page of it", () => {
+    const pages = packPages(pieces);
+    const where = pagesOf(pages, 2);
+    const byNo = new Map<number, { index: number; page: number }[]>();
+    pages.forEach((page, i) => page.forEach(({ key, group, drawing, nos }) => {
+      if (group === "parts" && drawing) byNo.set(nos![0]!, [...(byNo.get(nos![0]!) ?? []), { index: Number(key.split("-")[2] ?? 1), page: i + 3 }]);
+    }));
+    for (const [no, sheets] of byNo) {
+      expect(sheets.map(({ index }) => index), `${no}`).toEqual(sheets.map((_, i) => i + 1));
+      const [from, to] = [sheets[0]!.page, sheets.at(-1)!.page];
+      expect(where.get(no), `${no}`).toBe(from === to ? `${from}` : `${from}–${to}`);
+    }
+  });
+
   it("wastes no paper: no two pages of the set fit on one", () => {
     const used = packPages(pieces).map((page) => page.reduce((sum, { height }) => sum + height, 0)).toSorted((a, b) => a - b);
     expect(used[0]! + (used[1] ?? Infinity)).toBeGreaterThan(PAGE_MM);
@@ -106,9 +120,15 @@ describe("the title block", () => {
   it("asks the same confirmation as the fastener list", () => {
     const rules = DEFAULT_HARDWARE_RULES;
     for (const maker of [{}, { hardwareRules: { ...rules, confirmed: false } }, { hardwareRules: { ...rules, confirmed: true } }])
-      expect(documentInfo(order, { name: "Akmal usta", ...maker }).confirmed).toBe(rulesConfirmed(maker));
-    expect(rulesConfirmed({ hardwareRules: { ...rules, confirmed: true } })).toBe(true);
-    expect(rulesConfirmed({})).toBe(false);
+      expect(documentInfo(order, { name: "Akmal usta", ...maker }).confirmed).toBe(rulesConfirmed(order, maker));
+    expect(rulesConfirmed({}, { hardwareRules: { ...rules, confirmed: true } })).toBe(true);
+    expect(rulesConfirmed({}, {})).toBe(false);
+  });
+
+  it("asks the rules the order was cut by, not those of today", () => {
+    const [yes, no] = [true, false].map((confirmed) => ({ ...DEFAULT_HARDWARE_RULES, confirmed }));
+    expect(documentInfo({ ...order, cutRules: no }, { name: "Akmal usta", hardwareRules: yes }).confirmed).toBe(false);
+    expect(documentInfo({ ...order, cutRules: yes }, { name: "Akmal usta", hardwareRules: no }).confirmed).toBe(true);
   });
 
   it("leaves empty what nobody knows, and never signs for the maker", () => {
@@ -116,5 +136,25 @@ describe("the title block", () => {
     expect(info.revision).toBeUndefined();
     expect(info.approvedBy).toBeUndefined();
     expect(titleLine(info)).not.toContain("oʻzgarish");
+  });
+});
+
+describe("the rules an order was cut by", () => {
+  const { spec, selection } = samples[0]!;
+  const order = { id: "a", number: "X-1", spec: specForSelection(spec, selection), selection, siteMeasured: true };
+  const changed = { ...DEFAULT_HARDWARE_RULES, nails: { stepMm: 60, endMm: 20 }, carcassJoint: { ...DEFAULT_HARDWARE_RULES.carcassJoint, maxStepMm: 120 } };
+  const printed = (cutRules: typeof changed | undefined, today: typeof changed) => {
+    const work = workOf({ ...order, cutRules }, today);
+    return JSON.stringify([work.fasteners, hardwareRows(work.build, selection), documentPieces(work, order).flatMap((maker) => maker.make()).map(({ drawing }) => drawing?.svg)]);
+  };
+
+  it("hold every number and every hole when the maker changes the rules later", () => {
+    expect(printed(DEFAULT_HARDWARE_RULES, changed)).toBe(printed(undefined, DEFAULT_HARDWARE_RULES));
+    expect(printed(undefined, changed)).not.toBe(printed(undefined, DEFAULT_HARDWARE_RULES));
+  });
+
+  it("belong to one order: today's rules are only for one that has none", () => {
+    expect(rulesOfOrder({ cutRules: changed }, DEFAULT_HARDWARE_RULES)).toBe(changed);
+    expect(rulesOfOrder({}, DEFAULT_HARDWARE_RULES)).toBe(DEFAULT_HARDWARE_RULES);
   });
 });

@@ -66,9 +66,17 @@ export const orderRowSchema = z.object({
   site_measured: z.boolean(),
   /** null or no such column yet: placed before changes were counted. */
   revision: z.number().int().min(0).nullish(),
+  /** Copied by the database from the maker. null or no such column yet: see Order.cutRules. */
+  cut_rules: z.unknown(),
   fingerprint: z.string(),
 });
 export type OrderRow = z.infer<typeof orderRowSchema>;
+
+/** What cannot be read must not hide the order: it is then counted by the rules of today. */
+const readCutRules = (value: unknown): Pick<Order, "cutRules"> => {
+  const rules = hardwareRulesSchema.safeParse(value);
+  return rules.success ? { cutRules: rules.data } : {};
+};
 
 /** `signedUrls` by storage path. Photos without one are left out. */
 export const rowToOrder = (row: OrderRow, signedUrls: Record<string, string> = {}): Order => ({
@@ -87,4 +95,5 @@ export const rowToOrder = (row: OrderRow, signedUrls: Record<string, string> = {
   images: row.images.flatMap(({ id, type, path }) => (signedUrls[path] ? [{ id, type, url: signedUrls[path] }] : [])),
   siteMeasured: row.site_measured,
   ...(typeof row.revision === "number" && { revision: row.revision }),
+  ...readCutRules(row.cut_rules),
 });

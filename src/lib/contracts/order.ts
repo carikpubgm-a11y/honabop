@@ -98,6 +98,13 @@ export const orderSchema = z.object({
    * browser. Absent: an order from before this was counted, so nobody knows.
    */
   revision: z.number().int().min(0).optional(),
+  /**
+   * The maker's fastener rules at the moment the order was cut: its holes are
+   * drilled by them, whatever the maker changes later. Written where the status
+   * is saved, never sent by a browser. Absent: not cut yet, or cut before rules
+   * were kept, and then the rules of today are used.
+   */
+  cutRules: hardwareRulesSchema.optional(),
 });
 export type Order = z.infer<typeof orderSchema>;
 
@@ -120,4 +127,4 @@ export type PublicMaker = Pick<Maker, "id" | "slug" | "name" | "city">;
 export type PublicQuote = Pick<Quote, "selection" | "total" | "leadDays" | "isSample">;
 
 /** What the customer sees through the secret link. */
-export type PublicOrder = Omit<Order, "makerId" | "images" | "quote"> & { makerName: string; quote: PublicQuote };
+export type PublicOrder = Omit<Order, "makerId" | "images" | "quote" | "cutRules"> & { makerName: string; quote: PublicQuote };

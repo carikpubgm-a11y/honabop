@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { priceListSchema } from "@/lib/contracts";
+import { DEFAULT_HARDWARE_RULES, priceListSchema } from "@/lib/contracts";
 import { samplePriceList } from "@/lib/engine";
 import { orderRowSchema, rowToOrder } from "../rows";
 import { newId, newToken } from "../random";
@@ -140,6 +140,35 @@ describe("set_order_status", () => {
   });
 });
 
+describe("the rules an order is cut by", () => {
+  const move = (id: string, status: string) => run(asA, "select * from public.set_order_status($1, $2)", [id, status]).then((rows) => rowToOrder(orderRowSchema.parse(rows[0])));
+
+  it("are copied by the database, stay when the maker changes them, and go when it is taken back", async () => {
+    const id = (await createOrder(makerA)).id as string;
+    const save = (rules: unknown) => run(asA, "update public.makers set hardware_rules = $1 where id = $2", [rules, makerA]);
+    const later = { ...DEFAULT_HARDWARE_RULES, nails: { stepMm: 60, endMm: 20 }, confirmed: true };
+    expect(await move(id, "accepted")).not.toHaveProperty("cutRules");
+    // Never saved any: the defaults of the app, word for word.
+    expect((await move(id, "cut")).cutRules).toEqual(DEFAULT_HARDWARE_RULES);
+    await save(later);
+    expect((await move(id, "assembled")).cutRules).toEqual(DEFAULT_HARDWARE_RULES);
+    await move(id, "cut");
+    expect(await move(id, "accepted")).not.toHaveProperty("cutRules");
+    expect((await move(id, "cut")).cutRules).toEqual(later);
+    await save(null);
+  });
+
+  it("cannot be written by a browser", async () => {
+    await expect(run(asA, "update public.orders set cut_rules = '{}' where id = $1", [orderA])).rejects.toThrow(/permission denied/);
+    await expect(run(asA, "select public.default_hardware_rules()")).rejects.toThrow(/permission denied/);
+  });
+
+  it("do not hide the order when they cannot be read", async () => {
+    const [row] = await run(server, "select * from public.orders where id = $1", [orderA]);
+    expect(rowToOrder(orderRowSchema.parse({ ...row, cut_rules: { nonsense: 1 } }))).not.toHaveProperty("cutRules");
+  });
+});
+
 describe("create_order", () => {
   it("numbers orders per maker and honours the idempotency key", async () => {
     const key = newId();
@@ -164,13 +193,14 @@ describe("hit_rate_limit", () => {
 
 describe("orders placed before changes were counted", () => {
   it("keep an empty number when the column arrives, new ones start at 0", async () => {
-    await db.exec("alter table public.orders drop column revision");
+    await db.exec("alter table public.orders drop column revision, drop column cut_rules; drop function public.default_hardware_rules()");
     const old = (await createOrder(makerA)).id;
-    await db.exec(readFileSync(join(process.cwd(), "supabase/migrations/20261230000002_order_revision.sql"), "utf8"));
+    await db.exec(readFileSync(join(process.cwd(), "supabase/migrations/20261230000002_order_revision_and_rules.sql"), "utf8"));
     const fresh = await createOrder(makerA);
     expect(fresh.revision).toBe(0);
     const [row] = await run(server, "select * from public.orders where id = $1", [old]);
     expect(row!.revision).toBeNull();
     expect(rowToOrder(orderRowSchema.parse(row))).not.toHaveProperty("revision");
+    expect(rowToOrder(orderRowSchema.parse(row))).not.toHaveProperty("cutRules");
   });
 });

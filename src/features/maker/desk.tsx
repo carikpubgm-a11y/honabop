@@ -22,6 +22,8 @@ import { eventDraft, useShop } from "./use-shop";
 const text = t.maker.desk;
 
 const FLOOR = "radial-gradient(ellipse 60% 75% at 38% 30%, #4a4a48 0%, #2b2d2f 48%, #17191c 100%)";
+/** The light falls on the furniture, wherever it stands. */
+const FLOOR_LOW = "radial-gradient(ellipse 52% 90% at 62% 40%, #4a4a48 0%, #2b2d2f 48%, #17191c 100%)";
 const EDGE = "px-4 sm:px-8 lg:px-10";
 
 /** The first screen of the day: what stands in the shop and what to do now. */
@@ -94,13 +96,13 @@ function Desk({ orders, events, today, reload }: DeskProps) {
         data-scene={few ? "low" : "full"}
         className={cx(
           "relative overflow-hidden bg-graphite-deep text-paper",
-          few ? "py-4 [--k:0.04] sm:pt-6 lg:py-7 lg:[--k:0.095]" : "pb-5 pt-5 [--k:0.057] sm:pt-10 lg:pb-8 lg:[--k:0.107]",
+          few ? "py-4 [--k:0.04] sm:pt-6 lg:py-7 lg:[--k:0.074] xl:[--k:0.095]" : "pb-5 pt-5 [--k:0.057] sm:pt-10 lg:pb-8 lg:[--k:0.107]",
         )}
-        style={{ backgroundImage: FLOOR }}
+        style={{ backgroundImage: few ? FLOOR_LOW : FLOOR }}
       >
         <div aria-hidden className={cx("absolute inset-x-0 bottom-0 bg-[linear-gradient(#3b3733,#211f1e)]", few ? "h-7 lg:h-12" : "h-[5.6rem] lg:h-[8.1rem]")} />
         <div className={cx("relative", few && "xl:flex xl:items-stretch")}>
-          <div className={cx("grid", EDGE, few ? "mb-3 content-start gap-1 lg:mb-5 lg:gap-2.5 xl:mb-0 xl:w-92 xl:shrink-0 xl:pr-0" : "mb-5 gap-1.5 lg:mb-10 lg:gap-4")}>
+          <div className={cx("grid", EDGE, few ? cx("mb-3 content-start gap-1 lg:mb-5 lg:gap-2.5 xl:mb-0 xl:shrink-0 xl:pr-0", floor.length > 1 && "xl:w-92") : "mb-5 gap-1.5 lg:mb-10 lg:gap-4")}>
             <h1 className={few ? "text-[clamp(1.9rem,9vw,2.25rem)] lg:text-[3.5rem]" : "text-[clamp(2rem,10.4vw,2.5rem)] lg:text-poster"}>{text.heading(formatDate(today), t.maker.weekdays[weekdayOf(today)]!)}</h1>
             <p className="text-paper/85 lg:text-lg">
               {text.summary(tasks.length)} {late ? text.summaryLate(late) : null}
@@ -189,12 +191,12 @@ function Floor({ orders, tasks, few }: { orders: Order[]; tasks: Task[]; few: bo
         </div>
       ) : null}
       <div ref={row} className="overflow-x-auto [scrollbar-width:none]" role="group" aria-label={text.floorLabel} tabIndex={0}>
-        <ul className={cx("flex min-w-max items-end", EDGE, few && "gap-x-4 lg:gap-x-10 xl:justify-end")}>
+        <ul className={cx("flex min-w-max items-end", EDGE, few && "gap-x-4 lg:gap-x-10", few && (orders.length > 1 ? "xl:justify-end" : "xl:justify-center"))}>
           {orders.map((order) => {
             const tag = tagOf(order, tasks.find((task) => task.orders.includes(order)));
             const { quote, spec, customer, number } = order;
             const label = (
-              <span className={cx("rounded-sm py-1 text-[15px] font-semibold leading-tight", few ? "order-1 mt-1 lg:order-none lg:mt-0 lg:whitespace-nowrap" : "mb-3 whitespace-nowrap lg:mb-4", (!few || tag.tone !== "calm") && "px-2", tag.tone === "late" ? "bg-clay text-graphite-deep" : tag.tone === "hot" ? "bg-paper text-graphite" : "font-medium text-paper/80")}>
+              <span className={cx("inline-block rounded-sm py-1 text-[15px] font-semibold leading-tight", few ? "lg:whitespace-nowrap" : "mb-3 whitespace-nowrap lg:mb-4", (!few || tag.tone !== "calm") && "px-2", tag.tone === "late" ? "bg-clay text-graphite-deep" : tag.tone === "hot" ? "bg-paper text-graphite" : "font-medium text-paper/80")}>
                 {tag.text}
               </span>
             );
@@ -213,7 +215,8 @@ function Floor({ orders, tasks, few }: { orders: Order[]; tasks: Task[]; few: bo
                       <Furniture spec={spec} selection={order.selection} scale="min(var(--k), var(--room))" shadow="dark" />
                     </span>
                     <span className={cx("grid justify-items-start pb-4 lg:pb-7", orders.length > 1 && "max-w-22 lg:max-w-none")}>
-                      {label}
+                      {/* On a phone the numbers of two pieces stand on one line, however long the tags are. */}
+                      <span className={cx("order-1 mt-1 lg:order-none lg:mt-0", orders.length > 1 && "max-lg:min-h-12")}>{label}</span>
                       <span className="display mt-1.5 block text-[1.75rem] text-paper underline-offset-8 group-hover:underline lg:mt-2.5 lg:text-[2rem]">{number}</span>
                       {/* Two of them on a phone: the work under the scene says the names. */}
                       <span className={cx("max-w-[12rem] truncate text-paper/85", orders.length > 1 && "hidden lg:block")}>{customer.name}</span>
@@ -288,7 +291,7 @@ function TaskRow({ task, first, busy, onMove, onFinish }: TaskRowProps) {
 function Together({ orders }: { orders: Order[] }) {
   const { maker } = useCabinet();
   const rules = maker.hardwareRules;
-  const stamp = JSON.stringify([orders.map(({ id, spec, selection }) => [id, spec, selection]), rules]);
+  const stamp = JSON.stringify([orders.map(({ id, spec, selection, cutRules }) => [id, spec, selection, cutRules]), rules]);
   const batch = useMemo(() => {
     const usable = orders.filter((order) => blockedBy(order, rules) === null);
     return usable.length > 1 ? batchOf(usable, rules) : null;
@@ -334,7 +337,7 @@ function describe(task: Task): { title: string; details: ReactNode; late?: boole
       details: `${order.customer.name}, ${order.customer.address}`,
       action: planDay,
     };
-  return { title: next.title, details: `${order.customer.name}, ${formatNumber(order.spec.width)} × ${formatNumber(order.spec.height)} mm`, action: next };
+  return { title: next.title, details: <>{order.customer.name}, <span className="whitespace-nowrap">{formatNumber(order.spec.width)} × {formatNumber(order.spec.height)} mm</span></>, action: next };
 }
 
 function Week({ orders, events, today }: Omit<DeskProps, "reload">) {
@@ -343,6 +346,14 @@ function Week({ orders, events, today }: Omit<DeskProps, "reload">) {
     return order ? `${t.maker.eventKinds[event.kind].toLowerCase()}, ${order.number}, ${order.customer.name}` : event.title;
   };
   const open = orders.filter(({ status }) => status !== "installed");
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((day) => {
+    const plan = dayPlan(day, orders, events);
+    const lines = [
+      ...plan.events.map((event) => ({ key: event.id, done: event.done, line: `${event.time ? `${event.time} ` : ""}${nameOf(event)}` })),
+      ...plan.due.filter((order) => !lateDays(order, today)).map((order) => ({ key: order.id, done: false, line: text.due(order.number) })),
+    ];
+    return { day, lines };
+  });
   return (
     <section>
       <h2 className="text-head">
@@ -351,12 +362,15 @@ function Week({ orders, events, today }: Omit<DeskProps, "reload">) {
         </Link>
       </h2>
       <div className="mt-4 border-b border-line">
-        {Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((day, i) => {
-          const plan = dayPlan(day, orders, events);
-          const lines = [
-            ...plan.events.map((event) => ({ key: event.id, done: event.done, line: `${event.time ? `${event.time} ` : ""}${nameOf(event)}` })),
-            ...plan.due.filter((order) => !lateDays(order, today)).map((order) => ({ key: order.id, done: false, line: text.due(order.number) })),
-          ];
+        {/* Seven times "nothing" would be the loudest thing on the page. */}
+        {days.every(({ lines }) => !lines.length) ? (
+          <p className="border-t-3 border-graphite py-4 text-graphite-soft">
+            {text.freeWeek}{" "}
+            <Link href="/usta/kalendar" className="font-semibold text-graphite underline decoration-line decoration-2 underline-offset-4">
+              {text.actions.planDay}
+            </Link>
+          </p>
+        ) : days.map(({ day, lines }, i) => {
           return (
             <div key={day} className={cx("grid min-h-13 grid-cols-[2rem_3rem_minmax(0,1fr)] items-baseline gap-2 border-t border-line py-3", i === 0 && "border-t-3 border-graphite")}>
               <span className="display text-[1.6rem]">{Number(day.slice(8))}</span>

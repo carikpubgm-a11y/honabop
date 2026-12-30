@@ -20,7 +20,7 @@ export function MakerExplode({ id }: { id: string }) {
   const { data, error } = useData(useCallback(async () => ({ order: await repo.getOrder(id) }), [repo, id]));
   const order = data?.order;
   // By value: another window coming back to front brings the same order in a new object.
-  const stamp = JSON.stringify([order?.spec, order?.selection, order?.siteMeasured, maker.hardwareRules]);
+  const stamp = JSON.stringify([order?.spec, order?.selection, order?.siteMeasured, order?.cutRules, maker.hardwareRules]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const work = useMemo(() => (order ? workOf(order, maker.hardwareRules) : null), [stamp]);
 

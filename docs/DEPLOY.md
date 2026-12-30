@@ -18,7 +18,7 @@ Hisob ochish, toʻlov va kalitlarni sayt egasi oʻzi qiladi. Avval 1-qadamni baj
 5. Usta `/usta` sahifasida email va parol bilan kiradi (avval 3-qadam bajarilgan boʻlsin). **Havola** boʻlimida nomi, telefoni, shahri va havola nomini yozadi, masalan `akmal-mebel`. Mijoz havolasi shunday boʻladi: `/m/akmal-mebel`. **Narxlar** boʻlimida narxlarini yozib, tasdiqlaydi.
 6. Buni siz ham **Table Editor > makers** da qila olasiz: `name`, `phone`, `city`, `slug`. `slug` faqat kichik lotin harfi, raqam va chiziqcha, 3 tadan 40 tagacha belgi. `id`, `user_id` va `price_list` ga tegmang.
 
-7. V2 uchun: `supabase/migrations/20261230000000_workshop.sql`, undan keyin `20261230000001_hardware_rules_and_owner.sql` ni ham bir marta ishga tushiring (qoldiqlar, kalendar, usta doʻkoni, demo soʻrovlari). Oxirida `20261230000002_order_revision.sql`: buyurtma oʻlchami necha marta oʻzgarganini sanaydi, chizmadagi “Oʻzgarish” raqami shundan. Demo soʻrovlarini kim koʻrishini belgilash uchun **Table Editor > site_owners** ga oʻz hisobingizning `id` sini qoʻshing (u **Authentication > Users** da turadi).
+7. V2 uchun: `supabase/migrations/20261230000000_workshop.sql`, undan keyin `20261230000001_hardware_rules_and_owner.sql` ni ham bir marta ishga tushiring (qoldiqlar, kalendar, usta doʻkoni, demo soʻrovlari). Oxirida `20261230000002_order_revision_and_rules.sql`: buyurtma oʻlchami necha marta oʻzgarganini sanaydi, chizmadagi “Oʻzgarish” raqami shundan, va buyurtma “Kesildi”ga oʻtganda mahkamlagich qoidasini unga yozib qoʻyadi. Demo soʻrovlarini kim koʻrishini belgilash uchun **Table Editor > site_owners** ga oʻz hisobingizning `id` sini qoʻshing (u **Authentication > Users** da turadi).
 
 `namuna-usta` qatori namuna uchun. Unga buyurtma berib boʻlmaydi.
 

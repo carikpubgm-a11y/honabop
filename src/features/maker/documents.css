@@ -94,6 +94,19 @@
   padding-top: calc(var(--mm) * 1.6);
   border-bottom: calc(var(--mm) * 0.15) solid #a9aba9;
 }
+.a4-table tbody th small {
+  margin-left: calc(var(--mm) * 2.6);
+  font-size: 1em;
+  font-weight: 400;
+}
+/* The patch of colour is for a screen, and has a size of its own. */
+.a4-table [aria-hidden] {
+  display: none;
+}
+.a4-table .qty {
+  padding-right: calc(var(--mm) * 3.4);
+  text-align: right;
+}
 .a4-table .big {
   font-weight: 700;
   font-size: calc(var(--mm) * 3.7);
@@ -114,9 +127,11 @@
 }
 
 @media (max-width: 639px) {
-  /* Wider than a phone on purpose: the sizes on it must be readable, so it is moved sideways. */
-  .a4-lying {
-    width: 46rem;
+  .a4-large {
+    width: 52rem;
+  }
+  .a4-large.a4-lying {
+    width: 73.5rem;
   }
 }
 

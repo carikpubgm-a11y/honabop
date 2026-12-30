@@ -1,11 +1,12 @@
 import { bandText, tableOf, type Row } from "@/features/explode/table";
 import { kindOf, type Drawing, type Maker, type Order } from "@/lib/contracts";
 import { drawings, drillingPlans, explodedSheet, generalSheet, partSheets, titleLine, type DocumentInfo } from "@/lib/drawing";
+import { INK, LINE, Sheet, n, textWidth } from "@/lib/drawing/svg";
 import { explode } from "@/lib/explode";
 import { formatNumber, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { drawingInput, sheetsOf, type OrderWork } from "./order-work";
-import { materialsOf, type PartRow } from "./parts";
+import { drawingInput, rulesOfOrder, sheetsOf, type OrderWork, type PlanSheet } from "./order-work";
+import { materialsOf, pairText, type PartRow } from "./parts";
 import { hardwareRows } from "./parts-table";
 
 const text = t.maker.documents;
@@ -15,10 +16,10 @@ export type DocumentGroup = "overview" | "lists" | "sheets" | "parts";
 export const GROUPS: DocumentGroup[] = ["overview", "lists", "sheets", "parts"];
 
 /** The fasteners of the set are counted by these rules, so every page asks here whether they are confirmed. */
-export const rulesConfirmed = ({ hardwareRules }: Pick<Maker, "hardwareRules">) => hardwareRules?.confirmed === true;
+export const rulesConfirmed = (order: Pick<Order, "cutRules">, { hardwareRules }: Pick<Maker, "hardwareRules">) => rulesOfOrder(order, hardwareRules)?.confirmed === true;
 
 /** What is known about an order, for the title block. The maker signs by hand, so nobody is named there. */
-export function documentInfo(order: Pick<Order, "number" | "spec" | "room" | "siteMeasured" | "revision">, maker: Pick<Maker, "name" | "hardwareRules">): DocumentInfo {
+export function documentInfo(order: Pick<Order, "number" | "spec" | "room" | "siteMeasured" | "revision" | "cutRules">, maker: Pick<Maker, "name" | "hardwareRules">): DocumentInfo {
   return {
     owner: maker.name,
     number: order.number,
@@ -28,7 +29,7 @@ export function documentInfo(order: Pick<Order, "number" | "spec" | "room" | "si
     drawnBy: t.explode.block.program,
     // Unknown for an old order: the field stays empty.
     revision: order.revision,
-    confirmed: rulesConfirmed(maker),
+    confirmed: rulesConfirmed(order, maker),
     room: { width: Math.min(...order.room.widths), height: Math.min(...order.room.heights) },
     status: order.siteMeasured ? text.toApprove : t.explode.block.preliminary,
   };
@@ -84,6 +85,26 @@ export interface PieceMaker {
   make: () => Piece[];
 }
 
+/** A sheet with its usable rest: on paper too it must not look like waste. */
+function withOffcuts(drawing: Drawing, { offcuts }: PlanSheet): Drawing {
+  // The board is the first rectangle of the drawing.
+  const [, left, top] = drawing.svg.match(/<rect x="([\d.]+)" y="([\d.]+)"/)!.map(Number);
+  const paper = new Sheet();
+  for (const rest of offcuts) {
+    const [x, y, w, h] = [left! + rest.x * drawing.scale, top! + rest.y * drawing.scale, rest.w * drawing.scale, rest.h * drawing.scale];
+    paper.add(`<rect data-offcut="${rest.w}x${rest.h}" x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="#fff" stroke="${INK}" stroke-width="${LINE}" stroke-dasharray="2.4 1.2"/>`);
+    const turn = h > w;
+    const [along, across] = turn ? [h, w] : [w, h];
+    const size = pairText(rest.w, rest.h);
+    const at = (e: number) => (turn ? ([x + w / 2 + e, y + h / 2] as const) : ([x + w / 2, y + h / 2 + e] as const));
+    if (across >= 11 && along >= textWidth(size) + 1.5) {
+      paper.text(t.maker.plan.offcut, ...at(-2.4), { turn, weight: 760 });
+      paper.text(size, ...at(2.8), { turn });
+    } else if (across >= 4 && along >= textWidth(`${t.maker.plan.offcut} ${size}`) + 1.5) paper.text(`${t.maker.plan.offcut} ${size}`, ...at(0), { turn });
+  }
+  return { ...drawing, svg: drawing.svg.replace("</svg>", `${paper.out.join("")}</svg>`), labels: [...drawing.labels, ...paper.labels] };
+}
+
 /** Everything after the cover and the general drawing. */
 export function documentPieces(work: OrderWork, { selection }: Pick<Order, "selection">): PieceMaker[] {
   const input = drawingInput(work, selection);
@@ -119,14 +140,19 @@ export function documentPieces(work: OrderWork, { selection }: Pick<Order, "sele
           group: "lists",
           title: all.length > 1 ? text.partOf(text.names.parts, i + 1, all.length) : text.names.parts,
           height: listHeight(list) + AIR,
+          ...(list.some(({ rows }) => rows.some(({ item: { edges } }) => Object.values(edges).some((mm) => mm > 0 && mm < 1))) && { note: text.thinNote }),
           list,
         })),
     },
     ...sheetsOf(plans).map(
-      ({ key, material, index, total }): PieceMaker => ({
-        key,
+      (sheet): PieceMaker => ({
+        key: sheet.key,
         group: "sheets",
-        make: () => drawn(key, "sheets", text.names.sheet(t.engine.materials[material], index, total), [drawings.sheet({ ...input, plan: plans.find((plan) => plan.material === material)! }, index)]),
+        make: () => {
+          const { key, material, index, total } = sheet;
+          const drawing = drawings.sheet({ ...input, plan: plans.find((plan) => plan.material === material)! }, index);
+          return drawn(key, "sheets", text.names.sheet(t.engine.materials[material], index, total), [withOffcuts(drawing, sheet)]);
+        },
       }),
     ),
     ...(plain.length
@@ -152,7 +178,12 @@ export function documentPieces(work: OrderWork, { selection }: Pick<Order, "sele
       ({ no, name, place, material, item }): PieceMaker => ({
         key: `part-${no}`,
         group: "parts",
-        make: () => drawn(`part-${no}`, "parts", text.names.part(no, name, item.qty), partSheets(input, no), { note: [place, material].filter(Boolean).join(", "), nos: [no] }),
+        make: () => {
+          const sheets = drawn(`part-${no}`, "parts", text.names.part(no, name, item.qty), partSheets(input, no), { note: [place, material].filter(Boolean).join(", "), nos: [no] });
+          // Of one height, so that packPages can put them in their order wherever they landed.
+          const height = Math.max(...sheets.map((sheet) => sheet.height));
+          return sheets.map((sheet) => ({ ...sheet, height }));
+        },
       }),
     ),
   ];
@@ -161,7 +192,7 @@ export function documentPieces(work: OrderWork, { selection }: Pick<Order, "sele
 /** Boards that are only sawn and banded say everything in one line of a table. */
 const holed = (input: ReturnType<typeof drawingInput>, { item }: Row) => drillingPlans(input, item).some(({ marks }) => marks.length > 0);
 
-type Packed = Pick<Piece, "group" | "height">;
+type Packed = Pick<Piece, "key" | "group" | "height" | "nos">;
 
 /**
  * As few pages as possible, without half empty ones. What is looked at, then what
@@ -198,7 +229,40 @@ export function packPages<T extends Packed>(items: T[]): T[][] {
   // Drilling goes on the pages of the saw only when that saves paper.
   const [apart, together] = [[...first, ...fill([])], fill(first)];
   const pages = (together.length < apart.length ? together : apart).map((page) => page.sort(byOrder));
-  return [...pages.slice(0, first.length), ...pages.slice(first.length).sort((a, b) => byOrder(a[0]!, b[0]!))];
+  // A page with room left is the last one, where a set may simply end.
+  const roomy = (page: T[]) => used(page) < PAGE_MM * 0.6;
+  // Pages of a part that takes several follow each other, whatever else is on them.
+  const several = new Set(items.filter((item, i) => items.some((other, k) => k !== i && sameNo(item, other))));
+  const lead = (page: T[]) => page.find((item) => several.has(item)) ?? page[0]!;
+  const sorted = [...pages.slice(0, first.length), ...pages.slice(first.length).sort((a, b) => Number(roomy(a)) - Number(roomy(b)) || byOrder(lead(a), lead(b)))];
+  // Its first sheet comes first: they are of one height, so they may change places.
+  const queue = [...several].sort(byOrder);
+  return sorted.map((page) =>
+    page.map((item) => {
+      if (!several.has(item)) return item;
+      const [next] = queue.splice(queue.findIndex((other) => sameNo(item, other)), 1);
+      return next!;
+    }),
+  );
+}
+
+const sameNo = (a: Packed, b: Packed) => a.nos?.length === 1 && b.nos?.length === 1 && a.nos[0] === b.nos[0];
+
+/** Part number to the pages where it is drawn: "8", "14–16", "9, 12". `before`: pages that stand before these. */
+export function pagesOf(pages: Packed[][], before: number): Map<number, string> {
+  const found = new Map<number, Set<number>>();
+  pages.forEach((page, i) => page.forEach(({ nos = [] }) => nos.forEach((no) => found.set(no, (found.get(no) ?? new Set()).add(before + i + 1)))));
+  return new Map(
+    [...found].map(([no, set]) => {
+      const runs: [number, number][] = [];
+      for (const at of set) {
+        const last = runs.at(-1);
+        if (last && at === last[1] + 1) last[1] = at;
+        else runs.push([at, at]);
+      }
+      return [no, runs.map(([from, to]) => (from === to ? `${from}` : `${from}–${to}`)).join(", ")];
+    }),
+  );
 }
 
 const listHeight = (blocks: PartBlock[]) => HEADING + HEAD + blocks.reduce((sum, { rows }) => sum + MATERIAL + rows.length * ROW, 0);

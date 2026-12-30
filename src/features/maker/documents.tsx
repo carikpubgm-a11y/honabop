@@ -8,12 +8,12 @@ import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { formatPhone, insideText, selectionName, sizeText } from "./describe";
-import { GROUPS, documentInfo, documentPieces, generalDrawing, packPages, pageLine, rulesConfirmed, type DocumentGroup, type PartBlock, type Piece } from "./documents-list";
+import { GROUPS, documentInfo, documentPieces, generalDrawing, packPages, pageLine, pagesOf, rulesConfirmed, type DocumentGroup, type PartBlock, type Piece } from "./documents-list";
 import { orderPath } from "./next-step";
 import { OrderMissing } from "./order";
-import { workOf, type OrderWork } from "./order-work";
-import { edgeText, grainText } from "./parts";
-import { hardwareRows, sizeOf } from "./parts-table";
+import { isCut, workOf, type OrderWork } from "./order-work";
+import { grainText, shortEdgeText } from "./parts";
+import { apartText, hardwareRows, sizeOf } from "./parts-table";
 import { Furniture } from "./picture";
 import { MaterialName, Page } from "./pieces";
 import { Loading, useCabinet } from "./shell";
@@ -82,16 +82,16 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
   const total = before + packed.length;
   const info = useMemo(() => documentInfo(order, maker), [order, maker]);
   const drawing = useMemo(() => (general ? generalDrawing(work, order, { ...info, sheet: { no: 2, of: total } }) : null), [general, work, order, info, total]);
-  const pageOf = useMemo(() => new Map(packed.flatMap((page, i) => page.flatMap(({ nos = [] }) => nos.map((no) => [no, before + i + 1] as const))).toReversed()), [packed, before]);
+  const pageOf = useMemo(() => pagesOf(packed, before), [packed, before]);
   const firstPage = (group: DocumentGroup) => {
     if (group === "overview") return general ? { no: 2, key: GENERAL } : null;
     const at = packed.findIndex((page) => page.some((piece) => piece.group === group));
     return at < 0 ? null : { no: before + at + 1, key: packed[at]!.find((piece) => piece.group === group)!.key };
   };
-  const confirmed = rulesConfirmed(maker);
+  const confirmed = rulesConfirmed(order, maker);
 
   return (
-    <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] print:block">
+    <div className="lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] print:block">
       <aside className="px-4 pb-6 pt-6 sm:px-8 lg:sticky lg:top-0 lg:self-start lg:py-10 lg:pr-6 print:hidden">
         <Link href={orderPath(order.id)} className="inline-flex min-h-11 items-center text-graphite-soft underline underline-offset-4">
           {text.back(order.number)}
@@ -103,7 +103,7 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
           <div className="mt-2 border-b border-line">
             {GROUPS.map((group) => (
               <div key={group} className="flex items-center justify-between gap-3 border-t border-line">
-                <label className="flex min-h-12 grow cursor-pointer items-center gap-3">
+                <label className="flex min-h-13 min-w-0 grow cursor-pointer items-center gap-3 py-2.5 leading-snug">
                   <input
                     type="checkbox"
                     className="size-6 shrink-0 accent-graphite"
@@ -129,18 +129,19 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
         </Button>
         <p className="mt-2 text-[15px] text-graphite-soft">{text.printScale}</p>
         <p className="mt-4 border-t border-line pt-4 text-[15px] text-graphite-soft">{order.revision === undefined ? text.revisionUnknown : text.revision(order.revision)}</p>
+        {isCut(order) ? <p className="mt-3 text-[15px] text-graphite-soft">{order.cutRules ? text.rulesKept : text.rulesUnknownNote}</p> : null}
       </aside>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 bg-paper-deep px-3 py-6 sm:px-8 lg:min-h-dvh lg:py-10 print:block print:bg-white print:p-0">
-        <Paper id={COVER} line={pageLine({ ...info, sheet: { no: 1, ...(ready && { of: total }) } }, order.spec)}>
+        <Paper id={COVER} no={1} line={pageLine({ ...info, sheet: { no: 1, ...(ready && { of: total }) } }, order.spec)}>
           <Cover order={order} work={work} />
         </Paper>
         {drawing ? (
-          <Paper id={GENERAL} lying>
+          <Paper id={GENERAL} no={2} lying>
             <div data-drawing={GENERAL} className="a4-figure" dangerouslySetInnerHTML={{ __html: drawing.svg }} />
           </Paper>
         ) : null}
         {packed.map((page, i) => (
-          <Paper key={page[0]!.key} id={`page-${page[0]!.key}`} line={pageLine({ ...info, sheet: { no: before + i + 1, of: total } }, order.spec)}>
+          <Paper key={page[0]!.key} id={`page-${page[0]!.key}`} no={before + i + 1} line={pageLine({ ...info, sheet: { no: before + i + 1, of: total } }, order.spec)}>
             {page.map((piece) => (
               <section key={piece.key} id={piece.key} data-piece={piece.group} className="a4-piece" style={{ height: `calc(var(--mm) * ${piece.height})` }}>
                 <h3>
@@ -164,14 +165,23 @@ function Documents({ order, work, maker }: { order: Order; work: OrderWork; make
   );
 }
 
-function Paper({ id, line, lying = false, children }: { id: string; line?: string; lying?: boolean; children: ReactNode }) {
+function Paper({ id, no, line, lying = false, children }: { id: string; no: number; line?: string; lying?: boolean; children: ReactNode }) {
+  const [large, setLarge] = useState(false);
   return (
-    // Only the drawing on its side is wider than a phone.
-    <div className={cx("a4-place", lying && "max-sm:-mx-3 max-sm:overflow-x-auto max-sm:px-3")} {...(lying && { role: "group", "aria-label": text.names.general, tabIndex: 0 })}>
-      <article id={id} data-document-page={id} className={cx("a4 mx-auto", lying && "a4-lying")}>
-        {line ? <header className="a4-line">{line}</header> : null}
-        {children}
-      </article>
+    <div className="a4-place">
+      {/* A page fits a phone as a whole; to be read there it is made larger and moved by hand. */}
+      <div className="flex items-center justify-between sm:hidden print:hidden">
+        <span className="font-semibold tabular-nums">{text.pageNo(no)}</span>
+        <button type="button" aria-expanded={large} onClick={() => setLarge(!large)} className="min-h-11 px-1 font-semibold underline decoration-line decoration-2 underline-offset-4">
+          {large ? text.shrink : text.enlarge}
+        </button>
+      </div>
+      <div className={cx(large && "max-sm:-mx-3 max-sm:overflow-x-auto max-sm:px-3")} {...(large && { role: "group", "aria-label": text.pageNo(no), tabIndex: 0 })}>
+        <article id={id} data-document-page={id} className={cx("a4 mx-auto", lying && "a4-lying", large && "a4-large")}>
+          {line ? <header className="a4-line">{line}</header> : null}
+          {children}
+        </article>
+      </div>
     </div>
   );
 }
@@ -185,7 +195,8 @@ function PageLink({ page, group }: { page: { no: number; key: string } | null; g
   ) : null;
 }
 
-function Cover({ order: { customer, spec, selection, number }, order, work }: { order: Order; work: OrderWork }) {
+function Cover({ order, work }: { order: Order; work: OrderWork }) {
+  const { customer, spec, selection, number } = order;
   const facts: [string, string][] = [
     [t.maker.order.customerTitle, customer.name],
     [t.maker.share.phone, formatPhone(customer.phone)],
@@ -193,6 +204,8 @@ function Cover({ order: { customer, spec, selection, number }, order, work }: { 
     [t.maker.order.preferredDate, formatDate(customer.preferredDate)],
     [t.maker.order.material, selectionName(selection)],
     [t.maker.order.inside, insideText(spec)],
+    // Cut before orders kept their rules: whoever drills by this must know it.
+    ...(isCut(order) && !order.cutRules ? [[text.rules, text.rulesUnknown] as [string, string]] : []),
     ...(customer.note ? [[t.maker.order.note, customer.note] as [string, string]] : []),
   ];
   const numbers: [number, string][] = [
@@ -239,7 +252,7 @@ const Head = ({ columns }: { columns: [name: string, width: number][] }) => (
     <thead>
       <tr>
         {columns.map(([name]) => (
-          <th key={name} scope="col">
+          <th key={name} scope="col" className={name === t.maker.parts.qty ? "qty" : undefined}>
             {name}
           </th>
         ))}
@@ -248,10 +261,10 @@ const Head = ({ columns }: { columns: [name: string, width: number][] }) => (
   </>
 );
 
-/** `pageOf`: the page on which a part is drawn, null when drawings are left out. */
-function PartsList({ blocks, pageOf }: { blocks: PartBlock[]; pageOf: ReadonlyMap<number, number> | null }) {
+/** `pageOf`: the pages on which a part is drawn, null when drawings are left out. */
+function PartsList({ blocks, pageOf }: { blocks: PartBlock[]; pageOf: ReadonlyMap<number, string> | null }) {
   const words = t.maker.parts;
-  const columns: [string, number][] = [[words.no, 8], [words.name, 33.8], [words.saw, 27.5], [words.qty, 8], [words.finished, 25], [words.edges, 53.7 + (pageOf ? 0 : 11)], [words.grain, 19], ...(pageOf ? [[text.onPage, 11] as [string, number]] : [])];
+  const columns: [string, number][] = [[words.no, 8], [words.name, 38], [words.saw, 29.5], [words.qty, 12], [words.finished, 27.5], [words.edges, 38.5 + (pageOf ? 0 : 13.5)], [words.grain, 19], ...(pageOf ? [[text.onPage, 13.5] as [string, number]] : [])];
   return (
     <table className="a4-table">
       <Head columns={columns} />
@@ -260,6 +273,7 @@ function PartsList({ blocks, pageOf }: { blocks: PartBlock[]; pageOf: ReadonlyMa
           <tr>
             <th scope="colgroup" colSpan={columns.length}>
               <MaterialName material={material} />
+              {apartText(material) ? <small>{apartText(material)}</small> : null}
             </th>
           </tr>
           {rows.map(({ no, name, item }) => (
@@ -267,11 +281,11 @@ function PartsList({ blocks, pageOf }: { blocks: PartBlock[]; pageOf: ReadonlyMa
               <td className="big">{no}</td>
               <td>{name}</td>
               <td className="big">{sizeOf(item.cutA, item.cutB)}</td>
-              <td className="big">{item.qty}</td>
+              <td className="big qty">{item.qty}</td>
               <td>{sizeOf(item.a, item.b)}</td>
-              <td>{edgeText(item.edges)}</td>
+              <td>{shortEdgeText(item.edges)}</td>
               <td>{grainText(material)}</td>
-              {pageOf ? <td data-drawn-on={no}>{pageOf.get(no) ?? "–"}</td> : null}
+              {pageOf ? <td data-drawn-on={no} className="tabular-nums">{pageOf.get(no) ?? "–"}</td> : null}
             </tr>
           ))}
         </tbody>
@@ -291,7 +305,7 @@ function PlainList({ rows }: { rows: NonNullable<Piece["plain"]> }) {
             <td className="big">{row.no}</td>
             <td>{[row.name, row.place].filter(Boolean).join(", ")}</td>
             <td className="big">{row.finished}</td>
-            <td className="big">{row.item.qty}</td>
+            <td className="big qty">{row.item.qty}</td>
             <td>{edge}</td>
             <td>{grainText(row.item.material)}</td>
             <td>{row.material}</td>
