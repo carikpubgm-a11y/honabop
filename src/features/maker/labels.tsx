@@ -96,10 +96,10 @@ function Labels({ order, work }: { order: Order; work: OrderWork }) {
 function Label({ label: { row, copy, sheet }, number, qr }: { label: PartLabel; number: string; qr: string | null }) {
   const { item, name, no, material } = row;
   return (
-    <li data-label={no} className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_8.4cqw] gap-[0.8cqw] overflow-hidden px-[2.2cqw] py-[1.5cqw] text-[1.42cqw] leading-[1.22] outline outline-1 outline-line print:outline-none">
+    <li data-label={no} className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_8.4cqw] gap-[0.8cqw] overflow-hidden px-[2.2cqw] py-[1cqw] text-[1.3cqw] leading-[1.2] outline outline-1 outline-line print:outline-none">
       <div className="min-w-0">
         <p className="flex items-baseline gap-[1cqw]">
-          <b className="display text-[4.6cqw] leading-[0.9]">{no}</b>
+          <b className="display text-[3.9cqw] leading-[0.9]">{no}</b>
           <span className="whitespace-nowrap font-semibold">{number}</span>
         </p>
         <p className="mt-[0.4cqw] truncate text-[1.7cqw] font-semibold">
