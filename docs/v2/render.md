@@ -83,7 +83,7 @@ Topilgan va tuzatilgan:
 - Bosh sahifaning telefon kadrida tortmalar endi eshiklardan ajralib turadi.
 - Oq fasadlar pushti ko'rinardi: terrakota xonadagi nur neytralroq.
 
-### 4-aylana (oxirgisi): O'TMADI, o'rtacha 7,7
+### 4-aylana: O'TMADI, o'rtacha 7,7
 | Mezon | Baho |
 |---|---|
 | Birinchi taassurot | 8 |
@@ -121,4 +121,31 @@ Katalog moduli shu rasmlar bilan o'z bahosini o'tkazdi (rasm sifati 8,2-8,6) va 
 
 Yo'l-yo'lakay: ajratilgan komod va javonda oyoq kadr chetida kesilardi, endi kadr oyoqni ham hisobga oladi (test bor).
 
-Jami 106 rasm: 27 xona, 27 ajratilgan, 27 ajratilgan (telefon), 7 tur, 7 tur (telefon), 11 material. Bitta rasmni qayta chizish: `npx tsx scripts/render/index.ts <id> --force`. TS o'zgarsa kerakli rasmlar o'zi topiladi; faqat Python o'zgarsa `--force` yoki `LOOK` kerak.
+### 5-aylana: O'TMADI, o'rtacha 7,86
+
+Birinchi taassurot 8,5 · tasvir 8 · ierarxiya 8 · bo'shliq 8 · aniqlik 7 · o'ziga xoslik 8 · telefon 7,5.
+
+Tuzatilgan:
+- Devor ramkasi javon orqasidan ko'rinardi; kechki derazada ufq chizig'i bor edi.
+- Yon devor naqshi yotiq edi: dvigatelda endi tik (B1).
+- Past mebel, stol va TV ajratilganda kadrda mayda edi: har mebel turiga o'z yoyilishi.
+- Vintlar bir xil halqa bo'lib uchardi: endi 4-6 ta, har biri boshqa masofada.
+- Ko'zgu va shisha namunasi bo'sh edi: deraza aksi bor.
+- Plita devorga tiralib turardi: yashil oshxonada tortmalar bilan o'rni almashdi.
+- Bolalar shkafida kattalar kiyimi bor edi: kiyim kichik, polda to'p va kublar.
+- Telefonda xona rasmi kesilardi: 27 ta yangi `namuna-*-telefon` (1080×1350), mebel to'liq.
+
+### 6-aylana: O'TDI, o'rtacha 8,0 (zaxirasiz)
+
+Birinchi taassurot 8,5 · tasvir 8 · ierarxiya 8,5 · bo'shliq 8 · aniqlik 7,5 · o'ziga xoslik 8 · telefon 7,5.
+
+Shundan keyin tuzatilgan:
+- Oq shkaf terrakota xonada pushti edi: yorug' xonaga ko'chdi, nomidagi "devor rangida yo'qoladi"ga ham mos.
+- Ajratilganda oq sarg'ish, eman to'q sariq edi: studiya nuri neytral.
+- Ajratilgan ko'zgu va shisha yo'l-yo'l bo'yoqqa o'xshardi: ularda romli deraza aks etadi.
+- Osma shkaf yonining pastki qirrasi ochiq edi: dvigatelda kromka qo'shildi (B1).
+- Kreslo tirgagi havoda tugardi, gilam chizig'i chetida egilardi, qora adyol osilgan qutiga o'xshardi.
+
+Ma'lum, tuzatilmagan: buyumlar (savat, quti, gilam) xonadan xonaga takrorlanadi; oshxona ajratilganda zich (joylashuv `src/lib/explode` da muzlatilgan); mato va barg yaqindan render ekani bilinadi; `material-hdf` oddiy.
+
+Jami 133 rasm: 27 xona, 27 xona (telefon), 27 ajratilgan, 27 ajratilgan (telefon), 7 tur, 7 tur (telefon), 11 material. Bitta rasmni qayta chizish: `npx tsx scripts/render/index.ts <id> --force`. TS o'zgarsa kerakli rasmlar o'zi topiladi; faqat Python o'zgarsa `--force` yoki `index.ts` dagi `LOOKS` ning o'sha turi (xona, ajratilgan, material) oshiriladi.
