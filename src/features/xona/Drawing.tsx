@@ -438,7 +438,10 @@ function Wrong({ area, fill, u, soft, bodies, tight = 0 }: { area: Rect; fill: s
   const across = Math.abs(area.w - tight) < Math.abs(area.h - tight);
   // Not over the number and the name in the middle of a piece next to it.
   const [start, length] = across ? [area.y, area.h] : [area.x, area.w];
-  const words = bodies.map(({ rect }) => (across ? rect.y + rect.h / 2 : rect.x + rect.w / 2));
+  const words = bodies
+    .map(({ rect }) => ({ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }))
+    .filter(({ x: cx, y: cy }) => (across ? cx > area.x - 60 * u && cx < right(area) + 60 * u : cy > area.y - 20 * u && cy < bottom(area) + 20 * u))
+    .map(({ x: cx, y: cy }) => (across ? cy : cx));
   const free = (at: number) => words.every((middle) => Math.abs(at - (across ? 12 * u : 0) - middle) > 35 * u);
   const at = [0.7, 0.3, 0.85, 0.15, 0.95, 0.05].map((share) => start + length * share).find(free) ?? start + length * 0.7;
   return (
