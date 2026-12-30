@@ -2,13 +2,13 @@
 
 import { useMemo, type FormEvent } from "react";
 import { Button, Message, SamplePriceTag, TextField } from "@/components/ui";
-import { TIERS, type PriceList } from "@/lib/contracts";
+import { MATERIALS, TIERS, type MaterialId, type PriceList } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { buildWardrobe, quote } from "@/lib/engine";
 import { formatDate, formatNumber, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { sizeText, variantName } from "./describe";
-import { ConfirmSwitch, MaterialName, Page, PageHeading, Price, Section } from "./pieces";
+import { ConfirmSwitch, Page, PageHeading, Price, Section } from "./pieces";
 import {
   applyDraft,
   confirmPrices,
@@ -66,8 +66,8 @@ export function MakerPrices() {
     <form onSubmit={submit}>
       <PageHeading title={text.title} intro={text.intro} />
 
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-14">
-        <aside className="grid gap-8 lg:sticky lg:top-6 lg:order-last">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-14">
+        <div className="lg:col-start-2 lg:row-start-1">
           <ConfirmSwitch
             label={text.confirm}
             hint={list.confirmed ? text.confirmOn : text.confirmOff}
@@ -75,13 +75,15 @@ export function MakerPrices() {
             disabled={invalid}
             onChange={(on) => save((saved) => (on ? confirmPrices(saved, today) : { ...saved, confirmed: false }))}
           />
+        </div>
+        <aside className="order-last lg:sticky lg:top-6 lg:order-none lg:col-start-2 lg:row-start-2">
           <SampleCost priceList={list} queueDays={queueDays} />
         </aside>
 
-        <div className="grid min-w-0 gap-10">
+        <div className="grid min-w-0 gap-10 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           {staleCount ? <Message tone="warning">{text.staleSummary(staleCount)}</Message> : null}
           {PRICE_GROUPS.map((group) => (
-            <Section key={group.title} title={group.title}>
+            <Section key={group.title} title={group.title} aside={group.note ? <span className="text-graphite-soft">{group.note}</span> : null}>
               <ul>
                 {group.fields.map((field) => (
                   <PriceRow
@@ -160,13 +162,31 @@ function PriceRow({ field: { path, label, per, material }, list, today, draft, e
   const checked = draft.checked.includes(path);
   const neverChecked = entry.updatedAt === null;
   return (
-    <li className="border-t border-line py-4">
-      <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h3 className="text-lg">{material ? <MaterialName material={material} /> : label}</h3>
-        <span className="text-graphite-soft">{per}</span>
-        {!list.confirmed && neverChecked ? <SamplePriceTag /> : null}
+    <li className="grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 border-t border-line py-3 xl:grid-cols-[3.25rem_minmax(0,1fr)_10rem_10rem_7.5rem] xl:gap-x-4">
+      {material ? <Surface material={material} /> : null}
+      <div className={cx("min-w-0", !material && "col-span-2")}>
+        <h3 className="text-lg leading-tight">{label}</h3>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] leading-tight text-graphite-soft">
+          {per} {!list.confirmed && neverChecked ? <SamplePriceTag /> : null}
+        </p>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="text-right text-sm leading-tight xl:order-last xl:text-left">
+        {(stale || neverChecked) && !checked ? (
+          <Button
+            tone="secondary"
+            className="px-3 text-[15px]"
+            aria-label={text.checkLabel(label)}
+            onClick={() => {
+              onEdit({ checked: [...draft.checked, path] });
+              onSave();
+            }}
+          >
+            {text.check}
+          </Button>
+        ) : null}
+        {entry.updatedAt ? <span className={cx("block max-w-32 xl:max-w-none", stale ? "mt-1 font-medium text-danger" : "text-graphite-soft")}>{dateText(entry.updatedAt, stale, today)}</span> : null}
+      </div>
+      <div className="col-span-3 grid grid-cols-2 gap-3 xl:col-span-2 xl:gap-4 [&_label]:sr-only">
         <TextField
           label={text.amount}
           error={error}
@@ -190,25 +210,26 @@ function PriceRow({ field: { path, label, per, material }, list, today, draft, e
           onBlur={onLeave}
         />
       </div>
-      <div className="mt-1 flex min-h-11 flex-wrap items-center gap-x-4">
-        <span className={cx("text-sm", stale ? "font-medium text-danger" : "text-graphite-soft")}>
-          {dateText(entry.updatedAt, stale, today)}
-        </span>
-        {(stale || neverChecked) && !checked ? (
-          <Button tone="quiet" className="-ml-5 text-sm" onClick={() => {
-              onEdit({ checked: [...draft.checked, path] });
-              onSave();
-            }}>
-            {text.unchanged}
-          </Button>
-        ) : null}
-      </div>
     </li>
   );
 }
 
-function dateText(updatedAt: string | null, stale: number | null, today: string): string {
-  if (!updatedAt) return text.never;
+const PICTURED: MaterialId[] = ["ldsp-oak", "mdf-film-oak", "veneer-oak", "worktop-oak", "worktop-stone"];
+
+/** A piece of the real surface: the same picture the furniture is drawn with, or its plain colour. */
+function Surface({ material }: { material: MaterialId }) {
+  const { color, accent, look } = MATERIALS[material];
+  const shine = look === "mirror" || look === "glass" ? `linear-gradient(125deg, ${color} 35%, #fff 36%, #fff 44%, ${color} 45%, ${accent})` : undefined;
+  return (
+    <span
+      aria-hidden
+      className="block aspect-square w-full rounded-sm border border-graphite/25 bg-cover"
+      style={{ backgroundColor: color, backgroundImage: PICTURED.includes(material) ? `url(/textures/${material}.webp)` : shine }}
+    />
+  );
+}
+
+function dateText(updatedAt: string, stale: number | null, today: string): string {
   if (updatedAt === today) return text.today;
   return stale ? text.stale(formatDate(updatedAt), stale) : text.checked(formatDate(updatedAt));
 }
@@ -247,7 +268,7 @@ function SaveBar({ open, total, sample, status, isError }: { open: boolean; tota
     <div className={cx("sticky bottom-16 z-10 -mx-4 mt-10 border-t border-graphite bg-paper px-4 py-3 sm:-mx-8 sm:px-8 lg:bottom-0 lg:-mx-10 lg:px-10", !open && !status && "lg:hidden")}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="min-w-0 lg:invisible">
-          <span className="block text-sm text-graphite-soft">{text.sampleTitle}</span>
+          <span className="block text-sm text-graphite-soft">{text.sampleTitle}, {t.maker.tiers.medium.toLowerCase()}</span>
           <Price amount={total} sample={sample} className="font-semibold" />
         </div>
         <div className="flex grow flex-wrap items-center justify-end gap-x-4 gap-y-2">

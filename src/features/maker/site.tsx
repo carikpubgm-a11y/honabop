@@ -18,7 +18,7 @@ import { useAction, useData } from "./use-data";
 const text = t.maker.site;
 const ACCENTS: Record<keyof typeof text.accents, string> = { graphite: "#23262a", blue: "#22408c", clay: "#a4543a", oak: "#c79a63", green: "#46604f", wine: "#6d2438" };
 /** Chosen for a maker who has no page yet. Nothing is stored before they press "save". */
-export const FIRST_SITE: MakerSite = { headline: "", about: "", accent: ACCENTS.graphite, logo: null, samples: allSamples.slice(0, 6).map(({ slug }) => slug), workHours: "", telegram: "" };
+export const FIRST_SITE: MakerSite = { headline: t.common.tagline, about: "", accent: ACCENTS.graphite, logo: null, samples: allSamples.slice(0, 6).map(({ slug }) => slug), workHours: "", telegram: "" };
 
 export function MakerSitePage() {
   const { workshop, maker } = useCabinet();
@@ -73,9 +73,10 @@ function SiteForm({ stored, onSaved }: { stored: MakerSite | null; onSaved: (sit
       />
       {repo.mode === "demo" ? <Message tone="warning" className="mt-6 max-w-3xl">{text.demoText}</Message> : null}
       <form onSubmit={submit}>
-        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:mt-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] xl:gap-14">
-          <div className="xl:order-last xl:sticky xl:top-6 xl:self-start">
-            <p className="mb-2 text-graphite-soft">{text.preview}</p>
+        <div className="mt-5 flex flex-col gap-6 sm:mt-8 lg:mt-10 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] xl:gap-14">
+          {/* On a phone it stays in sight while the words and the colour are being chosen. */}
+          <div className="sticky top-0 z-10 -mx-4 bg-paper px-4 py-2 sm:-mx-8 sm:px-8 xl:order-last xl:top-6 xl:mx-0 xl:self-start xl:p-0">
+            <p className="mb-2 hidden text-graphite-soft xl:block">{text.preview}</p>
             <Preview site={site} maker={maker} />
           </div>
           <div className="grid content-start gap-7">
@@ -167,25 +168,25 @@ function Preview({ site: { accent, headline, logo, samples }, maker: { name, slu
   const ink = inkOn(accent);
   return (
     <div className="overflow-hidden rounded-md border border-line bg-paper-deep" aria-label={text.preview} role="group">
-      <div className="px-5 pt-6 sm:px-7" style={{ background: accent, color: ink }}>
+      <div className="px-4 pt-3.5 xl:px-7 xl:pt-6" style={{ background: accent, color: ink }}>
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- as above
-          <img src={logo.url} alt="" className="mb-4 h-14 w-auto max-w-44 rounded-sm bg-white object-contain p-1" />
+          <img src={logo.url} alt="" className="float-right h-10 w-auto max-w-28 rounded-sm bg-white object-contain p-1 xl:float-none xl:mb-4 xl:h-14 xl:max-w-44" />
         ) : null}
-        <p className="display text-[clamp(2.25rem,9vw,3.5rem)] leading-none [overflow-wrap:anywhere]">{name}</p>
-        <p className={cx("mt-3 min-h-7 text-xl leading-tight", !headline && "opacity-60")}>{headline || text.headlineExample}</p>
-        <p className="mt-4 inline-flex min-h-11 items-center rounded-md px-5 font-semibold" style={{ background: ink, color: accent }}>
+        <p className="display text-[2rem] leading-none xl:text-[3.5rem] [overflow-wrap:anywhere]">{name}</p>
+        <p className="mt-1.5 min-h-5 leading-tight xl:mt-3 xl:min-h-7 xl:text-xl">{headline}</p>
+        <p className="mt-4 hidden xl:inline-flex min-h-11 items-center rounded-md px-5 font-semibold" style={{ background: ink, color: accent }}>
           {text.order}
         </p>
-        <div className="-mx-5 mt-5 overflow-x-auto px-5 sm:-mx-7 sm:px-7" tabIndex={0} role="group" aria-label={text.samples}>
-          <div className="flex min-h-36 min-w-max items-end gap-6 [--k:0.06]">
+        <div className="-mx-4 mt-2.5 overflow-x-auto px-4 [scrollbar-width:none] xl:-mx-7 xl:mt-5 xl:px-7" tabIndex={0} role="group" aria-label={text.samples}>
+          <div className="flex min-h-20 min-w-max items-end gap-4 [--k:0.032] xl:min-h-36 xl:gap-6 xl:[--k:0.06]">
             {chosen.map(({ slug: key, spec, selection }) => (
               <Furniture key={key} small spec={spec} selection={selection} scale="var(--k)" shadow="light" />
             ))}
           </div>
         </div>
       </div>
-      <p className="px-5 py-4 text-[15px] text-graphite-soft sm:px-7">
+      <p className="hidden px-7 py-4 text-[15px] text-graphite-soft xl:block">
         <Link href={`/m/${slug}`} prefetch={false} className="break-all underline underline-offset-4">/m/{slug}</Link>
       </p>
     </div>

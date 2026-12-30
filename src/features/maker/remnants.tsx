@@ -168,23 +168,23 @@ function RemnantCard({ remnant, onOpen }: { remnant: Remnant; onOpen: () => void
 
 const EXAMPLE = "bolalar-shkafi";
 
-/** What will stand here, on a real sheet of a sample wardrobe: its biggest piece left over. */
+/** What will stand here, on a real sheet of a sample wardrobe: what is left of it. */
 function EmptyShelf() {
-  const { sheet, piece } = useMemo(() => {
+  const { sheet, pieces } = useMemo(() => {
     const { spec, selection } = samples.find(({ slug }) => slug === EXAMPLE) ?? samples[0]!;
     const batch = batchOf([{ id: EXAMPLE, number: "", spec: specForSelection(spec, selection), selection }]);
     const area = (sheet: PlanSheet) => Math.max(0, ...sheet.offcuts.map(({ w, h }) => w * h));
     const sheets = batchSheets(withShelf(batch, []).plans).sort((p, q) => area(q) - area(p));
     // Not a nearly empty sheet: the piece is what remains of real work.
     const sheet = sheets.find(({ placements }) => placements.length > 8) ?? sheets[0]!;
-    const { w, h } = sheet.offcuts.reduce((big, next) => (next.w * next.h > big.w * big.h ? next : big));
-    return { sheet, piece: { a: Math.max(w, h), b: Math.min(w, h) } };
+    const pieces = [...sheet.offcuts].sort((p, q) => q.w * q.h - p.w * p.h).map(({ w, h }) => pairText(Math.max(w, h), Math.min(w, h)).replaceAll(" ", "\u00A0"));
+    return { sheet, pieces: pieces.join(t.maker.remnants.and) };
   }, []);
   return (
     <figure className="min-w-0 rounded-md bg-paper-deep p-4 sm:p-7">
       <span className="rounded-sm bg-paper px-2 py-0.5 text-sm">{text.exampleTag}</span>
       <figcaption className="mb-5 mt-3">
-        <b className="display block text-[1.6rem] leading-tight lg:text-[2rem]">{text.exampleTitle(pairText(piece.a, piece.b))}</b>
+        <b className="display block text-[1.6rem] leading-tight lg:text-[2rem]">{text.exampleTitle(pieces)}</b>
         <span className="mt-2 block max-w-xl text-graphite-soft">{text.exampleText}</span>
       </figcaption>
       <SheetMap

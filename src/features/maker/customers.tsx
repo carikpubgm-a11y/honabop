@@ -72,11 +72,11 @@ export function MakerCustomers() {
 function Person({ person: { name, phone, address, orders, total }, byId }: { person: CustomerRecord; byId: Map<string, Order> }) {
   const sample = orders.some(({ id }) => byId.get(id)?.quote.isSample);
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-4 border-t border-line py-6 [--k:0.03] lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:[--k:0.038]">
+    <li className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-2 border-t border-line py-5 [--k:0.03] lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:[--k:0.038] xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
       <div className="min-w-0">
         <h2 className="break-words text-[1.75rem]">{name}</h2>
-        <p className="mt-1 break-words text-graphite-soft">{address}</p>
-        <a href={`tel:${phone}`} className="mt-2 inline-flex min-h-12 items-center gap-2 text-lg font-semibold tabular-nums underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
+        <p className="break-words text-graphite-soft">{address}</p>
+        <a href={`tel:${phone}`} className="inline-flex min-h-12 items-center gap-2 text-lg font-semibold tabular-nums underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
           {formatPhone(phone)}
         </a>
         {orders.length > 1 ? (
@@ -92,17 +92,17 @@ function Person({ person: { name, phone, address, orders, total }, byId }: { per
           const next = order ? nextStepOf(order) : null;
           return (
             <li key={id}>
-              <Link href={orderPath(id)} className="group grid grid-cols-[7.5rem_minmax(0,1fr)] items-end gap-x-5 lg:grid-cols-[9.5rem_minmax(0,1.1fr)_minmax(0,1.2fr)] lg:gap-x-8">
+              <Link href={orderPath(id)} className="group grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 xl:grid-cols-[9.5rem_minmax(0,1.1fr)_minmax(0,1.2fr)] xl:gap-x-8">
                 <span className="flex justify-center">{order ? <Furniture small spec={order.spec} selection={order.selection} scale={`calc(var(--k) * ${Math.min(1, 3600 / order.spec.width)})`} /> : null}</span>
                 <span className="min-w-0">
-                  <b className="display text-[1.5rem] underline-offset-4 group-hover:underline">{number}</b>
+                  <b className="display text-[1.5rem] xl:text-[1.75rem] underline-offset-4 group-hover:underline">{number}</b>
                   <span className="mt-1 block leading-tight text-graphite-soft">
                     {t.maker.statuses[status]}, {formatDate(todayIso(new Date(createdAt)))}
                   </span>
                   {order ? <span className="block leading-tight text-graphite-soft">{sizeText(order.spec)}</span> : null}
                 </span>
-                <span className="col-start-2 mt-1.5 min-w-0 lg:col-start-auto lg:mt-0">
-                  <Price amount={price} sample={order?.quote.isSample ?? false} className="font-semibold lg:text-lg" />
+                <span className="col-start-2 mt-1.5 min-w-0 xl:col-start-auto xl:mt-0">
+                  <Price amount={price} sample={order?.quote.isSample ?? false} className="font-semibold xl:min-h-8 xl:text-lg" />
                   {next ? <span className="mt-1 block leading-tight text-graphite-soft">{text.next(next.title)}</span> : null}
                 </span>
               </Link>

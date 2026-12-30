@@ -52,7 +52,7 @@ export function MakerShare() {
   return (
     <Page>
       <PageHeading title={text.title} intro={repo.mode === "demo" ? text.demoIntro : text.intro} />
-      <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-12 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:grid-rows-[auto_1fr] print:mt-0 print:block">
+      <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-12 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:grid-rows-[auto_1fr] print:mt-0 print:block">
         <section className="border-t-3 border-graphite pt-4 print:hidden">
           <h2 className="font-sans text-base font-normal tracking-normal text-graphite-soft">{text.linkTitle}</h2>
           <p className="display mt-2 select-all text-[clamp(1.75rem,8vw,2.25rem)] leading-[1.1] xl:text-[2.75rem]">
@@ -107,7 +107,7 @@ function Poster({ link, name, slug, site: { accent, headline, logo, samples: cho
   return (
     <section aria-label={text.cardLabel} className="min-w-0 lg:row-span-2">
       <div className="@container border border-line bg-white shadow-[0_8px_28px_rgb(35_38_42/0.14)] print:border-0 print:shadow-none">
-        <div className="flex aspect-[186/262] flex-col [print-color-adjust:exact]">
+        <div className="flex aspect-[186/250] flex-col [print-color-adjust:exact]">
           <div className="flex min-h-0 grow flex-col px-[7cqw] pt-[7cqw]" style={{ background: accent, color: inkOn(accent) }}>
             {logo ? (
               // eslint-disable-next-line @next/next/no-img-element -- the maker's own small picture from storage, any shape
@@ -116,7 +116,7 @@ function Poster({ link, name, slug, site: { accent, headline, logo, samples: cho
             <p className="display leading-[0.95] [overflow-wrap:anywhere]" style={{ fontSize: `${name.length <= SHORT_NAME ? Math.min(30, 86 / (name.length * LETTER)) : 12}cqw` }}>
               {name}
             </p>
-            <p className="mt-[2.5cqw] text-[5cqw] leading-tight">{headline || t.common.tagline}</p>
+            {headline ? <p className="mt-[2.5cqw] text-[5cqw] leading-tight">{headline}</p> : null}
             <Row slugs={chosen} />
           </div>
           <div className="grid grid-cols-[43cqw_minmax(0,1fr)] items-center gap-[4cqw] py-[3cqw] pl-[3cqw] pr-[7cqw] text-graphite">
@@ -128,6 +128,8 @@ function Poster({ link, name, slug, site: { accent, headline, logo, samples: cho
               <p className="mt-[3cqw] text-[3.4cqw] leading-tight">
                 <Address link={link} />
               </p>
+              {/* Nobody should take the drawn wardrobes for finished work. */}
+              <p className="mt-[3cqw] text-[2.6cqw] text-graphite-soft">{t.common.render}</p>
             </div>
           </div>
         </div>
@@ -135,7 +137,7 @@ function Poster({ link, name, slug, site: { accent, headline, logo, samples: cho
       <div className="print:hidden">
         {url === null ? <Message tone="error" className="mt-4">{text.qrFailed}</Message> : null}
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <Button className="min-h-13" disabled={!url} onClick={() => window.print()}>
+          <Button tone="secondary" className="min-h-13" disabled={!url} onClick={() => window.print()}>
             {text.print}
           </Button>
           <Button tone="secondary" className="min-h-13" disabled={!url} onClick={() => url && downloadFile(text.qrFile(slug), url)}>
@@ -221,7 +223,7 @@ function Profile() {
         </Message>
       ) : null}
       <div className="flex items-center gap-4 sm:col-span-2">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" tone="secondary" disabled={busy}>
           {text.save}
         </Button>
         <span role="status">{saved ? text.saved : null}</span>

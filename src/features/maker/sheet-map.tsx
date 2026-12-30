@@ -74,7 +74,7 @@ export function SheetMap({ sheet: { length, width, trim }, placements, offcuts =
         return (
           <g key={piece.id}>
             <rect x={x} y={y} width={w} height={h} fill={tintOf(order)} stroke={INK} strokeWidth="6" />
-            <Label x={x} y={y} w={w} h={h} no={no} size={pairText(a, b)} />
+            {highlight && Math.min(w, h) < 200 ? null : <Label x={x} y={y} w={w} h={h} no={no} size={pairText(a, b)} />}
           </g>
         );
       })}
@@ -98,7 +98,8 @@ function Label({ x, y, w, h, no, size, soft }: { x: number; y: number; w: number
   const fit = (chars: number, wanted: number, height: number) => Math.min(wanted, along / (chars * DIGIT), height);
   const stacked = across >= 230;
   const line = fit(no.length + size.length + 2, 112, across < 110 ? Math.min(w, h) * 0.98 : across * 0.86);
-  const big = fit(no.length, soft ? 110 : 190, across * 0.5);
+  const alone = no === "";
+  const big = alone ? 0 : fit(no.length, soft ? 110 : 190, across * 0.5);
   const small = fit(size.length, 104, across * 0.32);
   return (
     <g
@@ -111,7 +112,7 @@ function Label({ x, y, w, h, no, size, soft }: { x: number; y: number; w: number
       {stacked ? (
         <>
           <text fontSize={big} y={big * 0.08}>{no}</text>
-          <text fontSize={small} y={big * 0.08 + small * 1.05} fontWeight="600">{size}</text>
+          <text fontSize={small} y={alone ? small * 0.35 : big * 0.08 + small * 1.05} fontWeight="600">{size}</text>
         </>
       ) : (
         <text fontSize={line} y={line * 0.35}>

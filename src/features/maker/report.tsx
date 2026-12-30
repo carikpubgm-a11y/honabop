@@ -6,9 +6,11 @@ import { Button, Message } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { formatNumber, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { ORDER_STATUSES, type Order } from "@/lib/contracts";
 import { downloadCsv, toCsv } from "./csv";
 import { formatDecimal } from "./describe";
 import { monthlyReport, monthsForChart, sumOf, type MonthRow } from "./logic/report";
+import { orderPath } from "./next-step";
 import { Page, PageHeading, Price, Section } from "./pieces";
 import { isSampleOrder } from "./samples";
 import { Loading, useCabinet } from "./shell";
@@ -30,7 +32,9 @@ export const reportCsv = (rows: MonthRow[]): string => {
 export function MakerReport() {
   const { repo } = useCabinet();
   const { data: orders, error } = useData(useCallback(() => repo.listOrders(), [repo]));
-  const rows = useMemo(() => monthlyReport(orders ?? []), [orders]);
+  // A request nobody has said yes to is not work yet, so it is not in the sums.
+  const agreed = useMemo(() => (orders ?? []).filter(({ status }) => status !== "new"), [orders]);
+  const rows = useMemo(() => monthlyReport(agreed), [agreed]);
 
   if (error && !orders) return <Page><Message tone="error">{error}</Message></Page>;
   if (!orders) return <Page><PageHeading title={text.title} intro={text.intro} /><Loading /></Page>;
@@ -44,8 +48,7 @@ export function MakerReport() {
   const sum = sumOf(rows);
   const sample = orders.some(({ quote }) => quote.isSample);
   const pretend = orders.filter(isSampleOrder).length;
-  // What the maker has said yes to. A new request is not work yet.
-  const agreed = sumOf(monthlyReport(orders.filter(({ status }) => status !== "new")));
+  const waiting = sumOf(monthlyReport(orders.filter(({ status }) => status === "new")));
   return (
     <>
       <div className="px-4 pt-6 sm:px-8 lg:px-10 lg:pt-10">
@@ -62,9 +65,7 @@ export function MakerReport() {
       <dl className="mt-6 grid border-y border-graphite lg:mt-10 lg:grid-cols-[1.3fr_1.3fr_0.6fr_0.6fr]">
         <Figure name={text.total} strong>
           <Price amount={sum.total} sample={sample} className={BIG} />
-          <span className="mt-2 block text-paper/80">
-            {text.agreed(agreed.orders)}: {formatSom(agreed.total)}
-          </span>
+          {waiting.orders ? <span className="mt-2 block text-paper/80">{text.waiting(waiting.orders, formatSom(waiting.total))}</span> : null}
         </Figure>
         <Figure name={text.labor}>
           <Price amount={sum.labor} sample={sample} className={BIG} />
@@ -75,9 +76,15 @@ export function MakerReport() {
         </div>
       </dl>
       <Page className="grid grid-cols-[minmax(0,1fr)] gap-14">
-        <Section title={text.chart}>
-          <Chart rows={monthsForChart(rows, today)} />
+        <Section title={text.stages}>
+          <Stages orders={agreed} />
         </Section>
+        {/* One month is one bar: it would only repeat the sum above. */}
+        {rows.length > 1 ? (
+          <Section title={text.chart}>
+            <Chart rows={monthsForChart(rows, today)} />
+          </Section>
+        ) : null}
         <Section
           title={text.table}
           aside={
@@ -148,6 +155,40 @@ function Figure({ name, strong, children }: { name: string; strong?: boolean; ch
   );
 }
 
+/** Where the agreed money stands today: one bar a stage, with the orders behind it. */
+function Stages({ orders }: { orders: Order[] }) {
+  const stages = ORDER_STATUSES.filter((status) => status !== "new").map((status) => {
+    const list = orders.filter((order) => order.status === status);
+    return { status, list, total: list.reduce((sum, { quote }) => sum + quote.total, 0) };
+  });
+  const top = Math.max(...stages.map(({ total }) => total), 1);
+  return (
+    <ul className="max-w-5xl border-b border-line">
+      {stages.map(({ status, list, total }) => (
+        <li key={status} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 border-t border-line py-3 lg:grid-cols-[9rem_minmax(0,1fr)_12rem]">
+          <span className={cx("display text-[1.35rem]", !list.length && "text-graphite-soft")}>{t.maker.statuses[status]}</span>
+          <span className="col-span-2 row-start-2 grid gap-1.5 lg:col-span-1 lg:row-start-auto">
+            {list.length ? <span aria-hidden className="block h-5 rounded-r-[4px] bg-graphite" style={{ width: `${(total / top) * 100}%` }} /> : null}
+            <span className="flex flex-wrap gap-x-3 text-[15px]">
+              {list.length ? (
+                list.slice(0, 6).map(({ id, number }) => (
+                  <Link key={id} href={orderPath(id)} className="inline-flex min-h-9 items-center text-graphite-soft underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
+                    {number}
+                  </Link>
+                ))
+              ) : (
+                <span className="text-graphite-soft">{text.noneHere}</span>
+              )}
+              {list.length > 6 ? <span className="self-center text-graphite-soft">{text.moreHere(list.length - 6)}</span> : null}
+            </span>
+          </span>
+          <span className={cx("whitespace-nowrap text-right tabular-nums", list.length ? "text-lg font-semibold" : "text-graphite-soft")}>{list.length ? formatSom(total) : "0"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Six months, one measure, one colour. The month under the finger is dark, its exact sum stands above. */
 function Chart({ rows }: { rows: MonthRow[] }) {
   const [active, setActive] = useState(rows.length - 1);
@@ -158,7 +199,7 @@ function Chart({ rows }: { rows: MonthRow[] }) {
       <p aria-live="polite" className="min-h-14 text-lg">
         {text.chartLabel(monthName(now.month), formatSom(now.total), now.orders)}
       </p>
-      <div className="grid h-72 grid-cols-6 border-b border-graphite lg:h-80" onPointerLeave={() => setActive(rows.length - 1)}>
+      <div className="grid h-56 grid-cols-6 border-b border-graphite" onPointerLeave={() => setActive(rows.length - 1)}>
         {rows.map((row, i) => (
           <button
             key={row.month}

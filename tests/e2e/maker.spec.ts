@@ -150,12 +150,18 @@ test("the printed set, the table and the fastener rules agree", async ({ page })
   await expect(page.getByText("tasdiqlanmagan")).toHaveCount(0);
 });
 
-test("the report is exactly the sum of the orders, and a customer is found by phone", async ({ page }) => {
+test("the report is exactly the sum of the accepted orders, and a customer is found by phone", async ({ page }) => {
   await addSamples(page);
-  const total = (await orders(page)).reduce((sum, order) => sum + order.quote.total, 0);
+  const all = await orders(page);
+  const sum = (list: typeof all) => list.reduce((money, order) => money + order.quote.total, 0);
+  const waiting = all.filter(({ status }) => status === "new");
+  expect(waiting.length).toBeGreaterThan(0);
   await page.goto("/usta/hisobot");
   await expect(page.locator("dl")).toBeVisible();
-  expect(amountIn(await page.locator("dl").innerText())).toBe(total);
+  // The sum holds what the maker agreed to; a request without an answer stands beside it.
+  const figures = await page.locator("dl").innerText();
+  expect(amountIn(figures)).toBe(sum(all) - sum(waiting));
+  expect(amountIn(figures.slice(figures.indexOf("Javob kutmoqda") + 20))).toBe(sum(waiting));
   await page.goto("/usta/mijozlar");
   await page.getByRole("searchbox").fill("000 00 04");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Nodira, namuna"]);

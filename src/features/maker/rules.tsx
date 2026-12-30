@@ -191,7 +191,7 @@ function TotalBar({ rules }: { rules: HardwareRules }) {
   return (
     <p role="status" className="sticky bottom-16 z-10 -mx-4 mt-8 flex min-h-12 items-center justify-between gap-3 border-t border-graphite bg-paper px-4 text-[15px] sm:-mx-8 sm:px-8 lg:hidden">
       <span>{text.totalLine(formatNumber(sum))}</span>
-      {sum === before ? null : <span className="whitespace-nowrap text-graphite-soft">{text.changed(formatNumber(before))}</span>}
+      {sum === before ? null : <span className="whitespace-nowrap text-graphite-soft">{sum > before ? text.grew(formatNumber(sum - before)) : text.fell(formatNumber(before - sum))}</span>}
     </p>
   );
 }
@@ -206,6 +206,7 @@ function Preview({ rules }: { rules: HardwareRules }) {
         <div>
           <h2 className="text-[1.6rem]">{text.preview}</h2>
           <p className="mt-1 text-[15px] text-graphite-soft">{text.previewText}</p>
+          <p className="mt-2 text-lg font-semibold">{t.maker.rules.count(formatNumber(sum))}</p>
         </div>
         <Furniture small spec={SAMPLE_SPEC} selection={{ tier: "economy", variant: 2 }} scale={0.034} />
       </div>
@@ -220,10 +221,6 @@ function Preview({ rules }: { rules: HardwareRules }) {
           </li>
         ))}
       </ul>
-      <p className="flex items-baseline justify-between pt-3">
-        <span className="font-semibold">{text.total}</span>
-        <b className="display text-[1.9rem]">{formatNumber(sum)}</b>
-      </p>
     </section>
   );
 }
