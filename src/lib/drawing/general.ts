@@ -1,4 +1,5 @@
 import type { Drawing, DrawingInput, HardwareItem, HardwarePlace, NumberedPart, Part } from "@/lib/contracts";
+import { appliancesOf } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { colorOf } from "./exploded";
 import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, scaleText, textWidth } from "./svg";
@@ -311,6 +312,31 @@ export function generalSheet(input: DrawingInput, info: DocumentInfo = {}): Draw
   }
   caption(text.above, left + (W * s) / 2, layout.plan + layout.view - 3);
 
+  // What is bought elsewhere: its place would look like a forgotten hole.
+  const taken = (x: number, y: number, w: number, h: number) => sheet.labels.some((l) => Math.abs(l.x - x) < (l.w + w) / 2 + 0.5 && Math.abs(l.y - y) < (l.h + h) / 2 + 0.5);
+  const inscribe = (words: string, x: number, y: number, w: number, h: number, back?: string) => {
+    for (const lines of [[words], words.split(" ")]) {
+      const [wide, tall] = [Math.max(...lines.map((own) => textWidth(own))), lines.length * 4.4 - 1.8];
+      // In it, or under it where it is too low for words.
+      const spots = tall > h - 1 ? [y + h + tall / 2 + 1.2] : [y + h / 2, y + h / 4, y + (h * 3) / 4];
+      const cx = x + w / 2;
+      for (const cy of spots) {
+        if (wide > w + (tall > h - 1 ? 6 : -1) || taken(cx, cy, wide, tall)) continue;
+        if (back) sheet.add(box(cx - wide / 2, cy - tall / 2 - 0.5, wide, tall + 1, `fill="${back}"`));
+        lines.forEach((own, i) => sheet.text(own, cx, cy + (i - (lines.length - 1) / 2) * 4.4, { color: "#565b61", weight: 560 }));
+        return;
+      }
+    }
+  };
+  for (const { type, cutout, ...a } of appliancesOf(build)) {
+    // A screen over low furniture would need a taller drawing than the furniture itself.
+    if (a.y + a.h > H) continue;
+    const words = type === "screen" ? text.screen : text.place(t.engine.kitchen.modules[type]);
+    const own = cutout ? { x: first.x(a.x), y: d(a.z), w: a.w * s, h: a.d * s } : { x: first.x(a.x), y: first.y(a.y + a.h), w: a.w * s, h: a.h * s };
+    sheet.add(box(own.x, own.y, own.w, own.h, `data-appliance="${type}" stroke="#565b61" stroke-width=".16" stroke-dasharray="1.6 1"`));
+    inscribe(words, own.x, own.y, own.w, own.h, cutout && cover[0] ? fill(cover[0]) : undefined);
+  }
+
   /* 5. Notes and the block in the lower right corner. */
   const bx = LYING.width - layout.width - 0.25;
   const by = LYING.height - BLOCK.height - 0.25;
@@ -361,9 +387,10 @@ function notesOf({ build, parts }: DrawingInput, { room }: DocumentInfo, doors: 
   }
   notes.push(`${[...materials].map(([material, roles]) => `${roles.join(", ")}: ${material}`).join(". ")}.`.replace(/(^|\. )(\p{Ll})/gu, (_, a: string, b: string) => a + b.toUpperCase()));
   notes.push(room && (room.width || room.height) ? text.room([room.width && text.roomWidth(mm(room.width)), room.height && text.roomHeight(mm(room.height))].filter(Boolean).join(", ")) : text.check);
-  const brackets = build.hardwareItems.filter((item) => item.type === "wall-bracket");
-  const at = [...new Set(brackets.flatMap((item) => item.places.map((place) => place.at[1])))].sort((a, b) => a - b);
-  if (at.length > 0) notes.push(text.wall(brackets.reduce((sum, item) => sum + item.qty, 0), at.map(mm).join(", ")));
+  // The same height as in the assembly step: where the wall is drilled.
+  const screws = build.hardwareItems.filter((item) => item.type === "wall-bracket-screw").flatMap((item) => item.places.filter((place) => place.joins.some((a) => a.kind === "wall")));
+  const at = [...new Set(screws.map((place) => place.at[1]))].sort((a, b) => a - b);
+  if (at.length > 0) notes.push(text.wall(screws.length, at.map(mm).join(", ")));
   notes.push(t.explode.hardwareList.unconfirmed);
   return notes.map((words, i) => `${i + 1}. ${words}`);
 }

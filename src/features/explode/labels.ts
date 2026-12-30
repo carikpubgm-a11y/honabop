@@ -38,6 +38,7 @@ interface Wanted {
 
 const LARGE = 14;
 const SMALL = 12;
+const SMALLEST = 10.5;
 /** Free way between a line and the dot of another number, px. */
 const KEEP = 8;
 
@@ -89,6 +90,12 @@ export function labelsFor(world: World, { build, parts, extra, mode, step, chose
   for (let round = 0; round < 4 && hidden.length > 0 && waiting.length > 0; round++) {
     own = [...own.filter((w) => w.key === String(chosen) || !hidden.includes(w.key)), ...waiting.splice(0, hidden.length)];
     ({ bubbles, hidden } = place(own));
+  }
+  // All but a few found a place: a little smaller, these fit on their own part.
+  if (!step && complete && hidden.length > 0 && hidden.length <= 3) {
+    own = own.map((w) => (hidden.includes(w.key) ? { ...w, radius: Math.min(w.radius, SMALLEST) } : w));
+    const more = place(own);
+    if (more.hidden.length < hidden.length) ({ bubbles, hidden } = more);
   }
   // In a step every number of the list is on the picture, if need be with a longer line. What was chosen always is.
   const asked = () => (step ? hidden : hidden.filter((key) => key === String(chosen)));

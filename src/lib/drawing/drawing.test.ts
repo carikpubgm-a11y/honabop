@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { MATERIALS, type Drawing, type DrawingLabel, type FurnitureBuild } from "@/lib/contracts";
 import { buildFurniture, defaultSpec, materialCutList, numberParts, planCutting, readyKinds } from "@/lib/engine";
 import { ANY_ORDER, anySpec, seeded } from "@/lib/engine/testing";
+import { rowsOf } from "@/features/explode/rows";
 import { explode } from "@/lib/explode";
 import { letterOf } from "@/lib/explode/shapes";
 import { drawings, explodedSheet, stepDrawing } from ".";
-import { partCard, partSheets } from "./part";
+import { partCard, partPatterns, partSheets, variantsOf } from "./part";
 import { PAPER, spread } from "./svg";
 import { paintOrder, parallelView, solidOf, type Solid } from "./view";
 
@@ -63,6 +64,18 @@ function noOverlaps(drawing: Drawing, spec: unknown) {
       }
   });
 }
+/** Without the face of the site (a file opened at the workshop) every line is drawn as long as it says: so it must say it, and not more than its place. */
+function holdsWidths({ svg, labels }: Drawing) {
+  const texts = [...svg.matchAll(/<text ([^>]*)>/g)].map((m) => m[1]!);
+  expect(texts).toHaveLength(labels.length);
+  texts.forEach((own, i) => {
+    const label = labels[i]!;
+    const length = Number(own.match(/textLength="([\d.]+)"/)?.[1]);
+    expect(own).toContain('lengthAdjust="spacingAndGlyphs"');
+    expect(length, label.text).toBeGreaterThan(0);
+    expect(length, label.text).toBeLessThanOrEqual(Math.max(label.w, label.h) + 0.01);
+  });
+}
 const isBubble = (l: DrawingLabel) => l.partId !== undefined && l.w === l.h;
 
 function readable(drawing: Drawing) {
@@ -79,6 +92,7 @@ describe("exploded drawing for print, numbers in rows", () => {
     for (const { input, drawing, spec } of all) {
       readable(drawing);
       noOverlaps(drawing, spec);
+      holdsWidths(drawing);
       expect(drawing.labels.map((l) => l.no).sort((a, b) => a! - b!), JSON.stringify(spec)).toEqual(input.parts.map((r) => r.no));
     }
   });
@@ -93,6 +107,21 @@ describe("exploded drawing for print, numbers in rows", () => {
         expect(input.parts.find((r) => r.no === l.no)!.partIds).toContain(l.partId);
         expect(topmost(shapes, l.target!.x, l.target!.y)?.part, `${l.text} ${JSON.stringify(spec)}`).toBe(l.partId);
       }
+    }
+  });
+
+  it("shows a kitchen in two pictures that together have every number", () => {
+    for (const { build, ...input } of cases.filter((c) => c.build.spec.kind === "kitchen")) {
+      const rows = rowsOf(build);
+      if (!rows) continue;
+      const pages = (["upper", "lower"] as const).map((row) => explodedSheet({ build, ...input }, { only: (id) => rows.get(id) === row, height: 112 }));
+      for (const page of pages) {
+        readable(page);
+        noOverlaps(page, build.spec);
+        holdsWidths(page);
+        expect(page.height).toBeLessThanOrEqual(112);
+      }
+      expect([...new Set(pages.flatMap((page) => page.labels.map((l) => l.no!)))].sort((a, b) => a - b)).toEqual(input.parts.map((r) => r.no));
     }
   });
 
@@ -220,6 +249,11 @@ describe("drawing of one board", () => {
         const card = partCard(input, row.no);
         noOverlaps(card, { ...input.build.spec, no: row.no });
         expect(card.minText).toBeGreaterThanOrEqual(2.5);
+        for (const own of [drawing, card]) {
+          holdsWidths(own);
+          // A sign of the legend and the words after it stay apart.
+          for (const [, x, w, start] of own.svg.matchAll(/data-sign="" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*\/><text x="([\d.]+)"/g)) expect(Number(start) - Number(x) - Number(w)).toBeGreaterThan(1);
+        }
         const pages = partSheets(input, row.no);
         for (const page of pages) {
           readable(page);
@@ -227,6 +261,41 @@ describe("drawing of one board", () => {
         }
         const holes = (svg: string) => svg.split("data-hole").length;
         if (pages.length <= 2) expect(pages.reduce((sum, page) => sum + holes(page.svg) - 1, 1)).toBe(holes(drawing.svg));
+      }
+  });
+});
+
+describe("boards of one number that are drilled differently", () => {
+  const some = [...cases.slice(0, 40), ...cases.filter((_, i) => i > 200 && i % 5 === 0)];
+  it("have a letter each, together all boards, and words that tell them apart", () => {
+    let lettered = 0;
+    for (const input of some)
+      for (const row of input.parts.filter((r) => r.role !== "metal")) {
+        const variants = variantsOf(input, row);
+        expect(variants.flatMap((v) => v.partIds).sort()).toEqual([...row.partIds].sort());
+        expect(new Set(variants.map((v) => v.name)).size).toBe(variants.length);
+        if (variants.length === 1) expect(variants[0]).toMatchObject({ name: String(row.no), where: "" });
+        else {
+          lettered++;
+          variants.forEach((v, i) => expect(v.name).toBe(`${row.no}${String.fromCharCode(97 + i)}`));
+          const words = variants.map((v) => v.where);
+          expect(new Set(words).size, `${row.no} ${words.join(" | ")} ${JSON.stringify(input.build.spec)}`).toBe(words.length);
+        }
+      }
+    expect(lettered).toBeGreaterThan(50);
+  });
+
+  it("are drawn once each, readable, on the whole or on half of the page", () => {
+    for (const input of some)
+      for (const row of input.parts.filter((r) => r.role !== "metal")) {
+        const patterns = partPatterns(input, row.no);
+        expect(patterns.flatMap((p) => p.variants.map((v) => v.name))).toEqual(variantsOf(input, row).map((v) => v.name));
+        for (const { half, drawing } of patterns) {
+          readable(drawing);
+          noOverlaps(drawing, { ...input.build.spec, no: row.no });
+          holdsWidths(drawing);
+          expect(drawing.width).toBe(half ? 90 : PAPER.width);
+        }
       }
   });
 });

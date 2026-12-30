@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import type { Drawing, DrawingInput, ExplodePlan, MaterialCutPlan } from "@/lib/contracts";
-import { drawings, drillingPlans, explodedSheet, generalSheet, partSheets, stepDrawing, titleLine, type DocumentInfo } from "@/lib/drawing";
+import { drawings, drillingPlans, explodedSheet, generalSheet, partPatterns, stepDrawing, titleLine, variantsOf, type DocumentInfo } from "@/lib/drawing";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { HardwareIcon } from "./HardwareIcon";
 import { Letter, Num } from "./PartCard";
 import { Needed } from "./ExplodeView";
 import { grainText } from "@/features/maker/parts";
+import { rowsOf } from "./rows";
 import type { Row, Table } from "./table";
 import "./paper.css";
 
@@ -23,7 +24,7 @@ interface PaperProps {
   about: DocumentInfo;
 }
 
-const FOOT = "font:8pt sans-serif;color:#3d4247";
+const FOOT = "font-size:8pt;color:#3d4247";
 
 /** The workshop's copy: A4 pages in the order in which they are used. Seen only by the printer. */
 export function Paper({ input, plan, cutting, table, title, size, about }: PaperProps) {
@@ -36,6 +37,9 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
   };
   const head = { line: titleLine({ ...info, sheet: undefined }) };
   const [drilled, plain] = [table.rows.filter((row) => hasHoles(input, row)), table.rows.filter((row) => !hasHoles(input, row))];
+  // Forty numbers around one picture are hard to follow: a kitchen comes in its two rows.
+  const rows = rowsOf(input.build);
+  const { twinsOf, skipped } = twins(plan, input);
   return (
     <div data-paper="" className="paper">
       {/* Loose pages must still tell whose they are. Browsers without margin boxes leave this out. */}
@@ -44,9 +48,18 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
         <Figure drawing={generalSheet(input, { ...info, sheet: { no: 1, ...about.sheet } })} />
       </article>
       <Page {...head} name={text.paper.exploded}>
-        <Figure drawing={explodedSheet({ ...input, plan })} />
+        {rows ? (
+          (["upper", "lower"] as const).map((own) => (
+            <section key={own} className="paper-row">
+              <h3>{own === "upper" ? text.paper.upperRow : text.paper.lowerRow}</h3>
+              <Figure drawing={explodedSheet({ ...input, plan }, { only: (id) => rows.get(id) === own, height: 115 })} />
+            </section>
+          ))
+        ) : (
+          <Figure drawing={explodedSheet({ ...input, plan })} />
+        )}
         <p className="paper-note">{`${text.paper.legend} ${t.maker.parts.preliminary}`}</p>
-        <PartsTable table={table} />
+        <PartsTable table={table} own={rows !== null} />
       </Page>
       <Page {...head} name={text.paper.hardware}>
         <p className="paper-note">{text.hardwareList.unconfirmed}</p>
@@ -54,7 +67,7 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
       </Page>
       <Page {...head} name={text.paper.steps}>
         <ol className="paper-steps">
-          {plan.steps.map((step) => (
+          {plan.steps.filter((step) => !skipped.has(step.no)).map((step) => (
             <li key={step.no}>
               <p className="paper-step">
                 <b className="display">{step.no}</b>
@@ -63,29 +76,37 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
                   {step.title}
                 </span>
               </p>
-              <Figure drawing={stepDrawing({ ...input, plan }, step.no, { width: 90, height: 82 })} />
-              <Needed step={step} table={table} />
+              <Figure drawing={stepDrawing({ ...input, plan }, step.no, { width: 90, height: step.unit ? 72 : 80 })} />
+              <Needed step={step} table={table} input={input} />
+              {twinsOf.has(step.no) ? <p className="paper-note">{text.paper.twins(twinsOf.get(step.no)!.map(({ unit, no }) => text.paper.twin(unit!, no)).join(", "))}</p> : null}
             </li>
           ))}
         </ol>
       </Page>
       <Page {...head} name={text.paper.details}>
         {plain.length > 0 ? <PlainTable rows={plain} /> : null}
-        {drilled.flatMap((row) =>
-          partSheets(input, row.no).map((drawing, i) => (
-            <section key={`${row.no}/${i}`} className="paper-part">
+        {drilled.some((row) => variantsOf(input, row.item).length > 1) ? <p className="paper-note">{text.paper.variants}</p> : null}
+        <div className="paper-patterns">
+          {inPairs(drilled.flatMap((row) => partPatterns(input, row.no).map((pattern) => ({ row, ...pattern })))).map(({ row, variants, half, drawing }) => (
+            <section key={variants[0]!.name} data-half={half ? "" : undefined}>
               <h3>
-                <Num>{row.no}</Num>
-                {[row.name, row.place].filter(Boolean).join(", ")}
-                <small>{`${text.pieces(row.item.qty)}, ${row.material}`}</small>
+                <b className="display">{variants.map((own) => own.name).join(", ")}</b>
+                {row.name}
+                <small>
+                  {variants
+                    .map((own) => [text.pieces(own.partIds.length), own.where || row.place, own.mirrored ? text.paper.mirrored : ""].filter(Boolean).join(", "))
+                    .concat(row.material)
+                    .join(" · ")}
+                </small>
               </h3>
               <Figure drawing={drawing} />
             </section>
-          )),
-        )}
+          ))}
+        </div>
       </Page>
       {cutting.some((own) => own.nest.sheets.length > 0) ? (
         <Page {...head} name={text.paper.sheets}>
+          <p className="paper-note">{text.paper.notNested}</p>
           {cutting.flatMap((own) =>
             own.nest.sheets.map((_, i) => (
               <section key={`${own.material}/${i}`} className="paper-part">
@@ -98,6 +119,43 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
       ) : null}
     </div>
   );
+}
+
+/** Two halves share a line, so a half that would stay alone goes to the next one of its kind. */
+function inPairs<T extends { half: boolean }>(patterns: T[]): T[] {
+  const [out, rest] = [[] as T[], [...patterns]];
+  while (rest.length > 0) {
+    const own = rest.shift()!;
+    out.push(own);
+    if (!own.half) continue;
+    const next = rest.findIndex((other) => other.half);
+    if (next >= 0) out.push(...rest.splice(next, 1));
+  }
+  return out;
+}
+
+/** Carcasses built in the same steps from the same boards and fasteners are explained once. */
+function twins(plan: ExplodePlan, input: DrawingInput) {
+  // By their full names: a board with other holes is another board.
+  const noOf = new Map(input.parts.flatMap((row) => (row.role === "metal" ? [{ name: String(row.no), partIds: row.partIds }] : variantsOf(input, row)).flatMap((own) => own.partIds.map((id) => [id, own.name] as const))));
+  const units = new Map<string, ExplodePlan["steps"]>();
+  for (const step of plan.steps) if (step.unit !== undefined) units.set(step.unit, [...(units.get(step.unit) ?? []), step]);
+  const first = new Map<string, ExplodePlan["steps"]>();
+  const twinsOf = new Map<number, ExplodePlan["steps"]>();
+  const skipped = new Set<number>();
+  for (const steps of units.values()) {
+    const key = JSON.stringify(steps.map((step) => [step.title, step.partIds.map((id) => noOf.get(id)).sort(), step.hardware.map((line) => [line.key, line.qty])]));
+    const same = first.get(key);
+    if (!same) {
+      first.set(key, steps);
+      continue;
+    }
+    steps.forEach((step, i) => {
+      skipped.add(step.no);
+      twinsOf.set(same[i]!.no, [...(twinsOf.get(same[i]!.no) ?? []), step]);
+    });
+  }
+  return { twinsOf, skipped };
 }
 
 /** Boards that are only sawn and banded say everything in one line, a drawing of each would only cost paper. */
@@ -148,8 +206,10 @@ function Page({ line, name, children }: { line: string; name: string; children: 
   return (
     <article className="paper-page">
       <header>
-        <h2>{name}</h2>
-        <p>{line}</p>
+        <div>
+          <h2>{name}</h2>
+          <p>{line}</p>
+        </div>
       </header>
       {children}
     </article>
@@ -161,10 +221,11 @@ function Figure({ drawing }: { drawing: Drawing }) {
   return <div className="paper-figure" style={{ width: `${drawing.width}mm` }} dangerouslySetInnerHTML={{ __html: drawing.svg }} />;
 }
 
-function PartsTable({ table }: { table: Table }) {
+/** `own`: on a page of its own, where the pictures left room for a few lines only. */
+function PartsTable({ table, own }: { table: Table; own: boolean }) {
   const h = t.maker.parts;
   return (
-    <table>
+    <table className={own ? "paper-parts paper-own" : "paper-parts"}>
       <thead>
         <tr>
           <th>{h.no}</th>
@@ -187,9 +248,9 @@ function PartsTable({ table }: { table: Table }) {
             <td className="r">{row.finished}</td>
             <td className="r">{thick(row)}</td>
             <td className="r big">{row.item.qty}</td>
-            <td>{row.material}</td>
+            <td className="edge">{row.material}</td>
             <td className="edge">{row.edge}</td>
-            <td>{sheetsShort(row.item.sheets.map((place) => place.sheet)) || "–"}</td>
+            <td>{sheetsShort(row.item.sheets.map((place) => place.sheet)) || text.paper.apartSaw}</td>
           </tr>
         ))}
       </tbody>

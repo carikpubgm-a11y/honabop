@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { offsetAt, type FurnitureBuild } from "@/lib/contracts";
+import { formatNumber } from "@/lib/format";
 import { buildFurniture, defaultSpec, readyKinds } from "@/lib/engine";
 import { ANY_ORDER, anySpec, seeded } from "@/lib/engine/testing";
 import { assembly } from "./assembly";
@@ -49,6 +50,21 @@ describe("explode, 200 wardrobes and 60 of every other kind", () => {
       for (const place of placesOf(build))
         for (const anchor of place.joins) if (anchor.kind === "part" || anchor.kind === "place") expect(stepOf.get(place.id)!).toBeGreaterThanOrEqual(stepOf.get(anchor.id)!);
     }
+  });
+
+  it("screws to the wall in a step of its own, when what it holds stands, and says how high", () => {
+    let seen = 0;
+    for (const { build, plan } of cases) {
+      const wall = new Map(build.hardwareItems.filter((item) => item.type === "wall-bracket-screw").flatMap((item) => item.places).filter((p) => p.joins.some((a) => a.kind === "wall")).map((p) => [p.id, p]));
+      const own = plan.steps.filter((s) => s.hardware.some((h) => h.placeIds.some((id) => wall.has(id))));
+      seen += own.length;
+      expect(own.flatMap((s) => s.hardware.flatMap((h) => h.placeIds)).sort()).toEqual([...wall.keys()].sort());
+      for (const step of own) {
+        expect(step.partIds).toEqual([]);
+        for (const id of step.hardware.flatMap((h) => h.placeIds)) expect(step.title).toContain(formatNumber(wall.get(id)!.at[1]));
+      }
+    }
+    expect(seen).toBeGreaterThan(100);
   });
 
   it("keeps every handle in front of the door or drawer it is on", () => {

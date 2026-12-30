@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FurnitureBuild, TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { drawings } from "@/lib/drawing";
+import { drawings, mm } from "@/lib/drawing";
 import { numberParts } from "@/lib/engine";
 import { explode } from "@/lib/explode";
 import { t as words } from "@/lib/i18n";
@@ -44,7 +44,7 @@ export interface ExplodeStageProps {
 /** Numbers that fit between fingers on a phone. Closer up there is room for more. */
 export const FEW = 13;
 /** More than this hides a kitchen behind its own numbers. The rest come closer up or when they are chosen. */
-export const MANY = 22;
+export const MANY = 32;
 /** Name and size of the furniture, over the picture in the upper left corner. */
 const WORDS = { w: 236, h: 160 };
 /** Thin edges of far boards break into dashes at one point per pixel, so a computer always draws two. */
@@ -69,6 +69,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
   const [status, setStatus] = useState<"loading" | "ready" | "flat">("loading");
   const [bubbles, setBubbles] = useState<Label[]>([]);
   const [ways, setWays] = useState<[number, number, number, number][]>([]);
+  const [height, setHeight] = useState<ReturnType<World["height"]>>(null);
   const [turned, setTurned] = useState(false);
   const mode: "parts" | "hardware" = labels === "hardware" ? "hardware" : "parts";
 
@@ -86,6 +87,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
     if (!w || !element) return;
     const { labels: on, mode: kind, selected: no, hardware: key, step: at, inset: free } = now.current;
     setWays(at === null ? [] : w.ways());
+    setHeight(w.height());
     if (!on) return setBubbles([]);
     const nearer = w.zoom();
     const { labelsFor } = await import("./labels");
@@ -279,8 +281,9 @@ export function ExplodeStage(props: ExplodeStageProps) {
       <div className="pointer-events-none absolute inset-0 transition-opacity duration-150 group-data-moving/stage:opacity-0" aria-hidden>
         <svg className="absolute inset-0 h-full w-full" fill="none">
           {ways.map(([x1, y1, x2, y2], i) => (
-            <path key={i} d={`M${x1} ${y1}L${x2} ${y2}`} strokeWidth="1.5" strokeDasharray="5 4" className="stroke-paper" />
+            <path key={i} d={`M${x1} ${y1}L${x2} ${y2}`} strokeWidth="1.5" strokeDasharray="5 4" className={height ? "stroke-measure" : "stroke-paper"} />
           ))}
+          {height ? <path d={`M${height.from}L${height.to}M${height.from[0] - 7} ${height.from[1]}h14M${height.to[0] - 7} ${height.to[1]}h14`} strokeWidth="2" className="stroke-measure" /> : null}
           {bubbles.map(({ key, x, y, target, behind, hardware: item }) =>
             target ? (
               <g key={key} className={cx("transition-opacity", chosen !== null && key !== chosen && "opacity-45")}>
@@ -292,6 +295,11 @@ export function ExplodeStage(props: ExplodeStageProps) {
             ) : null,
           )}
         </svg>
+        {height ? (
+          <span data-height="" style={{ left: (height.from[0] + height.to[0]) / 2, top: (height.from[1] + height.to[1]) / 2 }} className="display absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm bg-paper px-1.5 py-0.5 text-[1.125rem] leading-none text-measure">
+            {`${mm(height.mm)} mm`}
+          </span>
+        ) : null}
         {bubbles.map(({ key, text: name, no, hardware: item, x, y, radius }) => (
           <button
             key={key}

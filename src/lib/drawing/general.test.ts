@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KIND_LIMITS, LIMITS, type FurnitureBuild } from "@/lib/contracts";
-import { buildFurniture, defaultSpec, numberParts, readyKinds } from "@/lib/engine";
+import { appliancesOf, buildFurniture, defaultSpec, numberParts, readyKinds } from "@/lib/engine";
 import { ANY_ORDER, seeded } from "@/lib/engine/testing";
 import { generalSheet, titleBlock, titleLine, type DocumentInfo } from ".";
 import { LYING } from "./general";
@@ -126,6 +126,27 @@ describe("general sheet, 40 of every kind and the limits of size", () => {
       expect(drawing.svg.match(/data-cut/g)?.length, name).toBeGreaterThan(1);
       const views = [...drawing.svg.matchAll(/data-view="([^"]+)"/g)].map((m) => m[1]);
       expect(views).toEqual(build.parts.some((p) => p.name === "door") ? ["front", "inside", "cut", "above"] : ["inside", "cut", "above"]);
+    }
+  });
+});
+
+describe("general sheet of a kitchen", () => {
+  it("names the place of every appliance, and only of those in the order", () => {
+    for (const { name, build, drawing } of sheets) {
+      const own = appliancesOf(build).map((a) => a.type as string).sort();
+      const drawn = new Set([...drawing.svg.matchAll(/data-appliance="([^"]+)"/g)].map((m) => m[1]!));
+      for (const kind of drawn) expect(own, name).toContain(kind);
+      if (build.spec.kind === "kitchen") expect([...drawn].sort(), name).toEqual([...new Set(own)]);
+    }
+  });
+});
+
+describe("general sheet without the face of the site", () => {
+  it("keeps every line as long as its place", () => {
+    for (const { name, drawing } of sheets) {
+      const texts = [...drawing.svg.matchAll(/<text [^>]*textLength="([\d.]+)" lengthAdjust="spacingAndGlyphs"/g)].map((m) => Number(m[1]));
+      expect(texts, name).toHaveLength(drawing.labels.length);
+      drawing.labels.forEach((l, i) => expect(texts[i], `${l.text} on ${name}`).toBeLessThanOrEqual(Math.max(l.w, l.h) + 0.01));
     }
   });
 });

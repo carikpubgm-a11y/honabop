@@ -26,8 +26,25 @@ type Input = Parameters<Drawings["exploded"]>[0];
 
 export const exploded: Drawings["exploded"] = (input, options = {}) => draw(input, options);
 
-/** For print: only the numbers of the parts, in straight rows around the picture. Letters are for the steps. */
-export const explodedSheet = (input: Input): Drawing => draw(input, { aligned: true });
+/**
+ * For print: only the numbers of the parts, in straight rows around the picture. Letters are for the steps.
+ * `only` leaves the pieces that belong on this picture, as one row of a kitchen.
+ */
+export function explodedSheet(input: Input, { only, height }: { only?: (id: string) => boolean; height?: number } = {}): Drawing {
+  const own = !only
+    ? input
+    : {
+        ...input,
+        build: { ...input.build, hardwareItems: input.build.hardwareItems.map((item) => ({ ...item, places: item.places.filter((p) => only(p.id)) })) },
+        parts: input.parts.map((row) => ({ ...row, partIds: row.partIds.filter(only) })).filter((row) => row.partIds.length > 0),
+      };
+  return draw(own, { aligned: true }, { width: PAPER.width, height: height ?? HEIGHT });
+}
+
+/** Air around small fittings when the picture shows nothing else that is new, mm. */
+const NEAR = 170;
+/** How far the wall is drawn past the furniture, mm. */
+const WALL = 160;
 
 /**
  * One step of the assembly for a page with several of them: what stands
@@ -85,7 +102,14 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
     const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
     return points.length ? { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) } : { x: 0, y: 0, w: 1, h: 1 };
   };
-  const real = extent(solids.flatMap((s) => cornersOf(s).map((c) => flat.project(c))));
+  // Fittings alone are too small beside a whole carcass: the picture goes closer to them.
+  const small = now && !boards.some((p) => now.has(p.id)) ? solids.filter((s) => now.has(s.id)) : [];
+  const onWall = small.some((s) => places.get(s.id)!.place.joins.some((a) => a.kind === "wall") && places.get(s.id)!.item.type === "wall-bracket-screw");
+  const focus = small.length > 0 && !onWall ? small.map(({ id, min, max }): Solid => ({ id, min: add(min, [-NEAR, -NEAR, -NEAR]), max: add(max, [NEAR, NEAR, NEAR]) })) : solids;
+  const [right, top] = [0, 1].map((i) => Math.max(...solids.map((s) => s.max[i]!)));
+  const left = Math.min(...solids.map((s) => s.min[0]));
+  const wall: Vec3[] = onWall ? [[left - WALL, 0, 0], [right! + WALL, 0, 0], [right! + WALL, top! + WALL, 0], [left - WALL, top! + WALL, 0]] : [];
+  const real = extent([...focus.flatMap((s) => cornersOf(s)), ...wall].map((c) => flat.project(c)));
   const denominator = Math.max(2, Math.ceil(Math.max(real.w / (page.width - 2 * margin), real.h / (page.height - 2 * margin))));
   const scale = 1 / denominator;
   const width = page.width;
@@ -101,6 +125,7 @@ function draw({ build, parts, plan }: Input, options: { t?: number; highlight?: 
   };
 
   const sheet = new Sheet();
+  if (wall.length > 0) sheet.add(`<path data-wall="" d="${path(wall.map((c) => view.project(c)))}" fill="#eceae4" stroke="#a9aba9" stroke-width=".25"/>`);
   const { order } = paintOrder(solids, view);
   for (const { solid } of order) {
     const row = rowOf.get(solid.id);
