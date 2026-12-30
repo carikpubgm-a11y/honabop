@@ -13,7 +13,7 @@ export const hero = {
     first: {
       title: "Oʻlchamingizga mos mebel",
       text: (demo: boolean) =>
-        `Xonangiz oʻlchamini kiriting. 3D koʻrinishi va narxi shu zahoti chiqadi${demo ? ". Hozircha demo: buyurtma ustaga bormaydi." : ", usta yasab beradi."}`,
+        `Oʻlchamini kiriting, narxini koʻring. ${demo ? "Demo: buyurtma ustaga bormaydi." : "Usta yasab beradi."}`,
       cta: "Shkaf yigʻish",
       hint: "Shkafni ajratib koʻrish",
     },

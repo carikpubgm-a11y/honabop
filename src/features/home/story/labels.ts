@@ -32,7 +32,7 @@ const PICKS: Record<Shape, { name: PartName; near: [number, number]; at: [number
     { name: "drawer-front", near: [0.72, 0.65], at: [0.68, 0.82] },
   ],
   tall: [
-    { name: "door", near: [0.85, 0.5], at: [0.75, 0.395] },
+    { name: "door", near: [0.85, 0.5], at: [0.71, 0.395] },
     { name: "drawer-front", near: [0.64, 0.76], at: [0.765, 0.875] },
     { name: "bottom", near: [0.4, 0.9], at: [0.3, 0.95] },
   ],
