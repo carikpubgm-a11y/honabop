@@ -1,4 +1,5 @@
 import { DEFAULT_HARDWARE_RULES, hardwareRulesSchema, type HardwareRules } from "@/lib/contracts";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 /* The rules as a form: where every number lives and what it may be. The limits come from the contract itself. */
@@ -79,7 +80,7 @@ export function writeRule(rules: HardwareRules, path: string, value: number): Ha
 /** What is wrong with a typed value, in words, or null. */
 export function ruleError({ min, max }: Pick<RuleField, "min" | "max">, typed: string): string | null {
   const value = /^\d+$/.test(typed.trim()) ? Number(typed) : NaN;
-  return value >= min && value <= max ? null : words.badNumber(min, max);
+  return value >= min && value <= max ? null : words.badNumber(formatNumber(min), formatNumber(max));
 }
 
 /** Limits of single numbers are not enough: heights must rise. */

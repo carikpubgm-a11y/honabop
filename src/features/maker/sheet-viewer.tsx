@@ -51,7 +51,7 @@ export function SheetViewer({ sheets, open, onOpen, pieceOf }: SheetViewerProps)
     </button>
   );
   return (
-    <Sheet open onClose={() => onOpen(null)} size="full" title={`${name}, ${shown.index} / ${shown.total}`}>
+    <Sheet open onClose={() => onOpen(null)} size="full" title={shown.shelf ? `${name}, ${text.shelf.toLowerCase()}` : `${name}, ${shown.index} / ${shown.total}`}>
       <div className="grid gap-6 px-3 pb-24 sm:px-5 landscape:lg:grid-cols-[minmax(0,1fr)_22rem]">
         <SheetMap
           upright={portrait}

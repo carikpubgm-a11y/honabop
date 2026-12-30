@@ -1,0 +1,239 @@
+"use client";
+
+import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { Button, ButtonLink, Message, Sheet, TextField } from "@/components/ui";
+import { DEFAULT_SHEET, MATERIALS, materialIdSchema, type MaterialId, type Remnant } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
+import { formatDate, formatNumber, todayIso } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { formatDecimal } from "./describe";
+import { SelectField } from "./form";
+import { addDays } from "./logic/agenda";
+import { OFFCUT_MIN } from "./logic/remnants";
+import { pairText } from "./parts";
+import { NOTE_PLACE, Page, PageHeading, UndoNote, type Undoable } from "./pieces";
+import { Loading, useCabinet } from "./shell";
+import { useAction, useData, useNote } from "./use-data";
+
+const text = t.maker.remnants;
+/** A piece on the shelf for so long is probably forgotten. */
+const OLD_DAYS = 30;
+const SHEET_MATERIALS = materialIdSchema.options.filter((id) => MATERIALS[id].unit === "sheet");
+
+type Draft = Omit<Remnant, "id" | "createdAt"> & { id?: string };
+const NEW: Draft = { material: "ldsp-white", a: 0, b: 0, qty: 1, note: "" };
+const draftOf = ({ createdAt: _at, ...rest }: Remnant): Draft => rest;
+const areaOf = (list: Remnant[]) => list.reduce((sum, { a, b, qty }) => sum + a * b * qty, 0) / 1e6;
+
+/** What stands on the shelf, drawn at one scale on a pale whole sheet. */
+export function MakerRemnants() {
+  const { workshop } = useCabinet();
+  const { data, error, reload } = useData(useCallback(() => workshop.listRemnants(), [workshop]));
+  const [editing, setEditing] = useState<Draft | null>(null);
+  const [note, setNote] = useNote<Undoable>();
+  const action = useAction();
+  const groups = useMemo(() => {
+    const all = data ?? [];
+    return [...new Set(all.map(({ material }) => material))].map((material) => ({ material, list: all.filter((r) => r.material === material).sort((p, q) => q.a * q.b - p.a * p.b) })).sort((p, q) => areaOf(q.list) - areaOf(p.list));
+  }, [data]);
+
+  if (error && !data) return <Page><Message tone="error">{error}</Message></Page>;
+  if (!data) return <Page><Loading /></Page>;
+
+  const save = (draft: Draft) =>
+    void action.run(async () => {
+      await workshop.saveRemnant(draft);
+      setEditing(null);
+      await reload();
+    });
+  const remove = (draft: Draft) =>
+    void action.run(async () => {
+      if (!draft.id) return;
+      await workshop.deleteRemnant(draft.id);
+      setEditing(null);
+      await reload();
+      const { id: _id, ...again } = draft;
+      setNote({
+        text: text.removed(pairText(draft.a, draft.b)),
+        undo: () => {
+          setNote(null);
+          void workshop.saveRemnant(again).then(reload);
+        },
+      });
+    });
+  const add = (
+    <Button className="min-h-13 w-full text-lg sm:w-auto" onClick={() => setEditing(NEW)}>
+      {text.add}
+    </Button>
+  );
+  const form = editing ? <RemnantForm key={editing.id ?? "new"} draft={editing} busy={action.busy} error={action.error} onSave={save} onRemove={remove} onClose={() => setEditing(null)} /> : null;
+
+  if (!data.length)
+    return (
+      <Page>
+        <PageHeading title={text.emptyTitle} intro={text.emptyText(formatNumber(OFFCUT_MIN.long), formatNumber(OFFCUT_MIN.short))} />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+          <EmptyShelf />
+          <div className="flex flex-wrap gap-3">
+            {add}
+            <ButtonLink tone="secondary" className="min-h-13 w-full sm:w-auto" href="/usta/kesish">
+              {text.toCutting}
+            </ButtonLink>
+          </div>
+        </div>
+        {form}
+        <UndoNote note={note} className={NOTE_PLACE} />
+      </Page>
+    );
+  const count = data.reduce((sum, { qty }) => sum + qty, 0);
+  return (
+    <Page>
+      <PageHeading title={text.title} intro={text.intro} aside={add} />
+      <p className="mt-8 border-b border-graphite pb-3 lg:mt-10">
+        <b className="display text-[1.75rem]">{text.area(count, formatDecimal(areaOf(data)))}</b>
+        <span className="mt-1 block text-[15px] text-graphite-soft">{text.scale}</span>
+      </p>
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-12">
+        {groups.map(({ material, list }) => (
+          <section key={material}>
+            <h2 className="flex flex-wrap items-baseline gap-x-4 text-head">
+              {t.engine.materials[material]}
+              <span className="font-sans text-base font-normal tracking-normal text-graphite-soft">{text.area(list.reduce((sum, { qty }) => sum + qty, 0), formatDecimal(areaOf(list)))}</span>
+            </h2>
+            <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:gap-y-8 xl:grid-cols-3">
+              {list.map((remnant) => (
+                <RemnantCard key={remnant.id} remnant={remnant} onOpen={() => setEditing(draftOf(remnant))} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      {form}
+      <UndoNote note={note} className={NOTE_PLACE} />
+    </Page>
+  );
+}
+
+const WHOLE = DEFAULT_SHEET;
+
+function RemnantPicture({ a, b, material, qty }: Pick<Remnant, "a" | "b" | "material" | "qty">) {
+  const { color, look } = MATERIALS[material];
+  const pattern = `remnant-${material}`;
+  // Behind the first piece the others of the same size, a little aside.
+  const stack = Array.from({ length: Math.min(qty, 4) }, (_, i) => i).reverse();
+  return (
+    <svg aria-hidden viewBox={`-6 -6 ${WHOLE.length + 12} ${WHOLE.width + 12}`} className="block w-full">
+      {look === "wood" ? (
+        <pattern id={pattern} width="620" height="2600" patternUnits="userSpaceOnUse" patternTransform="rotate(90)">
+          <image href={`/textures/${material}.webp`} width="620" height="2600" preserveAspectRatio="none" />
+        </pattern>
+      ) : null}
+      <rect width={WHOLE.length} height={WHOLE.width} className="fill-paper-deep" />
+      {stack.map((i) => (
+        <rect key={i} x={i * 45} y={WHOLE.width - b - i * 45} width={a} height={b} fill={look === "wood" ? `url(#${pattern})` : color} className="stroke-graphite" strokeWidth="10" />
+      ))}
+    </svg>
+  );
+}
+
+function RemnantCard({ remnant, onOpen }: { remnant: Remnant; onOpen: () => void }) {
+  const { a, b, qty, note, createdAt } = remnant;
+  const since = createdAt.slice(0, 10);
+  const old = since < addDays(todayIso(), -OLD_DAYS);
+  return (
+    <li>
+      <button type="button" aria-label={text.editLabel(pairText(a, b))} onClick={onOpen} className="grid w-full grid-cols-[8.5rem_minmax(0,1fr)] items-end gap-4 rounded-md text-left hover:bg-paper-deep/60 sm:grid-cols-1 sm:gap-2">
+        <RemnantPicture {...remnant} />
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <b className="display text-[1.6rem]">{pairText(a, b)}</b>
+            {qty > 1 ? <b className="display text-[1.35rem]">{text.pieces(qty)}</b> : null}
+          </span>
+          <span className="mt-0.5 block break-words text-[15px] leading-snug text-graphite-soft">
+            {[note, text.since(formatDate(since))].filter(Boolean).join(". ")}
+            {old ? <b className="mt-0.5 block font-medium text-danger">{text.old}</b> : null}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** A drawing of what will stand here: a sheet with a dashed offcut. */
+function EmptyShelf() {
+  return (
+    <svg aria-hidden viewBox={`-10 -10 ${WHOLE.length + 20} ${WHOLE.width + 20}`} className="block w-full max-w-xl text-graphite">
+      <rect width={WHOLE.length} height={WHOLE.width} className="fill-paper-deep" />
+      <rect x="1150" y="0" width="1600" height="1080" fill="none" stroke="currentColor" strokeWidth="10" strokeDasharray="46 30" />
+      <path d="M1150 -10V1840M1150 1080H2760" stroke="currentColor" strokeWidth="4" opacity=".35" />
+    </svg>
+  );
+}
+
+interface RemnantFormProps {
+  draft: Draft;
+  busy: boolean;
+  error: string | null;
+  onSave: (draft: Draft) => void;
+  onRemove: (draft: Draft) => void;
+  onClose: () => void;
+}
+
+const LIMIT = { a: 50, qty: 1 } as const;
+
+function RemnantForm({ draft, busy, error, onSave, onRemove, onClose }: RemnantFormProps) {
+  const [material, setMaterial] = useState<MaterialId>(draft.material);
+  const [size, setSize] = useState({ a: draft.a ? String(draft.a) : "", b: draft.b ? String(draft.b) : "", qty: String(draft.qty) });
+  const [note, setNote] = useState(draft.note);
+  const [tried, setTried] = useState(false);
+  const { grain } = MATERIALS[material];
+  const number = (value: string) => (/^\d+$/.test(value.replace(/\s/g, "")) ? Number(value.replace(/\s/g, "")) : NaN);
+  const limits = { a: [LIMIT.a, WHOLE.length], b: [LIMIT.a, grain ? WHOLE.width : WHOLE.length], qty: [LIMIT.qty, 99] } as const;
+  const errorOf = (key: keyof typeof size) => {
+    const value = number(size[key]);
+    const [min, max] = limits[key];
+    return tried && !(value >= min && value <= max) ? t.maker.rules.badNumber(formatNumber(min), formatNumber(max)) : undefined;
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setTried(true);
+    let [a, b] = [number(size.a), number(size.b)];
+    const qty = number(size.qty);
+    // Without grain the long side comes first, however it was measured.
+    if (!grain && b > a) [a, b] = [b, a];
+    const fits = a >= LIMIT.a && b >= LIMIT.a && a <= WHOLE.length && b <= WHOLE.width && qty >= 1 && qty <= 99;
+    if (fits) onSave({ ...(draft.id && { id: draft.id }), material, a, b, qty, note: note.trim() });
+  };
+  const field = (key: keyof typeof size, label: string, suffix?: string) => (
+    <TextField label={label} inputMode="numeric" autoComplete="off" suffix={suffix} value={size[key]} error={errorOf(key)} onChange={(event) => setSize((now) => ({ ...now, [key]: event.target.value }))} />
+  );
+  return (
+    <Sheet open onClose={onClose} title={draft.id ? text.editTitle : text.addTitle}>
+      <form onSubmit={submit} noValidate className={cx("grid gap-5 px-4 pb-6 sm:px-5")}>
+        <SelectField label={text.material} value={material} onChange={(event) => setMaterial(event.target.value as MaterialId)}>
+          {SHEET_MATERIALS.map((id) => (
+            <option key={id} value={id}>
+              {t.engine.materials[id]}
+            </option>
+          ))}
+        </SelectField>
+        <div className="grid grid-cols-2 gap-4">
+          {field("a", grain ? text.a : text.aPlain, "mm")}
+          {field("b", grain ? text.b : text.bPlain, "mm")}
+        </div>
+        <div className="grid grid-cols-2 gap-4">{field("qty", text.qty, t.maker.rules.units.piece)}</div>
+        <TextField label={text.note} hint={text.noteHint} maxLength={200} value={note} onChange={(event) => setNote(event.target.value)} />
+        {error ? <Message tone="error">{error}</Message> : null}
+        <Button type="submit" disabled={busy} className="min-h-14 w-full text-lg">
+          {text.save}
+        </Button>
+        {draft.id ? (
+          <Button tone="quiet" disabled={busy} onClick={() => onRemove(draft)}>
+            {text.remove}
+          </Button>
+        ) : null}
+      </form>
+    </Sheet>
+  );
+}
+

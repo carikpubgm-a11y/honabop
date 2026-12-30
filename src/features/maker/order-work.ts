@@ -47,6 +47,8 @@ export interface PlanSheet {
   sheet: Sheet;
   placements: NestPlacement[];
   offcuts: ReturnType<typeof offcutsOf>;
+  /** A piece from the shelf, not a new sheet. */
+  shelf?: boolean;
 }
 
 export const sheetsOf = (plans: MaterialCutPlan[]): PlanSheet[] =>
