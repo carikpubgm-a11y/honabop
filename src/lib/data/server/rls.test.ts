@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { priceListSchema } from "@/lib/contracts";
 import { samplePriceList } from "@/lib/engine";
@@ -64,6 +66,11 @@ describe("maker A", () => {
 
   it("cannot rewrite the price of even their own order", async () => {
     await expect(run(asA, "update public.orders set quote = '{}' where id = $1", [orderA])).rejects.toThrow(/permission denied/);
+  });
+
+  it("cannot say how often their order changed", async () => {
+    await expect(run(asA, "update public.orders set revision = 0 where id = $1", [orderA])).rejects.toThrow(/permission denied/);
+    expect(await run(server, "select revision from public.orders where id = $1", [orderA])).toEqual([{ revision: 0 }]);
   });
 
   it("edits only their own profile, and never its owner or order counter", async () => {
@@ -152,5 +159,18 @@ describe("hit_rate_limit", () => {
   it("stops after the limit, separately for each key", async () => {
     const hit = async (key: string) => (await run(server, "select public.hit_rate_limit($1, 2, 3600) as ok", [key]))[0]!.ok;
     expect([await hit("a"), await hit("a"), await hit("a"), await hit("b")]).toEqual([true, true, false, true]);
+  });
+});
+
+describe("orders placed before changes were counted", () => {
+  it("keep an empty number when the column arrives, new ones start at 0", async () => {
+    await db.exec("alter table public.orders drop column revision");
+    const old = (await createOrder(makerA)).id;
+    await db.exec(readFileSync(join(process.cwd(), "supabase/migrations/20261230000002_order_revision.sql"), "utf8"));
+    const fresh = await createOrder(makerA);
+    expect(fresh.revision).toBe(0);
+    const [row] = await run(server, "select * from public.orders where id = $1", [old]);
+    expect(row!.revision).toBeNull();
+    expect(rowToOrder(orderRowSchema.parse(row))).not.toHaveProperty("revision");
   });
 });

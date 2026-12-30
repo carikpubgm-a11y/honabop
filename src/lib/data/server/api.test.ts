@@ -282,4 +282,34 @@ describe("POST /api/orders/[id]/measurement", () => {
     expect(saved.body.siteMeasured).toBe(true);
     expect(saved.body.spec.width).toBe(1700);
   });
+
+  it("counts the changes itself, by the same rule as the demo", async () => {
+    const { body: placed } = await place(wall());
+    const to = async (width: number, more = {}) =>
+      (await save(placed.id, { room: placed.room, spec: { ...placed.spec, width }, ...more }, userA)).body.revision;
+    const { width } = placed.spec;
+    expect(await to(width - 10)).toBe(0);
+    expect(await to(width - 10)).toBe(0);
+    expect(await to(width - 20, { revision: 40 })).toBe(1);
+    expect(await to(width - 30)).toBe(2);
+
+    const { body: standing } = await place(forA());
+    const change = { room: standing.room, spec: { ...standing.spec, width: standing.spec.width - 100 } };
+    expect((await save(standing.id, change, userA)).body.revision).toBe(1);
+  });
+
+  it("gives two windows two numbers", async () => {
+    const { body: order } = await place(forA());
+    const change = (less: number) => ({ room: order.room, spec: { ...order.spec, width: order.spec.width - less } });
+    const saved = await Promise.all([save(order.id, change(100), userA), save(order.id, change(200), userA)]);
+    expect(saved.map(({ body }) => body.revision).sort()).toEqual([1, 2]);
+  });
+
+  it("knows nothing about an order from before it was counted", async () => {
+    const { body: order } = await place(forA());
+    await run(server, "update public.orders set revision = null where id = $1", [order.id]);
+    const saved = await save(order.id, { room: order.room, spec: { ...order.spec, width: order.spec.width - 100 } }, userA);
+    expect(saved.status).toBe(200);
+    expect(saved.body).not.toHaveProperty("revision");
+  });
 });

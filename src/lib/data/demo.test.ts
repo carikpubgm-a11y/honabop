@@ -201,6 +201,47 @@ describe("wall-to-wall", () => {
   });
 });
 
+describe("the number of changes on the drawings", () => {
+  const resize = async (id: string, width: number) => {
+    const { room, spec } = (await repo.getOrder(id))!;
+    return repo.saveSiteMeasurement(id, room, { ...spec, width });
+  };
+
+  it("starts at 0 and grows only when the furniture changes", async () => {
+    const { id, spec } = await repo.createOrder(draft());
+    expect((await repo.getOrder(id))!.revision).toBe(0);
+    expect((await resize(id, spec.width)).revision).toBe(0);
+    expect((await resize(id, spec.width - 100)).revision).toBe(1);
+    expect((await resize(id, spec.width - 100)).revision).toBe(1);
+    // Back to the old size is a change as well: two copies are out there.
+    expect((await resize(id, spec.width)).revision).toBe(2);
+  });
+
+  it("does not count the first measurement of a wall-to-wall order: nothing could be printed before", async () => {
+    const base = draft();
+    const { id, spec } = await repo.createOrder({ ...base, room: { ...base.room, mount: "wall-to-wall" } });
+    expect((await resize(id, spec.width - 10)).revision).toBe(0);
+    expect((await resize(id, spec.width - 20)).revision).toBe(1);
+  });
+
+  it("cannot be sent with an order or a measurement", async () => {
+    const { id } = await repo.createOrder({ ...draft(), revision: 7 } as OrderDraft);
+    const order = (await repo.getOrder(id))!;
+    expect(order.revision).toBe(0);
+    const spec = { ...order.spec, width: order.spec.width - 100, revision: 9 };
+    expect((await repo.saveSiteMeasurement(id, order.room, spec)).revision).toBe(1);
+  });
+
+  it("stays unknown for an order from before it was counted", async () => {
+    const { id, spec } = await repo.createOrder(draft());
+    const [saved] = JSON.parse(storage.getItem("xonabop.demo.orders")!);
+    delete saved.revision;
+    storage.setItem("xonabop.demo.orders", JSON.stringify([saved]));
+    expect(await repo.getOrder(id)).not.toHaveProperty("revision");
+    expect(await resize(id, spec.width - 100)).not.toHaveProperty("revision");
+  });
+});
+
 describe("damaged storage", () => {
   it("survives garbage and keeps unreadable orders", async () => {
     storage.setItem("xonabop.demo.maker", "{oops");

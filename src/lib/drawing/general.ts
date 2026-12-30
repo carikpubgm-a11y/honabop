@@ -346,7 +346,7 @@ function levelsOf(parts: readonly Part[], lower: Tier | undefined, upper: Tier |
 }
 
 /** Only what is known about this very furniture. */
-function notesOf({ build, parts }: DrawingInput, { room }: DocumentInfo, doors: Part[]): string[] {
+function notesOf({ build, parts }: DrawingInput, { room, confirmed }: DocumentInfo, doors: Part[]): string[] {
   const notes: string[] = [text.units];
   if (doors.some((d) => d.hinge)) notes.push(text.hinge);
   const gaps = doors.flatMap((a) => doors.filter((b) => b !== a && b.x >= a.x + a.w && overlap(yOf(a), yOf(b)) > 0).map((b) => b.x - a.x - a.w)).filter((gap) => gap < 10);
@@ -364,7 +364,7 @@ function notesOf({ build, parts }: DrawingInput, { room }: DocumentInfo, doors: 
   const brackets = build.hardwareItems.filter((item) => item.type === "wall-bracket");
   const at = [...new Set(brackets.flatMap((item) => item.places.map((place) => place.at[1])))].sort((a, b) => a - b);
   if (at.length > 0) notes.push(text.wall(brackets.reduce((sum, item) => sum + item.qty, 0), at.map(mm).join(", ")));
-  notes.push(t.explode.hardwareList.unconfirmed);
+  if (confirmed !== true) notes.push(t.explode.hardwareList.unconfirmed);
   return notes.map((words, i) => `${i + 1}. ${words}`);
 }
 

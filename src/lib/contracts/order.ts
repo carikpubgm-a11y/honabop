@@ -92,6 +92,12 @@ export const orderSchema = z.object({
    * measured on site and saved the final spec. Always true for freestanding.
    */
   siteMeasured: z.boolean(),
+  /**
+   * How many times the furniture changed after its drawings could be printed: 0
+   * for the first copy. Counted where the measurement is saved, never sent by a
+   * browser. Absent: an order from before this was counted, so nobody knows.
+   */
+  revision: z.number().int().min(0).optional(),
 });
 export type Order = z.infer<typeof orderSchema>;
 

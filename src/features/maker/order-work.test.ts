@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { samples } from "@/content/samples";
-import type { Order } from "@/lib/contracts";
+import { DEFAULT_HARDWARE_RULES, type Order } from "@/lib/contracts";
 import { specForSelection } from "@/lib/engine";
 import { explode } from "@/lib/explode";
-import { documentDrawings, packPages, partPages } from "./documents-list";
+import { titleLine } from "@/lib/drawing";
+import { GROUPS, PAGE_MM, documentInfo, documentPieces, generalDrawing, packPages, partPages, rulesConfirmed } from "./documents-list";
 import { sheetsOf, workOf } from "./order-work";
 import { partsCsv } from "./parts";
 import { hardwareRows } from "./parts-table";
@@ -47,10 +48,73 @@ describe.each(samples.map((sample) => [sample.slug, sample] as const))("%s", (_,
     expect(Object.keys(explode(work.build).moves)).toHaveLength(work.build.parts.length + work.fasteners);
   });
 
-  it("puts every drawing on a page once, in order, and never over the edge of the paper", () => {
-    const drawn = documentDrawings(work, order).filter(({ group }) => group !== "overview");
-    const pages = packPages(drawn.map((drawing, i) => ({ ...drawing, height: 40 + ((i * 37) % 200) })));
-    expect(pages.flat().map(({ key }) => key)).toEqual(drawn.map(({ key }) => key));
-    for (const page of pages) expect(page.length === 1 || page.reduce((sum, { height }) => sum + height + 12, 0) <= 256).toBe(true);
+  const pieces = documentPieces(work, order).flatMap(({ make }) => make());
+
+  it("puts every drawing on a page once, by number, and never over the edge of the paper", () => {
+    const pages = packPages(pieces);
+    const place = new Map(pieces.map(({ key }, i) => [key, i]));
+    expect(pages.flat().map(({ key }) => key).toSorted()).toEqual([...place.keys()].toSorted());
+    for (const page of pages) {
+      expect(page.reduce((sum, { height }) => sum + height, 0)).toBeLessThanOrEqual(PAGE_MM);
+      expect(page.map(({ key }) => place.get(key)!)).toEqual(page.map(({ key }) => place.get(key)!).toSorted((a, b) => a - b));
+    }
+    // The same when only some kinds are printed.
+    for (const group of GROUPS) expect(packPages(pieces.filter((piece) => piece.group === group)).flat()).toHaveLength(pieces.filter((piece) => piece.group === group).length);
+  });
+
+  it("wastes no paper: no two pages of the set fit on one", () => {
+    const used = packPages(pieces).map((page) => page.reduce((sum, { height }) => sum + height, 0)).toSorted((a, b) => a - b);
+    expect(used[0]! + (used[1] ?? Infinity)).toBeGreaterThan(PAGE_MM);
+  });
+
+  it("describes every board once: drawn when it is drilled, one line of a table when not", () => {
+    const boards = work.rows.filter(({ material }) => material !== null).map(({ no }) => no);
+    const plain = pieces.flatMap((piece) => piece.plain?.map(({ row }) => row.no) ?? []);
+    const drawn = [...new Set(pieces.filter(({ drawing, group }) => drawing && group === "parts").flatMap(({ nos }) => nos!))];
+    expect([...plain, ...drawn].toSorted((a, b) => a - b)).toEqual(boards);
+    for (const { key, drawing } of pieces.filter(({ group }) => group === "parts")) if (drawing) expect(drawing.svg, key).toContain("data-hole");
+    for (const { row, edge } of pieces.flatMap((piece) => piece.plain ?? [])) {
+      const own = work.rows[row.no - 1]!.item;
+      expect([row.item.a, row.item.b, row.item.qty]).toEqual([own.a, own.b, own.qty]);
+      expect(edge === "yoʻq").toBe(Object.values(own.edges).every((mm) => mm === 0));
+    }
+  });
+
+  it("shows on the general sheet the boards of the table, the ordered size and only what is known", () => {
+    const info = { number: "X-1", sheet: { no: 2, of: 9 } };
+    const { svg, width, height } = generalDrawing(work, order, info);
+    expect([width, height]).toEqual([273, 186]);
+    const inside = svg.slice(svg.indexOf('data-view="inside"'));
+    const numbers = new Set(work.build.parts.filter(({ name }) => name !== "door").map(({ id }) => id));
+    for (const [, id] of inside.slice(0, inside.indexOf("</g>")).matchAll(/data-part="([^"]+)"/g)) expect(numbers.has(id!)).toBe(true);
+    const spans = [...svg.matchAll(/data-dim="([xyz])" data-from="([-\d.]+)" data-to="([-\d.]+)"/g)].map(([, axis, from, to]) => [axis, Math.round(Number(to) - Number(from))]);
+    expect(spans).toContainEqual(["x", order.spec.width]);
+    expect(spans).toContainEqual(["y", order.spec.height]);
+    expect(svg).toContain("2 / 9");
+  });
+});
+
+describe("the title block", () => {
+  const order = { number: "X-1004", spec: samples[0]!.spec, room: { widths: [1810, 1805, 1820], heights: [2500, 2490, 2495] }, siteMeasured: true } as unknown as Parameters<typeof documentInfo>[0];
+
+  it("says whose drawing it is, how often it changed and the smallest size of the place", () => {
+    const info = documentInfo({ ...order, revision: 2 }, { name: "Akmal usta" });
+    expect(info).toMatchObject({ owner: "Akmal usta", number: "X-1004", revision: 2, room: { width: 1805, height: 2490 } });
+    expect(titleLine({ ...info, sheet: { no: 3, of: 12 } })).toMatch(/^X-1004 · .+ · \d\d\.\d\d\.\d{4} · oʻzgarish 2 · 3 \/ 12-varaq$/);
+  });
+
+  it("asks the same confirmation as the fastener list", () => {
+    const rules = DEFAULT_HARDWARE_RULES;
+    for (const maker of [{}, { hardwareRules: { ...rules, confirmed: false } }, { hardwareRules: { ...rules, confirmed: true } }])
+      expect(documentInfo(order, { name: "Akmal usta", ...maker }).confirmed).toBe(rulesConfirmed(maker));
+    expect(rulesConfirmed({ hardwareRules: { ...rules, confirmed: true } })).toBe(true);
+    expect(rulesConfirmed({})).toBe(false);
+  });
+
+  it("leaves empty what nobody knows, and never signs for the maker", () => {
+    const info = documentInfo(order, { name: "Akmal usta" });
+    expect(info.revision).toBeUndefined();
+    expect(info.approvedBy).toBeUndefined();
+    expect(titleLine(info)).not.toContain("oʻzgarish");
   });
 });

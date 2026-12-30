@@ -64,6 +64,8 @@ export const orderRowSchema = z.object({
   customer,
   images: z.array(storedImageSchema),
   site_measured: z.boolean(),
+  /** null or no such column yet: placed before changes were counted. */
+  revision: z.number().int().min(0).nullish(),
   fingerprint: z.string(),
 });
 export type OrderRow = z.infer<typeof orderRowSchema>;
@@ -84,4 +86,5 @@ export const rowToOrder = (row: OrderRow, signedUrls: Record<string, string> = {
   customer: row.customer,
   images: row.images.flatMap(({ id, type, path }) => (signedUrls[path] ? [{ id, type, url: signedUrls[path] }] : [])),
   siteMeasured: row.site_measured,
+  ...(typeof row.revision === "number" && { revision: row.revision }),
 });

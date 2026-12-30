@@ -140,7 +140,15 @@ export function remeasure(order: Order, roomInput: unknown, specInput: unknown, 
   // Through the schema: a jsonb column does not keep the order of keys.
   const canonical = (spec: FurnitureSpec) => JSON.stringify(furnitureSpecSchema.parse(spec));
   const sameSpec = canonical(order.spec) === canonical(next.spec);
-  return { room: room.data, spec: next.spec, quote: sameSpec ? order.quote : next.quote, siteMeasured: true };
+  // Nothing can be printed before the first measurement, so that one is still the first copy.
+  const again = order.siteMeasured && !sameSpec;
+  return {
+    room: room.data,
+    spec: next.spec,
+    quote: sameSpec ? order.quote : next.quote,
+    siteMeasured: true,
+    ...(order.revision !== undefined && { revision: order.revision + (again ? 1 : 0) }),
+  };
 }
 
 export const nextStatus = (status: OrderStatus): OrderStatus | null =>

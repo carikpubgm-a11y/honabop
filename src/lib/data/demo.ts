@@ -150,6 +150,7 @@ export function createDemoRepository(getStorage: () => Storage): Repository {
         customer: draft.customer,
         images: draft.images,
         siteMeasured: draft.room.mount === "freestanding",
+        revision: 0,
         idempotencyKey: draft.idempotencyKey,
         fingerprint: fingerprint(draft),
       };

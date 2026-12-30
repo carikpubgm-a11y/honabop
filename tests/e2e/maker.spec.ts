@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { formatNumber } from "../../src/lib/format";
 import { amountIn, button, expect, heading, test } from "./helpers";
 
 /* The maker's cabinet with the six sample orders that the maker adds by hand. */
@@ -11,7 +12,7 @@ async function addSamples(page: Page) {
   await expect(heading(page, "Navbatdagi ishlar")).toBeVisible({ timeout: 30_000 });
 }
 const orders = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("xonabop.demo.orders")!) as { id: string; number: string; status: string; quote: { total: number }; customer: { name: string } }[]);
+  page.evaluate(() => JSON.parse(localStorage.getItem("xonabop.demo.orders")!) as { id: string; number: string; status: string; quote: { total: number }; customer: { name: string }; spec: { width: number } }[]);
 const statusOf = async (page: Page, number: string) => (await orders(page)).find((order) => order.number === number)!.status;
 const card = (page: Page, number: string) => page.getByTestId("board-card").filter({ hasText: number }).locator("visible=true");
 
@@ -154,6 +155,10 @@ test("the printed set, the table and the fastener rules agree", async ({ page })
   const rows = await page.locator("[data-part-row]").count();
   expect(said).toMatch(new RegExp(`${rows} xil`));
   await expect(page.getByRole("main")).toContainText("tasdiqlanmagan");
+  // The general drawing and the fastener list say the same about the rules, before and after.
+  const note = page.locator("#general text", { hasText: "usta hali tasdiqlamagan" });
+  await expect(note).toHaveCount(1);
+  await expect(page.locator("#hardware")).toContainText("tasdiqlanmagan");
 
   await page.goto("/usta/qoidalar");
   await page.getByRole("switch", { name: "Qoidalarni tasdiqlayman" }).click();
@@ -163,6 +168,87 @@ test("the printed set, the table and the fastener rules agree", async ({ page })
   await page.goto(`/usta/buyurtma/${id}`);
   await expect(heading(page, "Detallar roʻyxati")).toBeVisible();
   await expect(page.getByText("tasdiqlanmagan")).toHaveCount(0);
+  await page.goto(`/usta/buyurtma/${id}/hujjatlar`);
+  await expect(page.locator("#hardware")).toBeAttached();
+  await expect(page.locator("#hardware")).not.toContainText("tasdiqlanmagan");
+  await expect(note).toHaveCount(0);
+});
+
+test("the A4 set: one general drawing on its side, numbered pages, nothing cut off", async ({ page }) => {
+  await addSamples(page);
+  const { id } = (await orders(page)).find(({ number }) => number === "X-1003")!;
+  const docs = `/usta/buyurtma/${id}/hujjatlar`;
+  const print = page.getByRole("button", { name: "Chop etish yoki PDF" });
+  await page.goto(docs);
+  await expect(print).toBeEnabled({ timeout: 30_000 });
+  const pages = page.locator("[data-document-page]");
+  const count = await pages.count();
+  await expect(page.getByRole("status").filter({ hasText: "varaq" })).toHaveText(`${count} varaq, A4`);
+  for (const view of ["front", "inside", "cut", "above"]) await expect(page.locator(`#general [data-view=${view}]`)).toHaveCount(1);
+  await expect(page.locator("#general")).toContainText(`2 / ${count}`);
+  await expect(pages.last()).toContainText(`oʻzgarish 0 · ${count} / ${count}-varaq`);
+
+  // The list sends the reader to the page where the part really is.
+  for (const cell of await page.locator("[data-drawn-on]").all()) {
+    const [no, at] = [await cell.getAttribute("data-drawn-on"), await cell.textContent()];
+    if (at === "–") continue;
+    await expect(pages.nth(Number(at) - 1).locator(`[id="part-${no}"], [data-plain-row="${no}"]`).first()).toBeAttached();
+  }
+  // Nothing is cut off, on any page.
+  const cut = () => [...document.querySelectorAll(".a4-table :is(td, th), .a4-piece, .a4-piece h3, .a4-line")].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).length;
+  if (!isPhone(page)) expect(await page.evaluate(cut)).toBe(0);
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+  const sizes = [...pdf.matchAll(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)].map(([, w, h]) => Number(w) > Number(h));
+  expect(sizes).toHaveLength(count);
+  expect(sizes.filter(Boolean)).toHaveLength(1);
+  expect(sizes[1]).toBe(true);
+
+});
+
+test("measuring for the first time is not a change of the drawings, measuring again is", async ({ page }) => {
+  await addSamples(page);
+  const { id } = (await orders(page)).find(({ number }) => number === "X-1005")!;
+  const print = page.getByRole("button", { name: "Chop etish yoki PDF" });
+  const cover = page.locator("#cover");
+  const printed = async (revision: number, width: string) => {
+    await page.goto(`/usta/buyurtma/${id}/hujjatlar`);
+    await expect(print).toBeEnabled({ timeout: 30_000 });
+    await expect(cover).toContainText(`oʻzgarish ${revision} ·`);
+    await expect(cover).toContainText(`${width} × `);
+    await page.goto(`/usta/buyurtma/${id}`);
+  };
+  await page.goto(`/usta/buyurtma/${id}`);
+  for (const [name, value] of [["Pastda", "2705"], ["Tepada", "2705"], ["Chapda", "2550"], ["Oʻngda", "2550"], ["Joyning chuqurligi", "620"], ["Shift balandligi", "2700"]] as const)
+    await page.getByLabel(name).fill(value);
+  for (const [i, value] of ["2705", "2550"].entries()) await page.getByLabel("Oʻrtada").nth(i).fill(value);
+  await button(page, "Yakuniy oʻlchamni saqlash").click();
+  const again = button(page, "Oʻlchamni tuzatish");
+  await expect(again).toBeVisible();
+  const { width } = (await orders(page)).find((order) => order.id === id)!.spec;
+  await printed(0, formatNumber(width));
+  await again.click();
+  await page.getByRole("group", { name: "Shkafning yakuniy oʻlchami" }).getByLabel("Eni").fill(String(width - 40));
+  await button(page, "Yakuniy oʻlchamni saqlash").click();
+  await expect(again).toBeVisible();
+  await printed(1, formatNumber(width - 40));
+});
+
+test("one or two orders stand in a low scene, and all of today's work is on the first screen", async ({ page }) => {
+  await addSamples(page);
+  const scene = page.locator("[data-scene]");
+  await expect(scene).toHaveAttribute("data-scene", "full");
+  const full = (await scene.boundingBox())!.height;
+  await page.evaluate(() => {
+    const key = "xonabop.demo.orders";
+    const all = JSON.parse(localStorage.getItem(key)!) as { number: string }[];
+    localStorage.setItem(key, JSON.stringify(all.filter(({ number }) => ["X-1003", "X-1006"].includes(number))));
+    localStorage.removeItem("xonabop.demo.events");
+  });
+  await page.reload();
+  await expect(scene).toHaveAttribute("data-scene", "low");
+  expect((await scene.boundingBox())!.height).toBeLessThan(full * 0.62);
+  await expect(button(page, "Qabul qilish")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("main").getByRole("link", { name: "Kesish sxemasi" })).toBeInViewport({ ratio: 1 });
 });
 
 test("the report is exactly the sum of the accepted orders, and a customer is found by phone", async ({ page }) => {
