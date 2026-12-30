@@ -138,7 +138,7 @@ export class RoomRenderer {
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = PCFShadowMap;
     this.gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
-    this.surfaces = createSurfaces({ lite: options.lite });
+    this.surfaces = createSurfaces({ lite: options.lite, onChange: () => this.restart() });
 
     const map = options.lite ? 1024 : 2048;
     for (const light of [this.sun, this.sky]) {
@@ -374,6 +374,7 @@ export class RoomRenderer {
       group.visible = state.doors !== "off";
       group.rotation.y = (hinge === "left" ? -1 : 1) * maxAngle * this.open;
     }
+    furniture.seams.visible = state.doors !== "off" && this.open < 0.01;
     for (const { group, pull } of furniture.drawers) group.position.z = pull * this.open;
 
     const reach = this.open * Math.max(0, ...state.build.parts.map((p) => (p.name === "door" ? p.w : 0))) * 0.85;

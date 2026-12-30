@@ -1,4 +1,4 @@
-import { isWardrobe, type FurnitureBuild, type FurnitureSpec, type Interior, type Issue, type SectionKind, type WardrobeSpec } from "@/lib/contracts";
+import { isWardrobe, type FurnitureBuild, type FurnitureSpec, type Interior, type Issue, type KitchenSpec, type SectionKind, type WardrobeSpec } from "@/lib/contracts";
 import { buildFurniture, interiorOf } from "@/lib/engine";
 
 export type Axis = "width" | "height" | "depth";
@@ -9,7 +9,13 @@ export type Target =
   /** Clear width of a section. Its neighbour gives or takes the difference. */
   | { type: "section"; section: number }
   /** Underside of a shelf above the floor of its section. */
-  | { type: "shelf"; section: number; shelf: number };
+  | { type: "shelf"; section: number; shelf: number }
+  /** Outer width of a kitchen cabinet. Its neighbour gives or takes the difference. */
+  | { type: "module"; row: "lower" | "upper"; module: number }
+  /** One number of the kind itself, e.g. rows of a bookcase. */
+  | { type: "option"; key: OptionKey };
+
+export type OptionKey = "rows" | "columns" | "closedRows" | "lowHeight" | "counterHeight" | "upperDepth";
 
 export interface Outcome<S extends FurnitureSpec = FurnitureSpec> {
   spec: S;
@@ -36,6 +42,11 @@ export const dividerOf = (section: number, count: number) => Math.min(section, c
 
 export function valueOf(spec: FurnitureSpec, target: Target): number | null {
   if (target.type === "size") return spec[target.axis];
+  if (target.type === "option") {
+    const value = (spec as Partial<Record<OptionKey, unknown>>)[target.key];
+    return typeof value === "number" ? value : null;
+  }
+  if (target.type === "module") return (spec.kind === "kitchen" && spec[target.row][target.module]?.width) || null;
   const inside = insideOf(spec);
   if (target.type === "section") return inside?.widths[target.section] ?? null;
   return inside?.shelves[target.section]?.[target.shelf] ?? null;
@@ -54,15 +65,28 @@ function rescale(widths: number[], total: number): number[] {
   });
 }
 
+/** Appliances come in one size, only cupboards give way. */
+const FIXED = ["oven", "dishwasher", "hood"];
+
+type Module = { type: string; width: number };
+function fitRow<M extends Module>(row: M[], total: number): M[] {
+  const loose = row.filter((module) => !FIXED.includes(module.type));
+  const own = loose.reduce((sum, module) => sum + module.width, 0);
+  const wanted = total - (row.reduce((sum, module) => sum + module.width, 0) - own);
+  if (loose.length === 0 || wanted <= 0) return row;
+  const widths = rescale(loose.map((module) => module.width), wanted);
+  return row.map((module) => (FIXED.includes(module.type) ? module : { ...module, width: widths[loose.indexOf(module)]! }));
+}
+/** Cupboards over cabinets of the same widths stay in line with them. */
+const inLine = ({ lower, upper }: KitchenSpec) => lower.length === upper.length && lower.every((module, i) => module.width === upper[i]!.width);
+
 /** Outer size changed: what was placed by hand stays where it still fits. */
 function resize<S extends FurnitureSpec>(old: S, axis: Axis, value: number): S {
   const spec = { ...old, [axis]: value };
   if (spec.kind === "kitchen" && axis === "width") {
-    const fit = <M extends { width: number }>(row: M[]) => {
-      const widths = rescale(row.map((m) => m.width), value);
-      return row.map((module, i) => ({ ...module, width: widths[i]! }));
-    };
-    return { ...spec, lower: fit(spec.lower), upper: fit(spec.upper) };
+    const lower = fitRow(spec.lower, value);
+    const upper = inLine(spec) ? spec.upper.map((module, i) => ({ ...module, width: lower[i]!.width })) : fitRow(spec.upper, value);
+    return { ...spec, lower, upper };
   }
   if (spec.kind === "kitchen" && axis === "height" && spec.upper.length === 0) return { ...spec, counterHeight: value };
   if (spec.kind === "tv" && axis === "height" && spec.upper === "none") return { ...spec, lowHeight: value };
@@ -101,6 +125,23 @@ export function insideHeight(spec: FurnitureSpec): number {
 
 function moved<S extends FurnitureSpec>(spec: S, target: Target, value: number): S {
   if (target.type === "size") return resize(spec, target.axis, value);
+  if (target.type === "option") {
+    // Without anything above, the cabinet is the whole height.
+    const whole = (target.key === "counterHeight" && spec.kind === "kitchen" && spec.upper.length === 0) || (target.key === "lowHeight" && spec.kind === "tv" && spec.upper === "none");
+    return { ...spec, [target.key]: value, ...(whole && { height: value }) };
+  }
+  if (target.type === "module") {
+    if (spec.kind !== "kitchen") return spec;
+    const together = inLine(spec);
+    const resized = <M extends Module>(row: M[]): M[] => {
+      const left = dividerOf(target.module, row.length);
+      if (left < 0) return row;
+      const pair = row[left]!.width + row[left + 1]!.width;
+      const first = target.module === left ? value : pair - value;
+      return row.map((module, i) => (i === left ? { ...module, width: first } : i === left + 1 ? { ...module, width: pair - first } : module));
+    };
+    return { ...spec, lower: together || target.row === "lower" ? resized(spec.lower) : spec.lower, upper: together || target.row === "upper" ? resized(spec.upper) : spec.upper };
+  }
   const inside = insideOf(spec);
   if (!inside || !isWardrobe(spec)) return spec;
   if (target.type === "section") {

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { FurnitureBuild, RoomStyle, TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { RoomFlat } from "./room-flat";
+import { StageLink } from "./room-link";
 import type { DoorState, Inset, Projection, RoomView } from "./room-render";
 
 export type { DoorState, Inset, Projection, RoomView } from "./room-render";
@@ -69,7 +70,7 @@ export function RoomStage({
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<Renderer | null>(null);
   const flat = useRef<StageHandle | null>(null);
-  const listeners = useRef(new Map<(p: Projection) => void, () => void>());
+  const [link] = useState(() => new StageLink());
   const [mode, setMode] = useState<"loading" | "3d" | "flat">("loading");
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const state = { build, selection, style, doors, view, things, pad, inset };
@@ -100,6 +101,8 @@ export function RoomStage({
           lite,
           onReady: () => {
             if (!alive) return;
+            // Here and not after `mode`, which stays "3d" when one renderer replaces another.
+            link.connect(made);
             setMode("3d");
             report.current?.("3d");
           },
@@ -113,6 +116,7 @@ export function RoomStage({
           seen.disconnect();
           element.removeEventListener("webglcontextlost", lost);
           renderer.current = null;
+          link.connect(null);
           made.dispose();
         };
         element.addEventListener("webglcontextlost", lost);
@@ -126,7 +130,7 @@ export function RoomStage({
       alive = false;
       stop();
     };
-  }, [lite]);
+  }, [lite, link]);
 
   // The picture follows every change at once.
   useEffect(() => {
@@ -135,24 +139,13 @@ export function RoomStage({
 
   // Overlays talk to whichever of the two pictures is on.
   useEffect(() => {
-    const source: StageHandle | null = mode === "3d" ? renderer.current : flat.current;
-    if (!source) return;
-    const all = listeners.current;
-    for (const listener of all.keys()) all.set(listener, source.subscribe(listener));
-    if (handleRef)
-      handleRef.current = {
-        turn: (yaw, pitch) => renderer.current?.turn(yaw, pitch),
-        subscribe(listener) {
-          const now = mode === "3d" ? renderer.current : flat.current;
-          all.set(listener, now?.subscribe(listener) ?? (() => {}));
-          return () => {
-            all.get(listener)?.();
-            all.delete(listener);
-          };
-        },
-      };
-    return () => all.forEach((stop) => stop());
-  }, [mode, handleRef]);
+    if (mode !== "3d") link.connect(flat.current);
+  }, [mode, link]);
+  useImperativeHandle(
+    handleRef,
+    () => ({ turn: (yaw, pitch) => renderer.current?.turn(yaw, pitch), subscribe: (listener) => link.subscribe(listener) }),
+    [link],
+  );
 
   const can3d = mode === "3d" && turnable;
   return (
