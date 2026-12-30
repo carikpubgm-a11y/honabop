@@ -29,10 +29,10 @@ export function StageStrip({ order }: { order: Order }) {
           <li
             key={status}
             aria-current={i === current ? "step" : undefined}
-            className={cx("min-w-0 px-4 py-3 xl:px-6", i < current ? "bg-paper-deep" : i === current ? "bg-graphite font-semibold text-paper" : "text-graphite-soft")}
+            className={cx("min-w-0 px-4 py-3 xl:px-6", i < current ? "bg-paper-deep" : i === current ? "bg-graphite font-semibold text-paper" : status === next ? "font-semibold" : "text-graphite-soft")}
           >
             {t.maker.statuses[status]}
-            <span className="block text-sm font-normal opacity-80">{(i <= current && dateOf(order, status)) || "\u00A0"}</span>
+            <span className="block text-sm font-normal opacity-80">{i <= current ? (dateOf(order, status) ?? "\u00A0") : status === next ? text.nextMark : "\u00A0"}</span>
           </li>
         ))}
       </ol>

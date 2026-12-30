@@ -100,6 +100,7 @@ export function MakerCalendar() {
   const from = addDays(mondayOf(today), shift * 7);
   const days = Array.from({ length: WEEKS * 7 }, (_, i) => addDays(from, i));
   const months = [...new Set(days.map(monthOf))];
+  const unanswered = orders.filter(({ status }) => status === "new").sort((a, b) => a.customer.preferredDate.localeCompare(b.customer.preferredDate));
   const late = orders.filter((order) => lateDays(order, today) > 0).sort((a, b) => a.customer.preferredDate.localeCompare(b.customer.preferredDate));
   const overdue = events.filter((event) => !event.done && event.date < today);
   const allWaiting = waitingForDay(orders, events, today);
@@ -167,6 +168,19 @@ export function MakerCalendar() {
       })}
     </div>
   );
+  const unansweredList = (
+    <div className="border-b border-line">
+      {unanswered.map((order) => (
+        <Link key={order.id} href={orderPath(order.id)} className="flex min-h-18 items-center justify-between gap-2 border-t border-line py-2.5">
+          <span className="min-w-0">
+            <b className="display text-[1.3rem]">{order.number}</b>
+            <span className="block break-words text-[15px] leading-tight text-graphite-soft">{order.customer.name}</span>
+          </span>
+          <Furniture small spec={order.spec} selection={order.selection} scale={scaleOf(order, 80, 0.022)} />
+        </Link>
+      ))}
+    </div>
+  );
   const step = (by: number, sign: string, label: string) => (
     <button type="button" aria-label={label} onClick={() => setShift((now) => now + by)} className="min-h-12 min-w-12 rounded-md border border-graphite text-xl font-semibold">
       <span aria-hidden>{sign}</span>
@@ -214,7 +228,7 @@ export function MakerCalendar() {
           </div>
           <ol className="grid grid-cols-7 border-l border-t border-line">
             {days.map((date) => (
-              <DayCell key={date} date={date} {...day} onAdd={() => setForm(blank(date))} />
+              <DayCell key={date} date={date} {...day} first={!orders.length && !events.length} onAdd={() => setForm(blank(date))} />
             ))}
           </ol>
         </div>
@@ -226,11 +240,16 @@ export function MakerCalendar() {
             </section>
           ) : null}
           <section>
-            <h2 className="mb-1 text-[1.6rem]">{text.waiting}</h2>
-            <p className="mb-3 text-[15px] leading-tight text-graphite-soft">{waiting.length ? text.waitingHint : text.noWaiting}</p>
+            <h2 className="mb-1 text-[1.6rem]">{orders.length ? text.waiting : text.nothingYet}</h2>
+            <p className="mb-3 text-[15px] leading-tight text-graphite-soft">{waiting.length ? text.waitingHint : orders.length ? text.noWaiting : text.emptyText}</p>
             {waiting.length ? waitingList : null}
-            {empty ? <p className="border-t border-line pt-3 text-graphite-soft">{text.emptyText}</p> : null}
           </section>
+          {unanswered.length ? (
+            <section>
+              <h2 className="mb-3 text-[1.6rem]">{text.unanswered}</h2>
+              {unansweredList}
+            </section>
+          ) : null}
         </aside>
       </div>
 
@@ -243,10 +262,27 @@ export function MakerCalendar() {
           </button>
         ) : null}
         {choosing && waiting.length ? <div className="mt-2">{waitingList}</div> : null}
+        {unanswered.length ? (
+          <Link href="/usta/buyurtmalar" className="mt-2 flex min-h-13 items-center justify-between gap-3 rounded-md bg-paper-deep px-3 font-semibold">
+            <span>{text.unansweredCount(unanswered.length)}</span>
+            <span className="underline underline-offset-4">{t.maker.open}</span>
+          </Link>
+        ) : null}
         {empty ? (
-          <div className="mt-8 max-w-xl">
-            <h2 className="text-head">{text.emptyTitle}</h2>
+          <div className="mt-6 max-w-xl">
+            <h2 className="text-head">{orders.length || events.length ? text.emptyTitle : text.nothingYet}</h2>
             <p className="mt-2 text-graphite-soft">{text.emptyText}</p>
+            <ol className="mt-5 border-b border-line">
+              {days.filter((date) => date >= today).slice(0, 7).map((date) => (
+                <li key={date} className={cx("border-t", date === today ? "border-t-3 border-graphite" : "border-line")}>
+                  <button type="button" aria-label={text.addOn(formatDate(date))} onClick={() => setForm(blank(date))} className="grid min-h-14 w-full grid-cols-[3rem_minmax(0,1fr)_auto] items-center text-left">
+                    <span className="display text-[1.75rem]">{Number(date.slice(8))}</span>
+                    <span className="text-graphite-soft">{date === today ? text.today : t.maker.weekdays[weekdayOf(date)]}</span>
+                    <span aria-hidden className="grid size-11 place-items-center text-2xl">+</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
           </div>
         ) : (
           <DayList days={days} {...day} />
@@ -298,11 +334,11 @@ interface DayProps {
 
 const whoOf = (event: CalendarEvent, orders: Order[]) => {
   const order = orders.find(({ id }) => id === event.orderId);
-  return event.kind === "other" || !order ? event.title : order.customer.name;
+  return event.kind === "other" || !order ? { number: "", name: event.title } : { number: order.number, name: order.customer.name };
 };
 
 /** One square of the month. The whole square takes what is dropped on it. */
-function DayCell({ date, orders, events, today, drag, onOpen, onAdd }: DayProps & { date: string; onAdd: () => void }) {
+function DayCell({ date, orders, events, today, drag, onOpen, onAdd, first }: DayProps & { date: string; onAdd: () => void; first: boolean }) {
   const [all, setAll] = useState(false);
   const { events: planned, due } = dayPlan(date, orders, events);
   const waiting = due.filter((order) => !lateDays(order, today));
@@ -335,6 +371,11 @@ function DayCell({ date, orders, events, today, drag, onOpen, onAdd }: DayProps 
           </button>
         )}
       </div>
+      {first && date === today ? (
+        <button type="button" onClick={onAdd} className="mt-2 grow rounded-md border-2 border-dashed border-graphite-soft px-2 text-[15px] font-semibold leading-tight hover:bg-oak-pale">
+          {text.first}
+        </button>
+      ) : null}
       <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-1.5">
         {shown.map((event) => (
           <button
@@ -343,11 +384,11 @@ function DayCell({ date, orders, events, today, drag, onOpen, onAdd }: DayProps 
             data-event={event.id}
             onPointerDown={(e) => e.pointerType === "mouse" && drag.start(e, { event })}
             onClick={() => onOpen(event)}
-            className={cx("block w-full cursor-grab select-none rounded-sm border-l-4 px-1.5 py-1.5 text-left text-[15px] leading-tight", toneOf(event))}
+            title={[event.time, t.maker.eventKinds[event.kind], whoOf(event, orders).number, whoOf(event, orders).name].filter(Boolean).join(" ")}
+            className={cx("block w-full cursor-grab select-none rounded-sm border-l-4 px-1.5 py-1 text-left text-sm leading-tight", toneOf(event))}
           >
-            {event.time ? <b className="font-semibold">{event.time} </b> : null}
-            {t.maker.eventKinds[event.kind]}
-            <span className="block break-words">{whoOf(event, orders)}</span>
+            <b className="block truncate font-semibold">{[event.time, whoOf(event, orders).number].filter(Boolean).join(" ") || t.maker.eventKinds[event.kind]}</b>
+            <span className="block truncate">{whoOf(event, orders).number ? t.maker.eventKinds[event.kind] : event.title}</span>
           </button>
         ))}
         {planned.length > SHOWN ? (
@@ -394,7 +435,10 @@ function DayList({ days, orders, events, today, onOpen }: DayProps & { days: str
                 <button key={event.id} type="button" onClick={() => onOpen(event)} className={cx("min-h-14 rounded-md border-l-4 px-3 py-2.5 text-left", toneOf(event))}>
                   <b className="display mr-1.5 text-[1.5rem]">{event.time ?? t.maker.eventKinds[event.kind]}</b>
                   {event.time ? <span className="font-semibold">{t.maker.eventKinds[event.kind]}</span> : null}
-                  <span className="block break-words">{whoOf(event, orders)}</span>
+                  <span className="block break-words">
+                    {whoOf(event, orders).number ? <b className="font-semibold">{whoOf(event, orders).number} </b> : null}
+                    {whoOf(event, orders).name}
+                  </span>
                 </button>
               ))}
               {due.map((order) => (

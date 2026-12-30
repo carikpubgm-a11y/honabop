@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, ButtonLink, Message } from "@/components/ui";
 import { samples } from "@/content/samples";
 import type { CalendarEvent, Order, OrderStatus } from "@/lib/contracts";
@@ -10,6 +10,7 @@ import { formatDate, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { addDays, dayPlan, lateDays, shopFloor, todaysTasks, weekdayOf, type Task } from "./logic/agenda";
 import { moveOrder } from "./logic/board";
+import { batchOf, blockedBy } from "./batch-work";
 import { nextStepOf, orderPath, type NextStep } from "./next-step";
 import { Furniture } from "./picture";
 import { NOTE_PLACE, Price, UndoNote, type Undoable } from "./pieces";
@@ -140,40 +141,72 @@ function tagOf(order: Order, task: Task | undefined): { text: string; tone: "lat
 
 /** All open work on one floor and at one scale, so sizes can be compared by eye. */
 function Floor({ orders, tasks }: { orders: Order[]; tasks: Task[] }) {
+  const row = useRef<HTMLDivElement>(null);
+  /** Pieces that stand past the right edge. */
+  const [hidden, setHidden] = useState(0);
+  useEffect(() => {
+    const element = row.current;
+    if (!element) return;
+    const count = () => {
+      const edge = element.getBoundingClientRect().right;
+      setHidden([...element.querySelectorAll("li")].filter((item) => item.getBoundingClientRect().right > edge + 24).length);
+    };
+    const size = new ResizeObserver(count);
+    size.observe(element);
+    element.addEventListener("scroll", count, { passive: true });
+    return () => {
+      size.disconnect();
+      element.removeEventListener("scroll", count);
+    };
+  }, [orders]);
   return (
-    <div className="overflow-x-auto [scrollbar-width:none]" role="group" aria-label={text.floorLabel} tabIndex={0}>
-      <ul className={cx("flex min-w-max items-end", EDGE)}>
-        {orders.map((order) => {
-          const tag = tagOf(order, tasks.find((task) => task.orders.includes(order)));
-          const { quote, spec, customer, number } = order;
-          return (
-            <li key={order.id} className="px-2.5 first:pl-0 sm:px-5">
-              <Link href={orderPath(order.id)} className="group grid justify-items-center focus-visible:outline-paper">
-                <span
-                  className={cx(
-                    "mb-3 whitespace-nowrap rounded-sm px-2 py-1 text-[15px] font-semibold leading-tight lg:mb-4",
-                    tag.tone === "late" ? "bg-clay text-graphite-deep" : tag.tone === "hot" ? "bg-paper text-graphite" : "font-medium text-paper/80",
-                  )}
-                >
-                  {tag.text}
-                </span>
-                <Furniture spec={spec} selection={order.selection} scale="var(--k)" shadow="dark" />
-                <span className="relative -mx-5 block w-[calc(100%+2.5rem)] pt-3.5 text-center lg:pt-5">
-                  <span className="display block text-[1.75rem] text-paper underline-offset-8 group-hover:underline lg:text-[2rem]">{number}</span>
-                  <span className="mx-auto mt-1 block max-w-[13rem] truncate text-paper/85">{customer.name}</span>
-                  <span className="hidden text-sm tabular-nums text-paper/65 lg:block">
-                    {formatNumber(spec.width)} × {formatNumber(spec.height)}
+    <div className="relative">
+      {hidden ? (
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-10 flex w-24 items-start justify-end bg-linear-to-l from-graphite-deep to-transparent pr-3 lg:w-44 lg:pr-8">
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => row.current?.scrollBy({ left: row.current.clientWidth * 0.7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
+            className="pointer-events-auto hidden min-h-11 whitespace-nowrap rounded-md bg-paper px-3 font-semibold text-graphite lg:block"
+          >
+            {text.moreOnFloor(hidden)} →
+          </button>
+        </div>
+      ) : null}
+      <div ref={row} className="overflow-x-auto [scrollbar-width:none]" role="group" aria-label={text.floorLabel} tabIndex={0}>
+        <ul className={cx("flex min-w-max items-end", EDGE)}>
+          {orders.map((order) => {
+            const tag = tagOf(order, tasks.find((task) => task.orders.includes(order)));
+            const { quote, spec, customer, number } = order;
+            return (
+              <li key={order.id} className="px-2.5 first:pl-0 sm:px-5">
+                <Link href={orderPath(order.id)} className="group grid justify-items-center focus-visible:outline-paper">
+                  <span
+                    className={cx(
+                      "mb-3 whitespace-nowrap rounded-sm px-2 py-1 text-[15px] font-semibold leading-tight lg:mb-4",
+                      tag.tone === "late" ? "bg-clay text-graphite-deep" : tag.tone === "hot" ? "bg-paper text-graphite" : "font-medium text-paper/80",
+                    )}
+                  >
+                    {tag.text}
                   </span>
-                  <span className="sr-only">
-                    {t.maker.prices.amount}: {formatSom(quote.total)}
-                    {quote.isSample ? `, ${t.common.samplePrice}` : ""}
+                  <Furniture spec={spec} selection={order.selection} scale="var(--k)" shadow="dark" />
+                  <span className="relative -mx-5 block w-[calc(100%+2.5rem)] pt-3.5 text-center lg:pt-5">
+                    <span className="display block text-[1.75rem] text-paper underline-offset-8 group-hover:underline lg:text-[2rem]">{number}</span>
+                    <span className="mx-auto mt-1 block max-w-[13rem] truncate text-paper/85">{customer.name}</span>
+                    <span className="hidden text-sm tabular-nums text-paper/65 lg:block">
+                      {formatNumber(spec.width)} × {formatNumber(spec.height)}
+                    </span>
+                    <span className="sr-only">
+                      {t.maker.prices.amount}: {formatSom(quote.total)}
+                      {quote.isSample ? `, ${t.common.samplePrice}` : ""}
+                    </span>
                   </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -218,6 +251,23 @@ function TaskRow({ task, first, busy, onMove, onFinish }: TaskRowProps) {
   );
 }
 
+/** How many sheets joint cutting saves, counted by the same plan the cutting page draws. */
+function Together({ orders }: { orders: Order[] }) {
+  const { maker } = useCabinet();
+  const rules = maker.hardwareRules;
+  const stamp = JSON.stringify([orders.map(({ id, spec, selection }) => [id, spec, selection]), rules]);
+  const batch = useMemo(() => {
+    const usable = orders.filter((order) => blockedBy(order, rules) === null);
+    return usable.length > 1 ? batchOf(usable, rules) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stamp]);
+  return (
+    <>
+      {text.togetherText(orders.length)} {batch && batch.joined < batch.alone ? text.togetherSaves(batch.alone, batch.joined) : null}
+    </>
+  );
+}
+
 type Action = Exclude<NextStep, null> | { kind: "finish"; label: string };
 
 function describe(task: Task): { title: string; details: ReactNode; late?: boolean; action: Action } {
@@ -226,7 +276,7 @@ function describe(task: Task): { title: string; details: ReactNode; late?: boole
   if (task.kind === "cut" && task.orders.length > 1)
     return {
       title: text.titles.together,
-      details: text.togetherText(task.orders.length),
+      details: <Together orders={task.orders} />,
       action: { kind: "open", href: "/usta/kesish", label: text.actions.ready, title: "" },
     };
   if (task.event) {
@@ -344,7 +394,7 @@ function EmptyShop({ onChange }: { onChange: () => Promise<void> }) {
             </div>
             {error ? <Message tone="error" className="mt-4 text-graphite">{error}</Message> : null}
           </div>
-          <div className="relative mt-4 justify-self-center pb-[4.6rem] text-paper lg:mr-10 lg:mt-10">
+          <div className="relative mt-10 justify-self-center pb-[4.6rem] text-paper lg:mr-10 lg:mt-10">
             <span className="absolute -top-9 left-0 rounded-sm bg-paper px-2 py-0.5 text-sm text-graphite">{text.empty.tag}</span>
             <Furniture spec={spec} selection={selection} open scale="var(--k)" shadow="dark" label={text.empty.pictureLabel} />
           </div>

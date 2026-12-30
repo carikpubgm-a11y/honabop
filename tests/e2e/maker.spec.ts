@@ -93,8 +93,17 @@ test("joint cutting takes a shelf piece, saves a sheet and puts the new offcuts 
   await expect(page.locator('[data-sheet]:not([data-sheet*="shelf"])')).toHaveCount(withShelf);
   await expect(page.locator('[data-sheet*="shelf"]')).toHaveCount(1);
 
+  // One press back: both orders and the shelf.
   await button(page, "Kesildi deb belgilash").locator("visible=true").click();
   await expect(page.getByText(/Kesildi: X-100\d, X-100\d/)).toBeVisible();
+  await button(page, "Qaytarish").click();
+  await expect(figures).toContainText("Ombordagi qoldiq bilan");
+  await expect(figures.locator("dd").last()).toContainText(String(withShelf));
+  expect([await statusOf(page, "X-1003"), await statusOf(page, "X-1004")]).toEqual(["accepted", "accepted"]);
+
+  await button(page, "Kesildi deb belgilash").locator("visible=true").click();
+  await expect(page.getByText(/Kesildi: X-100\d, X-100\d/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "X-1005: oʻlchamni yozish" })).toBeVisible();
   expect([await statusOf(page, "X-1003"), await statusOf(page, "X-1004")]).toEqual(["cut", "cut"]);
   await page.goto("/usta/qoldiqlar");
   await expect(page.getByRole("button", { name: /^Tuzatish/ }).first()).toBeVisible();
@@ -163,6 +172,16 @@ test("the maker's own page is kept with its colour and samples", async ({ page }
   await expect(page.getByLabel("Sarlavha")).toHaveValue("Oshxona va shkaf");
   await expect(page.getByRole("radio", { name: "Koʻk" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: /Mat yashil oshxona/ })).toBeChecked();
+});
+
+test("the order opens in the exploded view with its own number and sheets", async ({ page }) => {
+  await addSamples(page);
+  const { id } = (await orders(page)).find(({ number }) => number === "X-1004")!;
+  await page.goto(`/usta/buyurtma/${id}/detallar`);
+  await expect(page.locator("[data-explode]")).toBeVisible({ timeout: 30_000 });
+  const rows = await page.locator("[data-explode] button[data-row]").count();
+  await page.getByRole("link", { name: /X-1004/ }).first().click();
+  await expect(page.getByRole("main")).toContainText(`${rows} xil`);
 });
 
 const PAGES = ["", "/buyurtmalar", "/kalendar", "/kesish", "/qoldiqlar", "/narxlar", "/qoidalar", "/mijozlar", "/hisobot", "/sahifa", "/havola"];

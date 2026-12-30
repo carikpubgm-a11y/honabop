@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { samples } from "@/content/samples";
 import { DEFAULT_SHEET, MATERIALS, type MaterialId, type NestPlacement, type Remnant, type Sheet } from "@/lib/contracts";
 import { buildFurniture, materialCutList, nestSheets, planCutting } from "@/lib/engine";
-import { OFFCUT_MIN, newOffcuts, offcutsOf, planWithRemnants, updateShelf, type RemnantPlan } from "./remnants";
+import { OFFCUT_MIN, newOffcuts, offcutsOf, planWithRemnants, restoreShelf, updateShelf, type RemnantPlan } from "./remnants";
 
 function random(seed: number) {
   let state = seed;
@@ -123,5 +123,24 @@ describe("the shelf after cutting", () => {
     const store = shelf([remnant("a", "ldsp-white", 900, 500, 5)]);
     await updateShelf(store, [remnant("a", "ldsp-white", 900, 500, 2), remnant("gone", "ldsp-white", 900, 500)], [], "");
     expect(store.list[0]!.qty).toBe(4);
+  });
+
+  it("puts everything back, also a piece that was used up", async () => {
+    const one = remnant("a", "ldsp-white", 900, 500, 3);
+    const two = remnant("b", "ldsp-oak", 1200, 500);
+    const store = shelf([one, two]);
+    const added = await updateShelf(store, [one, one, two], [{ material: "ldsp-white", a: 700, b: 400, qty: 2 }], "X-1001");
+    expect(await restoreShelf(store, [one, one, two], added)).toBe(true);
+    expect(store.list.map(({ material, a, b, qty }) => [material, a, b, qty])).toEqual([["ldsp-white", 900, 500, 3], ["ldsp-oak", 1200, 500, 1]]);
+  });
+
+  it("touches nothing when the new pieces are already used", async () => {
+    const one = remnant("a", "ldsp-white", 900, 500, 3);
+    const store = shelf([one]);
+    const added = await updateShelf(store, [one], [{ material: "ldsp-white", a: 700, b: 400, qty: 2 }], "X-1001");
+    await updateShelf(store, [added[0]!], [], "");
+    const before = JSON.stringify(store.list);
+    expect(await restoreShelf(store, [one], added)).toBe(false);
+    expect(JSON.stringify(store.list)).toBe(before);
   });
 });

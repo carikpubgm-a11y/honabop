@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Button, ButtonLink, Message, SamplePriceTag } from "@/components/ui";
-import { MATERIALS, ORDER_STATUSES, VARIANTS, kindOf, type CalendarEvent, type NestPlacement, type Order, type QuoteLine } from "@/lib/contracts";
+import { MATERIALS, ORDER_STATUSES, VARIANTS, kindOf, type CalendarEvent, type FurnitureBuild, type NestPlacement, type Order, type QuoteLine } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { issueText } from "@/lib/data/rules";
 import { formatDate, formatNumber, formatSom, todayIso } from "@/lib/format";
@@ -178,7 +178,7 @@ function OrderPage({ order, orders, events, onChange }: OrderPageProps) {
           <Message tone="error">{text.cannotBuild}</Message>
         )}
 
-        <PriceLines order={order} />
+        <PriceLines order={order} counts={build.ok ? build.hardware : null} />
 
         {build.ok ? (
           <Part
@@ -445,43 +445,57 @@ function Sheets({ work: { plans, numbers }, number }: { work: OrderWork; number:
   );
 }
 
-const lineName = (line: QuoteLine) =>
+const PRICED = ["hinges", "slides", "handles", "rails"] as const;
+
+const lineName = (line: QuoteLine, counts: FurnitureBuild["hardware"] | null) =>
   line.key === "sheets" && line.material
     ? text.lineSheets(t.engine.materials[line.material])
     : line.key === "area" && line.material
       ? t.engine.materials[line.material]
-      : t.engine.quoteLines[line.key];
+      : line.key === "hardware" && counts
+        ? text.lineHardware(PRICED.filter((key) => counts[key] > 0).map((key) => text.pricedHardware[key]))
+        : t.engine.quoteLines[line.key];
 
-function PriceLines({ order: { quote } }: { order: Order }) {
+function PriceLines({ order: { quote }, counts }: { order: Order; counts: FurnitureBuild["hardware"] | null }) {
   return (
-    <Part id="narx" title={text.priceTitle} intro={`${text.leadDays(quote.leadDays)}. ${text.pricesNote}`} className="print:hidden">
-      <table className="mt-5 w-full max-w-2xl tabular-nums">
-        <tbody>
-          {quote.lines.map((line) => (
-            <tr key={`${line.key}-${line.material}`} className="border-b border-line align-baseline">
-              <th scope="row" className="py-2 pr-3 text-left font-normal">
-                {lineName(line)}
-                {line.unit === "job" ? null : (
-                  <span className="block text-sm text-graphite-soft">
-                    {formatDecimal(line.qty)} {text.units[line.unit]}
-                  </span>
-                )}
+    <Part id="narx" title={text.priceTitle} className="print:hidden">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-6 xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)]">
+        <div className="max-w-2xl text-graphite-soft xl:order-last">
+          <p className="text-lg text-graphite">{text.leadDays(quote.leadDays)}</p>
+          <p className="mt-2">{text.pricesNote}</p>
+          {quote.isSample ? <p className="mt-2">{text.sampleNote}</p> : null}
+          <Link href="/usta/narxlar" className="mt-2 inline-flex min-h-11 items-center font-semibold text-graphite underline underline-offset-4">
+            {text.toPrices}
+          </Link>
+        </div>
+        <table className="w-full max-w-2xl tabular-nums">
+          <tbody>
+            {quote.lines.map((line) => (
+              <tr key={`${line.key}-${line.material}`} className="border-b border-line align-baseline">
+                <th scope="row" className="py-2 pr-3 text-left font-normal">
+                  {lineName(line, counts)}
+                  {line.unit === "job" ? null : (
+                    <span className="block text-sm text-graphite-soft">
+                      {formatDecimal(line.qty)} {text.units[line.unit]}
+                    </span>
+                  )}
+                </th>
+                <td className="whitespace-nowrap py-2 text-right">{formatSom(line.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="display border-t-3 border-graphite align-baseline text-[1.75rem]">
+              <th scope="row" className="py-3 pr-3 text-left">
+                {text.total}
               </th>
-              <td className="whitespace-nowrap py-2 text-right">{formatSom(line.amount)}</td>
+              <td className="py-3 text-right">
+                <Price amount={quote.total} sample={quote.isSample} className="justify-end [&_[data-testid=sample-price]]:font-sans [&_[data-testid=sample-price]]:leading-normal" />
+              </td>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="display border-t-3 border-graphite align-baseline text-[1.75rem]">
-            <th scope="row" className="py-3 pr-3 text-left">
-              {text.total}
-            </th>
-            <td className="py-3 text-right">
-              <Price amount={quote.total} sample={quote.isSample} className="justify-end [&_[data-testid=sample-price]]:font-sans [&_[data-testid=sample-price]]:leading-normal" />
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+          </tfoot>
+        </table>
+      </div>
     </Part>
   );
 }

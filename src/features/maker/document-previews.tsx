@@ -27,7 +27,7 @@ export function DocumentPreviews({ work, order }: { work: OrderWork; order: Orde
         const next = () => {
           const item = chosen[made.length];
           if (!item) return;
-          made.push({ key: item.key, title: item.title, svg: item.draw()[0]!.svg });
+          made.push({ key: item.key, title: item.group === "sheets" ? t.maker.documents.names.firstSheet(t.engine.materials[work.plans[0]!.material]) : item.title, svg: item.draw()[0]!.svg });
           setPages([...made]);
           frame = requestAnimationFrame(next);
         };

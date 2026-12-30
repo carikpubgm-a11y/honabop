@@ -55,20 +55,20 @@ export function MakerBatchCutting() {
     });
   const finished = done ? (
     <div className="grid gap-2 print:hidden">
-    <div role="status" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md bg-graphite px-5 py-3 text-paper print:hidden">
-      <span>
-        <b className="font-semibold">{text.finished(done.orders.map(({ number }) => number).join(", "))}.</b> {text.finishedStore(done.stored.reduce((sum, { qty }) => sum + qty, 0))}
-      </span>
-      <span className="flex flex-wrap gap-x-6">
-        <button type="button" disabled={undoing.busy} onClick={() => undo(done)} className={cx(LINK, "focus-visible:outline-paper")}>
-          {t.maker.undo}
-        </button>
-        <Link href="/usta/qoldiqlar" className={cx(LINK, "flex items-center focus-visible:outline-paper")}>
-          {text.seeStore}
-        </Link>
-      </span>
-    </div>
-    {undoing.error ? <Message tone="error">{undoing.error}</Message> : null}
+      <div role="status" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md bg-graphite px-5 py-3 text-paper print:hidden">
+        <span>
+          <b className="font-semibold">{text.finished(done.orders.map(({ number }) => number).join(", "))}.</b> {text.finishedStore(done.stored.reduce((sum, { qty }) => sum + qty, 0))}
+        </span>
+        <span className="flex flex-wrap gap-x-6">
+          <button type="button" disabled={undoing.busy} onClick={() => undo(done)} className={cx(LINK, "focus-visible:outline-paper")}>
+            {t.maker.undo}
+          </button>
+          <Link href="/usta/qoldiqlar" className={cx(LINK, "flex items-center focus-visible:outline-paper")}>
+            {text.seeStore}
+          </Link>
+        </span>
+      </div>
+      {undoing.error ? <Message tone="error">{undoing.error}</Message> : null}
     </div>
   ) : null;
   if (!accepted.length)
@@ -370,9 +370,11 @@ function Finish({ work: { offcuts }, thrown, onThrow, busy, error, onFinish, onC
   return (
     <>
       {error ? <Message tone="error" className="mb-3">{error}</Message> : null}
-      <Button className="hidden min-h-14 w-full text-lg lg:flex" disabled={busy} onClick={onFinish}>
-        {text.finish}
-      </Button>
+      <div className="hidden lg:block">
+        <Button className="min-h-14 w-full text-lg" disabled={busy} onClick={onFinish}>
+          {text.finish}
+        </Button>
+      </div>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5">
         <Button tone="secondary" className="min-h-13 px-2" onClick={() => window.print()}>
           {text.printTitle}

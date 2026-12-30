@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { Button, Message, SamplePriceTag } from "@/components/ui";
+import { Button, ButtonLink, Message, SamplePriceTag } from "@/components/ui";
+import { samples } from "@/content/samples";
 import { ORDER_STATUSES, type CalendarEvent, type Order, type OrderStatus } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { nextStatus, previousStatus } from "@/lib/data/rules";
@@ -60,6 +61,7 @@ export function MakerBoard() {
   const sample = orders.some((order) => order.quote.isSample);
   const card = { events, today, busy: action.busy, onMove: move, drag };
 
+  if (!orders.length) return <EmptyBoard />;
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 pt-6 sm:px-8 lg:px-10 lg:pt-10">
@@ -117,6 +119,61 @@ export function MakerBoard() {
   );
 }
 
+/** Before the first order: where it will land, and how to get it. */
+function EmptyBoard() {
+  const { repo } = useCabinet();
+  const { spec, selection } = samples.find(({ slug }) => slug === "shpon-kechki-shkaf") ?? samples[0]!;
+  const demo = repo.mode === "demo";
+  const card = (scale: string) => (
+    <div aria-hidden className="rounded-md border-2 border-dashed border-graphite-soft bg-white p-2.5">
+      <span className="flex gap-3">
+        <Furniture spec={spec} selection={selection} scale={scale} shadow="light" />
+        <span className="grid grow content-start gap-2.5">
+          <span className="justify-self-end rounded-sm bg-paper-deep px-1.5 py-0.5 text-sm">{text.first.tag}</span>
+          <span className="h-4 w-3/4 rounded-sm bg-paper-deep" />
+          <span className="h-3 w-full rounded-sm bg-paper-deep" />
+          <span className="h-3 w-1/2 rounded-sm bg-paper-deep" />
+        </span>
+      </span>
+      <span className="mt-3 flex min-h-11 items-center justify-center rounded-md bg-paper-deep text-[15px] font-semibold text-graphite-soft">
+        {text.next.new}
+        <Forward />
+      </span>
+    </div>
+  );
+  return (
+    <>
+      <div className="grid gap-6 px-4 pt-6 sm:px-8 lg:grid-cols-[auto_minmax(0,34rem)] lg:items-end lg:justify-between lg:px-10 lg:pt-10">
+        <h1 className="text-[clamp(2.25rem,13vw,3.25rem)] lg:text-poster">{text.title}</h1>
+        <div>
+          <h2 className="text-[1.75rem]">{text.first.title}</h2>
+          <p className="mt-2 text-graphite-soft">{text.first.text}</p>
+        </div>
+        <div className="grid gap-2.5 sm:flex sm:flex-wrap lg:col-start-2">
+          {demo ? <ButtonLink href="/demo" className="min-h-13">{text.first.order}</ButtonLink> : null}
+          <ButtonLink tone={demo ? "secondary" : "primary"} href="/usta/havola" className="min-h-13">{text.first.share}</ButtonLink>
+        </div>
+      </div>
+      <div className="mt-8 hidden grid-cols-6 gap-2 px-10 pb-16 lg:grid">
+        {ORDER_STATUSES.map((status, i) => (
+          <section key={status} className="min-h-[24rem] min-w-0 rounded-b-md border-t-4 border-graphite bg-paper-deep/70 px-1.5 pb-4 pt-3">
+            <h2 className="px-1 text-[clamp(1.2rem,1.65vw,1.5rem)]">{t.maker.statuses[status]}</h2>
+            <div className="mt-3">{i ? <p className="px-1 text-[15px] text-graphite-soft">{text.empty[status]}</p> : card("0.032")}</div>
+          </section>
+        ))}
+      </div>
+      <div className="mt-8 px-4 pb-10 sm:px-8 lg:hidden">
+        <ol className="grid grid-cols-3 gap-px border-y border-graphite bg-line">
+          {ORDER_STATUSES.map((status, i) => (
+            <li key={status} className={cx("flex min-h-12 items-center px-2.5 text-[15px] leading-tight", i ? "bg-paper text-graphite-soft" : "bg-graphite font-semibold text-paper")}>{t.maker.statuses[status]}</li>
+          ))}
+        </ol>
+        <div className="mt-4">{card("0.06")}</div>
+      </div>
+    </>
+  );
+}
+
 interface CardProps {
   events: CalendarEvent[];
   today: string;
@@ -164,18 +221,25 @@ function Lane({ status, list, ...rest }: CardProps & { status: OrderStatus; list
   );
 }
 
-/** "Bugun 10:00 oʻlchash", or what is wrong, or when it is wanted. */
-function When({ order, events, today, long }: Pick<CardProps, "events" | "today"> & { order: Order; long?: boolean }) {
+/** When it is wanted, or how late it is. */
+function Due({ order, today, long }: { order: Order; today: string; long?: boolean }) {
   const late = lateDays(order, today);
   if (late) return <span className="font-semibold text-danger">{t.maker.desk.late(late)}</span>;
   const date = order.customer.preferredDate;
-  const dateText = long ? formatDate : t.maker.shortDate;
-  if (order.status === "installed") return <>{dateText(date)}</>;
-  const visit = events.filter((event) => event.orderId === order.id && !event.done && event.date >= today).sort(byTime)[0];
-  if (visit) return <span className="font-medium text-graphite">{text.planned(visit.date === today ? t.maker.today : dateText(visit.date), visit.time, t.maker.eventKinds[visit.kind])}</span>;
-  if (order.status === "accepted" && !order.siteMeasured) return <span className="font-medium text-danger">{t.maker.desk.tags.measure}</span>;
-  return <>{date === today ? t.maker.today : long ? text.needed(dateText(date)) : dateText(date)}</>;
+  if (order.status === "installed" || !long) return <>{date === today ? t.maker.today : t.maker.shortDate(date)}</>;
+  return <>{date === today ? text.neededToday : text.needed(formatDate(date))}</>;
 }
+
+/** "Bugun 10:00 oʻlchash", or that nobody has measured it yet. */
+function Visit({ order, events, today }: Pick<CardProps, "events" | "today"> & { order: Order }) {
+  if (order.status === "installed") return null;
+  const visit = events.filter((event) => event.orderId === order.id && !event.done && event.date >= today).sort(byTime)[0];
+  if (visit)
+    return <span className="block break-words font-medium leading-tight">{text.planned(visit.date === today ? t.maker.today : t.maker.shortDate(visit.date), visit.time, t.maker.eventKinds[visit.kind])}</span>;
+  return order.status === "accepted" && !order.siteMeasured ? <span className="block font-medium leading-tight text-danger">{t.maker.desk.tags.measure}</span> : null;
+}
+
+const Forward = () => <span aria-hidden className="ml-1.5">→</span>;
 
 /** The step the button makes. An order that is not measured cannot be cut, so it leads to the measuring. */
 const forward = (order: Order) => {
@@ -188,18 +252,19 @@ function CardFace({ order, today, events }: { order: Order; today: string; event
   return (
     <>
       <span className="flex gap-2.5">
-        <span className="flex h-[5.9rem] w-[clamp(3.2rem,5.1vw,5.4rem)] shrink-0 items-end justify-center overflow-hidden rounded-sm bg-paper-deep pb-1.5 [--k:0.0185] xl:[--k:0.0245] 2xl:[--k:0.029]">
+        <span className="flex h-[calc(var(--k)*2850px)] w-[calc(var(--k)*2850px)] shrink-0 items-end justify-center overflow-hidden rounded-sm bg-paper-deep pb-1 [--k:0.0185] xl:[--k:0.025] 2xl:[--k:0.029]">
           <Furniture small spec={order.spec} selection={order.selection} scale="var(--k)" shadow="light" />
         </span>
         <span className="min-w-0">
           <span className="display block whitespace-nowrap text-[1.45rem]">{order.number}</span>
           <span className="mt-1 block break-words text-sm leading-tight text-graphite-soft">
-            <When order={order} events={events} today={today} />
+            <Due order={order} today={today} />
           </span>
         </span>
       </span>
       <span className="mt-2 block truncate">{order.customer.name}</span>
-      <span className="block text-[15px] tabular-nums text-graphite-soft">{formatSom(order.quote.total)}</span>
+      <Visit order={order} events={events} today={today} />
+      <span className="mt-0.5 flex min-h-11 items-center pr-11 text-[15px] tabular-nums text-graphite-soft">{formatSom(order.quote.total)}</span>
     </>
   );
 }
@@ -216,22 +281,33 @@ function Card({ order, events, today, busy, onMove, drag }: CardProps & { order:
       onPointerDown={(event) => event.pointerType === "mouse" && drag.start(event, order)}
       className={cx("cursor-grab select-none rounded-md bg-white p-2.5", lateDays(order, today) > 0 && "outline-2 outline-clay")}
     >
-      <Link href={orderPath(order.id)} draggable={false} className="block rounded-sm">
-        <CardFace order={order} today={today} events={events} />
-      </Link>
-      <div className="mt-2 flex gap-1.5">
+      <div className="relative">
+        <Link href={orderPath(order.id)} draggable={false} className="block rounded-sm">
+          <CardFace order={order} today={today} events={events} />
+        </Link>
         {back ? (
-          <button type="button" disabled={busy} aria-label={text.backLabel(order.number, t.maker.statuses[back])} title={text.back} onClick={() => onMove(order, back)} className={cx(SMALL, "w-9 shrink-0 text-graphite-soft")}>
+          <button
+            type="button"
+            disabled={busy}
+            aria-label={text.backLabel(order.number, t.maker.statuses[back])}
+            title={text.backTitle(t.maker.statuses[back])}
+            onClick={() => onMove(order, back)}
+            className="absolute -right-1.5 bottom-0 grid size-11 place-items-center rounded-md text-xl text-graphite-soft hover:bg-paper-deep hover:text-graphite disabled:opacity-50"
+          >
             <span aria-hidden>←</span>
           </button>
         ) : null}
+      </div>
+      <div className="mt-1.5 flex">
         {next && "href" in next ? (
           <Link href={next.href!} className={cx(SMALL, "grow font-semibold")}>
-            {t.maker.desk.actions.measure}
+            {text.measure}
+            <Forward />
           </Link>
         ) : next ? (
           <button type="button" disabled={busy} aria-label={text.nextLabel(order.number, label)} onClick={() => onMove(order, next.to!)} className={cx(SMALL, "grow font-semibold")}>
             {label}
+            <Forward />
           </button>
         ) : null}
       </div>
@@ -252,7 +328,7 @@ function PhoneList({ status, list, events, today, busy, onMove, drag }: CardProp
         const back = previousStatus(order.status);
         return (
           <article key={order.id} data-testid="board-card" className={cx("rounded-md bg-white p-3", lateDays(order, today) > 0 && "outline-2 outline-clay", drag.active?.item.id === order.id && "opacity-40")}>
-            <div className="flex gap-3">
+            <div className="relative">
               <Link href={orderPath(order.id)} className="flex min-w-0 grow gap-4">
                 <span className="flex h-[9.4rem] w-[8.8rem] shrink-0 items-end justify-center overflow-hidden rounded-sm bg-paper-deep pb-3 sm:h-[10.4rem] sm:w-[10.4rem]">
                   <Furniture spec={order.spec} selection={order.selection} scale="var(--k)" shadow="light" />
@@ -261,8 +337,9 @@ function PhoneList({ status, list, events, today, busy, onMove, drag }: CardProp
                   <span className="display block whitespace-nowrap text-[clamp(1.6rem,8.4vw,2.25rem)]">{order.number}</span>
                   <span className="mt-1.5 block break-words leading-tight">{order.customer.name}</span>
                   <span className="mt-1.5 block leading-tight text-graphite-soft">
-                    <When long order={order} events={events} today={today} />
+                    <Due long order={order} today={today} />
                   </span>
+                  <span className="mt-1 block"><Visit order={order} events={events} today={today} /></span>
                   <span className="mt-1.5 block text-[15px] tabular-nums text-graphite-soft">{formatSom(order.quote.total)}</span>
                 </span>
               </Link>
@@ -271,7 +348,7 @@ function PhoneList({ status, list, events, today, busy, onMove, drag }: CardProp
                 aria-hidden
                 title={text.drag(order.number)}
                 onPointerDown={(event) => drag.start(event, order)}
-                className="grid h-12 w-8 shrink-0 cursor-grab touch-none place-items-center text-graphite-soft"
+                className="absolute -right-1 -top-1 grid h-12 w-10 cursor-grab touch-none place-items-center text-graphite-soft"
               >
                 <svg width="16" height="26" viewBox="0 0 16 26" fill="currentColor">
                   {[3, 13, 23].flatMap((y) => [3, 13].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.4" />))}
