@@ -121,6 +121,25 @@ test("a surface chosen under the live piece changes it on the spot", async ({ pa
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("every number of the list is seen in the drawing, on a phone too, and a chosen one is coloured", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("heading", { name: /^Ustalar uchun/ }).scrollIntoViewIfNeeded();
+  const section = page.locator("section", { has: page.getByRole("heading", { name: /^Ustalar uchun/ }) });
+  await section.getByRole("button", { name: /^Hamma 17/ }).click();
+  await expect(section.locator("tbody tr:visible")).toHaveCount(17);
+  // Seen whole inside the sheet it is drawn on.
+  const seen = () =>
+    section.locator(".bubble:visible").evaluateAll((bubbles) =>
+      [...new Set(bubbles.filter((bubble) => {
+        const [own, paper] = [bubble.getBoundingClientRect(), bubble.closest(".mm-paper")!.getBoundingClientRect()];
+        return own.left >= paper.left - 1 && own.right <= paper.right + 1 && own.top >= paper.top - 1 && own.bottom <= paper.bottom + 1;
+      }).map((bubble) => Number((bubble as SVGElement).dataset.no)))].toSorted((a, b) => a - b),
+    );
+  await expect.poll(seen).toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
+  await section.getByRole("button", { name: /^17, / }).click();
+  await expect(section.locator('[data-part^="door"][data-picked]:visible')).toHaveCount(5);
+});
+
 /** Four different pictures, really decoded, one under the other, each with its text. */
 async function expectStaticStory(page: Page) {
   const pictures = page.locator("[data-scene] img");

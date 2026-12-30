@@ -12,8 +12,10 @@ export const DRAWING_FILE = "/hero/chizma.svg";
 /** Rows shown at first. */
 const SHORT = 6;
 
-/** Shares of the drawing that fill a phone: the carcass, or the doors that hang before it. */
-const NEAR = { carcass: "72 5 112 126", doors: "4 32 112 126" };
+/** On a phone the doors stand under the carcass, both at the same scale. A door chosen in the list takes the place of the carcass. */
+const NEAR = { carcass: "73 5 112 126", doors: "-10 32 112 126", strip: "-10 55 112 81" };
+/** Everything of the doors ends left of this line of the drawing. */
+const FRONT_END = 84;
 
 interface Row {
   no: number;
@@ -25,6 +27,7 @@ interface Row {
 /** A number chosen in the list is coloured in the drawing. */
 export function DrawingView({ rows, alt, children }: { rows: Row[]; alt: string; children?: ReactNode }) {
   const place = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const near = useNear(place);
   const [svg, setSvg] = useState("");
   const [picked, setPicked] = useState<number | null>(null);
@@ -38,13 +41,31 @@ export function DrawingView({ rows, alt, children }: { rows: Row[]; alt: string;
     for (const element of place.current?.querySelectorAll<SVGElement>("[data-no]") ?? []) element.toggleAttribute("data-picked", Number(element.dataset.no) === picked);
   }, [picked, svg]);
   useEffect(() => {
+    const drawing = place.current?.querySelector<SVGSVGElement>("div svg");
+    if (!drawing || !strip.current) return;
+    const fronts = [...drawing.querySelectorAll<SVGGraphicsElement>('[data-part^="door"], [data-place^="hinge"], [data-place^="handle"]')].filter((item) => {
+      const { x, width } = item.getBBox();
+      return x + width / 2 < FRONT_END;
+    });
+    const numbers = new Set(fronts.map(({ dataset }) => dataset.no));
+    fronts.push(...[...drawing.querySelectorAll<SVGGraphicsElement>(".bubble")].filter(({ dataset }) => numbers.has(dataset.no)));
+    const copy = drawing.cloneNode(false) as SVGSVGElement;
+    copy.setAttribute("viewBox", NEAR.strip);
+    for (const item of fronts) {
+      copy.append(item.cloneNode(true));
+      item.toggleAttribute("data-front", true);
+    }
+    strip.current.replaceChildren(copy);
+  }, [svg]);
+  useEffect(() => {
     const drawing = place.current?.querySelector("div svg");
     if (!drawing) return;
     const whole = /viewBox="([^"]*)"/.exec(svg)![1]!;
     const small = window.matchMedia("(max-width: 767px)");
     const aim = () => {
-      const door = drawing.querySelector(`[data-part][data-no="${picked}"]`)?.getAttribute("data-part")?.startsWith("door");
-      drawing.setAttribute("viewBox", small.matches ? NEAR[door ? "doors" : "carcass"] : whole);
+      const view = drawing.querySelector(`[data-front][data-no="${picked}"]`) ? "doors" : "carcass";
+      place.current!.dataset.view = view;
+      drawing.setAttribute("viewBox", small.matches ? NEAR[view] : whole);
     };
     aim();
     small.addEventListener("change", aim);
@@ -54,7 +75,7 @@ export function DrawingView({ rows, alt, children }: { rows: Row[]; alt: string;
   return (
     <div className="mt-8 grid gap-x-10 gap-y-8 lg:mt-10 lg:grid-cols-[1.4fr_1fr] lg:grid-rows-[auto_1fr] lg:items-start">
       {/* On a phone the drawing leaves together with the list, before the cutting plan. */}
-      <div className="grid gap-y-8 lg:contents">
+      <div className="lg:contents">
         <div ref={place} role="img" aria-label={alt} data-picking={picked !== null} className={cx(s.paper, "mm-paper bg-paper text-graphite max-lg:-mx-5 lg:sticky lg:top-20 lg:row-span-2")}>
           {svg ? <div dangerouslySetInnerHTML={{ __html: svg }} /> : null}
           <noscript>
@@ -62,7 +83,8 @@ export function DrawingView({ rows, alt, children }: { rows: Row[]; alt: string;
             <img src={DRAWING_FILE} alt="" width={186} height={153} />
           </noscript>
         </div>
-        <div>
+        <div ref={strip} aria-hidden className={cx(s.strip, "mm-paper -mx-5 bg-paper text-graphite md:hidden noscript:hidden")} />
+        <div className="max-lg:mt-8">
           <table className="w-full border-collapse text-left tabular-nums">
             <caption className="mb-3 text-left noscript:hidden">{text.pick}</caption>
             <thead>

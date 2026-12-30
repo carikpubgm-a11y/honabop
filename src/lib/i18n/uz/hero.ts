@@ -13,7 +13,8 @@ export const hero = {
     first: {
       title: "Oʻlchamingizga mos mebel",
       text: (demo: boolean) =>
-        `Oʻlchamini kiriting, narxini koʻring. ${demo ? "Demo: buyurtma ustaga bormaydi." : "Usta yasab beradi."}`,
+        `Oʻlchamini kiriting, narxini koʻring.${demo ? "" : " Usta yasab beradi."}`,
+      demo: "Demo: buyurtma ustaga bormaydi.",
       hint: "Shkafni ajratib koʻrish",
     },
     second: {
@@ -65,7 +66,7 @@ export const hero = {
     items: (demo: boolean) => [
       { title: "Joyni oʻlchaysiz", about: "Eni, boʻyi va chuqurligi. Qayerdan oʻlchashni rasm bilan koʻrsatamiz." },
       { title: "Yigʻasiz va narxini koʻrasiz", about: "Ichini va yuzasini tanlaysiz. Narx har oʻzgarishda yangilanadi." },
-      { title: "Usta tekshiradi va yasaydi", about: `Ustaga chizma va kesish listi tayyor boradi.${demo ? " Demo: buyurtma hozir ustaga bormaydi." : ""}` },
+      { title: "Usta tekshiradi va yasaydi", about: "Usta raqamlangan chizma va kesish listi boʻyicha yasaydi.", note: demo ? "Demo: buyurtma hozir ustaga bormaydi." : "" },
       { title: "Yetkazib oʻrnatadi", about: "Mebel xonangizda, oʻz joyida turadi." },
     ],
   },

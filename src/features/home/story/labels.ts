@@ -10,8 +10,8 @@ export interface StoryLabel {
   /** Finished size, mm. */
   a: number;
   b: number;
-  /** Pieces of this size, or null where others that look the same have another number. */
-  qty: number | null;
+  /** Pieces with this number. */
+  qty: number;
   /** Middle of the words, share of the picture. */
   x: number;
   y: number;
@@ -83,7 +83,7 @@ export function labelsOf(shape: Shape): StoryLabel[] {
       }
     if (gap === Infinity) throw new Error(`no visible spot on ${name} (${shape})`);
     const row = rows.find(({ partIds }) => partIds.includes(best.id))!;
-    return { no: row.no, name, a: row.a, b: row.b, qty: rows.length > 1 ? null : row.qty, x: at[0], y: at[1], target: { x: best.x, y: best.y } };
+    return { no: row.no, name, a: row.a, b: row.b, qty: row.qty, x: at[0], y: at[1], target: { x: best.x, y: best.y } };
   });
 }
 

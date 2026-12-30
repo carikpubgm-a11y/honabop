@@ -29,12 +29,14 @@ export function Kinds() {
         <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 md:mt-10 lg:grid-cols-12 lg:gap-x-5 lg:gap-y-10">
           {kindItems().map(({ kind, name, href, render }) => {
             const { place, picture, sizes } = PLACES[kind];
+            // On a small square the label would lie on the furniture: there it stands under the picture.
+            const small = !place.includes("col-span-2");
             const cheapest = cheapestOf(kind)?.quote;
             return (
               <li key={kind} className={place}>
                 <Link href={href} prefetch={false} className="group block">
                   <span className={cx("relative block overflow-hidden rounded-sm", picture)}>
-                    <RenderImage id={render} alt="" sizes={sizes} cover className="!absolute inset-0 transition-transform duration-700 ease-out-soft motion-safe:group-hover:scale-[1.03]" />
+                    <RenderImage id={render} alt="" sizes={sizes} cover className={cx("!absolute inset-0 transition-transform duration-700 ease-out-soft motion-safe:group-hover:scale-[1.03]", small && "max-lg:[&_figcaption]:hidden")} />
                   </span>
                   <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <span className="display text-[1.75rem] decoration-2 underline-offset-4 group-hover:underline lg:text-[2rem]">{name}</span>
@@ -42,6 +44,7 @@ export function Kinds() {
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="whitespace-nowrap font-semibold">{text.from(cheapest.total)}</span>
                         {cheapest.isSample ? <SamplePriceTag /> : null}
+                        {small ? <span className="text-sm lg:hidden">{t.common.render}</span> : null}
                       </span>
                     ) : null}
                   </span>

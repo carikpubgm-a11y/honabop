@@ -10,7 +10,7 @@ import { Rooms, type Room } from "./Rooms";
 
 const text = t.hero.samples;
 /** Four rooms that look nothing like each other. */
-const SLUGS = ["eman-oshxona-tosh-usti", "devordan-devorgacha-oq", "shisha-eshikli-garderob", "kichik-kiyim-burchagi"] as const;
+const SLUGS = ["shisha-eshikli-garderob", "eman-oshxona-tosh-usti", "devordan-devorgacha-oq", "kichik-kiyim-burchagi"] as const;
 
 export function Samples() {
   const rooms = SLUGS.flatMap((slug): Room[] => {

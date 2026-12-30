@@ -27,8 +27,8 @@ Bitta kamera yo'li (`story/camera.ts`): kamera doim gorizontal, tik chiziqlar ti
 3. Jonli bo'lak: chapda 3D xona, o'ngda chizg'ich, olti yuza va narx, hammasi bitta ekranda. Telefonda 3D va narx tepada turadi, chizg'ich surilganda ikkalasi ko'rinib o'zgaradi.
 4. Tayyor loyihalar: to'rt xona, bitta katta rasm. Nomlar rasm yonida (telefonda ostida), mebel hech qachon kesilmaydi.
 5. Buyurtma qanday bo'ladi: bitta chiziq ustida to'rt qadam. Bo'sh joy rasmi, o'lchamli old ko'rinish va narx, eshiklar kesish listi, tayyor xona rasmi. 2 va 3-qadam hikoyadagi shkafdan hisoblanadi.
-6. Ustalar: to'q fonda chizma, jadval va kesish listi bitta raqamlash bilan. Telefonda chizma korpusga yaqinlashadi (raqam doirasi 25 px), eshik raqami bosilsa eshiklarga o'tadi.
-7. Savollar, keyin oxirgi tugma.
+6. Ustalar: to'q fonda chizma, jadval va kesish listi bitta raqamlash bilan. Telefonda chizma ikki qavat: korpus, ostida eshiklar, bitta masshtabda, 17 raqamning hammasi ko'rinadi (doira 25 px). Ro'yxatda eshik raqami bosilsa, korpus o'rniga eshiklar chiqadi.
+7. Savollar, keyin oxirgi tugma va yana bitta tayyor xona rasmi.
 
 ### Ekran shakllari
 | Ekran | Hikoya qanday turadi |
@@ -65,7 +65,7 @@ Eski testlar divan sahnasini tekshirardi. Ma'nosi saqlandi, faqat nishon almashd
 |---|---|---|---|
 | Orqaga skroll aynan o'sha rasm | 3 nuqta, WebGL canvas | **9 nuqta**, kadrlar canvas'i | Topshiriq 9 nuqta so'raydi |
 | Hikoya sarlavhalari va tugma nomi | "Bitta shkaf, N ta detal", "Shkaf yigʻish" | "Siz faqat oʻlcham kiritasiz", "Mebel yigʻish" | Matn namunalar ro'yxati bo'yicha o'zgardi |
-| Yangi | | Hikoya 3,6 ekrandan qisqa, matnsiz uzoq joyi yo'q, "Oʻtkazib yuborish" ishlaydi; birinchi ekranda 7 tur havolasi, pastda 7 rasm va narx; yuza tanlansa narx o'zgaradi; tayyor loyiha nomi klaviatura bilan tanlansa rasm, narx va tugma manzili o'zgaradi | Namunalar ro'yxati |
+| Yangi | | Hikoya 3,6 ekrandan qisqa, matnsiz uzoq joyi yo'q, "Oʻtkazib yuborish" ishlaydi; birinchi ekranda 7 tur havolasi, pastda 7 rasm va narx; yuza tanlansa narx o'zgaradi; tayyor loyiha nomi klaviatura bilan tanlansa rasm, narx va tugma manzili o'zgaradi; chizmada 1 dan 17 gacha raqamning hammasi telefonda ham ko'rinadi | Namunalar ro'yxati |
 | Matnlar ikkitasi birga ko'rinmaydi | bor | o'zgarmadi, canvas'ni yashirish olib tashlandi | Kadrlar yengil |
 | Harakatsiz rejim: 4 ta rasm | `[data-copy] img` | `[data-scene] img`, yangi sarlavhalar | Rasm endi matn ichida emas, ostida |
 | WebGL'siz: 4 ta statik rasm | WebGL'siz hikoya to'xtardi | Kadrlar kelmasa 4 ta rasm (yangi test). WebGL'siz hikoya to'liq ishlaydi, jonli bo'lak tekis chizma bo'ladi | Hikoyaga WebGL kerak emas |

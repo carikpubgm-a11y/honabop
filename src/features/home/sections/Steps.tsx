@@ -33,7 +33,7 @@ export function Steps() {
         {/* On a phone the four go by sideways; the next one always looks in. */}
         <div role="group" aria-labelledby="qadam" tabIndex={0} className="mt-8 snap-x snap-mandatory scroll-px-5 overflow-x-auto pb-2 [scrollbar-width:none] md:mt-12">
           <ol className="page-x grid w-max grid-cols-[repeat(4,min(64vw,22rem))] lg:w-auto lg:grid-cols-[3fr_4.4fr_3fr_4fr]">
-            {text.items(dataMode === "demo").map(({ title, about }, i) => (
+            {text.items(dataMode === "demo").map(({ title, about, ...rest }, i) => (
               <li key={title} className="snap-start">
                 <div aria-hidden className={cx("relative flex h-14 items-start border-t-2 border-graphite", i === 3 && "mr-0")}>
                   <span className="absolute -top-2 left-0 h-3.5 border-l-2 border-graphite" />
@@ -43,6 +43,7 @@ export function Steps() {
                   <div className="relative h-72 overflow-hidden rounded-sm bg-paper lg:h-[clamp(17rem,25vw,26rem)]">{pictures[i]}</div>
                   <h3 className="mt-4 text-xl font-semibold leading-tight">{title}</h3>
                   <p className="mt-1.5 max-w-[34ch] leading-snug">{about}</p>
+                  {"note" in rest && rest.note ? <p className="mt-1.5 text-sm">{rest.note}</p> : null}
                 </div>
               </li>
             ))}

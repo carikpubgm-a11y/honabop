@@ -21,9 +21,10 @@ const image = (shape: Shape, samples: number, scale = 1) => {
 
 /** `s`, 0..1: share of the way from the room to all pieces in the air. */
 export function apartScene(id: string, shape: Shape, s: number): Scene {
+  const size = image(shape, samplesAt(shape, s));
   const camera = { ...cameraAt(storyBuild, storyPlan, shape, s), aperture: 8 };
-  const base = emberScene({ id, design: storyDesign, plan: storyPlan, t: s, seed: SEED, spread: SPREAD[shape], shape: image(shape, 32) });
-  return { ...base, camera, fittings: atHome(base.fittings, s, shape), image: image(shape, 32) };
+  const base = emberScene({ id, design: storyDesign, plan: storyPlan, t: s, seed: SEED, spread: SPREAD[shape], shape: size });
+  return { ...base, camera, fittings: atHome(base.fittings, s, shape), image: size };
 }
 
 /** Right edge of the first section: a leaf open further right would keep the window light off the closed doors. */
@@ -50,6 +51,9 @@ export function homeScene(id: string, shape: Shape, open: number): Scene {
   const things = base.things.filter((thing) => thing.x < FIRST);
   return { ...base, camera, pieces: base.pieces.map(swing), fittings: base.fittings.map(swing), things, image: image(shape, 44, shape === "wide" ? 1.2 : 1) };
 }
+
+/** Narrow boards far from the lamp stay grainy with few samples: the still frames and the tall ones near the end get more. */
+const samplesAt = (shape: Shape, s: number) => ([24, APART_FRAMES - 1].some((frame) => s === frame / (APART_FRAMES - 1)) || (shape === "tall" && s > 0.68) ? 144 : 32);
 
 /** Every screw stays with its board: the scene builder sends some ahead for its own camera, and near this one they are only blots. */
 function atHome(fittings: SceneFitting[], s: number, shape: Shape): SceneFitting[] {

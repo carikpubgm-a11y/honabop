@@ -8,16 +8,18 @@ interface SizeOverProps {
   width: number;
   height: number;
   depth: number;
+  /** Between the wardrobe and the line, mm. */
+  above: number;
 }
 
 /** The width drawn above the wardrobe itself; follows every turn of the room. */
-export function SizeOver({ stage, width, height, depth }: SizeOverProps) {
+export function SizeOver({ stage, width, height, depth, above }: SizeOverProps) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = root.current;
     if (!box) return;
     return stage.current?.subscribe(({ toScreen }) => {
-      const [a, b] = [toScreen(0, height + 110, depth), toScreen(width, height + 110, depth)];
+      const [a, b] = [toScreen(0, height + above, depth), toScreen(width, height + above, depth)];
       const feet = [toScreen(0, height, depth), toScreen(width, height, depth)];
       const line = (from: { x: number; y: number }, to: { x: number; y: number }) => `M${from.x} ${from.y}L${to.x} ${to.y}`;
       const stroke = ({ x, y }: { x: number; y: number }) => `M${x - 6} ${y + 6}L${x + 6} ${y - 6}`;
@@ -27,7 +29,7 @@ export function SizeOver({ stage, width, height, depth }: SizeOverProps) {
       words.style.top = `${(a.y + b.y) / 2}px`;
       box.style.opacity = "1";
     });
-  }, [stage, width, height, depth]);
+  }, [stage, width, height, depth, above]);
   return (
     <div ref={root} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden opacity-0">
       <svg className="absolute inset-0 size-full fill-none stroke-measure" strokeWidth={1.75}>

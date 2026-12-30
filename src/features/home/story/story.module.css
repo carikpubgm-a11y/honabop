@@ -360,7 +360,8 @@
     position: absolute;
     z-index: 3;
     top: 4.5rem;
-    right: 0.75rem;
+    /* Its words, not its padding, end with the page. */
+    right: calc(max(clamp(1.25rem, 4vw, 4rem), 50vw - 44rem) - 0.75rem);
   }
   .story[data-mode="moving"] .skip[data-on="false"]:not(:focus-visible) {
     opacity: 0;
@@ -372,6 +373,6 @@
     top: auto;
     right: auto;
     bottom: 0.25rem;
-    left: 0.75rem;
+    left: 0.5rem;
   }
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink, RenderImage } from "@/components/ui";
 import { orderKindNames } from "@/features/pages/kinds";
 import { LEAD_DAYS } from "@/lib/contracts";
 import { dataMode } from "@/lib/data/mode";
@@ -43,11 +43,12 @@ export function Faq() {
 }
 
 /** The last thing on the page: one question, one button. */
+/** One more finished room, and the way to begin. */
 export function Final() {
   return (
-    <section className="bg-clay-pale">
-      <div className="page-x flex flex-wrap items-center justify-between gap-x-12 gap-y-6 py-16 md:py-24">
-        <p className="display text-[clamp(2.75rem,6vw,5.5rem)]">{t.hero.final.title}</p>
+    <section className="grid bg-clay-pale lg:grid-cols-2">
+      <div className="flex flex-col justify-center gap-y-6 px-5 py-12 md:px-8 md:py-16 lg:pl-[clamp(1.25rem,4vw,4rem)]">
+        <p className="display text-[clamp(2.75rem,5vw,5rem)]">{t.hero.final.title}</p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <ButtonLink href={PAGES.build.href} className="min-h-14 px-8 text-lg">
             {PAGES.build.label}
@@ -58,6 +59,9 @@ export function Final() {
             </Link>
           ) : null}
         </div>
+      </div>
+      <div className="relative aspect-[3/2] overflow-hidden">
+        <RenderImage id="namuna-kozguli-yolak-shkafi" alt="" sizes="(max-width: 1023px) 100vw, 50vw" cover className="!absolute inset-0" />
       </div>
     </section>
   );

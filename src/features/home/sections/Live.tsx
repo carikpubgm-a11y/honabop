@@ -50,14 +50,14 @@ export default function Live({ heading }: { heading: ReactNode }) {
           selection={selection}
           style="light"
           doors="closed"
-          pad={PAD}
+          pad={wide ? PAD : PAD_PHONE}
           // A finger on the picture must go on scrolling the page.
           turnable={wide}
           className="h-full"
           handleRef={stage}
           label={text.viewerLabel(formatMm(width))}
         >
-          <SizeOver stage={stage} width={width} height={spec.height} depth={spec.depth} />
+          <SizeOver stage={stage} above={wide ? 110 : 300} width={width} height={spec.height} depth={spec.depth} />
         </RoomStage>
         <p className="pointer-events-none absolute bottom-2 right-2 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.common.render}</p>
         </div>
@@ -81,7 +81,7 @@ export default function Live({ heading }: { heading: ReactNode }) {
               <label key={item.id} className="group cursor-pointer">
                 <input type="radio" name="yuza" className="peer sr-only" checked={item === board} onChange={() => setBoard(item)} />
                 <span className="relative block aspect-[8/5] overflow-hidden rounded-sm outline-offset-3 outline-measure after:absolute after:inset-0 after:rounded-sm after:border-0 after:border-measure peer-checked:after:border-4 peer-focus-visible:outline-3">
-                  <RenderImage id={`material-${item.id}`} alt="" sizes="(max-width: 1023px) 32vw, 13vw" cover className={s.board} />
+                  <RenderImage id={`material-${item.id}`} alt="" sizes="(max-width: 1023px) 64vw, 26vw" cover className={s.board} />
                 </span>
                 <span className="mt-1.5 block text-sm font-semibold leading-tight group-hover:underline">{item.name}</span>
                 <span className="block text-sm">{t.configurator.budget.tiers[item.selection.tier].title}</span>
@@ -104,6 +104,8 @@ export default function Live({ heading }: { heading: ReactNode }) {
   );
 }
 const PAD = { x: 200, top: 300, bottom: 130 };
+/** On a small picture the size needs more air above the wardrobe. */
+const PAD_PHONE = { x: 200, top: 560, bottom: 130 };
 
 function Fact({ term, note, className, children }: { term: string; note?: ReactNode; className?: string; children: ReactNode }) {
   return (

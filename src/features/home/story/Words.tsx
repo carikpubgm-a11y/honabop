@@ -38,6 +38,7 @@ export const copies = [
           {text.first.hint}
         </a>
       </div>
+      {dataMode === "demo" ? <p className="mt-2 text-sm lg:mt-4 lg:text-base">{text.first.demo}</p> : null}
   </div>,
   <div key="2" className={cx(box, top, s.light, "lg:justify-center lg:pt-0")}>
     <h2 className="max-w-[16ch] text-[clamp(2.75rem,min(14vw,8svh),5.5rem)] leading-[0.95] lg:max-w-[8ch] lg:text-[clamp(3.4rem,6.4vw,7rem)] lg:max-xl:text-[3.2rem]">{text.second.title}</h2>
@@ -119,7 +120,7 @@ const Labels = ({ shape, className }: { shape: Shape; className?: string }) => {
             <span className="grid gap-0.5">
               <span className="font-semibold">
                 {t.engine.parts[label.name]}
-                {label.qty && label.qty > 1 ? <span className="font-normal">, {text.label(label.qty)}</span> : null}
+                {label.qty > 1 ? <span className="font-normal">, {text.label(label.qty)}</span> : null}
               </span>
               <span>
                 {formatNumber(label.a)} × {formatNumber(label.b)} mm
