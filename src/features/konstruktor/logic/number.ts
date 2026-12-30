@@ -9,6 +9,7 @@ export function readSize(raw: string, { min, max }: { min: number; max: number }
   const plain = readMm(raw);
   if (plain !== null && plain >= min && plain < 10_000) return plain;
   const text = raw.trim().toLowerCase().replace(",", ".");
+  if (plain !== null && /(?:mm|мм)$/.test(text)) return plain;
   const cm = text.match(/^(\d+(?:\.\d+)?) ?(?:sm|cm|santi\w*|см)$/);
   if (cm) return Math.floor(Number(cm[1]) * 10 + 1e-6);
   if (/[a-zа-я]/.test(text) && plain === null) {

@@ -8,6 +8,7 @@ import { selectionKey, useQuotes, type Quotes } from "@/features/configurator/lo
 import { ArSheet } from "@/features/ar/ArSheet";
 import { AR_HASH, AR_MISSING_HASH } from "@/features/ar/launch";
 import { RoomStage, type StageHandle } from "@/features/viewer3d/room-stage";
+import { topDepthOf } from "@/features/viewer3d/room-shape";
 import { ROOM_LOOKS, ROOM_STYLES } from "@/features/viewer3d/room-styles";
 import { isWardrobe, type FurnitureKind, type PublicMaker, type RoomStyle } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
@@ -24,6 +25,7 @@ import { KindSheet } from "./KindSheet";
 import { baysOf } from "./logic/bays";
 import { buildOf } from "./logic/edit";
 import { OptionsPanel } from "./options";
+import { PERSON_MM } from "./Person";
 import { OrderSheet } from "./OrderSheet";
 import { Overlay } from "./Overlay";
 import { InsidePanel, LookPanel, SizeHeader, SizesPanel } from "./panels";
@@ -43,6 +45,8 @@ const ExplodePanel = dynamic(() => import("./Explode").then((all) => all.Explode
 /** Lying phones and large text: there is no height to share, so the page scrolls as usual. */
 const LOW = {
   page: "[@media(max-height:560px)_and_(max-width:1023.98px)]:h-auto [@media(max-height:560px)_and_(max-width:1023.98px)]:overflow-visible",
+  short: "[@media(max-height:700px)_and_(max-width:1023.98px)_and_(orientation:portrait)]:h-[37svh]",
+  panel: "[@media(max-height:700px)_and_(max-width:1023.98px)_and_(orientation:portrait)]:gap-2 [@media(max-height:700px)_and_(max-width:1023.98px)_and_(orientation:portrait)]:pt-2",
   stage: "[@media(max-height:560px)_and_(max-width:1023.98px)]:h-[78svh]",
 };
 
@@ -121,12 +125,19 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
   const hasDoors = build.parts.some((part) => part.name === "door") && covered.parts.some((part) => part.name === "door");
   const inset = useMemo(() => {
     if (wide) return { top: 92, right: 24, bottom: inside ? 40 : 84, left: 24 };
-    return { top: 58, right: 0, bottom: inside ? 38 : 34, left: 0 };
-  }, [wide, inside]);
+    // Under a wide piece the word in the corner must not lie on the line of its width.
+    return { top: 58, right: 0, bottom: view === "inside" && spec.width > 2300 ? 60 : inside ? 38 : 34, left: 0 };
+  }, [wide, inside, view, spec.width]);
+  // The line of the height stands farther out where what hangs is shallower than what stands.
+  const hung = topDepthOf(build) < spec.depth - 60;
   const pad = useMemo(() => {
     if (!inside) return undefined;
-    return wide ? { x: Math.max(260, spec.width * 0.12), top: 20, bottom: 330 } : { x: Math.max(170, spec.width * 0.16), top: 10, bottom: 380 };
-  }, [wide, inside, spec.width]);
+    const around = wide ? { x: Math.max(260, spec.width * 0.12), top: 20, bottom: 330 } : { x: Math.max(170, spec.width * (view === "sizes" ? 0.19 : 0.16)), top: 10, bottom: 380 };
+    // Somebody stands to the left of the line of the height.
+    const out = hung ? spec.width * (wide ? 0.05 : 0.1) : 0;
+    if (view !== "sizes") return { ...around, left: around.x + out };
+    return { ...around, left: PERSON_MM.width + out + Math.max(wide ? 520 : 640, spec.width * (wide ? 0.14 : 0.32)), tall: PERSON_MM.height + 60 };
+  }, [wide, inside, view, hung, spec.width]);
   const size = `${[spec.width, spec.height, spec.depth].map(formatNumber).join(" × ")} mm`;
   const why = reason ? [reason.message, reason.fix].filter(Boolean).join(". ") : null;
 
@@ -136,8 +147,12 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
     setChoosingRoom(false);
   };
   const rooms = (
-    <fieldset className="flex gap-1 lg:gap-0.5">
+    <fieldset className="flex items-center gap-1 rounded-md lg:gap-0 lg:bg-paper lg:pl-4 lg:pr-1.5">
       <legend className="sr-only">{text.stage.roomLegend}</legend>
+      {/* These are the walls and the floor, not the furniture. */}
+      <span aria-hidden className="mr-2 font-semibold max-lg:hidden">
+        {text.stage.room}
+      </span>
       {ROOM_STYLES.map((style) => (
         <RoomDot key={style} style={style} checked={style === room} onSelect={() => design.setRoom(style)} />
       ))}
@@ -186,7 +201,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
       </header>
 
       <main id="main" className="flex min-h-0 grow flex-col lg:flex-row">
-        <div className={cx("relative h-[43svh] shrink-0 lg:h-auto lg:min-w-0 lg:shrink lg:grow", LOW.stage)}>
+        <div className={cx("relative h-[43svh] shrink-0 lg:h-auto lg:min-w-0 lg:shrink lg:grow", view === "ready" && LOW.short, LOW.stage)}>
           <RoomStage
             covered={explode}
             className="h-full"
@@ -210,7 +225,8 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
           {explode ? <ExplodePane build={apart} selection={selection} lit={lit} onLit={setLit} wide={wide} /> : null}
 
           <Tabs view={view} onView={show} />
-          {why && wide ? (
+          {/* Over the sizes it would cover the lines: there it stands beside the sizes. */}
+          {why && wide && view !== "sizes" ? (
             <p role="status" className="absolute left-8 top-26 max-w-sm rounded-md bg-clay-pale px-4 py-3 font-medium">
               {why}
             </p>
@@ -259,7 +275,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
                     setTalking(!talking);
                     setChoosingRoom(false);
                   }}
-                  className="min-h-11 rounded-md bg-graphite px-3 text-paper"
+                  className="min-h-11 rounded-md border border-graphite bg-white px-3"
                 >
                   {text.assistant.open}
                 </button>
@@ -284,7 +300,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
               key={view}
               role="tabpanel"
               aria-label={text.views[view]}
-              className="grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain px-4 py-3.5 lg:gap-7 lg:px-7 lg:py-7"
+              className={cx("grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain px-4 py-3.5 lg:gap-6 lg:px-7 lg:py-6", view === "ready" && LOW.panel)}
             >
               <Notices design={design} flat={flat} makerMissing={maker.state === "missing"} />
               {why && !wide ? (
@@ -310,7 +326,7 @@ export function Constructor({ kind, claude }: { kind: FurnitureKind; claude: boo
                 <OptionsPanel design={design} bay={section} onPick={(next) => pick(next, null)} />
               )}
               {explode ? <ExplodePanel build={covered} selection={selection} lit={lit} onLit={setLit} /> : null}
-              {view === "sizes" ? <SizesPanel design={design} build={covered} /> : null}
+              {view === "sizes" ? <SizesPanel design={design} build={covered} why={wide ? why : null} /> : null}
             </div>
           )}
 
@@ -388,12 +404,19 @@ function Notices({ design, flat, makerMissing }: { design: ReturnType<typeof use
   return (
     <>
       {arrival ? (
-        <Message tone={arrival === "bad-link" ? "error" : "info"} className="grid justify-items-start gap-1">
+        <Message tone={arrival === "bad-link" ? "error" : "info"} className={arrival === "mine" ? "flex flex-wrap items-center gap-x-6" : "grid justify-items-start gap-1"}>
           {arrival === "bad-link" ? <p className="font-semibold">{text.badLink.title}</p> : null}
-          <p>{arrival === "bad-link" ? text.badLink.text : arrival === "sample" ? text.shared.sample : text.shared.text}</p>
-          <button type="button" onClick={design.dismiss} className="min-h-11 font-semibold underline underline-offset-4">
-            {text.badLink.action}
-          </button>
+          <p>{arrival === "bad-link" ? text.badLink.text : arrival === "sample" ? text.shared.sample : arrival === "mine" ? text.shared.mine : text.shared.text}</p>
+          <span className="flex flex-wrap gap-x-6">
+            {arrival === "mine" ? (
+              <button type="button" onClick={design.openPictured} className="min-h-11 font-semibold underline underline-offset-4">
+                {text.shared.pictured}
+              </button>
+            ) : null}
+            <button type="button" onClick={design.dismiss} className="min-h-11 font-semibold underline underline-offset-4">
+              {text.badLink.action}
+            </button>
+          </span>
         </Message>
       ) : null}
       {makerMissing ? (

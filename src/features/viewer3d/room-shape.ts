@@ -73,11 +73,22 @@ export interface Frame {
   max: readonly [number, number, number];
 }
 
-/** Everything that must stay in the picture. `pad`: mm for dimension lines and handles. */
-export function frameOf(build: FurnitureBuild, pad: { x: number; top: number; bottom: number }): Frame {
+/** mm around the furniture for dimension lines and handles. */
+export interface Pad {
+  x: number;
+  top: number;
+  bottom: number;
+  /** On the left, when more is needed there than on the right. */
+  left?: number;
+  /** From the floor: something beside the furniture is this high. */
+  tall?: number;
+}
+
+/** Everything that must stay in the picture. */
+export function frameOf(build: FurnitureBuild, pad: Pad): Frame {
   const { spec } = build;
   const half = spec.width / 2;
-  return { min: [-half - pad.x, -pad.bottom, 0], max: [half + pad.x, topOf(build) + pad.top, spec.depth] };
+  return { min: [-half - (pad.left ?? pad.x), -pad.bottom, 0], max: [half + pad.x, Math.max(topOf(build) + pad.top, pad.tall ?? 0), spec.depth] };
 }
 
 /**

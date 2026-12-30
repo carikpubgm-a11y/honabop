@@ -4,7 +4,7 @@ import type { Finish, FurnitureBuild, HardwareItem, HardwarePlace, HardwareType,
 import { hingeSolids } from "@/lib/engine";
 import { boxesOf, isRound } from "@/lib/explode/shapes";
 import { boardGeometry } from "./boards";
-import { handleFinish } from "./pieces";
+import { handleFinish, piecesOf } from "./pieces";
 
 type Box = HardwarePlace["box"];
 
@@ -25,13 +25,14 @@ const FINISH: Partial<Record<HardwareType, Finish | "beech">> = { dowel: "beech"
 /** Every fastener of the build, once. Shapes come from the size on the box, places from the engine. */
 export function hardwareGroups(build: FurnitureBuild, selection: TierSelection, options: { lite: boolean }): HardwareGroup[] {
   const groups = new Map<string, HardwareGroup>();
-  const metal = handleFinish(build, selection);
+  const fronts = new Map(piecesOf(build, selection).map(({ part, finish }) => [part.id, finish]));
   for (const item of build.hardwareItems)
     for (const place of item.places) {
-      const { id, at, axis, box } = place;
-      const finish = item.type === "handle" ? metal : (FINISH[item.type] ?? "zinc");
+      const { id, at, axis, box, joins } = place;
+      const host = joins.find((anchor) => anchor.kind === "part");
+      const finish = item.type === "handle" ? handleFinish(host && fronts.get(host.id)) : (FINISH[item.type] ?? "zinc");
       const put = (shape: string, make: () => BufferGeometry, matrix: Matrix4) => {
-        const name = `${item.key}|${shape}`;
+        const name = `${item.key}|${finish}|${shape}`;
         let group = groups.get(name);
         if (!group) groups.set(name, (group = { key: item.key, type: item.type, finish, geometry: make(), copies: [] }));
         group.copies.push({ placeId: id, matrix });

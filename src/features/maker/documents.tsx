@@ -196,6 +196,8 @@ function Paper({ id, no, of, line, warning, lying = false, children }: { id: str
               <span>{line}</span>
               {warning ? <b>{warning}</b> : null}
               {/* The parts list sends to a page by its number: it is found by leafing through. */}
+              {/* The space keeps two numbers apart for whoever copies or hears the line. */}
+              {" "}
               <span className="a4-no">
                 <b className="display">{of === undefined ? no : `${no} / ${of}`}</b>
                 {text.pageSuffix}

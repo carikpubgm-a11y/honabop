@@ -129,7 +129,7 @@ Manba: `docs/v2/solishtirish/chizma.md`, `qolganlari.md` (3-band).
 
 ### Nima oʻzgardi
 - **Umumiy varaq.** “Ichi” va “yon kesim” varaqlari oʻrnida bitta yotiq A4 (`generalSheet`): old, ichi, kesim, tepadan koʻrinish, izohlar va burchak jadvali. Qolgan varaqlarda bir qatorli bosh: raqam, mebel, sana, oʻzgarish, varaq soni. Bilinmagan maydon boʻsh qoladi, “Tasdiqladi”ni usta qoʻlda imzolaydi.
-- **Varaqlar.** Kichik detallar qatorda ikkitadan (`partPatterns`), har teshish turi alohida, raqam tartibida. 2 200 mm shkaf 18 oʻrniga 14, oshxona (X-2024) 21 varaq. Yarmi boʻsh qolayotgan varaqqa yaqindagi yakka detal koʻchadi (`AHEAD`), ortgan joy chizmalar orasiga taqsimlanadi (`SPREAD`). Teshiksiz detallar bitta jadvalda, 1-2 ta boʻlsa roʻyxat ostida bir qatorda. Varaq raqami oʻng burchakda yirik, chunki roʻyxat ustani raqam bilan yuboradi. Roʻyxatdagi “Varaq” ustuni chizma qayerdaligini aytadi.
+- **Varaqlar.** Kichik detallar qatorda ikkitadan (`partPatterns`), har teshish turi alohida, raqam tartibida. 2 200 mm shkaf 18 oʻrniga 15, oshxona (X-2024) 22 varaq (belgilari tegib qoladigan detal butun enni oladi). Yarmi boʻsh qolayotgan varaqqa yaqindagi yakka detal koʻchadi (`AHEAD`), ortgan joy chizmalar orasiga taqsimlanadi (`SPREAD`). Teshiksiz detallar bitta jadvalda, 1-2 ta boʻlsa roʻyxat ostida bir qatorda. Varaq raqami oʻng burchakda yirik, chunki roʻyxat ustani raqam bilan yuboradi. Roʻyxatdagi “Varaq” ustuni chizma qayerdaligini aytadi.
 - **Harflar.** Oʻlchami bir, teshigi har xil detal roʻyxatda “2a–h”, ostida harfni qachon yozish kerakligi. Bitta turi teshiksiz boʻlsa, chizmada “teshigi yoʻq”.
 - **Qoldiq qogʻozda ham bor.** Kesish listida yaroqli qoldiq oq, oʻlchami bilan. Shtrix faqat chiqindida.
 - **Telefon.** Varaq ekranga butun sigʻadi, “Kattalashtirish” uni oʻqiladigan qiladi va u qoʻl bilan suriladi.
@@ -152,7 +152,7 @@ Umumiy varaq ham, mahkamlagich roʻyxati ham bitta tasdiqni oʻqiydi (`rulesConf
 
 “Bugun” bir ball zaxira bilan oʻtdi (telefon 9, qolgani 8). Baholashdan keyin bitta buyurtmaning 1024 dagi joylashuvi va toʻla sahnada pol chizigʻi tuzatildi, ular qayta baholanmagan.
 
-5- va 6-davrada yetti mezonning hammasi 8, xato son topilmadi. Keyin varaq raqami burchakka chiqdi, roʻyxat varagʻi toʻldirildi (qayta baholanmagan). 9 ga yetmaslik sababi `src/lib/drawing` da (B2): oshxonaning 16a detalida Ø15 belgisi yopilgan, “kromka 0,4” birliksiz, umumiy oʻlcham teshik sonlaridan ajralmaydi, 3-varaqda qora kvadrat nimaligi yozilmagan.
+5- va 6-davrada yetti mezonning hammasi 8, xato son topilmadi. Keyin varaq raqami burchakka chiqdi, roʻyxat varagʻi toʻldirildi (qayta baholanmagan). 9 ga yetmaslik sababi `src/lib/drawing` da edi (16a dagi yopilgan Ø15, “kromka 0,4” birligi, umumiy oʻlcham, qora kvadrat izohi); B2 ularni PR 22 da tuzatdi, shu holat hali baholanmagan.
 
 ### Ochiq qolgani
 - Haqiqiy printer, haqiqiy telefon va haqiqiy Supabase'da sinalmagan. Migratsiya faqat PGlite'da yurgizilgan.
