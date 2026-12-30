@@ -6,6 +6,7 @@ export { MakerPrices } from "./prices";
 export { MakerBatchCutting } from "./batch";
 export { MakerShare } from "./share";
 export { MakerDocuments } from "./documents";
+export { MakerLabels } from "./labels";
 export { MakerExplode } from "./explode-page";
 export { MakerRules } from "./rules";
 export { MakerRemnants } from "./remnants";

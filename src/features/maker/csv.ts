@@ -23,8 +23,10 @@ export function downloadFile(name: string, href: string) {
   link.remove();
 }
 
-export function downloadCsv(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+export const downloadCsv = (name: string, content: string) => downloadText(name, content, "text/csv;charset=utf-8");
+
+export function downloadText(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   downloadFile(name, url);
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

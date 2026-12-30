@@ -1,0 +1,11 @@
+/* Self-adhesive A4 sheets, 3 × 8 labels of 70 × 37 mm, are printed to the edge. */
+@page labels {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  .label-sheet {
+    page: labels;
+  }
+}

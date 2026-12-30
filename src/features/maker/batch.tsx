@@ -10,8 +10,9 @@ import { specForSelection } from "@/lib/engine";
 import { formatDate, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { batchOf, batchSheets, blockedBy, groupByBody, groupByMaterials, isStale, letterOf, offcutKey, withShelf, type ShelfWork } from "./batch-work";
-import { downloadCsv } from "./csv";
+import { downloadCsv, downloadText } from "./csv";
 import { hasDoors, sizeText, variantName } from "./describe";
+import { sheetsDxf } from "./dxf";
 import { restoreShelf, updateShelf } from "./logic/remnants";
 import { MEASURE_ANCHOR, orderPath } from "./next-step";
 import type { PlanSheet } from "./order-work";
@@ -175,6 +176,7 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
       busy={action.busy}
       error={action.error}
       onFinish={finish}
+      onDxf={() => downloadText(t.maker.dxf.file(`${text.file}-${todayIso()}`), sheetsDxf(sheets, (piece) => pieceOf(piece).no), "application/dxf")}
       onCsv={() => downloadCsv(t.maker.parts.csvFile(`${text.file}-${todayIso()}`), partsCsv(batch!.lists.map(({ order, rows }) => ({ number: order.number, rows }))))}
     />
   ) : null;
@@ -365,9 +367,10 @@ interface FinishProps {
   error: string | null;
   onFinish: () => void;
   onCsv: () => void;
+  onDxf: () => void;
 }
 
-function Finish({ work: { offcuts }, thrown, onThrow, busy, error, onFinish, onCsv }: FinishProps) {
+function Finish({ work: { offcuts }, thrown, onThrow, busy, error, onFinish, onCsv, onDxf }: FinishProps) {
   const [all, setAll] = useState(false);
   const shown = all ? offcuts : offcuts.slice(0, SHOWN_OFFCUTS);
   return (
@@ -385,7 +388,11 @@ function Finish({ work: { offcuts }, thrown, onThrow, busy, error, onFinish, onC
         <Button tone="secondary" className="min-h-13 px-2" onClick={onCsv}>
           {text.csv}
         </Button>
+        <Button tone="secondary" className="col-span-2 min-h-13 px-2" onClick={onDxf}>
+          {t.maker.dxf.download}
+        </Button>
       </div>
+      <p className="mt-2 text-[15px] text-graphite-soft">{t.maker.dxf.hint}</p>
       <h2 className="mt-7 text-[1.6rem]">{text.toStore}</h2>
       {offcuts.length ? (
         <div className="mt-3 border-b border-line">

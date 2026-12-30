@@ -10,9 +10,10 @@ import { issueText } from "@/lib/data/rules";
 import { formatDate, formatNumber, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { RoomStage, type DoorState } from "@/features/viewer3d/room-stage";
-import { downloadCsv } from "./csv";
+import { downloadCsv, downloadText } from "./csv";
 import { formatDecimal, formatPhone, hasDoors, insideText, selectionName, sizeText } from "./describe";
 import { DocumentPreviews } from "./document-previews";
+import { sheetsDxf } from "./dxf";
 import { addDays } from "./logic/agenda";
 import { Measurement } from "./measurement";
 import { batchOf, blockedBy } from "./batch-work";
@@ -206,9 +207,14 @@ siteMeasured && partners.length && order.status === "accepted" ? <CutTogether or
             className="print:hidden"
             aside={
               siteMeasured ? (
-                <ButtonLink tone="secondary" href={`${orderPath(order.id)}/hujjatlar`}>
-                  {t.maker.documents.open}
-                </ButtonLink>
+                <span className="flex flex-wrap gap-3">
+                  <ButtonLink tone="secondary" href={`${orderPath(order.id)}/yorliqlar`}>
+                    {t.maker.labels.open}
+                  </ButtonLink>
+                  <ButtonLink tone="secondary" href={`${orderPath(order.id)}/hujjatlar`}>
+                    {t.maker.documents.open}
+                  </ButtonLink>
+                </span>
               ) : null
             }
           >
@@ -427,6 +433,14 @@ function Sheets({ work: { plans, numbers }, number }: { work: OrderWork; number:
         </p>
       ) : null}
       {plans.some(({ nest }) => nest.unplaced.length) ? <Message tone="error" className="mt-4">{t.maker.plan.unplaced}</Message> : null}
+      {sheets.length ? (
+        <div className="mt-5 print:hidden">
+          <Button tone="secondary" onClick={() => downloadText(t.maker.dxf.file(number), sheetsDxf(sheets, (piece) => pieceOf(piece).no), "application/dxf")}>
+            {t.maker.dxf.download}
+          </Button>
+          <p className="mt-2 text-graphite-soft">{t.maker.dxf.hint}</p>
+        </div>
+      ) : null}
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-2 print:block">
         {sheets.map((item, i) => {
           const name = t.engine.materials[item.material];
