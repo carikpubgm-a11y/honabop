@@ -1,1 +1,24 @@
-[]
+[
+  {
+    "id": "ustalar-hero",
+    "width": 1920,
+    "height": 1080,
+    "widths": [
+      640,
+      1280,
+      1920
+    ],
+    "color": "#53493e"
+  },
+  {
+    "id": "ustalar-hero-phone",
+    "width": 1200,
+    "height": 1320,
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "color": "#554a3f"
+  }
+]
