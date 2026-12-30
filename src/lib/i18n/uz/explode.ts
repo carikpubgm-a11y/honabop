@@ -64,6 +64,8 @@ export const explode = {
     parts: "Shu qadamda",
     all: "Hamma qadamlar",
     whole: "Hammasi birga",
+    now: "Hozirgi qadam",
+    larger: "Rasmda vintlar 2 baravar katta.",
   },
   csv: { place: "Joyi", thickness: "Qalinligi, mm", sheets: "Kesish listi", letter: "Belgi", fastener: "Mahkamlagich", size: "Oʻlchami", where: "Qayerda", note: "Izoh" },
   files: { csv: "Excel jadvali (CSV)", svg: "Chizma (SVG)", csvName: (name: string) => `${name}-detallar.csv`, svgName: (name: string) => `${name}-chizma.svg` },
@@ -76,7 +78,7 @@ export const explode = {
     sheets: "Kesish sxemasi",
     steps: "Yigʻish tartibi",
     size: (size: string) => `Oʻlchami: ${size} mm`,
-    legend: "Koʻk raqam detal, oq doiradagi harf mahkamlagich. Hamma oʻlcham mm da.",
+    legend: "Koʻk raqam detal, oq doiradagi harf mahkamlagich. Hamma oʻlcham mm da, naqsh doim A boʻylab.",
   },
   steps: {
     base: "Yon devor, tagi va tsokolni birlashtirib, korpus asosini yigʻing.",
@@ -112,6 +114,7 @@ export const explode = {
     hole: (diameter: string, depth: string | null, count: number, side: "near" | "far" | "edge") =>
       `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
     signs: { through: "teshib oʻtadi", blind: "chuqurcha", far: "orqa yuzidan", edge: "chetidan" },
+    grain: (arrow: string) => `naqsh ${arrow}`,
     morePatterns: (count: number) => `Teshigi boshqacha yana ${count} xili bor, ular alohida varaqlarda.`,
     pieces: (count: number) => `${count} dona shunday`,
     mirrored: (count: number) => `${count} dona koʻzgudagidek teskari`,

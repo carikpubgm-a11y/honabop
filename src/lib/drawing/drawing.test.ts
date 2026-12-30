@@ -3,7 +3,8 @@ import { MATERIALS, type Drawing, type DrawingLabel, type FurnitureBuild } from 
 import { buildFurniture, defaultSpec, materialCutList, numberParts, planCutting, readyKinds } from "@/lib/engine";
 import { ANY_ORDER, anySpec, seeded } from "@/lib/engine/testing";
 import { explode } from "@/lib/explode";
-import { drawings } from ".";
+import { letterOf } from "@/lib/explode/shapes";
+import { drawings, stepDrawing } from ".";
 import { partCard, partSheets } from "./part";
 import { PAPER, spread } from "./svg";
 import { paintOrder, parallelView, solidOf, type Solid } from "./view";
@@ -118,6 +119,23 @@ describe("exploded drawing, 200 wardrobes and 30 of every other kind", () => {
 
   it("works half way and assembled", () => {
     for (const input of cases.slice(0, 40)) for (const t of [0, 0.4]) readable(drawings.exploded(input, { t }));
+  });
+});
+
+describe("drawing of a step", () => {
+  it("has every number and letter of its list, and nothing overlaps", () => {
+    const missed: string[] = [];
+    for (const input of cases.slice(0, readyKinds.length))
+      for (const step of input.plan.steps) {
+        const drawing = stepDrawing(input, step.no, { width: 90, height: 82 });
+        noOverlaps(drawing, input.build.spec);
+        const shown = drawing.labels.filter(isBubble).map((l) => l.text);
+        const numbers = input.parts.filter((row) => row.partIds.some((id) => step.partIds.includes(id))).map((row) => String(row.no));
+        const letters = step.hardware.map(({ key }) => letterOf(input.build.hardwareItems.findIndex((item) => item.key === key)));
+        const missing = [...numbers, ...letters].filter((name) => !shown.includes(name));
+        if (missing.length > 0) missed.push(`${input.build.spec.kind ?? "wardrobe"} ${step.no}: ${missing.join(", ")}`);
+      }
+    expect(missed).toEqual([]);
   });
 });
 

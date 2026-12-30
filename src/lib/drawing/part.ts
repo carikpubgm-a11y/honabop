@@ -1,4 +1,5 @@
 import type { Drawing, DrawingInput, Drawings, DrillHole, NumberedPart, Part, Vec3 } from "@/lib/contracts";
+import { MATERIALS } from "@/lib/contracts";
 import { drillHoles } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { colorOf } from "./exploded";
@@ -204,7 +205,7 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   band(bands.right, ox + w + 0.9, y0, ox + w + 0.9, oy);
 
   for (const m of marks) {
-    const r = Math.max(small ? 0.55 : 0.7, (m.diameter * s) / 2);
+    const r = Math.max(small ? 0.55 : 0.64, (m.diameter * s) / 2);
     if (m.from === "near" || m.from === "far") {
       sheet.add(sign(m, X(m.u), Y(m.v), r, ` data-hole=""`));
     } else {
@@ -215,9 +216,28 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
     }
   }
 
+  // The grain, where no hole is near: a board turned on the sheet is a spoilt board.
+  const grained = MATERIALS[row.material!].grain;
+  if (grained && w > 20 && h > 9) {
+    const [half, tip] = [6, 1.1];
+    const along = plan.grainAlong;
+    const spots = [0.5, 0.3, 0.7, 0.2, 0.8].flatMap((a) => [0.5, 0.35, 0.65, 0.2, 0.8].map((b): [number, number] => [ox + w * b, y0 + h * a]));
+    const spot = spots.find(([x, y]) => {
+      const [rx, ry] = along ? [half + 1.5, 4] : [4, half + 1.5];
+      return x - rx > ox && x + rx < ox + w && y - ry > y0 && y + ry < oy && marks.every((m) => Math.abs(X(m.u) - x) > rx + 1 || Math.abs(Y(m.v) - y) > ry + 1);
+    });
+    if (spot) {
+      const [x, y] = spot;
+      const line = along
+        ? `M${n(x - half)} ${n(y)}H${n(x + half)}M${n(x - half + tip)} ${n(y - tip)}L${n(x - half)} ${n(y)}L${n(x - half + tip)} ${n(y + tip)}M${n(x + half - tip)} ${n(y - tip)}L${n(x + half)} ${n(y)}L${n(x + half - tip)} ${n(y + tip)}`
+        : `M${n(x)} ${n(y - half)}V${n(y + half)}M${n(x - tip)} ${n(y - half + tip)}L${n(x)} ${n(y - half)}L${n(x + tip)} ${n(y - half + tip)}M${n(x - tip)} ${n(y + half - tip)}L${n(x)} ${n(y + half)}L${n(x + tip)} ${n(y + half - tip)}`;
+      sheet.add(`<path data-grain="" d="${line}" fill="none" stroke="${INK}" stroke-width=".25"/>`);
+    }
+  }
+
   // Which way up: words inside the board where they fit.
   const soft = "#565b61";
-  if (h > 24 && w > 34 && marks.length === 0) {
+  if (h > 24 && w > 34 && marks.length === 0 && !grained) {
     sheet.text(ends.top, ox + w / 2, y0 + 4, { color: soft, weight: 520 });
     sheet.text(ends.bottom, ox + w / 2, oy - 4, { color: soft, weight: 520 });
   }
@@ -260,7 +280,7 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   sheet.text(`${ends.top} ↑`, 0, y0 + 2, { anchor: "start", color: soft, weight: 520 });
   if (h > 9) sheet.text(`${ends.bottom} ↓`, 0, oy - 2, { anchor: "start", color: soft, weight: 520 });
   if (small) {
-    sheet.text(text.seenFrom(plan.seen), 0, bottom + 3, { anchor: "start", color: soft, weight: 520 });
+    sheet.text([text.seenFrom(plan.seen), ...(grained ? [text.grain(plan.grainAlong ? "↔" : "↕")] : [])].join(", "), 0, bottom + 3, { anchor: "start", color: soft, weight: 520 });
     return marks.length > 0 ? signs(sheet, marks, 0, bottom + 8, page) + 1.5 : bottom + 6;
   }
   if (marks.length > 0 && !crowded) bottom = legend(sheet, marks, ox, bottom + 3.5, page);
@@ -353,6 +373,7 @@ const mmHalf = (value: number) => (Number.isInteger(value) ? mm(value) : `${mm(M
 function summary(sheet: Sheet, { grainAlong, bands, seen }: Plan, row: NumberedPart, x: number, y: number) {
   const words = [`A ${grainAlong ? "↔" : "↕"} ${mm(row.a)}, B ${grainAlong ? "↕" : "↔"} ${mm(row.b)}`, `${row.thickness} mm`, seen];
   const banded = [...new Set(Object.values(bands).filter((b) => b > 0))];
+  if (MATERIALS[row.material!].grain) words.push(text.grain(grainAlong ? "↔" : "↕"));
   if (banded.length > 0) words.push(text.band(banded.map((b) => String(b).replace(".", ",")).join(", ")));
   sheet.text(words.join("  ·  "), x, y, { anchor: "start", weight: 560 });
 }

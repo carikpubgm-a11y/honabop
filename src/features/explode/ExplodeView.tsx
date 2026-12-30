@@ -182,16 +182,16 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
             onHardware={pickHardware}
             labels={tab === "hardware" ? "hardware" : tab === "steps" || share.value > 0.6}
             onReady={onReady}
-            inset={wide ? { top: tab === "steps" ? 168 : 152, right: 72, bottom: 104, left: 32 } : { top: 90, right: 14, bottom: 58, left: 14 }}
+            inset={wide ? { top: tab === "steps" ? 168 : 152, right: 72, bottom: 104, left: 32 } : { top: 74, right: 14, bottom: 58, left: 14 }}
             zoomButtons={wide || big}
             tools={wide ? null : <ViewButton name={big ? text.smaller : text.bigger} path={big ? "M7 2v5H2M11 16v-5h5" : "M10 3h5v5M8 15H3v-5M15 3l-5 5M3 15l5-5"} onClick={() => setBig(!big)} />}
             className="h-full"
           />
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 bg-linear-to-b from-ember-night/90 from-75% to-transparent pb-4 text-paper lg:from-ember-night/45 lg:from-0% lg:via-ember-night/20 lg:p-8">
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 bg-linear-to-b from-ember-night/85 from-60% to-transparent pt-3 pb-5 text-paper lg:from-ember-night/45 lg:from-0% lg:via-ember-night/20 lg:p-8">
             <div>
-              <h1 className="whitespace-nowrap text-[1.75rem] lg:text-title">{kind}</h1>
-              <p className="display mt-1 text-[1.125rem] lg:mt-2 lg:text-[1.75rem]">{size}</p>
-              <p className="mt-1.5 max-lg:mt-0.5 max-lg:text-sm">{wide ? `${text.partCount(table.parts)}, ${text.live}` : text.live}</p>
+              <h1 className="whitespace-nowrap text-[1.5rem] lg:text-title">{kind}</h1>
+              <p className="display mt-1 whitespace-nowrap text-[1.125rem] max-lg:inline lg:mt-2 lg:text-[1.75rem]">{size}</p>
+              <p className="mt-1.5 whitespace-nowrap max-lg:ml-2 max-lg:inline max-lg:text-sm max-[23.7rem]:ml-0 max-[23.7rem]:mt-0 max-[23.7rem]:block">{wide ? `${text.partCount(table.parts)}, ${text.live}` : text.live}</p>
             </div>
             <div className="pointer-events-auto flex gap-2">
               {back ? (
@@ -214,7 +214,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
               </button>
             </div>
           </div>
-          <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-4 pb-2 text-paper max-lg:bg-linear-to-t max-lg:from-ember-night/90 max-lg:from-60% max-lg:to-transparent lg:px-8 lg:pb-7">
+          <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-4 pb-2 text-paper max-lg:bg-linear-to-t max-lg:from-ember-night/85 max-lg:from-45% max-lg:to-transparent lg:px-8 lg:pb-7">
             {tab === "steps" ? (
               <StepButtons step={step} all={plan.steps.length} goTo={goTo} />
             ) : (
@@ -374,7 +374,7 @@ const Hardware = memo(function Hardware({ table, chosen, onChoose, wide }: { tab
   const list = useFollow(chosen, wide);
   return (
     <>
-      <div className="px-4 pb-4 lg:px-6">
+      <div className="px-4 pb-4 lg:px-6 lg:pt-3">
         <p className="display text-head">{text.hardwareList.total(formatNumber(table.fasteners))}</p>
         <p className="mt-2 text-graphite-soft">{text.hardwareList.hint}</p>
         <p className="mt-3 rounded-md bg-oak-pale px-3 py-2 text-[0.9375rem]">{text.hardwareList.unconfirmed}</p>
@@ -451,13 +451,14 @@ const Steps = memo(function Steps({ plan, table, step, goTo, wide }: { plan: Exp
   if (!now) return null;
   return (
     <>
-      <div ref={card} className="scroll-mt-[calc(var(--stage)+4.75rem)] px-4 pb-5 lg:px-6" aria-live="polite">
+      <div ref={card} className="scroll-mt-[calc(var(--stage)+4.75rem)] px-4 pb-5 lg:px-6 lg:pt-4" aria-live="polite">
         <p className="flex items-end gap-3">
           <span className="display text-[5rem] leading-[0.8] text-measure">{step}</span>
           <span className="text-graphite-soft">{[text.assembly.of(plan.steps.length), now.unit].filter(Boolean).join(". ")}</span>
         </p>
         <p className="mt-4 text-xl font-semibold leading-snug">{now.title}</p>
         <Needed step={now} table={table} />
+        <p className="mt-3 text-sm text-graphite-soft">{text.assembly.larger}</p>
       </div>
       <div ref={list} className={SCROLL} onKeyDown={walk}>
         <ol>
@@ -473,7 +474,7 @@ const Steps = memo(function Steps({ plan, table, step, goTo, wide }: { plan: Exp
                 className={cx("grid min-h-12 w-full grid-cols-[2.25rem_minmax(0,1fr)] items-baseline gap-x-3 px-4 py-2 text-left leading-snug focus-visible:-outline-offset-3 lg:px-6", no === step ? "bg-measure text-white focus-visible:outline-white" : "hover:bg-paper-deep")}
               >
                 <span className={cx("display text-[1.5rem]", no !== step && "text-measure")}>{no}</span>
-                <span>{title}</span>
+                <span>{no === step ? text.assembly.now : title}</span>
               </button>
             </li>
             </Fragment>

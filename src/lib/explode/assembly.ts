@@ -64,7 +64,9 @@ export function assembly(build: FurnitureBuild, plan: ExplodePlan): Assembly {
     const front = Math.max(...list.filter((q) => UPRIGHT.has(q.name)).map((q) => q.z + q.d), p.z);
     const standing = (p.unit === undefined ? build.parts : list).some((q) => UPRIGHT.has(q.name) && step(q.id) < step(p.id));
     const bottom = BOX.has(p.name) ? bottoms.get(`${unitOf(p)}/${p.section}/${p.drawer}`) : undefined;
-    if (FROM_FRONT.has(p.name)) ways.set(p.id, straight([0, 0, front - p.z + (p.name === "drawer-front" ? CLEAR * 2 : CLEAR)]));
+    // The shelf right above would hide a rail that waits as near as the shelf.
+    if (p.name === "rail") ways.set(p.id, straight([0, 0, front * 2 - p.z + CLEAR * 1.5]));
+    else if (FROM_FRONT.has(p.name)) ways.set(p.id, straight([0, 0, front - p.z + (p.name === "drawer-front" ? CLEAR * 2 : CLEAR)]));
     else if (bottom) {
       const [x, , z] = less(full(p.id), full(bottom.id));
       // Boxes of the next section are only a board and two runners away.

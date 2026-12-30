@@ -50,15 +50,17 @@ export class Sheet {
     this.minText = Math.min(this.minText, h);
   }
 
-  bubble(text: string, x: number, y: number, radius: number, options: { target?: { x: number; y: number }; label: Partial<DrawingLabel>; tone?: "part" | "hardware"; data?: string }) {
-    const { target, label, tone = "part", data = "" } = options;
+  bubble(text: string, x: number, y: number, radius: number, options: { target?: { x: number; y: number }; label: Partial<DrawingLabel>; tone?: "part" | "hardware"; data?: string; behind?: boolean }) {
+    const { target, label, tone = "part", data = "", behind = false } = options;
     const solid = tone === "part";
     if (target) {
       const length = Math.hypot(target.x - x, target.y - y);
       const from = [x + ((target.x - x) / length) * radius, y + ((target.y - y) / length) * radius] as const;
       this.out.push(
         `<path d="${path([from, [target.x, target.y]], false)}" stroke="#fff" stroke-width=".9" stroke-opacity=".75"/>` +
-          `<path d="${path([from, [target.x, target.y]], false)}" stroke="${MEASURE}" stroke-width=".32"/><circle cx="${n(target.x)}" cy="${n(target.y)}" r=".7" fill="${MEASURE}"/>`,
+          `<path d="${path([from, [target.x, target.y]], false)}" stroke="${MEASURE}" stroke-width=".32"/>` +
+          // Behind a board: an open dashed ring says "in there".
+          (behind ? `<circle cx="${n(target.x)}" cy="${n(target.y)}" r="1.2" fill="#fff" stroke="${MEASURE}" stroke-width=".3" stroke-dasharray=".7 .45"/>` : `<circle cx="${n(target.x)}" cy="${n(target.y)}" r=".7" fill="${MEASURE}"/>`),
       );
     }
     this.out.push(

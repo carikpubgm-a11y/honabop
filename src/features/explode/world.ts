@@ -7,6 +7,7 @@ import {
   Color,
   CylinderGeometry,
   DirectionalLight,
+  GreaterDepth,
   Group,
   InstancedMesh,
   LinearFilter,
@@ -95,7 +96,7 @@ const MEASURE = "#2b59e0";
 const BEECH = "#c99a62";
 /** Screws that fly out towards the eye at the end: where they stop on the picture (-1..1) and how they lie. */
 const NEAR = [
-  { at: [-0.28, 0.83], lean: [0.8, 0.45, 0.35], size: 0.12 },
+  { at: [-0.08, 0.84], lean: [0.8, 0.45, 0.35], size: 0.12 },
   { at: [0.84, -0.6], lean: [0.35, 0.9, -0.3], size: 0.17 },
 ] as const;
 
@@ -205,7 +206,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       shader.uniforms.fade = fade;
       shader.fragmentShader = `uniform float fade;\n${shader.fragmentShader}`.replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))) * vec3(.62, .6, .58) + vec3(.12, .115, .11), fade);",
+        "#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))) * vec3(.6, .57, .53) + vec3(.22, .205, .185), fade);",
       );
     };
     const batch = new BatchedMesh(own.length, vertices, indices, material);
@@ -294,7 +295,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const matrix = new Matrix4();
   const shift = new Matrix4();
   const hidden = new Matrix4().makeScale(0, 0, 0);
-  const larger = new Matrix4().makeScale(LARGER, LARGER, LARGER);
+  const larger = new Matrix4();
   const v = new Vector3();
 
   const offset = (id: string): Vec3 | null => {
@@ -304,8 +305,31 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     return together.at(id, state.step, state.t);
   };
 
+  /** The chosen fastener shines through what stands before it: "12" in the list are 12 on the picture. */
+  const through = new MeshBasicMaterial({ color: MEASURE, transparent: true, opacity: 0.5, depthWrite: false, depthFunc: GreaterDepth });
+  free.push(through);
+  const ghosts = new Map<InstancedMesh, InstancedMesh>();
+  function ghost({ mesh }: (typeof kinds)[number], on: boolean) {
+    let own = ghosts.get(mesh);
+    if (on && !own) {
+      own = new InstancedMesh(mesh.geometry, through, mesh.count);
+      own.instanceMatrix = mesh.instanceMatrix;
+      own.frustumCulled = false;
+      own.renderOrder = 5;
+      ghosts.set(mesh, own);
+      scene.add(own);
+      free.push(own);
+    }
+    if (own) own.visible = on;
+  }
+
   function place() {
-    fade.value = state.fasteners ? 0.85 : 0;
+    // In a step it gets its true size on the way in.
+    const by = state.fasteners ? LARGER : 1 + (LARGER - 1) * Math.min(1, state.t * 3);
+    larger.makeScale(by, by, by);
+    fade.value = state.fasteners ? 0.75 : 0;
+    // Apart, boards throw shadows far onto others, and those read as stains.
+    lamp.shadow.intensity = state.step === null ? 0.72 - 0.44 * smooth(state.t / 0.6) : 0.5;
     const line = rims.geometry.getAttribute("position") as BufferAttribute;
     for (const [n, slot] of slots.entries()) {
       const { piece, batch, index, centre } = slot;
@@ -336,13 +360,15 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       group.copies.forEach(({ placeId, matrix: own }, i) => {
         const o = offset(placeId);
         if (o) matrix.multiplyMatrices(shift.makeTranslation(o[0], o[1], o[2]), own);
-        if (state.fasteners && !LARGE.has(group.type)) matrix.multiply(larger);
+        // Out of its hole a screw of the step is subject as well.
+        if ((state.fasteners || (state.step !== null && together.stepOf.get(placeId) === state.step)) && !LARGE.has(group.type)) matrix.multiply(larger);
         mesh.setMatrixAt(i, o ? matrix : hidden);
         if (shade !== kind.shade) mesh.setColorAt(i, shade);
       });
       if (shade !== kind.shade) mesh.instanceColor!.needsUpdate = true;
       kind.shade = shade;
       mesh.instanceMatrix.needsUpdate = true;
+      ghost(kind, group.key === state.hardware);
     }
     const stands = state.step !== null && together.stepOf.get(lowest.id)! < state.step;
     ground.material.opacity = stands ? 1 : 1 - smooth(state.t / 0.35);
@@ -397,7 +423,8 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       if (!now || !home) continue;
       const move = [0, 1, 2].map((i) => Math.abs(now[i]! - home[i]!));
       const along = move.indexOf(Math.max(...move));
-      for (const end of [0, 1]) {
+      // Sides stand on what they are screwed to; above there is nothing yet.
+      for (const end of name === "side" && along === 0 ? [0] : [0, 1]) {
         const corner = [0, 1, 2].map((i) => (i === along ? 0.5 : end));
         add([x + w * corner[0]!, y + h * corner[1]!, z + d * corner[2]!], id);
       }
@@ -615,7 +642,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     pick(x, y) {
       const ray = new Raycaster();
       ray.setFromCamera(new Vector2((x / size.width) * 2 - 1, 1 - (y / size.height) * 2), camera);
-      const targets: Object3D[] = scene.children.filter((o) => o.visible && o !== ground && o !== rims);
+      const targets: Object3D[] = scene.children.filter((o) => o.visible && o !== ground && o !== rims && ![...ghosts.values()].includes(o as InstancedMesh));
       const hit = ray.intersectObjects(targets, false)[0];
       if (!hit) return null;
       if (hit.object instanceof BatchedMesh) {

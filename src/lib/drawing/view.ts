@@ -236,3 +236,18 @@ export function look(order: Placed[], area: { x: number; y: number; w: number; h
     }
   }
 }
+
+/** Puts a thing that something else hides on top, as one small spot. false: it is outside the picture. */
+export function stamp(seen: Seen, { id, min, max }: Solid, project: (p: Vec3) => Point, taken: Set<number>): boolean {
+  const [x, y] = project([(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]);
+  const [column, row] = [Math.floor((x - seen.x0) / seen.cell), Math.floor((y - seen.y0) / seen.cell)];
+  if (column < 1 || row < 1 || column >= seen.columns - 2 || row >= seen.rows - 1) return false;
+  if (!seen.ids.includes(id)) seen.ids.push(id);
+  // Two screws of one bracket meet in one spot: the second takes the one beside it.
+  const at = row * seen.columns + column;
+  const i = taken.has(at) ? at + 1 : at;
+  taken.add(i);
+  seen.id[i] = seen.ids.indexOf(id) + 1;
+  seen.room[i] = seen.cell;
+  return true;
+}

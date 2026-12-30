@@ -91,7 +91,9 @@ export function ExplodeStage(props: ExplodeStageProps) {
     const few = Math.round((width < 640 ? FEW : MANY) * (eye.current?.zoom ?? 1) * nearer);
     const fresh = new Set(at === null ? [] : plan.steps[at - 1]?.partIds);
     const rows = at === null ? parts : parts.map((row) => ({ ...row, partIds: row.partIds.filter((id) => fresh.has(id)) })).filter((row) => row.partIds.length > 0);
-    const area = { x: 6, y: free.top * 0.92, w: width - 6 - Math.max(6, free.right - 4), h: height - free.top * 0.92 - free.bottom - 6 };
+    // On a phone the words lie on a dark band that no number may touch.
+    const top = width < 640 ? free.top + 6 : free.top * 0.92;
+    const area = { x: 6, y: top, w: width - 6 - Math.max(6, free.right - 4), h: height - top - free.bottom - 6 };
     const [box, own] = [buttons.current?.getBoundingClientRect(), element.getBoundingClientRect()];
     const avoid = [...(box ? [{ x: box.x - own.x, y: box.y - own.y, w: box.width, h: box.height }] : []), ...(width < 640 ? [] : [{ x: 0, y: 0, ...WORDS }])];
     const extra = at === null ? [] : (plan.steps[at - 1]?.hardware ?? []).map(({ key: name, placeIds }) => ({ key: name, placeIds }));

@@ -1,6 +1,6 @@
 import type { FurnitureBuild, NumberedPart } from "@/lib/contracts";
 import { placeBubbles, type BubbleWish } from "@/lib/drawing/bubbles";
-import { look, paintOrder, solidOf, type Solid } from "@/lib/drawing/view";
+import { look, paintOrder, solidOf, stamp, type Solid } from "@/lib/drawing/view";
 import { boxesOf, letterOf } from "@/lib/explode/shapes";
 import type { World } from "./world";
 
@@ -84,24 +84,23 @@ export function labelsFor(world: World, { build, parts, extra, mode, step, chose
   let own = [...first, ...waiting.splice(0, few - first.length)];
   let { bubbles, hidden } = place(own);
   for (let round = 0; round < 4 && hidden.length > 0 && waiting.length > 0; round++) {
-    own = [...own.filter((w) => !hidden.includes(w.key)), ...waiting.splice(0, hidden.length)];
+    own = [...own.filter((w) => w.key === String(chosen) || !hidden.includes(w.key)), ...waiting.splice(0, hidden.length)];
     ({ bubbles, hidden } = place(own));
   }
-  // In a step every number of the list is on the picture, if need be with a longer line.
+  // In a step every number of the list is on the picture, if need be with a longer line. What was chosen always is.
+  const asked = () => (step ? hidden : hidden.filter((key) => key === String(chosen)));
   const behind = new Set<string>();
-  if (step && hidden.length > 0) {
-    ({ bubbles, hidden } = place(own, true));
-    // A handle screw sits behind the front it holds: the ring then shows where, and is dashed.
-    const taken = new Set<number>();
-    // Twice: the spot of one may lie on the last that was seen of another.
-    for (let round = 0; round < 2 && hidden.length > 0; round++) {
-      for (const key of hidden) {
-        const ids = extra.find((line) => line.key === key)?.placeIds ?? parts.find((row) => String(row.no) === key)?.partIds ?? [];
-        const some = thin(solids.filter((s) => ids.includes(s.id)), 5);
-        if (some.filter((s) => stamp(seen, s, world, taken)).length > 0) behind.add(key);
-      }
-      ({ bubbles, hidden } = place(own, true));
+  const taken = new Set<number>();
+  if (step && hidden.length > 0) ({ bubbles, hidden } = place(own, true));
+  // A handle screw sits behind the front it holds: the ring then shows where, and is dashed.
+  // Twice: the spot of one may lie on the last that was seen of another.
+  for (let round = 0; round < 2 && asked().length > 0; round++) {
+    for (const key of asked()) {
+      const ids = wishes.find((w) => w.key === key)!.ids;
+      const some = thin(solids.filter((s) => ids.includes(s.id)), 5);
+      if (some.filter((s) => stamp(seen, s, world.project, taken)).length > 0) behind.add(key);
     }
+    ({ bubbles, hidden } = place(own, step));
   }
   const letters = new Map(build.hardwareItems.map((item, i) => [item.key, letterOf(i)]));
   return bubbles.map(({ key, x, y, radius, target }) => ({
@@ -114,21 +113,6 @@ export function labelsFor(world: World, { build, parts, extra, mode, step, chose
     ...(target && { target }),
     ...(behind.has(key) && { behind: true }),
   }));
-}
-
-/** Puts a thing that something else hides on top, as one small spot. false: it is outside the picture. */
-function stamp(seen: ReturnType<typeof look>, { id, min, max }: Solid, world: World, taken: Set<number>): boolean {
-  const [x, y] = world.project([(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]);
-  const [column, row] = [Math.floor((x - seen.x0) / seen.cell), Math.floor((y - seen.y0) / seen.cell)];
-  if (column < 1 || row < 1 || column >= seen.columns - 2 || row >= seen.rows - 1) return false;
-  if (!seen.ids.includes(id)) seen.ids.push(id);
-  // Two screws of one bracket meet in one spot: the second takes the one beside it.
-  const at = row * seen.columns + column;
-  const i = taken.has(at) ? at + 1 : at;
-  taken.add(i);
-  seen.id[i] = seen.ids.indexOf(id) + 1;
-  seen.room[i] = seen.cell;
-  return true;
 }
 
 function thin<T>(list: T[], count: number): T[] {
