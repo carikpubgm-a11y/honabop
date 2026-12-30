@@ -15,6 +15,7 @@ import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { carcass, coverHeight, fillSection, maxDrawers } from "../carcass";
 import { BOARD, DOOR_GAP, DOOR_OFFSET, MAX_DOOR_WIDTH, MAX_SHELF_SPAN, MIN_SECTION, PLINTH, Plan, rejected, split } from "../panels";
+import { frontZones } from "./common";
 
 const text = t.engine.issues;
 /** Clear height left around a shelf that was moved by hand. */
@@ -196,17 +197,11 @@ function evenDoors(width: number, count: number): DoorPlace[] {
 }
 
 /** Sections moved by hand: every door ends in the middle of a divider, a wide section gets two. */
-export function doorsBySection(width: number, widths: number[], from = 0): DoorPlace[] {
-  let start = from + DOOR_GAP;
-  let x = from + BOARD;
-  return widths.flatMap((inside, section) => {
-    const last = section === widths.length - 1;
-    x += inside + BOARD;
-    const end = last ? from + width - DOOR_GAP : x - BOARD / 2 - 2;
-    const pair = end - start > MAX_DOOR_WIDTH;
-    const sizes = pair ? split(end - start - DOOR_GAP, 2) : [end - start];
-    let at = start;
-    start = end + DOOR_GAP;
+function doorsBySection(width: number, widths: number[]): DoorPlace[] {
+  return frontZones({ x: 0, width, widths }, width).flatMap((zone, section) => {
+    const pair = zone.w > MAX_DOOR_WIDTH;
+    const sizes = pair ? split(zone.w - DOOR_GAP, 2) : [zone.w];
+    let at = zone.x;
     return sizes.map((w, i): DoorPlace => {
       const left = pair ? i === 0 : section < widths.length / 2;
       const place: DoorPlace = { x: at, w, hinge: left ? "left" : "right", section };
