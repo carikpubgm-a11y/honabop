@@ -589,6 +589,7 @@ THINGS = {
 
 
 def build(thing, style, glow=0.0):
-    maker = THINGS.get(thing["kind"])
-    if maker:
-        maker(thing, PALETTES[style], {"glow": glow, "style": style})
+    from .appliances import THINGS as BOUGHT
+
+    maker = THINGS.get(thing["kind"]) or BOUGHT[thing["kind"]]
+    maker(thing, PALETTES[style], {"glow": glow, "style": style})

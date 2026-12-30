@@ -1,5 +1,6 @@
 import { kindOf, type FurnitureBuild, type FurnitureKind } from "@/lib/contracts";
 import type { Cell } from "./cells";
+import { furnish } from "./furnish";
 import type { Random } from "./random";
 import type { Thing, ThingKind } from "./types";
 
@@ -91,14 +92,35 @@ function hanging(cell: Cell, random: Random): Thing[] {
   return things;
 }
 
+/** The parts of a cell left and right of what already has its place there. */
+function beside(cell: Cell, fixed: readonly Thing[]): Cell[] {
+  return fixed.reduce<Cell[]>(
+    (parts, thing) =>
+      parts.flatMap((part) => {
+        const clear = thing.y >= part.y + part.h || thing.y + thing.h <= part.y || thing.x >= part.x + part.w || thing.x + thing.w <= part.x;
+        if (clear) return [part];
+        const right = thing.x + thing.w;
+        return [
+          { ...part, w: thing.x - part.x },
+          { ...part, x: right, w: part.x + part.w - right },
+        ].filter((side) => side.w >= 120);
+      }),
+    [cell],
+  );
+}
+
 /** What stands in the cells one can look into. */
 export function dress(build: FurnitureBuild, cells: Cell[], visible: (cell: Cell) => boolean, random: Random): Thing[] {
   const menu = MENU[kindOf(build.spec)];
   const reach = build.spec.height <= 1500;
-  return cells.filter(visible).flatMap((cell) => {
+  const fixed = furnish(build, random);
+  const worktops = new Set(build.parts.filter((part) => part.name === "worktop").map((part) => part.id));
+  const free = cells.filter((cell) => !worktops.has(cell.on) && visible(cell)).flatMap((cell) => beside(cell, fixed));
+  const loose = free.flatMap((cell) => {
     if (cell.rail) return hanging(cell, random);
     if (cell.open) return reach && menu.top.length > 0 ? shelf(cell, menu.top, random, 0.75) : [];
     const list = menu[zone(cell)];
     return list.length > 0 && cell.h >= 110 ? shelf(cell, list, random, 0.3) : [];
   });
+  return [...fixed, ...loose];
 }

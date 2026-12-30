@@ -62,6 +62,7 @@ def board(piece, bevel=0.9):
             bare = axis != thick and name not in ("mirror", "worktop-stone") and face not in piece["banded"]
             slots.append(1 if bare else 0)
     obj = mesh_object(piece["id"], vertices, faces, [mat.finish(name), mat.core(name)], uvs=uvs, mats=slots)
+    obj["part"] = piece["name"]
     weld(obj)
     soften(obj, min(bevel, size[thick] * 0.3), 2)
     # A joint of rounded edges keeps the surface of the face, not of the core.

@@ -204,8 +204,9 @@ export function roomScene(options: RoomOptions): Scene {
 
   const low = height < 1300;
   const box = outside(build);
-  // Room for things standing on low furniture.
-  const framed = low ? { ...box, h: Math.max(height + 650, 1250) } : box;
+  // Room for things standing on low furniture, or a screen on the wall over it.
+  const reach = things.filter((thing) => thing.kind === "screen").reduce((most, thing) => Math.max(most, thing.y + thing.h + 120), Math.max(height + 650, 1250));
+  const framed = low ? { ...box, h: reach } : box;
   const camera = frame(framed, {
     yaw,
     pitch: 0,

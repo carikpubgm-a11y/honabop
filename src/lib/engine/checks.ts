@@ -53,7 +53,8 @@ export function partsDefect({ parts, cutList }: FurnitureBuild): string | null {
 /** First thing wrong with the fasteners, or null. */
 export function hardwareDefect(build: FurnitureBuild): string | null {
   const { parts, hardwareItems, hardware } = build;
-  const spans = new Map(parts.map((p) => [p.id, spanOf(p)]));
+  const boards = parts.map((part) => ({ part, board: spanOf(part) }));
+  const spans = new Map(boards.map(({ part, board }) => [part.id, board]));
   const places = new Map<string, { item: HardwareItem; place: HardwarePlace; span: Span }>();
   const keys = new Set<string>();
   for (const item of hardwareItems) {
@@ -113,8 +114,7 @@ export function hardwareDefect(build: FurnitureBuild): string | null {
     }
     const axis = place.axis.findIndex((v) => v !== 0);
     let inside = 0;
-    for (const part of parts) {
-      const board = spans.get(part.id)!;
+    for (const { part, board } of boards) {
       if (!hit(span, board)) continue;
       for (const i of [0, 1, 2] as const) if (i !== axis && (span.lo[i] < board.lo[i] || span.hi[i] > board.hi[i])) return `${place.id} comes out of ${part.id} sideways`;
       inside += Math.min(span.hi[axis]!, board.hi[axis]!) - Math.max(span.lo[axis]!, board.lo[axis]!);
@@ -125,7 +125,9 @@ export function hardwareDefect(build: FurnitureBuild): string | null {
       if (!named && !(item.type === "wall-bracket-screw" && part.role === "back") && !(item.type === "handle-screw" && part.role === "front"))
         return `${place.id} goes into ${part.id}`;
       tie(place.id, part.id);
-      inWood.set(part.id, [...(inWood.get(part.id) ?? []), { id: place.id, span }]);
+      const others = inWood.get(part.id);
+      if (others) others.push({ id: place.id, span });
+      else inWood.set(part.id, [{ id: place.id, span }]);
     }
     if (inside === 0 && !(item.type === "wall-bracket-screw")) return `${place.id} is not in any board`;
     if (!OPEN_END.has(item.type) && inside !== span.hi[axis]! - span.lo[axis]!) return `${place.id} sticks out`;
@@ -142,7 +144,7 @@ export function hardwareDefect(build: FurnitureBuild): string | null {
       for (let j = i + 1; j < list.length; j++) if (hit(list[i]!.span, list[j]!.span)) return `${list[i]!.id} meets ${list[j]!.id} in ${partId}`;
   for (let i = 0; i < open.length; i++) {
     const { id, span } = open[i]!;
-    for (const part of parts) if (part.role !== "metal" && hit(span, spans.get(part.id)!)) return `${id} hits ${part.id}`;
+    for (const { part, board } of boards) if (part.role !== "metal" && hit(span, board)) return `${id} hits ${part.id}`;
     for (let j = i + 1; j < open.length; j++) if (hit(span, open[j]!.span)) return `${id} hits ${open[j]!.id}`;
   }
 

@@ -23,7 +23,7 @@ def main():
     source, folder, widths = sys.argv[1], Path(sys.argv[2]), json.loads(sys.argv[3])
     folder.mkdir(parents=True, exist_ok=True)
     full = Image.open(source).convert("RGB")
-    quality, soft = 62, 80
+    quality, soft = 80, 90
     middle = min(widths, key=lambda w: abs(w - 1280))
     probe = resized(full, middle)
     while quality > 40 and write(probe, folder / f"{middle}.avif", quality=quality, speed=4) > LIMIT * middle / 1280:
