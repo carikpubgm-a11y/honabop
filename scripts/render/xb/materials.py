@@ -102,6 +102,8 @@ class Nodes:
 TONE = 0.88
 #: Seen from many metres away the pearl of laminate is finer than a pixel and only makes noise.
 FAR = False
+#: Seen from a hand away the pores between two pixels of the grain picture are drawn as well.
+NEAR = False
 
 
 @lru_cache(None)
@@ -115,6 +117,15 @@ def wood(name, roughness=0.5, coat=0.0, relief=0.12, bump_from=None):
     # orange in a photo long before it does to the eye, so the wood starts greyer.
     one = n.add("ObjectInfo").outputs["Random"]
     color = n.add("HueSaturation", {"Color": color, "Value": n.range(one, 0, 1, 0.97, 1.06), "Saturation": n.range(one, 0, 1, TONE * 1.03, TONE * 0.97)}).outputs[0]
+    if NEAR:
+        # Fine fibres and open pores, stretched along the grain of each board.
+        fibre = n.add("TexNoise", {"Vector": n.uv(620 * 3.2, 2600 * 0.045), "Scale": 1.0, "Detail": 3, "Roughness": 0.6}).outputs[0]
+        pore = n.add("TexNoise", {"Vector": n.uv(620 * 2.4, 2600 * 0.16), "Scale": 1.0, "Detail": 1, "Roughness": 0.5}).outputs[0]
+        pores = n.range(pore, 0.62, 0.72, 0, 1)
+        amount = 0.55 if name == "veneer-oak" else 0.3
+        color = n.blend(n.range(fibre, 0.3, 0.7, 0.16, 0), color, srgb("#4a3220"))
+        color = n.blend(n.math("MULTIPLY", pores, amount), color, srgb("#4a3220"))
+        height = n.math("SUBTRACT", height, n.math("MULTIPLY", pores, 0.5))
     rough = n.range(height, 0, 1, min(1, roughness + 0.22), roughness - 0.03)
     n.set(Base_Color=color, Roughness=rough, Coat_Weight=coat, Coat_Roughness=0.25, Specular_IOR_Level=0.45)
     return n.bump(height, relief).material
@@ -145,9 +156,21 @@ def metal(name, color, roughness, brushed=0.0):
 def chipboard():
     """Raw edge of a sawn board."""
     n = Nodes("chipboard")
-    color = n.image("chipboard", n.uv(620 / 260, 2600 / 260))
+    color = n.image("core", n.uv())
     n.set(Base_Color=color, Roughness=0.92, Specular_IOR_Level=0.15)
-    return n.bump(color, 0.35).material
+    return n.bump(color, 0.3).material
+
+
+@lru_cache(None)
+def mdf():
+    """Sawn side of a fibre board: even, pale brown, darker and denser under both faces."""
+    n = Nodes("mdf core")
+    through = n.add("SeparateXYZ", {"Vector": n.uv()}).outputs[0]
+    skin = n.math("MULTIPLY", n.math("ABSOLUTE", n.math("SUBTRACT", through, 0.5)), 2)
+    felt = n.math("ADD", n.math("MULTIPLY", n.noise(1400, 4), 0.6), n.math("MULTIPLY", n.noise(260, 3), 0.4))
+    base = n.blend(n.range(felt, 0.36, 0.64, 0, 1), srgb("#b8966a"), srgb("#cfb088"))
+    n.set(Base_Color=n.blend(n.range(skin, 0.6, 1, 0, 0.45), base, srgb("#a07d52")), Roughness=0.92, Specular_IOR_Level=0.12)
+    return n.bump(felt, 0.15).material
 
 
 @lru_cache(None)
@@ -347,7 +370,7 @@ def core(name):
     if name in CHIPBOARD:
         return chipboard()
     if name in MDF:
-        return plain("mdf core", "#a98a63", 0.9, 0.15, specular=0.15)
+        return mdf()
     return finish(name)
 
 

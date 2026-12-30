@@ -46,9 +46,12 @@ def board(piece, bevel=0.9):
     vertices, faces, uvs, slots = [], [], [], []
     for axis in range(3):
         o = [a for a in range(3) if a != axis]
-        along = grain if grain in o else o[0]
+        # Banding on an end runs with the edge, never across it.
+        along = grain if grain in o else max(o, key=lambda a: size[a])
         across = o[0] if o[1] == along else o[1]
         for side in (0, 1):
+            face = AXES[axis] + "-+"[side]
+            bare = axis != thick and name not in ("mirror", "worktop-stone") and face not in piece["banded"]
             start = len(vertices)
             for a, b in ((0, 0), (1, 0), (1, 1), (0, 1)):
                 q = [0.0, 0.0, 0.0]
@@ -56,10 +59,13 @@ def board(piece, bevel=0.9):
                 q[o[0]] = a * size[o[0]]
                 q[o[1]] = b * size[o[1]]
                 vertices.append(p(*(corner[i] + q[i] for i in range(3))))
+                if bare and thick in o:
+                    # The sawn core: 0..1 through the board, millimetres along it.
+                    run = o[0] if o[1] == thick else o[1]
+                    uvs.append((q[thick] / size[thick], v0 * 7 + q[run] / 640))
+                    continue
                 uvs.append((u0 + (q[across] - size[across] / 2) / GRAIN[0], v0 + (q[along] - size[along] / 2) / GRAIN[1]))
             faces.append((start, start + 1, start + 2, start + 3))
-            face = AXES[axis] + "-+"[side]
-            bare = axis != thick and name not in ("mirror", "worktop-stone") and face not in piece["banded"]
             slots.append(1 if bare else 0)
     obj = mesh_object(piece["id"], vertices, faces, [mat.finish(name), mat.core(name)], uvs=uvs, mats=slots)
     obj["part"] = piece["name"]
