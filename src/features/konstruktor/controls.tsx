@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { keyed, STEP } from "./Overlay";
 
@@ -42,7 +43,7 @@ export function NumberInput({ label, value, read, onChange, onStep, onSettle, on
         maxLength={16}
         aria-label={label}
         aria-invalid={bad ? true : undefined}
-        value={typed ?? String(value)}
+        value={typed ?? formatNumber(value)}
         onFocus={(event) => {
           event.target.select();
           onFocus?.();
@@ -107,6 +108,19 @@ export const SmallButton = ({ onClick, disabled, children }: { onClick: () => vo
   <button type="button" onClick={onClick} disabled={disabled} className="min-h-11 rounded-md bg-paper-deep px-3 hover:bg-line disabled:opacity-45">
     {children}
   </button>
+);
+
+/** Help on another page. In a window of its own, so that what is being built stays where it is. */
+export const HelpLink = ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener"
+    className={cx("inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite", className)}
+  >
+    {children}
+    <span className="sr-only">, {text.size.newTab}</span>
+  </a>
 );
 
 /** A plain button that reads as part of the text. */

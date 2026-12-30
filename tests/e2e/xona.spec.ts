@@ -129,7 +129,7 @@ test("a piece goes to the constructor and comes back with its new size and price
   await page.getByRole("link", { name: "Konstruktorda ochish" }).click();
   await expect(page).toHaveURL(/\/konstruktor\/shkaf/);
   const width = field(page, "Eni, mm");
-  await expect(width).toHaveValue("2200", { timeout: 20_000 });
+  await expect(width).toHaveValue(/^2\s200$/, { timeout: 20_000 });
   await width.fill("1900");
   await width.press("Enter");
   await expect(page.getByTestId("total")).not.toHaveCSS("opacity", "0.45");

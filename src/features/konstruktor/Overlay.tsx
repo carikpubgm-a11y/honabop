@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { isWardrobe, type FurnitureBuild } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Projection, StageHandle } from "@/features/viewer3d/room-stage";
 import { topDepthOf } from "@/features/viewer3d/room-shape";
+import { PERSON_MM, Person } from "./Person";
 import { baysOf, hasBays, levelsOf, spanOf, uprightAfter } from "./logic/bays";
 import { freeGaps, valueOf, type Target } from "./logic/edit";
 import type { DesignState } from "./useDesign";
@@ -120,19 +122,23 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
       />
     );
   };
+  // The outer sizes are never cut by the edge of a small screen.
+  const kept = (x: number) => (wide ? x : Math.min(Math.max(x, 34), view.width - 34));
   const label = (a: Spot, b: Spot, value: number, key: string, className?: string) => (
     <span
       key={key}
       className={cx("display absolute -translate-x-1/2 -translate-y-1/2 rounded-sm px-1.5 py-0.5 tabular-nums", className ?? "bg-paper text-measure")}
-      style={{ left: (a.x + b.x) / 2, top: (a.y + b.y) / 2 }}
+      style={{ left: kept((a.x + b.x) / 2), top: (a.y + b.y) / 2 }}
     >
-      {value}
+      {formatNumber(value)}
     </span>
   );
 
   // On a narrow screen the two rows of widths need more air than the furniture's scale gives them.
   const near = mm(wide ? 26 : 14);
-  const far = mm(wide ? 66 : 50);
+  // The narrowest phones show the outer sizes only, and inside the width of the chosen bay with them.
+  const few = view.width < 380;
+  const far = mm(wide ? 66 : few ? (editable ? 42 : 22) : 50);
   // In the plane of what is up there: hanging cabinets stand back from the worktop.
   const top = topDepthOf(build);
   // That plane is farther away and so nearer to the middle: keep clear of the line of the worktop.
@@ -141,7 +147,7 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
   // Along the lower edge of the side that can be seen.
   const side = W + mm(wide ? 18 : 10);
   const deep = [at(side, 0, 0), at(side, 0, D)] as const;
-  const beside = ({ x, y }: Spot): Spot => ({ x: x + (wide ? 48 : 28), y: y + (wide ? 16 : 8) });
+  const beside = ({ x, y }: Spot): Spot => ({ x: x + (wide ? 48 : 24), y: y + (wide ? 16 : 24) });
   const big = wide ? "bg-paper text-measure text-4xl" : "bg-paper text-measure text-xl";
   const small = wide ? "text-xl" : "text-base";
   const levels = levelsOf(spec);
@@ -149,9 +155,13 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
   const active = Math.min(section, sections.length - 1);
   const measured = wide && !editable ? sections.map((_, k) => k) : [active];
   const heights =
-    !(wardrobe || spec.kind === "walk-in") || (editable && !wide)
+    (few && !canEdit) || !(wardrobe || spec.kind === "walk-in") || (editable && !wide)
       ? []
       : measured.flatMap((k) => freeGaps(spec, k).map((gap, i) => ({ key: `${k}-${i}`, x: sections[k]!.x + mm(wide ? 20 : 13), from: floor + gap.from, to: floor + gap.to })));
+
+  // Beside the line of the height and the number on it, on the floor, as tall as the furniture's own scale makes them.
+  const stand = left - mm(wide ? 74 : 36) - PERSON_MM.width / 2;
+  const [feet, crown] = [at(stand, 0, top), at(stand, PERSON_MM.height, top)];
 
   const frame = sections[active]!;
   const [low, high] = [at(frame.x, floor), at(frame.x + frame.w, ceiling)];
@@ -159,8 +169,9 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
 
   return (
     <div ref={host} data-testid="overlay" className="pointer-events-none absolute inset-0 select-none">
+      {canEdit ? null : <Person feet={feet} height={feet.y - crown.y} wide={wide} />}
       <svg aria-hidden className="absolute inset-0 h-full w-full" stroke="var(--color-measure)" fill="none">
-        {sections.map((s, i) => line(at(s.x, -near), at(s.x + s.w, -near), `w${i}`, editable && i === active ? 2.5 : 1.25))}
+        {sections.map((s, i) => (few && !(editable && i === active)) ? null : line(at(s.x, -near), at(s.x + s.w, -near), `w${i}`, editable && i === active ? 2.5 : 1.25))}
         {line(...outer.width, "W", 1.5)}
         {line(...outer.height, "H", 1.5)}
         {canEdit ? null : line(...deep, "D", 1.5)}
@@ -180,11 +191,11 @@ export function Overlay({ stageRef, build, design, editable: canEdit, wide, sect
             className={cx("display absolute -translate-y-1/2 rounded-sm bg-paper px-1.5 py-0.5 tabular-nums text-measure", wide ? "text-lg" : "text-sm")}
             style={{ left: at(h.x, h.from).x + 5, top: (at(h.x, h.from).y + at(h.x, h.to).y) / 2 }}
           >
-            {h.to - h.from}
+            {formatNumber(h.to - h.from)}
           </span>
         ))}
-        {sections.map((s, i) =>
-          label(at(s.x, -near), at(s.x + s.w, -near), s.w, `s${i}`, cx(small, editable && i === active ? "bg-measure text-white" : "bg-paper text-measure")),
+        {sections.map((s, i) => (few && !(editable && i === active)) ? null :
+          label(at(s.x, -near), at(s.x + s.w, -near), s.w, `s${i}`, cx(!wide && s.w < mm(28) ? "px-0.5! text-sm" : small, editable && i === active ? "bg-measure text-white" : "bg-paper text-measure")),
         )}
       </div>
 

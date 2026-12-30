@@ -1,4 +1,6 @@
-import { VARIANTS, isWardrobe, variantSchema, type FurnitureSpec, type Tier, type TierSelection, type VariantIndex } from "@/lib/contracts";
+import { MATERIALS, VARIANTS, isWardrobe, variantSchema, type FurnitureSpec, type MaterialId, type Tier, type TierSelection, type VariantIndex } from "@/lib/contracts";
+import { piecesOf } from "@/features/viewer3d/pieces";
+import { specForSelection } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { buildOf } from "./edit";
 
@@ -63,3 +65,16 @@ const lookKey = (tier: Tier, variant: VariantIndex) => {
   const { body, front, worktop } = VARIANTS[tier][variant];
   return [body, front, worktop].join();
 };
+
+const FRONTS: string[] = ["door", "drawer-front"];
+
+/** What the piece looks like in this variant: the material seen most from the front, and that of the body where it is another one. */
+export function surfacesOf(spec: FurnitureSpec, selection: TierSelection): { front: MaterialId; body: MaterialId | null; doors: boolean } {
+  const { body } = VARIANTS[selection.tier][selection.variant];
+  const pieces = piecesOf(buildOf(specForSelection(spec, selection)), selection);
+  const area = new Map<MaterialId, number>();
+  for (const { part, finish } of pieces)
+    if (FRONTS.includes(part.name) && finish in MATERIALS) area.set(finish as MaterialId, (area.get(finish as MaterialId) ?? 0) + part.w * part.h);
+  const [front = body] = [...area].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  return { front, body: front === body ? null : body, doors: pieces.some(({ part }) => part.name === "door") };
+}

@@ -32,7 +32,7 @@ test("the comparison has the constructor's own sizes and prices, drawn at one sc
     await page.getByRole("link", { name: "Konstruktorda ochish", exact: true }).click();
     await expect(page).toHaveURL(/\/konstruktor\/shkaf/);
     await expect.poll(async () => amountIn(await page.getByTestId("total").innerText()), { timeout: 20_000 }).toBe(prices[i]);
-    await expect(page.getByRole("textbox", { name: "Eni, mm", exact: true })).toHaveValue(width);
+    await expect(page.getByRole("textbox", { name: "Eni, mm", exact: true })).toHaveValue(new RegExp(`^${width.replace(/(?=\d{3}$)/, "\\s")}$`));
     await page.goto("/hisobim");
     for (const other of ["Yotoqxona shkafi", "Yashil variant"]) await page.getByRole("checkbox", { name: new RegExp(`^${other}`) }).check();
   }
