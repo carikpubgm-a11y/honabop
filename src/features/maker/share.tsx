@@ -119,11 +119,11 @@ function Poster({ link, name, slug, site: { accent, headline, logo, samples: cho
             {headline ? <p className="mt-[2.5cqw] text-[5cqw] leading-tight">{headline}</p> : null}
             <Row slugs={chosen} />
           </div>
-          <div className="grid grid-cols-[43cqw_minmax(0,1fr)] items-center gap-[4cqw] py-[3cqw] pl-[3cqw] pr-[7cqw] text-graphite">
+          <div className="grid grid-cols-[43cqw_minmax(0,1fr)] items-start gap-[4cqw] py-[3cqw] pl-[3cqw] pr-[7cqw] text-graphite">
             <div className="aspect-square">
               {url ? <Image src={url} alt={text.qrAlt(link)} width={QR_PIXELS} height={QR_PIXELS} unoptimized className="size-full" /> : null}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 pt-[3.6cqw]">
               <p className="text-[4.6cqw] font-semibold leading-[1.2]">{text.qrText}</p>
               <p className="mt-[3cqw] text-[3.4cqw] leading-tight">
                 <Address link={link} />
@@ -212,7 +212,7 @@ function Profile() {
     });
   };
   return (
-    <form onSubmit={submit} className="grid max-w-2xl gap-5 sm:grid-cols-2">
+    <form onSubmit={submit} className="grid max-w-3xl gap-5 sm:grid-cols-2">
       <TextField label={text.name} hint={text.nameHint} autoComplete="organization" maxLength={80} required {...field("name")} />
       <TextField label={text.slug} hint={text.slugHint} autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={40} required {...field("slug")} />
       <TextField label={text.phone} hint={text.phoneHint} type="tel" autoComplete="tel" {...field("phone")} />

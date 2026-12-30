@@ -70,7 +70,7 @@ export function MakerPrices() {
         <div className="lg:col-start-2 lg:row-start-1">
           <ConfirmSwitch
             label={text.confirm}
-            hint={list.confirmed ? text.confirmOn : text.confirmOff}
+            hint={list.confirmed ? text.confirmOn : `${text.confirmOff} ${text.checkedCount(PRICE_PATHS.filter((path) => getEntry(list, path).updatedAt).length, PRICE_PATHS.length)}`}
             confirmed={list.confirmed}
             disabled={invalid}
             onChange={(on) => save((saved) => (on ? confirmPrices(saved, today) : { ...saved, confirmed: false }))}
@@ -84,6 +84,11 @@ export function MakerPrices() {
           {staleCount ? <Message tone="warning">{text.staleSummary(staleCount)}</Message> : null}
           {PRICE_GROUPS.map((group) => (
             <Section key={group.title} title={group.title} aside={group.note ? <span className="text-graphite-soft">{group.note}</span> : null}>
+              <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_10rem_10rem_7.5rem] gap-x-4 pb-1.5 text-[15px] text-graphite-soft xl:grid">
+                <span />
+                <span>{text.amount}</span>
+                <span>{text.supplier}</span>
+              </div>
               <ul>
                 {group.fields.map((field) => (
                   <PriceRow

@@ -75,7 +75,7 @@ function SiteForm({ stored, onSaved }: { stored: MakerSite | null; onSaved: (sit
       <form onSubmit={submit}>
         <div className="mt-5 flex flex-col gap-6 sm:mt-8 lg:mt-10 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] xl:gap-14">
           {/* On a phone it stays in sight while the words and the colour are being chosen. */}
-          <div className="sticky top-0 z-10 -mx-4 bg-paper px-4 py-2 sm:-mx-8 sm:px-8 xl:order-last xl:top-6 xl:mx-0 xl:self-start xl:p-0">
+          <div className="sticky top-0 z-10 -mx-4 bg-paper px-4 pb-3 pt-2 sm:-mx-8 sm:px-8 xl:order-last xl:top-6 xl:mx-0 xl:self-start xl:p-0">
             <p className="mb-2 hidden text-graphite-soft xl:block">{text.preview}</p>
             <Preview site={site} maker={maker} />
           </div>

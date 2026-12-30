@@ -11,6 +11,7 @@ import { downloadCsv, toCsv } from "./csv";
 import { formatDecimal } from "./describe";
 import { monthlyReport, monthsForChart, sumOf, type MonthRow } from "./logic/report";
 import { orderPath } from "./next-step";
+import { Furniture } from "./picture";
 import { Page, PageHeading, Price, Section } from "./pieces";
 import { isSampleOrder } from "./samples";
 import { Loading, useCabinet } from "./shell";
@@ -48,6 +49,7 @@ export function MakerReport() {
   const sum = sumOf(rows);
   const sample = orders.some(({ quote }) => quote.isSample);
   const pretend = orders.filter(isSampleOrder).length;
+  const installed = agreed.filter(({ status }) => status === "installed");
   const waiting = sumOf(monthlyReport(orders.filter(({ status }) => status === "new")));
   return (
     <>
@@ -62,7 +64,7 @@ export function MakerReport() {
           </Message>
         ) : null}
       </div>
-      <dl className="mt-6 grid border-y border-graphite lg:mt-10 lg:grid-cols-[1.3fr_1.3fr_0.6fr_0.6fr]">
+      <dl className="mt-6 grid border-y border-graphite lg:mt-10 lg:grid-cols-[1.3fr_1.3fr_0.55fr_0.75fr]">
         <Figure name={text.total} strong>
           <Price amount={sum.total} sample={sample} className={BIG} />
           {waiting.orders ? <span className="mt-2 block text-paper/80">{text.waiting(waiting.orders, formatSom(waiting.total))}</span> : null}
@@ -72,7 +74,7 @@ export function MakerReport() {
         </Figure>
         <div className="grid grid-cols-2 lg:contents">
           <Figure name={text.ordersCount}><span className={BIG}>{formatNumber(sum.orders)}</span></Figure>
-          <Figure name={text.installed}><span className={BIG}>{formatNumber(sum.installed)}</span></Figure>
+          <Figure name={text.installed}><span className={BIG}>{formatNumber(sum.installed)}</span><span className="mt-2 block text-graphite-soft">{formatSom(sumOf(monthlyReport(installed)).total)}</span></Figure>
         </div>
       </dl>
       <Page className="grid grid-cols-[minmax(0,1fr)] gap-14">
@@ -167,20 +169,24 @@ function Stages({ orders }: { orders: Order[] }) {
       {stages.map(({ status, list, total }) => (
         <li key={status} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 border-t border-line py-3 lg:grid-cols-[9rem_minmax(0,1fr)_12rem]">
           <span className={cx("display text-[1.35rem]", !list.length && "text-graphite-soft")}>{t.maker.statuses[status]}</span>
-          <span className="col-span-2 row-start-2 grid gap-1.5 lg:col-span-1 lg:row-start-auto">
-            {list.length ? <span aria-hidden className="block h-5 rounded-r-[4px] bg-graphite" style={{ width: `${(total / top) * 100}%` }} /> : null}
-            <span className="flex flex-wrap gap-x-3 text-[15px]">
-              {list.length ? (
-                list.slice(0, 6).map(({ id, number }) => (
-                  <Link key={id} href={orderPath(id)} className="inline-flex min-h-9 items-center text-graphite-soft underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
-                    {number}
-                  </Link>
-                ))
-              ) : (
-                <span className="text-graphite-soft">{text.noneHere}</span>
-              )}
-              {list.length > 6 ? <span className="self-center text-graphite-soft">{text.moreHere(list.length - 6)}</span> : null}
-            </span>
+          <span className="col-span-2 row-start-2 min-w-0 lg:col-span-1 lg:row-start-auto">
+            {list.length ? (
+              <>
+                {/* The furniture itself, at one scale: the money is these pieces. */}
+                <span className="flex flex-wrap items-end gap-x-5 gap-y-2">
+                  {list.slice(0, 6).map(({ id, number, spec, selection }) => (
+                    <Link key={id} href={orderPath(id)} className="group grid justify-items-center gap-1 text-[15px] text-graphite-soft">
+                      <Furniture small spec={spec} selection={selection} scale="0.03" />
+                      <span className="underline-offset-4 group-hover:underline">{number}</span>
+                    </Link>
+                  ))}
+                  {list.length > 6 ? <span className="text-[15px] text-graphite-soft">{text.moreHere(list.length - 6)}</span> : null}
+                </span>
+                <span aria-hidden className="mt-2 block h-2.5 rounded-r-[4px] bg-graphite" style={{ width: `${(total / top) * 100}%` }} />
+              </>
+            ) : (
+              <span className="text-[15px] text-graphite-soft">{text.noneHere}</span>
+            )}
           </span>
           <span className={cx("whitespace-nowrap text-right tabular-nums", list.length ? "text-lg font-semibold" : "text-graphite-soft")}>{list.length ? formatSom(total) : "0"}</span>
         </li>
