@@ -1,4 +1,14 @@
-import { hardwareRulesSchema, type HardwareRules, type Interior, type SectionKind, type WardrobeSpec } from "@/lib/contracts";
+import {
+  KIND_LIMITS,
+  hardwareRulesSchema,
+  type FurnitureKind,
+  type HardwareRules,
+  type Interior,
+  type KitchenSpec,
+  type SectionKind,
+  type SpecOf,
+  type WardrobeSpec,
+} from "@/lib/contracts";
 
 /** Seeded generators shared by the engine tests. */
 export function seeded(seed: number) {
@@ -89,5 +99,79 @@ export function anyInterior({ int, next }: Random, { width, height, sections }: 
     ...(next() < 0.7 && { widths }),
     ...(next() < 0.7 && { shelves: sections.map((kind) => (next() < 0.3 ? null : kind === "drawers" ? heights().filter((y) => y > 700) : heights())) }),
     ...(next() < 0.5 && { drawers: sections.map(() => (next() < 0.5 ? null : int(1, 5))) }),
+  };
+}
+
+const list = <T>(random: Random, min: number, max: number, from: readonly T[]): T[] =>
+  Array.from({ length: random.int(min, max) }, () => from[random.int(0, from.length - 1)]!);
+
+/** Any order of a kind inside its limits, possible or not. */
+export const ANY_ORDER = {
+  wardrobe: anySpec,
+  chest: (r) => ({
+    kind: "chest", ...outer(r, "chest"), columns: list(r, 1, 4, ["drawers", "drawers", "door", "open"]), rows: r.int(1, 6), base: pick(r, ["plinth", "legs"]),
+  }),
+  bookcase: (r) => ({
+    kind: "bookcase", ...outer(r, "bookcase"), columns: r.int(1, 8), rows: r.int(2, 8), closedRows: r.int(0, 3), base: pick(r, ["plinth", "legs"]),
+  }),
+  "walk-in": (r) => ({ kind: "walk-in", ...outer(r, "walk-in"), sections: list(r, 1, 8, KINDS) }),
+  desk: (r) => ({
+    kind: "desk", ...outer(r, "desk"), left: pick(r, ["panel", "drawers", "shelves"]), right: pick(r, ["panel", "drawers", "shelves"]), hutch: r.next() < 0.4,
+  }),
+  tv: (r) => {
+    const size = outer(r, "tv");
+    const upper = pick(r, ["none", "shelf", "cabinets"] as const);
+    const lowHeight = r.int(250, 700);
+    return {
+      kind: "tv", ...size, lowHeight, columns: list(r, 2, 6, ["drawer", "door", "open"]), upper, base: pick(r, ["plinth", "legs", "wall"]),
+      height: upper === "none" && r.next() < 0.95 ? lowHeight : size.height,
+      screen: r.next() < 0.4 ? 0 : r.int(24, 98),
+    };
+  },
+  kitchen: (r) => {
+    const size = outer(r, "kitchen");
+    const counterHeight = r.int(800, 950);
+    const lower: KitchenSpec["lower"] = fill(r, size.width, ["door", "drawers", "sink", "hob", "oven", "dishwasher"] as const);
+    // The second sink or oven is mostly turned into a cupboard, so that most orders make sense.
+    const once = new Set<string>();
+    for (const m of lower) {
+      if (m.type === "door" || m.type === "drawers") continue;
+      if (once.has(m.type) && r.next() < 0.97) m.type = "door";
+      once.add(m.type);
+    }
+    const low = r.next() < 0.2;
+    return {
+      kind: "kitchen", ...size, counterHeight, lower, upperDepth: r.int(280, 380),
+      upper: low ? [] : fill(r, size.width, ["door", "door", "open", "hood"] as const),
+      height: low ? counterHeight : r.next() < 0.9 ? r.int(counterHeight + 960, 2700) : size.height,
+    };
+  },
+} satisfies { [K in FurnitureKind]: (random: Random) => SpecOf<K> };
+
+/** Modules that add up to `width`, mostly of the widths that appliances need. */
+function fill<T extends string>(random: Random, width: number, types: readonly T[]): { type: T; width: number }[] {
+  const row: { type: T; width: number }[] = [];
+  let rest = width;
+  while (rest > 0 && row.length < 10) {
+    const type = pick(random, types);
+    const fixed = type === "oven" || type === "dishwasher" ? (type === "dishwasher" && row.length === 0 ? 616 : 600) : random.int(150, 1000);
+    const w = rest - fixed < 150 ? rest : fixed;
+    row.push({ type, width: Math.min(1000, w) });
+    rest -= Math.min(1000, w);
+  }
+  return row;
+}
+
+function pick<T>(random: Random, from: readonly T[]): T {
+  return from[random.int(0, from.length - 1)]!;
+}
+
+function outer(random: Random, kind: keyof typeof KIND_LIMITS) {
+  const { width, height, depth } = KIND_LIMITS[kind];
+  return {
+    width: random.int(width.min, width.max),
+    height: random.int(height.min, height.max),
+    depth: random.int(depth.min, depth.max),
+    mount: pick(random, ["freestanding", "wall-to-wall"] as const),
   };
 }

@@ -593,8 +593,10 @@ class Fastener {
   private handle({ front, inner, y }: Extract<Fixing, { kind: "handle" }>) {
     const f = this.get(front);
     const behind = inner && this.get(inner);
-    const upright = front.role === "door";
-    const x = !upright ? front.x + Math.round(front.w / 2) : front.hinge === "right" ? f.lo[0] + HANDLE.edge : f.hi[0] - HANDLE.edge;
+    // On a low door the handle lies flat, at the same corner.
+    const upright = front.role === "door" && front.h >= HANDLE.length + 24;
+    const inset = upright ? HANDLE.edge : HANDLE.length / 2 + 20;
+    const x = front.role !== "door" ? front.x + Math.round(front.w / 2) : front.hinge === "right" ? f.lo[0] + inset : f.hi[0] - inset;
     const low = behind ? behind.lo[1] + EDGE : f.lo[1] + (upright ? HANDLE.length / 2 + 4 : EDGE);
     const high = behind ? behind.hi[1] - EDGE : f.hi[1] - (upright ? HANDLE.length / 2 + 4 : EDGE);
     const target = y ?? (upright ? HANDLE.level : front.y + front.h / 2);
@@ -680,7 +682,8 @@ class Fastener {
     if (!hung && b.hi[1] < fromHeightMm) return;
     const half = BRACKET.width / 2;
     const end = Math.min(80, part.w / 4);
-    const count = Math.max(min, Math.ceil((part.w - 2 * end) / maxStepMm) + 1);
+    // A narrow cupboard takes no more than one per 90 mm, whatever the rule asks for.
+    const count = Math.min(Math.max(min, Math.ceil((part.w - 2 * end) / maxStepMm) + 1), Math.max(2, Math.floor(part.w / 90)));
     const inWall = Math.ceil(screwsPerBracket / 2);
     const row = (n: number) => (n === 1 ? [0] : spread(-14, 14, n));
     // The angle stands on the inside of the HDF back, its wall screw goes through it.
