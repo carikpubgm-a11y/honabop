@@ -8,11 +8,13 @@ import {
   type RoomInput,
   KIND_LIMITS,
   kindOf,
+  type FurnitureKind,
   type FurnitureSpec,
   type WardrobeSpec,
 } from "@/lib/contracts";
 import { formatMm } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { HUTCH } from "./kinds/desk";
 
 const text = t.engine.issues;
 const names = t.engine.sizeNames;
@@ -30,16 +32,20 @@ function tiltHeight(ceiling: number, depth: number): number {
   return height;
 }
 
+/** Put together on the floor and then raised. The others are put together standing, or hang in parts. */
+const ASSEMBLED_LYING = new Set<FurnitureKind>(["wardrobe", "walk-in", "chest", "bookcase"]);
+
 /** What the place leaves for the wardrobe, before the production limits. */
-function available(room: RoomInput, { mount, depth }: Pick<WardrobeSpec, "mount" | "depth">) {
+function available(room: RoomInput, { mount, depth }: Pick<WardrobeSpec, "mount" | "depth">, kind: FurnitureKind = "wardrobe", over = 0) {
   const freestanding = mount === "freestanding";
   const clearance = freestanding ? 2 * SIDE_CLEARANCE_MM : 0;
   const place = Math.min(...room.heights);
-  const tilt = freestanding ? tiltHeight(room.ceiling, depth) : Infinity;
+  const tilt = freestanding && ASSEMBLED_LYING.has(kind) ? tiltHeight(room.ceiling, depth) : Infinity;
   const height = Math.min(place, room.ceiling, tilt);
+  // `over`: what stands on the furniture and is not part of its height.
   return {
     width: Math.min(...room.widths) - clearance,
-    height,
+    height: height - over,
     depth: room.depth,
     clearance,
     heightLimitedBy: height === place ? "place" : height === tilt ? "tilt" : "ceiling",
@@ -77,14 +83,14 @@ export function checkFit(room: RoomInput, spec: FurnitureSpec): { errors: Issue[
   if (errors.length > 0) return { errors, warnings: [] };
   if (!spec) return { errors: [{ code: "not-integer", ...text.invalidSpec }], warnings: [] };
 
-  const max = available(room, spec);
   const kind = kindOf(spec);
+  const max = available(room, spec, kind, spec.kind === "desk" && spec.hutch ? HUTCH.height : 0);
   const limits = kind === "wardrobe" ? LIMITS : KIND_LIMITS[kind];
   for (const field of ["width", "height", "depth"] satisfies SizeField[]) {
     if (spec[field] <= max[field] && max[field] >= limits[field].min) continue;
     errors.push(
       field === "height" && max.heightLimitedBy === "tilt"
-        ? tiltIssue(max.height)
+        ? tiltIssue(max.height, limits.height.min)
         : max[field] < limits[field].min
           ? tooSmallIssue(field, max, limits[field].min)
           : tooBigIssue(field, max),
@@ -109,12 +115,12 @@ export function checkFit(room: RoomInput, spec: FurnitureSpec): { errors: Issue[
   return { errors, warnings };
 }
 
-function tiltIssue(height: number): Issue {
+function tiltIssue(height: number, least: number): Issue {
   return {
     code: "cannot-tilt",
     field: "height",
     message: text.cannotTilt.message,
-    fix: height >= LIMITS.height.min ? text.cannotTilt.fix(formatMm(height)) : text.cannotTilt.fixDepth,
+    fix: height >= least ? text.cannotTilt.fix(formatMm(height)) : text.cannotTilt.fixDepth,
   };
 }
 
