@@ -64,7 +64,7 @@ const VIEWS: Record<RoomView, { yaw: number; pitch: number }> = {
 };
 /** The sun, as a direction from the room towards it. */
 const SUN = new Vector3(-0.8, 0.56, 0.36).normalize();
-const SUN_SPREAD = 0.018;
+const SUN_SPREAD = 0.045;
 
 /** Halton numbers: evenly spread samples without a pattern. */
 function halton(index: number, base: number) {
