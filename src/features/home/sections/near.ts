@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 /** true once the visitor has come within a screen of the element. */
 export function useNear(ref: RefObject<HTMLElement | null>): boolean {
@@ -19,16 +19,3 @@ export function useNear(ref: RefObject<HTMLElement | null>): boolean {
   }, [ref]);
   return near;
 }
-
-const WIDE = "(min-width: 1024px) and (pointer: fine)";
-/** A mouse and room for it. */
-export const useWide = () =>
-  useSyncExternalStore(
-    (changed) => {
-      const query = matchMedia(WIDE);
-      query.addEventListener("change", changed);
-      return () => query.removeEventListener("change", changed);
-    },
-    () => matchMedia(WIDE).matches,
-    () => false,
-  );

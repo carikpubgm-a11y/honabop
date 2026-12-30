@@ -2,13 +2,16 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { findRender } from "@/content/renders";
+import { LIMITS } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
-import { boards } from "./sections/boards";
 import { kindItems } from "./sections/pictures";
 import { cameraAt, FRAME } from "./story/camera";
 import { storyDrawing } from "./story/drawing";
 import { APART_FRAMES, DOOR_FRAMES, frameOrder, framePath, STILLS, tallId } from "./story/files";
 import { allFrames } from "./story/frames";
+import { liveFrames } from "./live/scene";
+import { MAX, pictureOf, SIZE, sizeLine, STEP, WIDTHS } from "./live/view";
+import { boards } from "./sections/boards";
 import { firstHit, labelsOf, placed, storyParts } from "./story/labels";
 import { layersOf } from "./story/player";
 import { apartScene, homeScene, storyBuild, storyPlan } from "./story/scenes";
@@ -123,6 +126,26 @@ describe("sizes beside the pieces", () => {
     const labels = labelsOf(shape);
     for (const [i, a] of labels.entries())
       for (const b of labels.slice(i + 1)) expect(Math.abs(a.x - b.x) > w || Math.abs(a.y - b.y) > h, `${a.name} and ${b.name}`).toBe(true);
+  });
+});
+
+describe("the wardrobe to try", () => {
+  it("has a picture of every width with every surface", () => {
+    expect(MAX).toBe(LIMITS.width.max - (LIMITS.width.max % STEP));
+    const pictures = WIDTHS.flatMap((width) => boards.map(({ id }) => pictureOf(id, width)));
+    expect(pictures.filter((name) => !existsSync(file(name)))).toEqual([]);
+    expect(liveFrames().map(({ id }) => `/hero/eni/${id.replace("eni-", "")}.webp`).toSorted()).toEqual(pictures.toSorted());
+  });
+  it("is whole in the picture with the line of its width, also where a phone or a narrow window cuts it", () => {
+    for (const width of WIDTHS) {
+      const { from, to, feet } = sizeLine(width);
+      for (const { x, y } of [from, to, ...feet]) {
+        expect(x / SIZE.width).toBeGreaterThan(0.12);
+        expect(x / SIZE.width).toBeLessThan(0.88);
+        expect(y / SIZE.height).toBeGreaterThan(0.1);
+      }
+      expect(from.x).toBeLessThan(to.x);
+    }
   });
 });
 

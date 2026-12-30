@@ -23,10 +23,10 @@ Bitta kamera yo'li (`story/camera.ts`): kamera doim gorizontal, tik chiziqlar ti
 
 ## 5. Bo'limlar, har biri boshqa tuzilishda
 1. Hikoya: to'liq ekran, xona → terrakota → xona. Birinchi ekranda shkafning eni va bo'yi chizig'i, pastda 7 tur havolasi. Balandligi 360 svh, telefonda 300 svh, istalgan payt "Oʻtkazib yuborish".
-2. Mebel turlari: 7 turning hammasi rasm va eng past narxi bilan, har xil o'lchamli mozaika.
-3. Jonli bo'lak: chapda 3D xona, o'ngda chizg'ich, olti yuza va narx, hammasi bitta ekranda. Telefonda 3D va narx tepada turadi, chizg'ich surilganda ikkalasi ko'rinib o'zgaradi.
-4. Tayyor loyihalar: to'rt xona, bitta katta rasm. Nomlar rasm yonida (telefonda ostida), mebel hech qachon kesilmaydi.
-5. Buyurtma qanday bo'ladi: bitta chiziq ustida to'rt qadam. Bo'sh joy rasmi, o'lchamli old ko'rinish va narx, eshiklar kesish listi, tayyor xona rasmi. 2 va 3-qadam hikoyadagi shkafdan hisoblanadi.
+2. Mebel turlari: 7 turning hammasi har xil o'lchamli mozaikada. Eni va narxi aynan rasmdagi mebelniki, havola ham o'sha mebelni ochadi.
+3. Enini o'zgartirib ko'rish: chapda xonadagi shkaf, o'ngda chizg'ich, olti yuza va narx, hammasi bitta ekranda. Telefonda rasm va narx tepada turadi, chizg'ich surilganda ikkalasi ko'rinib o'zgaradi. **Rasm jonli 3D emas, oldindan chizilgan**: 20 ta en (800 dan 2 700 mm gacha, har 100 mm) × 6 ta yuza = 120 kadr. Soni, narxi va muddati har surishda dvigatelda hisoblanadi. Nega: jonli 3D sahifadagi boshqa rasmlardan ancha past ko'rinardi va to'rt aylanishda bahoni tushirdi. Aylantirib ko'rish konstruktorda qoladi, tugma aynan shu shkafni ochadi.
+4. Buyurtma qanday bo'ladi: bitta chiziq ustida to'rt teng qadam (telefonda ikkitadan). 1 va 4-qadam **bitta xonaning bitta burchagi**: avval bo'sh devor, ustida shkaf turadigan joy va o'lchami, oxirida o'sha joyda shkaf. O'lcham chizig'i kadr kamerasidan hisoblanadi. 2 va 3-qadam ham shu shkafdan: narx va kesish listi.
+5. Tayyor loyihalar: to'rt xona, bitta katta rasm. Nomlar rasm yonida (telefonda ostida), mebel hech qachon kesilmaydi.
 6. Ustalar: to'q fonda chizma, jadval va kesish listi bitta raqamlash bilan. Telefonda chizma ikki qavat: korpus, ostida eshiklar, bitta masshtabda, 17 raqamning hammasi ko'rinadi (doira 25 px). Ro'yxatda eshik raqami bosilsa, korpus o'rniga eshiklar chiqadi.
 7. Savollar, keyin oxirgi tugma va yana bitta tayyor xona rasmi.
 
@@ -53,7 +53,9 @@ Bitta kamera yo'li (`story/camera.ts`): kamera doim gorizontal, tik chiziqlar ti
 | `story/labels.ts` | Detal belgisi qayerga tegishini kameradan hisoblaydi |
 | `scripts/home-render.py` | Render skripti, lampasi to'rt barobar katta: oq detallarda iflos soya qolmaydi |
 | `sections/cutting.ts` | Kesish rejasi: ustalar bo'limi va 3-qadam uchun bitta manba |
-| `scripts/home-frames.ts` → `scripts/home-web.py` | Kadrlarni chizish, keyin `public/hero` va `bosh-*` rasmlarga aylantirish |
+| `live/view.ts`, `live/scene.ts` | Enini o'zgartirish bo'lagi: enlar, kamera, o'lcham chizig'i va 120 kadr sahnasi bitta manbadan |
+| `scripts/home-place.py` | Hikoyadagi xona mebelsiz: 1-qadam rasmi (`bosh-5-joy`) |
+| `scripts/home-frames.ts` → `scripts/home-web.py` | Kadrlarni chizish, keyin `public/hero`, `public/hero/eni` va `bosh-*` rasmlarga aylantirish |
 | `scripts/home-drawing.ts` | Raqamlangan chizma, `public/hero/chizma.svg` |
 
 Kadr yoki shkaf o'zgarsa: `npx tsx scripts/home-frames.ts && scripts/render/.cache/venv/bin/python scripts/home-web.py scripts/render/.cache/home && npx tsx scripts/home-drawing.ts`.
@@ -64,11 +66,13 @@ Eski testlar divan sahnasini tekshirardi. Ma'nosi saqlandi, faqat nishon almashd
 | Test | Oldin | Endi | Nega |
 |---|---|---|---|
 | Orqaga skroll aynan o'sha rasm | 3 nuqta, WebGL canvas | **9 nuqta**, kadrlar canvas'i | Topshiriq 9 nuqta so'raydi |
-| Hikoya sarlavhalari va tugma nomi | "Bitta shkaf, N ta detal", "Shkaf yigʻish" | "Siz faqat oʻlcham kiritasiz", "Mebel yigʻish" | Matn namunalar ro'yxati bo'yicha o'zgardi |
+| Hikoya sarlavhalari va tugma nomi | "Bitta shkaf, N ta detal", "Shkaf yigʻish" | "Siz tanlaysiz, dastur hisoblaydi", "Mebel yigʻish" | Matn namunalar ro'yxati bo'yicha o'zgardi |
 | Yangi | | Hikoya 3,6 ekrandan qisqa, matnsiz uzoq joyi yo'q, "Oʻtkazib yuborish" ishlaydi; birinchi ekranda 7 tur havolasi, pastda 7 rasm va narx; yuza tanlansa narx o'zgaradi; tayyor loyiha nomi klaviatura bilan tanlansa rasm, narx va tugma manzili o'zgaradi; chizmada 1 dan 17 gacha raqamning hammasi telefonda ham ko'rinadi | Namunalar ro'yxati |
 | Matnlar ikkitasi birga ko'rinmaydi | bor | o'zgarmadi, canvas'ni yashirish olib tashlandi | Kadrlar yengil |
 | Harakatsiz rejim: 4 ta rasm | `[data-copy] img` | `[data-scene] img`, yangi sarlavhalar | Rasm endi matn ichida emas, ostida |
-| WebGL'siz: 4 ta statik rasm | WebGL'siz hikoya to'xtardi | Kadrlar kelmasa 4 ta rasm (yangi test). WebGL'siz hikoya to'liq ishlaydi, jonli bo'lak tekis chizma bo'ladi | Hikoyaga WebGL kerak emas |
+| WebGL'siz: 4 ta statik rasm | WebGL'siz hikoya to'xtardi | Kadrlar kelmasa 4 ta rasm (yangi test). WebGL'siz butun sahifa bir xil ishlaydi: enini o'zgartirish bo'lagi ham rasm | Sahifada WebGL qolmadi |
+| Belgi va jadval | Bitta nom bitta raqam | Eshik belgisi 16 va 17 ni birga aytadi, soni va eni ikkalasidan yig'iladi | Eshiklar enida 1 mm farq bor |
+| Yangi | | Har en va yuzaning rasmi bor; o'lcham chizig'i eng tor va eng keng shkafda ham rasm ichida | 120 kadr |
 | `/demo` WebGL'siz old ko'rinish | bor | o'zgarmadi | |
 | Yangi | | JavaScript'siz 4 ta rasm; birinchi harakatgacha kadr so'ralmaydi | Topshiriq |
 | `hero.test.ts` divan modeli va GLB | o'lcham, yuzalar yo'nalishi | O'chirildi: model yo'q. O'rnida `home.test.ts`: har kadrda detal va mahkamlagich soni ro'yxatga teng, belgi ko'rinib turgan detalga tegadi, chizma dvigatelniki bilan bir xil | Divan olib tashlandi |
@@ -80,6 +84,20 @@ Belgi testi qattiqlashdi: endi kameradan chizilgan nur belgining uchidan (va atr
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 8 | 7 | 7 | 7 | 6 | 8 | 7 | 7,1 | O'tmadi: xira vint matn ortida |
 | 2 | 8 | 7 | 8 | 7 | 7 | 9 | 7 | 7,6 | O'tmadi: sarlavha qatorlari tegib qolgan, jonli 3D'da "3D tasvir" yo'q |
+| 3 | 8 | 7 | 8 | 7 | 7 | 8 | 7 | 7,4 | O'tmadi |
+| 4 | 8 | 7 | 8 | 8 | 7 | 8 | 7 | 7,57 | O'tmadi |
+| 5 | 8 | 8 | 8 | 8 | 7 | 8 | 7 | 7,7 | O'tmadi |
+| 6 | 8 | 8 | 8 | 8 | 7 | 8 | 8 | 7,86 | O'tmadi |
+| 7 | 8 | 8 | 8 | 7 | 7 | 8 | 8 | 7,7 | O'tmadi |
+| 8 | 8 | 8 | 8 | 7 | 7 | 8 | 7 | 7,57 | O'tmadi |
+| 9 | 8 | 7,5 | 8 | 8 | 7 | 8,5 | 8 | 7,86 | O'tmadi: matn qaysi shkaf haqida ekani noaniq, eshik belgisiz, jonli 3D past |
+| 10 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | 7,86 | O'tmadi: faqat jonli 3D sifati |
+
+Har aylanishni sahifani birinchi marta ko'rgan alohida tanqidchi baholadi, shuning uchun bir xil joyga ham har xil baho tushgan.
 
 **1-aylanishdan keyin:** vintlar matndan uzoqlashdi, ikki xil eshik bitta belgida, jonli bo'lak sarlavhasi pardadan pastga tushdi, chizmadagi ortiqcha chiziqlar o'chdi, telefonda jadval yig'iladi, materiallar rasm bilan, namunalar ikki notekis ustunda.
 **2-aylanishdan keyin:** ochiq shkafda chap juft eshik ochiladi (o'rtadagi eshik deraza yorug'ini to'sib, yopiq eshiklarni qoraytirardi), belgilar detal o'rtasiga tegadi, qator oralig'i kattalashdi, jonli bo'lakka belgi qo'yildi, telefonda yetti turning nomi birdan ko'rinadi, materiallarda byudjet darajasi yozildi, namunalar chetlari to'rga tushdi.
+
+**3 dan 8-aylanishgacha:** oq detallarda dog'siz yumshoq yorug'lik; xonalar bitta katta rasmda, nomlari yonida; chizg'ich, yuza va narx bitta ekranda; telefonda chizmaning 17 raqami; qadamlar bitta shkaf haqida; turlar narxi rasmdagi mebelniki, eni yonida; qadamlar tayyor loyihalardan oldinga o'tdi.
+**9-aylanishdan keyin:** 1-qadam va 4-qadam bitta xonaning oldingi va keyingi holati; eshiklarga raqam, soni va o'lchami; ustalar matnida shkaf o'lchami bilan aytiladi; "Tokchadagi shkaf" nomi "Devordan devorga" bo'ldi (tokcha bu sahifada polka degani).
+**10-aylanishdan keyin:** jonli 3D o'rniga 120 ta chizilgan kadr; to'rt qadam teng enli, 3-qadamda "Kesish listi" yozuvi; narx hamma joyda bir xil yoziladi; turlar nomida o'q; ikkinchi sarlavha keng ustunda.

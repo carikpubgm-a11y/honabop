@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { liveFrames } from "../src/features/home/live/scene";
 import { allFrames } from "../src/features/home/story/frames";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -33,7 +34,7 @@ mkdirSync(path.join(cache, "draft"), { recursive: true });
 run("textures.py");
 // The pictures that also stand alone come first.
 const first = /home-(0|4|place)$|apart-(0|24|47)$/;
-const frames = allFrames().sort((a, b) => Number(first.test(b.id)) - Number(first.test(a.id)));
+const frames = [...allFrames().sort((a, b) => Number(first.test(b.id)) - Number(first.test(a.id))), ...liveFrames()];
 for (const { id, scene } of frames) {
   if (words.length > 0 && !words.includes(id) && !words.some((word) => word.endsWith("*") && id.startsWith(word.slice(0, -1)))) continue;
   const json = JSON.stringify(scene());

@@ -4,7 +4,7 @@ import { faceOf } from "@/features/katalog/faces";
 import type { FurnitureKind } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { buildFurniture, quote, samplePriceList, specForSelection } from "@/lib/engine";
-import { formatMm } from "@/lib/format";
+import { formatMm, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { designPath } from "@/lib/share";
 import { kindItems } from "./pictures";
@@ -45,11 +45,16 @@ export function Kinds() {
                     <RenderImage id={render} alt="" sizes={sizes} cover className={cx("!absolute inset-0 transition-transform duration-700 ease-out-soft motion-safe:group-hover:scale-[1.03]", small && "max-lg:[&_figcaption]:hidden")} />
                   </span>
                   <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <span className="display text-[1.75rem] decoration-2 underline-offset-4 group-hover:underline lg:text-[2rem]">{name}</span>
+                    <span className="display text-[1.75rem] decoration-2 underline-offset-4 group-hover:underline lg:text-[2rem]">
+                      {name}
+                      <svg aria-hidden viewBox="0 0 24 24" className="ml-2 inline-block size-[0.62em] align-[0.02em] transition-transform motion-safe:group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth={3}>
+                        <path d="M3 12h17M13 5l7 7-7 7" />
+                      </svg>
+                    </span>
                     {face && offer ? (
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="whitespace-nowrap">{text.width(formatMm(face.spec.width))}</span>
-                        <span className="whitespace-nowrap font-semibold">{text.price(offer.total)}</span>
+                        <span className="whitespace-nowrap font-semibold">{formatSom(offer.total)}</span>
                         {offer.isSample ? <SamplePriceTag /> : null}
                         {small ? <span className="text-sm lg:hidden">{t.common.render}</span> : null}
                       </span>

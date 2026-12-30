@@ -7,11 +7,10 @@ import { LiveWidth } from "./sections/LiveWidth";
 import { Makers } from "./sections/Makers";
 import { Samples } from "./sections/Samples";
 import { Steps } from "./sections/Steps";
-import s from "./home.module.css";
 
 export function HomePage() {
   return (
-    <div className={s.page}>
+    <>
       <SiteHeader floating />
       <main id="main">
         <HeroStory copies={copies} labels={labels} sizes={sizes} kinds={kinds} />
@@ -24,6 +23,6 @@ export function HomePage() {
         <Final />
       </main>
       <SiteFooter />
-    </div>
+    </>
   );
 }

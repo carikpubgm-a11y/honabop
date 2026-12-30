@@ -209,15 +209,18 @@ test.describe("without WebGL", () => {
       } as typeof original;
     });
   });
-  test("the story moves all the same and the live piece is a flat drawing", async ({ page }) => {
+  test("the story moves all the same and the piece to try is a picture", async ({ page }) => {
     await openStory(page);
     await page.getByRole("heading", { name: "Enini oʻzgartirib koʻring" }).scrollIntoViewIfNeeded();
     const live = page.locator("section", { has: page.getByRole("heading", { name: "Enini oʻzgartirib koʻring" }) });
-    await expect(live.locator("svg").first()).toBeVisible();
+    const picture = live.getByRole("img", { name: /^Eni/ });
+    await expect(picture).toHaveJSProperty("complete", true);
     const parts = live.locator("dd").first();
     const before = await parts.textContent();
     await live.getByRole("slider", { name: "Shkaf eni" }).fill("2600");
     await expect(parts).not.toHaveText(before!);
+    await expect(picture).toHaveAttribute("src", /-2600\.webp$/);
+    await expect(page.locator("canvas")).toHaveCount(1);
   });
   test("the configurator draws the front view instead", async ({ page }) => {
     await page.goto("/demo");

@@ -6,15 +6,30 @@
 }
 .stage {
   position: relative;
-  height: clamp(13rem, round(30svh, 1px), 18rem);
+  height: clamp(13rem, round(33svh, 1px), 24rem);
+  overflow: hidden;
+  container-type: size;
+}
+/* Covers its place. A low place loses floor and ceiling, a narrow one the walls beside the wardrobe. */
+.picture {
+  --w: max(100cqw, 100cqh * 1.3);
+  position: absolute;
+  width: var(--w);
+  aspect-ratio: 1.3;
+  left: calc((100cqw - var(--w)) * 0.45);
+  top: calc((100cqh - var(--w) / 1.3) * 0.7);
 }
 @media (min-width: 1024px) {
   .pin {
     position: relative;
     top: 0;
+    display: grid;
+    align-items: center;
+    container-type: inline-size;
   }
+  /* Never so narrow that the widest wardrobe is cut. */
   .stage {
-    height: 100%;
+    height: min(100%, 104cqw);
   }
 }
 @media (max-height: 540px) and (max-width: 1023px) {

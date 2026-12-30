@@ -19,7 +19,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 WIDTH = {"wide": 1600, "tall": 900}
 # The four frames that stand still between the words are looked at longest.
-QUALITY, RESTING = 82, 92
+QUALITY, RESTING, TRIED = 82, 92, 88
 STILLS = {"home-0": "bosh-1-xona", "apart-24": "bosh-2-ochilgan", "apart-47": "bosh-3-ajratilgan", "home-4": "bosh-4-xonada", "home-place": "bosh-5-joy"}
 STILL_WIDTHS = {"wide": [960, 1440, 1920], "tall": [480, 720, 900]}
 # Daylight for the room: middle tones up, black and white stay where they are.
@@ -59,6 +59,18 @@ def frame(file):
     return out.stat().st_size
 
 
+def tried(file):
+    """A wardrobe of the try-it section: public/hero/eni/<surface>-<width>.webp.
+
+    As rendered: its surface is compared with the sample beside it.
+    """
+    out = ROOT / "public/hero/eni" / f"{file.stem.removeprefix('eni-')}.webp"
+    if not out.exists() or out.stat().st_mtime <= max(file.stat().st_mtime, Path(__file__).stat().st_mtime):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        Image.open(file).convert("RGB").save(out, quality=TRIED, method=6, use_sharp_yuv=True)
+    return out.stat().st_size
+
+
 def still(file):
     shape, name = file.stem.split("-", 1)
     identity = STILLS[name] + ("-telefon" if shape == "tall" else "")
@@ -79,13 +91,14 @@ def main():
     files = sorted(file for file in folder.glob("*.png") if file.stem.split("-")[0] in WIDTH)
     with ProcessPoolExecutor() as pool:
         size = sum(pool.map(frame, files))
+        tries = list(pool.map(tried, sorted(folder.glob("eni-*.png"))))
         rows = list(pool.map(still, [file for file in files if file.stem.split("-", 1)[1] in STILLS]))
     listing = ROOT / "src/content/renders.json"
     entries = {entry["id"]: entry for entry in json.loads(listing.read_text())}
     entries.update({row["id"]: row for row in rows})
     lines = [json.dumps(entries[key], separators=(",", ":")) for key in sorted(entries)]
     listing.write_text("[\n  " + ",\n  ".join(lines) + "\n]\n")
-    print(f"{len(files)} frames, {size / 1e6:.2f} MB; {len(rows)} stills")
+    print(f"{len(files)} frames, {size / 1e6:.2f} MB; {len(rows)} stills; {len(tries)} tries, {sum(tries) / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":

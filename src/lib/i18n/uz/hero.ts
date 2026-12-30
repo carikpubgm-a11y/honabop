@@ -35,8 +35,6 @@ export const hero = {
   kinds: {
     title: "Nima yigʻamiz?",
     all: "Hamma turlar",
-    /** Of the furniture in the picture, rounded up to ten thousand. */
-    price: (som: number) => `${(Math.ceil(som / 10_000) / 100).toFixed(2).replace(/0+$/, "").replace(/\.$/, "").replace(".", ",")}\u00A0mln\u00A0soʻm`,
     width: (size: string) => `Eni ${size}`,
   },
   sample: {
@@ -47,7 +45,7 @@ export const hero = {
     lead: "Muddat",
     leadDays: (days: number) => `${days} ish kuni`,
     price: "Narx",
-    viewerLabel: (width: string) => `Eni ${width} boʻlgan shkafning 3D koʻrinishi. Sudrab aylantirsa boʻladi.`,
+    picture: (width: string, surface: string) => `Eni ${width} shkaf xonada, eshiklari: ${surface}`,
     surface: "Yuzasini tanlang",
   },
   samples: {
@@ -64,6 +62,7 @@ export const hero = {
   },
   steps: {
     title: "Buyurtma toʻrt qadamda",
+    sheet: "Kesish listi",
     items: (demo: boolean) => [
       { title: "Joyni oʻlchaysiz", about: "Eni, boʻyi va chuqurligi. Qayerdan oʻlchashni rasm bilan koʻrsatamiz." },
       { title: "Yigʻasiz va narxini koʻrasiz", about: "Ichini va yuzasini tanlaysiz. Narx har oʻzgarishda yangilanadi." },

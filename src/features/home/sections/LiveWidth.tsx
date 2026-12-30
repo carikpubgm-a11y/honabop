@@ -4,9 +4,9 @@ import { useRef } from "react";
 import { t } from "@/lib/i18n";
 import { useNear } from "./near";
 
-const Live = dynamic(() => import("./Live"), { ssr: false });
+const Live = dynamic(() => import("../live/Live"), { ssr: false });
 
-/** Reserves the place; the 3D room and the engine come only when the visitor is near. */
+/** Reserves the place; the pictures and the engine come only when the visitor is near. */
 export function LiveWidth() {
   const slot = useRef<HTMLElement>(null);
   const near = useNear(slot);

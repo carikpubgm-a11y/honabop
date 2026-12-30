@@ -28,7 +28,7 @@ export function Steps() {
           {text.title}
         </h2>
         {/* On a phone two and two: all four are seen at once. */}
-        <ol className="page-x mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:gap-x-5 md:mt-12 lg:grid-cols-[3.8fr_4fr_2.9fr_3.8fr]">
+        <ol className="page-x mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:gap-x-5 md:mt-12 lg:grid-cols-4">
           {text.items(dataMode === "demo").map(({ title, about, ...rest }, i) => (
             <li key={title}>
               <div aria-hidden className={cx("relative flex h-14 items-start border-t-2 border-graphite", i % 2 === 0 && "max-lg:-mr-4", i < 3 && "lg:-mr-5")}>
@@ -74,6 +74,7 @@ function Sawn() {
         <CutSheet upright sheet={sheet} placements={placements} parts={storyParts} color={MATERIALS[material].color} ink="#23262a" label="" />
       </div>
       <ul className="self-stretch text-sm leading-snug">
+        <li className="font-semibold">{text.sheet}</li>
         {[...names].map(([name, numbers]) => (
           <li key={name}>
             <span className="display text-base">{numbers.join(", ")}</span> {t.engine.parts[name]}

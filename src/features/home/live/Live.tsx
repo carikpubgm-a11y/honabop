@@ -1,65 +1,34 @@
 "use client";
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { ButtonLink, RenderImage, SamplePriceTag } from "@/components/ui";
-import { RoomStage, type StageHandle } from "@/features/viewer3d/room-stage";
-import { LIMITS, type Design, type SectionKind, type WardrobeSpec } from "@/lib/contracts";
+import type { Design } from "@/lib/contracts";
 import { buildWardrobe, quote, samplePriceList } from "@/lib/engine";
 import { formatMm, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { designPath } from "@/lib/share";
-import { boards } from "./boards";
-import { SizeOver } from "./SizeOver";
-import { useWide } from "./near";
+import { LivePicture } from "./LivePicture";
+import { MAX, MIN, specOf, START, STEP } from "./view";
+import { boards } from "../sections/boards";
 import s from "./live.module.css";
 
 const text = t.hero.sample;
-const MIN = 800;
-const MAX = LIMITS.width.max;
-const STEP = 20;
-const START = 1800;
-/** From the left; a wider wardrobe gets the next one. */
-const INSIDE: SectionKind[] = ["shelves", "rail", "drawers", "rail"];
-
-const specOf = (width: number): WardrobeSpec => ({
-  width,
-  height: 2300,
-  depth: 600,
-  sections: INSIDE.slice(0, Math.ceil(width / 700)),
-  doors: true,
-  mount: "freestanding",
-});
-
 /** One size to move and one surface to choose, everything else follows from the engine. */
 export default function Live({ heading }: { heading: ReactNode }) {
   const [width, setWidth] = useState(START);
-  const [board, setBoard] = useState(boards.find(({ id }) => id === "mdf-film-oak")!);
+  const [board, setBoard] = useState(boards.find(({ id }) => id === "mdf-film-matte")!);
   const { selection } = board;
-  const stage = useRef<StageHandle | null>(null);
-  const wide = useWide();
+  const [tried, setTried] = useState(false);
   const prices = useMemo(() => samplePriceList(), []);
   const spec = useMemo(() => specOf(width), [width]);
   const build = useMemo(() => buildWardrobe(spec), [spec]);
   const offer = quote(build, prices, selection);
   const design: Design = { spec, selection };
   return (
-    <div className="lg:grid lg:min-h-[max(42rem,calc(100svh-3.75rem))] lg:grid-cols-[minmax(0,1.5fr)_minmax(29rem,1fr)]">
+    <div onPointerDown={() => setTried(true)} onKeyDown={() => setTried(true)} className="lg:grid lg:min-h-[max(42rem,calc(100svh-3.75rem))] lg:grid-cols-[minmax(0,1.5fr)_minmax(29rem,1fr)]">
       <div className={s.pin}>
         <div className={s.stage}>
-        <RoomStage
-          build={build}
-          selection={selection}
-          style="light"
-          doors="open"
-          pad={wide ? PAD : PAD_PHONE}
-          // A finger on the picture must go on scrolling the page.
-          turnable={wide}
-          className="h-full"
-          handleRef={stage}
-          label={text.viewerLabel(formatMm(width))}
-        >
-          <SizeOver stage={stage} above={wide ? 110 : 300} width={width} height={spec.height} depth={spec.depth} />
-        </RoomStage>
-        <p className="pointer-events-none absolute bottom-2 right-2 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.common.render}</p>
+          <LivePicture board={board.id} width={width} tried={tried} />
+          <p className="pointer-events-none absolute bottom-2 right-2 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.common.render}</p>
         </div>
         {/* On a phone the sum stays beside the wardrobe while a finger moves its size. */}
         <p aria-hidden className="flex items-center justify-between gap-3 border-b border-line bg-paper px-5 py-2 tabular-nums md:px-8 lg:hidden">
@@ -103,10 +72,6 @@ export default function Live({ heading }: { heading: ReactNode }) {
     </div>
   );
 }
-const PAD = { x: 520, top: 330, bottom: 160 };
-/** On a small picture the size needs more air above the wardrobe. */
-const PAD_PHONE = { x: 200, top: 560, bottom: 130 };
-
 function Fact({ term, note, className, children }: { term: string; note?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <div className={className}>

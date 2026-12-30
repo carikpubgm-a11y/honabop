@@ -41,7 +41,7 @@ export const copies = [
       {dataMode === "demo" ? <p className="mt-2 text-sm lg:mt-4 lg:text-base">{text.first.demo}</p> : null}
   </div>,
   <div key="2" className={cx(box, top, s.light, "lg:justify-center lg:pt-0")}>
-    <h2 className="max-w-[16ch] text-[clamp(2.75rem,min(14vw,8svh),5.5rem)] leading-[0.95] lg:max-w-[8ch] lg:text-[clamp(3.4rem,6.4vw,7rem)] lg:max-xl:text-[3.2rem]">{text.second.title}</h2>
+    <h2 className="max-w-[16ch] text-[clamp(2.75rem,min(14vw,8svh),5.5rem)] leading-[0.95] lg:max-w-[12ch] lg:text-[clamp(3.4rem,6.4vw,7rem)] lg:max-xl:text-[3.2rem]">{text.second.title}</h2>
     <p className="mt-3 max-w-[26ch] text-lg leading-snug md:text-xl lg:mt-6 lg:max-xl:max-w-[18ch] lg:max-xl:text-lg">{text.second.text(parts)}</p>
   </div>,
   <div key="3" className={cx(box, top, s.light, "lg:pt-[clamp(5rem,24svh-4.5rem,9.5rem)]")}>
