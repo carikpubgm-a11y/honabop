@@ -3,9 +3,9 @@ import { samples } from "@/content/samples";
 import { DEFAULT_HARDWARE_RULES, type Order } from "@/lib/contracts";
 import { specForSelection } from "@/lib/engine";
 import { explode } from "@/lib/explode";
-import { titleLine } from "@/lib/drawing";
-import { GROUPS, PAGE_MM, documentInfo, documentPieces, generalDrawing, packPages, pagesOf, partPages, rulesConfirmed } from "./documents-list";
-import { rulesOfOrder, sheetsOf, workOf } from "./order-work";
+import { titleLine, variantsOf } from "@/lib/drawing";
+import { GROUPS, HALF_MM, PAGE_MM, documentInfo, documentPieces, generalDrawing, inPairs, packPages, pagesOf, partPages, rulesConfirmed } from "./documents-list";
+import { drawingInput, rulesOfOrder, sheetsOf, workOf } from "./order-work";
 import { partsCsv } from "./parts";
 import { hardwareRows } from "./parts-table";
 import { buildForSelection } from "@/lib/engine/material";
@@ -48,7 +48,7 @@ describe.each(samples.map((sample) => [sample.slug, sample] as const))("%s", (_,
     expect(Object.keys(explode(work.build).moves)).toHaveLength(work.build.parts.length + work.fasteners);
   });
 
-  const pieces = documentPieces(work, order).flatMap(({ make }) => make());
+  const pieces = inPairs(documentPieces(work, order).flatMap(({ make }) => make()));
 
   it("puts every drawing on a page once, by number, and never over the edge of the paper", () => {
     const pages = packPages(pieces);
@@ -62,23 +62,34 @@ describe.each(samples.map((sample) => [sample.slug, sample] as const))("%s", (_,
     for (const group of GROUPS) expect(packPages(pieces.filter((piece) => piece.group === group)).flat()).toHaveLength(pieces.filter((piece) => piece.group === group).length);
   });
 
-  it("keeps the sheets of one part together and in their order, and lists every page of it", () => {
+  it("keeps the drawings of one part together and in their order, and lists every page of it", () => {
     const pages = packPages(pieces);
     const where = pagesOf(pages, 2);
-    const byNo = new Map<number, { index: number; page: number }[]>();
-    pages.forEach((page, i) => page.forEach(({ key, group, drawing, nos }) => {
-      if (group === "parts" && drawing) byNo.set(nos![0]!, [...(byNo.get(nos![0]!) ?? []), { index: Number(key.split("-")[2] ?? 1), page: i + 3 }]);
-    }));
-    for (const [no, sheets] of byNo) {
-      expect(sheets.map(({ index }) => index), `${no}`).toEqual(sheets.map((_, i) => i + 1));
-      const [from, to] = [sheets[0]!.page, sheets.at(-1)!.page];
+    const byNo = new Map<number, { names: string; page: number }[]>();
+    pages.forEach((page, i) => page.forEach(({ patterns = [] }) => patterns.forEach(({ no, names }) => byNo.set(no, [...(byNo.get(no) ?? []), { names, page: i + 3 }]))));
+    const input = drawingInput(work, selection);
+    for (const [no, own] of byNo) {
+      // 2a, 2b, 2c: every way of drilling, once.
+      const all = variantsOf(input, input.parts.find((row) => row.no === no)!).map(({ name }) => name);
+      expect(own.flatMap(({ names }) => names.split(", "))).toEqual(all);
+      const [from, to] = [own[0]!.page, own.at(-1)!.page];
       expect(where.get(no), `${no}`).toBe(from === to ? `${from}` : `${from}–${to}`);
     }
   });
 
-  it("wastes no paper: no two pages of the set fit on one", () => {
-    const used = packPages(pieces).map((page) => page.reduce((sum, { height }) => sum + height, 0)).toSorted((a, b) => a - b);
-    expect(used[0]! + (used[1] ?? Infinity)).toBeGreaterThan(PAGE_MM);
+  it("puts only small drawings beside each other, two on the width of the paper", () => {
+    for (const { patterns } of pieces) {
+      if (!patterns) continue;
+      expect(patterns.length).toBeLessThanOrEqual(2);
+      for (const { drawing } of patterns) expect(drawing.width).toBe(patterns.length === 2 ? HALF_MM : 186);
+    }
+  });
+
+  it("wastes no paper: no two pages that follow each other fit on one", () => {
+    const used = packPages(pieces).map((page) => page.reduce((sum, { height }) => sum + height, 0));
+    // The pages to look at stand apart.
+    const from = packPages(pieces).findIndex((page) => page[0]!.group !== "overview");
+    for (let i = from + 1; i < used.length; i++) expect(used[i - 1]! + used[i]!).toBeGreaterThan(PAGE_MM);
   });
 
   it("describes every board once: drawn when it is drilled, one line of a table when not", () => {
@@ -86,7 +97,10 @@ describe.each(samples.map((sample) => [sample.slug, sample] as const))("%s", (_,
     const plain = pieces.flatMap((piece) => piece.plain?.map(({ row }) => row.no) ?? []);
     const drawn = [...new Set(pieces.filter(({ drawing, group }) => drawing && group === "parts").flatMap(({ nos }) => nos!))];
     expect([...plain, ...drawn].toSorted((a, b) => a - b)).toEqual(boards);
-    for (const { key, drawing } of pieces.filter(({ group }) => group === "parts")) if (drawing) expect(drawing.svg, key).toContain("data-hole");
+    // One way of drilling may be no holes at all, and says so.
+    const patterns = pieces.flatMap(({ patterns = [] }) => patterns);
+    for (const no of drawn) expect(patterns.some((own) => own.no === no && own.drawing.svg.includes("data-hole")), `${no}`).toBe(true);
+    for (const { note, drawing } of patterns) expect(note.includes("teshigi yoʻq")).toBe(!drawing.svg.includes("data-hole"));
     for (const { row, edge } of pieces.flatMap((piece) => piece.plain ?? [])) {
       const own = work.rows[row.no - 1]!.item;
       expect([row.item.a, row.item.b, row.item.qty]).toEqual([own.a, own.b, own.qty]);

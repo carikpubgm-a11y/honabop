@@ -60,6 +60,47 @@
   font-size: calc(var(--mm) * 3.35);
   font-weight: 400;
 }
+/* Two halves of 90 mm with 6 mm of air between them. */
+.a4-patterns {
+  display: flex;
+  justify-content: space-between;
+}
+.a4-patterns > section {
+  border-top: calc(var(--mm) * 0.15) solid #a9aba9;
+}
+/* Under the line of the page there is a line already. */
+.a4-patterns:first-child > section {
+  border-top-color: transparent;
+}
+.a4-patterns h3 {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--mm) * 2);
+  height: calc(var(--mm) * 7.6);
+  padding-top: calc(var(--mm) * 0.8);
+  font-family: var(--font-sans);
+  font-size: calc(var(--mm) * 4.1);
+  font-weight: 680;
+  letter-spacing: 0;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.a4-patterns h3 b {
+  font-size: calc(var(--mm) * 5.4);
+  line-height: 1;
+}
+.a4-patterns p {
+  margin-bottom: calc(var(--mm) * 0.6);
+}
+/* On the general drawing, in the corner that it leaves free. */
+.a4-corner {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--mm) * 1.6);
+  right: calc(var(--mm) * 2.4);
+  font-size: calc(var(--mm) * 3.5);
+  line-height: 1;
+}
 .a4-figure svg {
   display: block;
   width: 100%;

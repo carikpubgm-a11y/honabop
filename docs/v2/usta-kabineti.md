@@ -92,7 +92,7 @@ Bitta mustaqil tanqidchi, 1440 va 390. Oʻtish: oʻrtacha 8, 7 dan past yoʻq. H
 | Birga kesish | 7,1 | 8,0 | **8,0** | | oʻtdi |
 | Kalendar | 8,0 | 8,0 | **8,0** | | oʻtdi |
 | Boʻsh holatlar | 5,6 | 8,0 | **8,0** | | oʻtdi |
-| A4 hujjatlar | **8,1** | | | | oʻtdi, birinchi ekran |
+| A4 hujjatlar | 7,0 | 7,6 | 7,6 | 7,7 | **oʻtmadi** |
 | Mahkamlagich qoidalari | 8,0 | **8,0** | | | oʻtdi, birinchi ekran |
 | Mijozlar | 7,3 | **8,0** | | | oʻtdi, birinchi ekran |
 | Qoldiqlar, boʻsh | 6,9 | **8,0** | | | oʻtdi, birinchi ekran |
@@ -129,7 +129,8 @@ Manba: `docs/v2/solishtirish/chizma.md`, `qolganlari.md` (3-band).
 
 ### Nima oʻzgardi
 - **Umumiy varaq.** “Ichi” va “yon kesim” varaqlari oʻrnida bitta yotiq A4 (`generalSheet`): old, ichi, kesim, tepadan koʻrinish, izohlar va burchak jadvali. Qolgan varaqlarda bir qatorli bosh: raqam, mebel, sana, oʻzgarish, varaq soni. Bilinmagan maydon boʻsh qoladi, “Tasdiqladi”ni usta qoʻlda imzolaydi.
-- **Varaqlar.** 2 200 mm shkaf 18 oʻrniga 13 varaq. Teshiksiz detallar bitta jadvalda. Detal chizmasi sigʻgan joyga tushadi, shuning uchun detallar roʻyxatida “Varaq” ustuni bor. Bir detalning bir necha varagʻi ketma-ket turadi. Boʻsh joyi koʻp varaq faqat oxirgisi boʻlishi mumkin.
+- **Varaqlar.** Kichik detallar qatorda ikkitadan (`partPatterns`), har teshish turi alohida, raqam tartibida. 2 200 mm shkaf 18 oʻrniga 14, oshxona (X-2024) 21 varaq. Yarmi boʻsh qolayotgan varaqqa yaqindagi yakka detal koʻchadi (`AHEAD`), ortgan joy chizmalar orasiga taqsimlanadi (`SPREAD`). Teshiksiz detallar bitta jadvalda. Roʻyxatdagi “Varaq” ustuni chizma qayerdaligini aytadi.
+- **Harflar.** Oʻlchami bir, teshigi har xil detal roʻyxatda “2a–h”, ostida harfni qachon yozish kerakligi. Bitta turi teshiksiz boʻlsa, chizmada “teshigi yoʻq”.
 - **Qoldiq qogʻozda ham bor.** Kesish listida yaroqli qoldiq oq, oʻlchami bilan. Shtrix faqat chiqindida.
 - **Telefon.** Varaq ekranga butun sigʻadi, “Kattalashtirish” uni oʻqiladigan qiladi va u qoʻl bilan suriladi.
 - **“Bugun”.** 3 tadan kam buyurtmada sahna past, “Navbatdagi ishlar” 1440 × 900, 1024 × 768 va 390 × 844 da birinchi ekranda toʻliq. Boʻsh hafta bitta qator.
@@ -151,7 +152,7 @@ Umumiy varaq ham, mahkamlagich roʻyxati ham bitta tasdiqni oʻqiydi (`rulesConf
 
 “Bugun” bir ball zaxira bilan oʻtdi (telefon 9, qolgani 8). Baholashdan keyin bitta buyurtmaning 1024 dagi joylashuvi va toʻla sahnada pol chizigʻi tuzatildi, ular qayta baholanmagan.
 
-Hujjatlarni “Aniqlik” 6 va “Boʻshliq” 7 ushlab turibdi. Sababi `src/lib/drawing` da (B2): “1 dona shunday” qaysi dona ekani yozilmagan; uzun yon devorda petlya teshiklari ajralmaydi, orqa yuz sonlari aralash; chet teshik sonlari qaysi chetniki ekani koʻrinmaydi; tepa shkafning umumiy chuqurligi yoʻq; bir belgi ikki diametrni bildiradi; detalning ikki varianti ustma-ust va kichik. Ular birlashgach qayta baholanadi.
+4-davrada B2 ning sakkiz tuzatishi bilan “Aniqlik” 6 dan 8 ga chiqdi, 7 dan past mezon qolmadi, xato son topilmadi. Ushlab turgani: oshxona muqovasidagi soya va varaqdagi boʻsh joy (ikkalasi shundan keyin tuzatildi), umumiy varaqda korpus raqamlari yoʻqligi, oʻlcham ustidan oʻtgan chiziq, Ø8 chetki teshik belgisi, uzun manzil (B2 da). B2 tugatgach qayta baholanadi.
 
 ### Ochiq qolgani
 - Haqiqiy printer, haqiqiy telefon va haqiqiy Supabase'da sinalmagan. Migratsiya faqat PGlite'da yurgizilgan.
