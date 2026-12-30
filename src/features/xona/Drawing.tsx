@@ -208,6 +208,8 @@ interface DrawingProps extends DrawingEvents {
   mode?: "screen" | "print" | "small";
   problems?: Problem[];
   selected?: string | null;
+  /** Size of the names in a small picture. */
+  words?: number;
   /** Lines a dragged piece holds on to. */
   lines?: { axis: "x" | "y"; at: number }[];
 }
@@ -219,7 +221,7 @@ export const wallOf = (u: number) => Math.max(90, WALL_PX * u);
  * The room from above in millimetres. Everything that is not a thing of the
  * room (words, lines, numbers) keeps its size on the screen through `u`.
  */
-export function Drawing({ plan, u, mode = "screen", problems = [], selected = null, lines = [], onBodyDown, onBodyKey, onBodyFocus }: DrawingProps) {
+export function Drawing({ plan, u, mode = "screen", problems = [], selected = null, words = 1, lines = [], onBodyDown, onBodyKey, onBodyFocus }: DrawingProps) {
   const uid = useId();
   const print = mode === "print";
   const small = mode === "small";
@@ -252,11 +254,14 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
   const sunlight = (
     <g clipPath={`url(#${uid}room)`} pointerEvents="none">
       {windows.map((window) => (
-        <Sunlight key={window.id} plan={plan} window={window} fill={`url(#${uid}sun${window.wall})`} />
+        <g key={window.id} filter={`url(#${uid}soft)`}>
+          <Sunlight plan={plan} window={window} fill={`url(#${uid}sun${window.wall})`} />
+        </g>
       ))}
     </g>
   );
-  const beside = print || chosen ? null : namesBeside(plan, bodies, problems, u, small ? 0 : BADGE);
+  const marks = new Map(small || print ? [] : problems.flatMap((problem) => (problem.code === "overlap" && problem.area ? [[problem, overlapMark(plan, bodies, problem.area, problem.has ?? 0, problem.bodies, u)] as const] : [])));
+  const beside = print ? null : namesBeside(plan, bodies, problems, words * u, small ? 0 : BADGE, [...(chosen ? gapLines(plan, chosen, u) : []), ...marks.values()].flatMap((one) => ("box" in one ? one.box : one)));
 
   return (
     <g>
@@ -275,13 +280,16 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
         <pattern id={`${uid}tight`} width={8 * u} height={8 * u} patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
           <path d={`M0 0V${8 * u}`} stroke={CLAY} strokeWidth={4 * u} />
         </pattern>
+        <filter id={`${uid}soft`} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="26" />
+        </filter>
         <clipPath id={`${uid}room`}>
           <rect width={W} height={L} />
         </clipPath>
         {/* From each wall into the room, and gone before it ends. */}
         {[[0, 0, 0, 1], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]].map(([x1, y1, x2, y2], i) => (
           <linearGradient key={i} id={`${uid}sun${i}`} x1={x1} y1={y1} x2={x2} y2={y2}>
-            <stop offset="0" stopColor="#fff6e2" stopOpacity="0.8" />
+            <stop offset="0" stopColor="#fff6e2" stopOpacity="0.66" />
             <stop offset="1" stopColor="#fff6e2" stopOpacity="0" />
           </linearGradient>
         ))}
@@ -319,7 +327,11 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
           <Fragment key={id}>
           {i === low ? sunlight : null}
           <g {...handlers}>
-            {print ? null : <path d={shadowPath(rect, shadowOf(body), way)} fill="#2a2016" opacity="0.28" clipPath={`url(#${uid}room)`} />}
+            {print ? null : (
+              <g clipPath={`url(#${uid}room)`}>
+                <path d={shadowPath(rect, shadowOf(body), way)} fill="#2a2016" opacity="0.36" filter={`url(#${uid}soft)`} />
+              </g>
+            )}
             {item ? (
               <g transform={frameOf(rect, item.turn)}>
                 <FromAbove item={item} uid={uid} print={print} u={u} />
@@ -338,6 +350,8 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
               stroke={state === "error" && !small ? RED : INK}
               strokeWidth={(state === "error" && !small ? 3 : print ? 1.6 : small ? 0.8 : 1.2) * u}
             />
+            {/* What is not being moved steps back. */}
+            {chosen && !on && !print ? <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill="#e9dfcd" opacity="0.5" /> : null}
             {interactive ? (
               <rect
                 x={rect.x - 5 * u}
@@ -360,24 +374,30 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
       {small ? null : order.filter(({ id }) => wrong.get(id) === "error").map(({ id, rect }) => <rect key={id} x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill="none" stroke={RED} strokeWidth={3 * u} pointerEvents="none" />)}
 
       <Walls plan={plan} wall={wall} u={u} print={print} />
-      {/* Over the walls, so that a piece at a wall does not grow into it. */}
+      {/* All of it on the piece itself: right behind it are the walls and their letters. */}
       {chosen && !print ? (
         <g fill="none" pointerEvents="none">
-          <rect x={chosen.rect.x - 1.25 * u} y={chosen.rect.y - 1.25 * u} width={chosen.rect.w + 2.5 * u} height={chosen.rect.h + 2.5 * u} rx={u} stroke="#fff" strokeWidth={2.5 * u} />
-          <rect x={chosen.rect.x + 1.25 * u} y={chosen.rect.y + 1.25 * u} width={chosen.rect.w - 2.5 * u} height={chosen.rect.h - 2.5 * u} stroke={wrong.get(chosen.id) === "error" ? RED : INK} strokeWidth={2.5 * u} />
+          <rect x={chosen.rect.x + 1.25 * u} y={chosen.rect.y + 1.25 * u} width={chosen.rect.w - 2.5 * u} height={chosen.rect.h - 2.5 * u} stroke="#fff" strokeWidth={2.5 * u} />
+          <rect x={chosen.rect.x + 4.5 * u} y={chosen.rect.y + 4.5 * u} width={chosen.rect.w - 9 * u} height={chosen.rect.h - 9 * u} stroke={wrong.get(chosen.id) === "error" ? RED : INK} strokeWidth={4 * u} />
         </g>
       ) : null}
 
       <g pointerEvents="none">
-        {small ? null : problems.map((problem, i) => (problem.area ? <Wrong key={i} area={problem.area} fill={`url(#${uid}${problem.level === "warning" ? "tight" : "wrong"})`} u={u} soft={problem.level === "warning"} room={problem.code === "overlap" ? plan : undefined} tight={problem.code === "passage" || problem.code === "overlap" ? problem.has : undefined} bodies={bodies} /> : null))}
+        {small ? null : problems.map((problem, i) => (problem.area ? <Wrong key={i} plan={plan} area={problem.area} fill={`url(#${uid}${problem.level === "warning" ? "tight" : "wrong"})`} u={u} soft={problem.level === "warning"} mark={marks.get(problem)} tight={problem.code === "passage" || problem.code === "overlap" ? problem.has : undefined} bodies={bodies} /> : null))}
         {lines.map(({ axis, at }) => (
           <path key={`${axis}${at}`} d={axis === "x" ? `M${at} 0V${L}` : `M0 ${at}H${W}`} stroke={BLUE} strokeWidth={1.4 * u} strokeDasharray={`${5 * u} ${4 * u}`} />
         ))}
-        {beside?.map(({ name, x, y }) => <Plate key={`${name}${x}${y}`} name={name} x={x} y={y} u={u} />)}
-        {small ? bodies.map((body) => <Name key={body.id} body={body} u={u} />) : (
+        {beside?.map(({ id, name, x, y }) => (
+          <g key={id} opacity={chosen && id !== chosen.id ? 0.6 : 1}>
+            <Plate name={name} x={x} y={y} u={words * u} />
+          </g>
+        ))}
+        {small ? bodies.map((body) => <Name key={body.id} body={body} u={words * u} />) : (
           <>
             {bodies.map((body) => (
-              <Label key={body.id} body={body} n={number.get(body.id)!} u={u} print={print} words={!print} />
+              <g key={body.id} opacity={chosen && body !== chosen && !print ? 0.6 : 1}>
+                <Label body={body} n={number.get(body.id)!} u={u} print={print} words={!print} />
+              </g>
             ))}
             {chosen && !print ? <Gaps plan={plan} body={chosen} u={u} /> : null}
           </>
@@ -471,8 +491,31 @@ function Walls({ plan, wall, u, print }: { plan: Plan; wall: number; u: number; 
   );
 }
 
+interface Mark {
+  at: number;
+  /** What the line and its number take. */
+  box: Rect;
+}
+/** Free floor beside both pieces for the measure of their overlap, or its own edge if there is none. */
+function overlapMark(plan: Plan, bodies: Body[], area: Rect, tight: number, ids: string[], u: number): Mark {
+  const both = bodies.filter(({ id }) => ids.includes(id)).map(({ rect }) => rect);
+  const across = Math.abs(area.w - tight) < Math.abs(area.h - tight);
+  const [x0, x1] = [Math.min(...both.map(({ x }) => x)), Math.max(...both.map(right))];
+  const [y0, y1] = [Math.min(...both.map(({ y }) => y)), Math.max(...both.map(bottom))];
+  const doors = plan.openings.filter(({ kind }) => kind === "door").map((door) => alongWall(plan, door.wall, door.offset, door.width, swingOf(door) === "out" ? 0 : door.width));
+  const taken = [...bodies.filter(({ id }) => !ids.includes(id)).map(({ rect }) => rect), ...doors];
+  const boxAt = (at: number): Rect => (across ? { x: area.x + area.w / 2 - 26 * u, y: at - 14 * u, w: 52 * u, h: 28 * u } : { x: at - 24 * u, y: area.y - 4 * u, w: 48 * u, h: area.h + 8 * u });
+  const [low, high, away] = across ? [y0, y1, 22 * u] : [x0, x1, 30 * u];
+  const spot = [high + away, low - away].find((at) => {
+    const box = boxAt(at);
+    return box.x > 0 && box.y > 0 && right(box) < plan.width && bottom(box) < plan.length + 6 * u && !taken.some((other) => hits(other, box));
+  });
+  const at = spot ?? (across ? bottom(area) : right(area)) + 14 * u;
+  return { at, box: boxAt(at) };
+}
+
 /** Thin problems, like one centimetre of overlap, still have to be seen. */
-function Wrong({ area, fill, u, soft, bodies, room, tight = 0 }: { area: Rect; /** The number stands next to the place and not on it, where names are. */ room?: Plan; fill: string; u: number; soft: boolean; bodies: Body[]; /** Width of the passage or of the overlap, mm. */ tight?: number }) {
+function Wrong({ area, fill, u, soft, bodies, mark, plan, tight = 0 }: { plan: Plan; area: Rect; /** The number stands next to the pieces and not on them. */ mark?: Mark; fill: string; u: number; soft: boolean; bodies: Body[]; /** Width of the passage or of the overlap, mm. */ tight?: number }) {
   const least = 12 * u;
   const w = Math.max(area.w, least);
   const h = Math.max(area.h, least);
@@ -487,12 +530,25 @@ function Wrong({ area, fill, u, soft, bodies, room, tight = 0 }: { area: Rect; /
     .map(({ x: cx, y: cy }) => (across ? cy : cx));
   const free = (at: number) => words.every((middle) => Math.abs(at - (across ? 12 * u : 0) - middle) > 35 * u);
   const inside = [0.7, 0.3, 0.85, 0.15, 0.95, 0.05].map((share) => start + length * share).find(free) ?? start + length * 0.7;
-  const after = start + length + 14 * u;
-  const at = !room ? inside : after + 34 * u < (across ? room.length : room.width) ? after : start - 14 * u;
+  const narrow = across && !mark && tight / u < formatNumber(tight).length * 9 + 14;
+  const below = bottom(area) - 7 * u;
+  if (narrow && plan.length - bottom(area) > 30 * u)
+    return (
+      <g>
+        <rect x={x} y={y} width={w} height={h} fill={PAPER} fillOpacity="0.55" />
+        <rect x={x} y={y} width={w} height={h} fill={fill} fillOpacity={soft ? 0.7 : 1} stroke={soft ? CLAY : RED} strokeWidth={1.6 * u} />
+        <Dimension chip axis="x" at={below} drop={25} from={area.x} to={right(area)} u={u} value={tight} />
+      </g>
+    );
+  const at = mark?.at ?? inside;
+  // Thin lines from the place to its measure.
+  const edge = at > start + length ? start + length : at < start ? start : null;
+  const leader = edge === null ? "" : across ? `M${area.x} ${edge}V${at}M${right(area)} ${edge}V${at}` : `M${edge} ${area.y}H${at}M${edge} ${bottom(area)}H${at}`;
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} fill={PAPER} fillOpacity="0.55" />
       <rect x={x} y={y} width={w} height={h} fill={fill} fillOpacity={soft ? 0.7 : 1} stroke={soft ? CLAY : RED} strokeWidth={1.6 * u} />
+      {leader ? <path d={leader} stroke={BLUE} strokeWidth={u} /> : null}
       {tight > 0 ? across ? <Dimension chip axis="x" at={at} from={area.x} to={right(area)} u={u} value={tight} /> : <Dimension chip axis="y" at={at} from={area.y} to={bottom(area)} u={u} value={tight} /> : null}
     </g>
   );
@@ -523,7 +579,8 @@ function nameIn({ name, rect }: Body, u: number, badge: number): "lies" | "stand
   const [w, h] = [rect.w / u, rect.h / u];
   // In a small picture a plate as wide as its piece hides it: turned, it leaves something to see.
   if (badge === 0 && w * 0.8 < long && w > PLATE.h + 8 && h * 0.9 > long) return "stands";
-  if (w > long && h > PLATE.h + 2 + badge) return "lies";
+  // Nor does it cover more than half of a shallow one.
+  if (w > long && h > (badge === 0 ? PLATE.h * 1.9 : PLATE.h + 2 + badge)) return "lies";
   return w > PLATE.h + 2 && h > long + 2 + badge ? "stands" : null;
 }
 const BADGE = 30;
@@ -535,10 +592,10 @@ function Name({ body, u, badge = 0 }: { body: Body; u: number; badge?: number })
 }
 
 /** Names that do not fit on their pieces stand next to them, on free floor. */
-function namesBeside(plan: Plan, bodies: Body[], problems: Problem[], u: number, badge: number): { name: string; x: number; y: number }[] {
+function namesBeside(plan: Plan, bodies: Body[], problems: Problem[], u: number, badge: number, lines: Rect[] = []): { id: string; name: string; x: number; y: number }[] {
   const doors = plan.openings.filter(({ kind }) => kind === "door").map((door) => alongWall(plan, door.wall, door.offset, door.width, swingOf(door) === "out" ? 0 : door.width));
-  const taken = [...bodies.map(({ rect }) => rect), ...doors, ...problems.flatMap(({ area }) => area ?? [])];
-  const list: { name: string; x: number; y: number }[] = [];
+  const taken = [...bodies.map(({ rect }) => rect), ...doors, ...problems.flatMap(({ area }) => area ?? []), ...lines];
+  const list: { id: string; name: string; x: number; y: number }[] = [];
   for (const body of bodies) {
     if (nameIn(body, u, badge)) continue;
     const { name, rect } = body;
@@ -550,7 +607,7 @@ function namesBeside(plan: Plan, bodies: Body[], problems: Problem[], u: number,
       .find((spot) => spot.x > 0 && spot.y > 0 && right(spot) < plan.width && bottom(spot) < plan.length && !taken.some((other) => hits(other, spot)));
     if (!found) continue;
     taken.push(found);
-    list.push({ name, x: found.x + w / 2, y: found.y + h / 2 });
+    list.push({ id: body.id, name, x: found.x + w / 2, y: found.y + h / 2 });
   }
   return list;
 }
@@ -602,7 +659,7 @@ export function Fronts({ plan, u }: { plan: Plan; u: number }) {
 }
 
 /** A line with ticks at both ends and its length on it. */
-export function Dimension({ from, to, at, axis, u, value, chip = false, side = -1, small = false, aside = 0 }: { from: number; to: number; at: number; axis: "x" | "y"; u: number; value: number; chip?: boolean; side?: 1 | -1; small?: boolean; /** The number moves along the line, px. */ aside?: number }) {
+export function Dimension({ from, to, at, axis, u, value, chip = false, side = -1, small = false, aside = 0, drop = 0 }: { /** The number stands this much under the line, px. */ drop?: number; from: number; to: number; at: number; axis: "x" | "y"; u: number; value: number; chip?: boolean; side?: 1 | -1; small?: boolean; /** The number moves along the line, px. */ aside?: number }) {
   const tick = 5 * u;
   const middle = (from + to) / 2;
   const [x, y] = axis === "x" ? [middle, at] : [at, middle];
@@ -612,7 +669,7 @@ export function Dimension({ from, to, at, axis, u, value, chip = false, side = -
   // A short gap has its number beside the line.
   const beside = chip && Math.abs(to - from) < (axis === "x" ? text.length * 9 + 14 : 24) * u;
   const tx = x + (beside && axis === "y" ? (text.length * 4.5 + 10) * u : 0);
-  const ty = y - (beside && axis === "x" ? 18 * u : 0);
+  const ty = y - (drop ? -drop * u : beside && axis === "x" ? 18 * u : 0);
   return (
     <g>
       <path d={path} stroke={BLUE} strokeWidth={1.5 * u} fill="none" />
@@ -632,6 +689,17 @@ export function Dimension({ from, to, at, axis, u, value, chip = false, side = -
   );
 }
 
+/** Where the lines and the numbers of the free space stand. */
+function gapLines(plan: Plan, { id, rect }: Body, u: number): Rect[] {
+  const gaps = gapsOf(plan, id);
+  const [x, y, half] = [rect.x + rect.w / 2, rect.y + rect.h / 2, 26 * u];
+  return [
+    { x: x - half, y: rect.y - gaps.up, w: 2 * half, h: gaps.up },
+    { x: x - half, y: bottom(rect), w: 2 * half, h: gaps.down },
+    { x: rect.x - gaps.left, y: y - half, w: gaps.left, h: 2 * half },
+    { x: right(rect), y: y - half, w: gaps.right, h: 2 * half },
+  ];
+}
 /** Free space on the four sides of the chosen piece. */
 function Gaps({ plan, body: { id, rect }, u }: { plan: Plan; body: Body; u: number }) {
   const gaps = gapsOf(plan, id);

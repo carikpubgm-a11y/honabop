@@ -21,14 +21,14 @@ const EDGE = 110;
 /** Room for the size of the plan at its left and below it, px. */
 const LINES = 48;
 
-function Picture({ plan, u, className = "block" }: { plan: Plan; u: number; className?: string }) {
+function Picture({ plan, u, words = 1, className = "block" }: { plan: Plan; u: number; /** Size of the names. */ words?: number; className?: string }) {
   const { width, length } = plan;
   const [w, h] = [width + EDGE + LINES * u, length + EDGE + LINES * u];
   // Clear of the wall, which is never thinner than 90 mm.
   const line = Math.max(90, 5 * u) + 11 * u;
   return (
     <svg aria-hidden viewBox={`${-LINES * u} ${-EDGE} ${w} ${h}`} className={className} style={{ width: w / u, height: h / u }}>
-      <Drawing plan={plan} u={u} mode="small" />
+      <Drawing plan={plan} u={u} mode="small" words={words} />
       <Dimension axis="x" at={length + line} from={0} to={width} u={u} value={width} side={1} />
       <Dimension axis="y" at={-line} from={0} to={length} u={u} value={length} />
     </svg>
@@ -53,9 +53,11 @@ export function Rooms() {
   const drawn = plans.map((plan) => split(plan).plan);
   const wide = Math.max(drawn.length > 0 ? 10 : 7.4, ...drawn.map(({ width, length }) => Math.max(width / LARGEST.w, length / LARGEST.h)));
   const most = Math.max(...drawn.map(({ width }) => width + EDGE), 4310) / 1000;
-  // On a phone the plans are drawn smaller, but not the words on them.
+  // On a phone the plans are drawn smaller.
   const screen = useScreenWidth();
   const u = 1000 / Math.min(1000 / wide, (screen - 40 - LINES) / most);
+  // A little smaller there, so that they still stand on their pieces.
+  const names = screen < 1024 ? 0.82 : 1;
   const example = useMemo(() => (plans.length === 0 ? samplePlan(t.xona.sampleName) : null), [plans.length]);
   const title = (
     <h2 id="rooms" className="text-title">
@@ -76,15 +78,23 @@ export function Rooms() {
             </div>
           )}
           {example ? (
-            <div className="grid items-center gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:pb-20">
-              <div className="grid justify-items-start gap-5">
+            <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:pb-20">
+              <div className="grid content-start justify-items-start gap-5 lg:content-center">
                 {title}
                 <p className="max-w-[40ch] text-lg">{text.empty}</p>
-                <ButtonLink href="/xona" tone="secondary">{text.start}</ButtonLink>
+                <ol className="w-full max-w-md border-t border-line">
+                  {text.checks.map((check, i) => (
+                    <li key={check} className="flex items-baseline gap-4 border-b border-line py-2.5 font-medium lg:py-3.5 lg:text-lg">
+                      <span aria-hidden className="display w-4 text-xl text-measure lg:text-2xl">{i + 1}</span>
+                      {check}
+                    </li>
+                  ))}
+                </ol>
+                <ButtonLink href="/xona" tone="secondary" className="lg:min-h-12 lg:px-7 lg:text-lg">{text.start}</ButtonLink>
               </div>
               <Link href="/xona?reja=namuna" className={cx(PAPER, "group block max-lg:-mx-5 max-lg:px-5 max-lg:py-8 lg:-mr-[min(4rem,4vw)] lg:grid lg:justify-items-center lg:overflow-hidden lg:px-6 lg:py-9")}>
-                <Picture plan={example} u={u} />
-                <span className="ml-9 mt-3 block font-semibold underline-offset-4 group-hover:underline">{t.xona.sampleName}</span>
+                <Picture plan={example} u={u} words={names} />
+                <span className="mt-3 block lg:ml-9 font-semibold underline-offset-4 group-hover:underline">{t.xona.sampleName}</span>
               </Link>
             </div>
           ) : (
@@ -94,7 +104,7 @@ export function Rooms() {
                 return (
                   <li key={plan.id} className="min-w-44">
                     <Link href={`/xona?reja=${encodeURIComponent(plan.id)}`} tabIndex={-1} aria-hidden className="group block">
-                      <Picture plan={plan} u={u} className="block lg:-ml-[43px]" />
+                      <Picture plan={plan} u={u} words={names} className="block lg:-ml-[43px]" />
                       <span className="mt-3 block max-w-72 truncate text-lg font-semibold underline-offset-4 group-hover:underline">{plan.name}</span>
                     </Link>
                     <p className="text-sm">

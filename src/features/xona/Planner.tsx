@@ -10,9 +10,10 @@ import { cx } from "@/lib/cx";
 import { dataMode } from "@/lib/data/mode";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { MAX_ROOMS } from "@/lib/projects";
+import { MAX_ROOMS, type Plan } from "@/lib/projects";
 import { usePrices } from "@/lib/projects/usePrices";
 import { HOME_MAKER_SLUG } from "@/lib/site";
+import { Known } from "./Drawing";
 import { AddSheet, KINDS, startOf, type Pick } from "./AddSheet";
 import { MAX_ITEMS, addItem, addOpening, addTaken } from "./logic/place";
 import { samplePlan } from "./logic/start";
@@ -28,7 +29,7 @@ const VIEWS: View[] = ["plan", "room"];
 
 /** What tabs and buttons cover of the picture, px. */
 const INSET = {
-  plan: { wide: { top: 84, right: 28, bottom: 88, left: 16 }, phone: { top: 54, right: 0, bottom: 4, left: 0 } },
+  plan: { wide: { top: 108, right: 28, bottom: 88, left: 16 }, phone: { top: 54, right: 0, bottom: 4, left: 0 } },
   model: { wide: { top: 48, right: 40, bottom: 84, left: 40 }, phone: { top: 44, right: 12, bottom: 16, left: 12 } },
 } as const;
 
@@ -342,13 +343,27 @@ function Empty({ onPick, onOwn }: { onPick: Pick; onOwn: () => void }) {
         <li className="max-[419px]:col-span-2 lg:col-span-2">
           <button type="button" onClick={onOwn} className="group grid w-full gap-1.5 text-center text-sm font-semibold">
             <span className="grid h-20 place-items-center rounded-md bg-paper-deep group-hover:bg-line lg:h-28">
-              <span aria-hidden className="block h-9 w-12 border border-dashed border-graphite-soft bg-[repeating-linear-gradient(-45deg,var(--color-line)_0_1.5px,#fff_1.5px_7px)]" />
+              <OwnThings />
             </span>
             {text.add.taken}
           </button>
         </li>
       </ul>
     </section>
+  );
+}
+
+/** A bed, a sofa and something else, from above. */
+function OwnThings() {
+  const plan = { width: 6000, length: 2100 } as Plan;
+  const kinds = text.taken.kinds;
+  return (
+    <svg aria-hidden viewBox="-20 -20 5640 2090" className="h-[68%]">
+      <Known plan={plan} u={26} body={{ item: null, name: kinds.bed, high: 500, rect: { x: 0, y: 0, w: 1600, h: 2050 } }} />
+      <Known plan={plan} u={26} body={{ item: null, name: kinds.sofa, high: 800, rect: { x: 2000, y: 0, w: 2200, h: 950 } }} />
+      <rect x="4600" y="10" width="900" height="900" fill="#f3f1ea" stroke="var(--color-graphite)" strokeOpacity="0.5" strokeWidth="30" strokeDasharray="120 80" />
+      <rect x="2300" y="1350" width="1600" height="690" fill="#f3f1ea" stroke="var(--color-graphite)" strokeOpacity="0.5" strokeWidth="30" strokeDasharray="120 80" />
+    </svg>
   );
 }
 

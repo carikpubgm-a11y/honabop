@@ -66,6 +66,7 @@ export const hisobim = {
   rooms: {
     title: "Xona rejalarim",
     empty: "Mebel xonangizga sigʻadimi? Devor, eshik va derazani chizib tekshiring.",
+    checks: ["Eshik toʻliq ochiladimi", "Deraza toʻsilib qolmaydimi", "Mebel oldida yurishga joy bormi"],
     start: "Xona chizish",
     more: "Yangi xona",
     full: (max: number) => `${max} tagacha reja saqlanadi.`,

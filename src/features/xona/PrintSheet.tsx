@@ -117,7 +117,7 @@ export function PrintSheet({ plan, problems, priceOf, total }: PrintSheetProps) 
       </table>
       <div className="mt-3 flex items-start justify-between gap-8">
         <div>
-          <p className="display text-[14pt]">{problems.length === 0 ? text.problems.good : text.problems.count(problems.filter(({ level }) => level === "error").length, problems.filter(({ level }) => level === "warning").length)}</p>
+          <p className="display text-[18pt]">{problems.length === 0 ? text.problems.good : text.problems.count(problems.filter(({ level }) => level === "error").length, problems.filter(({ level }) => level === "warning").length)}</p>
           {problems.map((problem, i) => {
             const { title, more } = wordsOf(problem, nameOf);
             return (
@@ -140,11 +140,18 @@ export function PrintSheet({ plan, problems, priceOf, total }: PrintSheetProps) 
   );
 }
 
-/** From corner to corner along every wall that has a door or a window. */
+/** From corner to corner along every wall that has a door, a window or a piece at it. */
 function OpeningChains({ plan, u }: { plan: Plan; u: number }) {
   const away = LINES.openings * u;
   return [0, 1, 2, 3].flatMap((wall) => {
-    const list = plan.openings.filter((one: Opening) => one.wall === wall);
+    const here = plan.openings.filter((one: Opening) => one.wall === wall);
+    // Along a wall without any, the pieces that stand at it.
+    const list = here.length > 0 ? here : bodiesOf(plan).flatMap(({ rect }) => {
+      const off = [rect.y, plan.width - rect.x - rect.w, plan.length - rect.y - rect.h, rect.x][wall]!;
+      if (off > 20) return [];
+      const [from, width] = wall % 2 === 0 ? [rect.x, rect.w] : [rect.y, rect.h];
+      return [{ offset: wall > 1 ? wallLength(plan, wall) - from - width : from, width }];
+    });
     if (list.length === 0) return [];
     const length = wallLength(plan, wall);
     const turned = wall === 2 || wall === 3;

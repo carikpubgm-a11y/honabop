@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { KIND_SLUGS } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
+import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { Front } from "./Front";
+import { Front, heightOf } from "./Front";
 import { KINDS, sizeOf, startOf, type Piece } from "./logic";
 import { useScreenWidth } from "./useScreenWidth";
 
@@ -17,7 +18,7 @@ const PAINT = "absolute inset-x-0 bottom-(--words) top-0 -z-10 bg-[#cfcabd] bg-[
 /** The floor begins a little above the feet of the furniture and ends below them. */
 const FLOOR = "absolute inset-x-0 bottom-(--words) -z-10 h-14 border-t-[6px] border-[#f4f2ea] lg:h-18";
 const FEET = "pt-13 lg:pt-17";
-const ROW = "page-x flex min-w-max items-end gap-7 pt-16 lg:gap-12 lg:pt-18";
+const ROW = "page-x flex min-w-max items-end gap-5.5 pt-16 lg:gap-12 lg:pt-18";
 /** On the wall behind, away from the window, and a dark line where the piece meets the floor. */
 const SHADOW = "relative drop-shadow-[5px_1px_6px_rgb(35_30_20/0.28)]";
 const STAND = "relative block before:absolute before:-bottom-2 before:left-0 before:-right-3 before:h-2 before:bg-[linear-gradient(rgb(29_21_12/0.6),rgb(29_21_12/0.05))] before:blur-[1px] before:[clip-path:polygon(0_0,calc(100%-0.75rem)_0,100%_100%,0.5rem_100%)]";
@@ -73,7 +74,7 @@ const WORDS = 168;
  * the screen cuts a piece near its middle: that is plainly "there is more", and an even end is not.
  */
 export function metreFor(widths: number[], screen: number): number {
-  const [most, least, gap] = screen >= 1024 ? [116, 92, 48] : [90, 72, 28];
+  const [most, least, gap] = screen >= 1024 ? [116, 92, 48] : [74, 54, 22];
   // `page-x`: its padding on both sides, and never wider than 96rem.
   const margin = Math.min(64, Math.max(20, screen * 0.04)) + Math.max(0, (screen - 1536) / 2);
   const scales = Array.from({ length: most - least + 1 }, (_, i) => most - i);
@@ -81,7 +82,7 @@ export function metreFor(widths: number[], screen: number): number {
   const edges = (metre: number) => {
     let at = margin;
     return widths.map((width) => {
-      const [w, cell] = [(width / 1000) * metre, Math.max(WORDS, (width / 1000) * metre)];
+      const [w, cell] = [(width / 1000) * metre, Math.max(screen >= 1024 ? WORDS : 0, (width / 1000) * metre)];
       const from = at + (cell - w) / 2;
       at += cell + gap;
       return { from, to: from + w, end: at - gap };
@@ -105,11 +106,18 @@ interface WallProps {
   onMark: (id: string) => void;
   /** What can be done with the selected piece: it belongs to it, so it grows out of its words. */
   panel: ReactNode;
+  /** Its name as a field, for a phone: there it stands in the list itself. */
+  field: ReactNode;
+  priceOf: (piece: Piece) => number | null;
 }
 
 /** Everything the customer has made, side by side at one scale, as it would stand in a room. */
-export function Wall({ pieces, selected, onSelect, marked, onMark, panel }: WallProps) {
+export function Wall({ pieces, selected, onSelect, marked, onMark, panel, field, priceOf }: WallProps) {
   const narrow = useScreenWidth() < 1024;
+  const price = (piece: Piece) => {
+    const total = priceOf(piece);
+    return total === null ? "..." : `${formatNumber(total)} ${t.common.som}`;
+  };
   const compare = ({ id, name }: Piece) => (
     <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-sm font-medium">
       <input type="checkbox" checked={marked.includes(id)} onChange={() => onMark(id)} aria-label={`${name}: ${text.compare.add}`} className="size-5 accent-graphite" />
@@ -118,7 +126,7 @@ export function Wall({ pieces, selected, onSelect, marked, onMark, panel }: Wall
   );
   return (
     <>
-    <Row className="[--words:0rem] lg:[--words:8.75rem]" metre={metreFor(pieces.map(({ design }) => design.spec.width), useScreenWidth())} selected={selected} onRest={onSelect}>
+    <Row className="[--words:0rem] lg:[--words:10.25rem]" metre={metreFor(pieces.map(({ design }) => design.spec.width), useScreenWidth())} selected={selected} onRest={onSelect}>
       {pieces.map((piece) => {
         const on = piece.id === selected;
         return (
@@ -134,11 +142,13 @@ export function Wall({ pieces, selected, onSelect, marked, onMark, panel }: Wall
                 <Front design={piece.design} scale="var(--m)" className={SHADOW} />
               </span>
             </button>
-            <div className={cx("w-full min-w-42 text-center", WORDS_SEEN, FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
+            <div className={cx("w-full text-center lg:min-w-42", WORDS_SEEN, FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
               {narrow ? null : (
               <div className={cx("grid h-full w-full content-start justify-items-center rounded-t-lg pt-2", on && "bg-paper-deep")}>
-              <p className={cx("max-w-42 truncate px-2.5 py-0.5", on ? "font-bold" : "font-semibold")}>{piece.name}</p>
+              {/* The picture above is the button; its name does the same. */}
+              <p onClick={() => onSelect(piece.id)} className={cx("max-w-42 cursor-pointer truncate px-2.5 pb-1 font-semibold", !on && "underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite")}>{piece.name}</p>
               <p className="mt-0.5 whitespace-nowrap text-sm text-graphite-soft">{piece.project ? `${sizeOf(piece.design)} mm` : text.unfinished}</p>
+              <p className="mt-0.5 text-sm font-medium">{price(piece)}</p>
               {compare(piece)}
               </div>
               )}
@@ -155,22 +165,30 @@ export function Wall({ pieces, selected, onSelect, marked, onMark, panel }: Wall
           return (
             <li key={piece.id} className={cx("border-b border-line", on && "-mx-5 bg-paper-deep px-5")}>
               <div className="flex items-center gap-3">
-              <button
-                type="button"
-                aria-pressed={on}
-                aria-expanded={on}
-                onClick={({ currentTarget }) => {
-                  onSelect(piece.id);
-                  // The panel above it closes, and the row moves up with it.
-                  requestAnimationFrame(() => currentTarget?.closest("li")?.scrollIntoView({ block: "nearest" }));
-                }}
-                className="flex min-h-14 min-w-0 grow items-center gap-3 text-left">
-                <span aria-hidden className={cx("h-9 w-1 shrink-0 rounded-full", on ? "bg-graphite" : "bg-transparent")} />
-                <span className="min-w-0">
-                  <span className={cx("block truncate", on ? "font-bold" : "font-medium")}>{piece.name}</span>
-                  <span className="block text-sm text-graphite-soft">{piece.project ? `${sizeOf(piece.design)} mm` : text.unfinished}</span>
-                </span>
-              </button>
+                {/* The selected one stands on the wall right above. */}
+                {on ? (
+                  <div className="min-w-0 grow pt-3">{field}</div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={({ currentTarget }) => {
+                      const row = currentTarget.closest("li");
+                      onSelect(piece.id);
+                      // The panel above it closes, and the row moves up with it.
+                      requestAnimationFrame(() => row?.scrollIntoView({ block: "nearest" }));
+                    }}
+                    className="flex min-h-22 min-w-0 grow items-center gap-3.5 text-left"
+                  >
+                    <span className="grid size-14 shrink-0 place-items-center">
+                      <Front design={piece.design} scale={`${3500 / Math.max(piece.design.spec.width, heightOf(piece.design))}rem`} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold underline decoration-line decoration-2 underline-offset-4">{piece.name}</span>
+                      <span className="mt-0.5 block whitespace-nowrap text-sm text-graphite-soft">{piece.project ? `${sizeOf(piece.design)} mm` : text.unfinished}</span>
+                      <span className="block text-sm font-medium">{price(piece)}</span>
+                    </span>
+                  </button>
+                )}
               {compare(piece)}
               </div>
               {on ? panel : null}
@@ -199,7 +217,7 @@ export function EmptyWall() {
             <span className={STAND}>
               <Front design={startOf(kind)} scale="var(--m)" className={SHADOW} />
             </span>
-            <span className={cx("grid min-w-42 content-start text-center font-semibold lg:text-lg", WORDS_SEEN, FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
+            <span className={cx("grid content-start text-center lg:min-w-42 font-semibold lg:text-lg", WORDS_SEEN, FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
               {narrow ? null : (
                 <>
                   {t.konstruktor.kinds[kind]}
@@ -215,7 +233,7 @@ export function EmptyWall() {
     {narrow ? (
       <ul aria-label={text.kinds} className="page-x mt-1 grid grid-cols-2 gap-x-5">
         {KINDS.map((kind) => (
-          <li key={kind} className="border-b border-line">
+          <li key={kind} className="border-b border-line last:odd:col-span-2">
             <Link href={`/konstruktor/${KIND_SLUGS[kind]}`} className="flex min-h-13 items-center justify-between gap-2 font-semibold">
               {t.konstruktor.kinds[kind]}
               <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0 text-graphite-soft" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -262,7 +280,10 @@ function Row({ className, metre, selected = null, onRest, children }: RowProps) 
   const rest = () => {
     const [row, all] = [strip.current, [...(strip.current?.querySelectorAll<HTMLElement>("li[data-piece]") ?? [])]];
     if (!row || !onRest || !all.some((one) => one.dataset.piece === selected && one.hasAttribute("data-cut"))) return;
-    const away = (one: HTMLElement) => Math.abs(one.offsetLeft + one.offsetWidth / 2 - row.scrollLeft - row.clientWidth / 2);
+    // The one in the middle; at either end of the row, the first or the last, which never get there.
+    const part = row.scrollLeft / Math.max(1, row.scrollWidth - row.clientWidth);
+    const aim = part < 0.02 ? 0 : part > 0.98 ? row.scrollWidth : row.scrollLeft + row.clientWidth / 2;
+    const away = (one: HTMLElement) => Math.abs(one.offsetLeft + one.offsetWidth / 2 - aim);
     const whole = all.filter((one) => !one.hasAttribute("data-cut"));
     const next = (whole.length > 0 ? whole : all).reduce((a, b) => (away(b) < away(a) ? b : a));
     if (next.dataset.piece !== selected) onRest(next.dataset.piece!);
@@ -296,7 +317,7 @@ function Row({ className, metre, selected = null, onRest, children }: RowProps) 
             type="button"
             aria-label={text.scroll[side]}
             onClick={() => go(side === "left" ? -1 : 1)}
-            className={cx("absolute top-[calc((100%-var(--words)-3rem)/2)] grid size-11 lg:size-12 place-items-center rounded-full bg-paper text-graphite shadow-[0_2px_10px_rgb(35_30_20/0.3)] hover:bg-white", side === "left" ? "left-2 lg:left-4" : "right-2 lg:right-4")}
+            className={cx("absolute top-2.5 lg:top-[calc((100%-var(--words)-3rem)/2)] grid size-11 lg:size-12 place-items-center rounded-full bg-paper text-graphite shadow-[0_2px_10px_rgb(35_30_20/0.3)] hover:bg-white", side === "left" ? "left-2 lg:left-4" : "right-2 lg:right-4")}
           >
             <svg aria-hidden viewBox="0 0 24 24" className={cx("size-6", side === "left" && "-scale-x-100")} fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="m9 5 7 7-7 7" />

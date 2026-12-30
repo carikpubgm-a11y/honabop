@@ -23,6 +23,8 @@ const LOOK = ROOM_LOOKS.sage;
 const WALL_MM = 200;
 /** Near walls are cut down to this, so that one can look in. */
 const STUB_MM = 70;
+/** The same for a door in such a wall. */
+const LEAF_MM = 420;
 const FOV = 26;
 const SUN_SPREAD = 0.045;
 export const PITCH = { min: 0.42, max: 1.35 };
@@ -199,12 +201,12 @@ export class RoomModel {
       this.scene.add(light, light.target);
     }
     this.sun.color.set(LOOK.sun.color);
-    this.sun.intensity = LOOK.sun.intensity;
+    this.sun.intensity = LOOK.sun.intensity * 1.2;
     this.sky.color.set(LOOK.sky.color);
     this.sky.intensity = 2.1;
     this.fill.color.set(LOOK.fill.sky);
     this.fill.groundColor.set(LOOK.fill.ground);
-    this.fill.intensity = 1.15;
+    this.fill.intensity = 0.95;
     this.scene.add(this.fill, this.root);
     this.scene.background = new Color("#e4e2da");
     this.scene.environmentIntensity = 0.42;
@@ -229,7 +231,7 @@ export class RoomModel {
           float mapped = peak < 0.62 ? peak : 1.0 - 0.38 * 0.38 / (peak - 0.62 + 0.38);
           c *= mapped / max(peak, 1e-4);
           c = mix(c, vec3(mapped), 0.5 * smoothstep(0.75, 1.0, mapped));
-          c = pow(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.88), vec3(1.07));
+          c = pow(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.0), vec3(1.16)) * 1.03;
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
           gl_FragColor.rgb += (grain(gl_FragCoord.xy) - 0.5) / 160.0;
@@ -276,10 +278,11 @@ export class RoomModel {
     const map: CanvasTexture = keep(floorTexture(LOOK, this.options.lite));
     map.repeat.set(W / FLOOR_TILE_MM.x, L / FLOOR_TILE_MM.z);
     add(this.root, new PlaneGeometry(W, L).rotateX(-Math.PI / 2).translate(W / 2, 0, L / 2), keep(new MeshStandardMaterial({ map, roughness: LOOK.floor.roughness, envMapIntensity: 0.85 })), false);
-    add(this.root, box(-WALL_MM, -90, -WALL_MM, W + 2 * WALL_MM, 88, L + 2 * WALL_MM), paint("#33363a"), false);
+    add(this.root, box(-WALL_MM, -90, -WALL_MM, W + 2 * WALL_MM, 88, L + 2 * WALL_MM), paint("#a3a19a"), false);
 
     const inner = [paint(LOOK.back), paint(LOOK.side), paint(LOOK.back), paint(LOOK.side)];
-    const cut = paint("#2c2f33", 0.8);
+    const cut = paint("#8f8e87", 0.85);
+    const dark = paint("#3a3d41", 0.6);
     const trim = paint(LOOK.trim, 0.6);
     const glass = keep(new MeshPhysicalMaterial({ color: "#cfe3ea", roughness: 0.06, transparent: true, opacity: 0.35, depthWrite: false }));
     const nothing = keep(new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
@@ -336,7 +339,9 @@ export class RoomModel {
         const foot = new Group();
         foot.position.copy(leaf.position);
         foot.rotation.copy(leaf.rotation);
-        add(foot, box(x0, 0, -20, door.width - 12, STUB_MM, 40), trim, false);
+        // High enough to be a door, low enough to look over it. Its cut is dark, as on the plan.
+        add(foot, box(x0, 0, -20, door.width - 12, LEAF_MM, 40), trim);
+        add(foot, box(x0, LEAF_MM, -20, door.width - 12, 5, 40), dark, false);
         // The doorway is a gap in the cut wall, light as on the plan.
         add(stub, box(door.offset, -2, -WALL_MM, door.width, 4, WALL_MM), trim, false).receiveShadow = false;
         stub.add(foot);
@@ -345,7 +350,7 @@ export class RoomModel {
           const dash = Math.PI / 2 / 21;
           const from = way > 0 ? -Math.PI / 2 : Math.PI;
           const arc = mergeGeometries(Array.from({ length: 11 }, (_, i) => new RingGeometry(door.width - 16, door.width + 8, 4, 1, from + 2 * i * dash, dash)))!.rotateX(-Math.PI / 2);
-          add(frame, arc.translate(at, 3, 0), cut, false);
+          add(frame, arc.translate(at, 3, 0), dark, false);
         }
         const casing = [box(door.offset - 60, 0, -WALL_MM - 8, 60, door.height + 60, WALL_MM + 20), box(door.offset + door.width, 0, -WALL_MM - 8, 60, door.height + 60, WALL_MM + 20), box(door.offset, door.height, -WALL_MM - 8, door.width, 60, WALL_MM + 20)];
         add(full, mergeGeometries(casing)!, trim, false);
@@ -379,9 +384,9 @@ export class RoomModel {
       this.made.push({ dispose }, things);
     }
     const own = paint("#e4e0d5", 0.9);
-    const frame = paint("#b7b1a3", 0.9);
+    const frame = paint("#8f8778", 0.9);
     const soft = paint("#f3f0e8", 0.95);
-    const blanket = paint("#c9bda6", 0.98);
+    const blanket = paint("#cbbca2", 0.98);
     // The same hatching as on the plan: this place is taken, nobody has drawn what stands here.
     const hatched = keep(hatchTexture());
     const lid = keep(new MeshStandardMaterial({ map: hatched, roughness: 0.9, envMapIntensity: 0.5 }));
@@ -389,7 +394,7 @@ export class RoomModel {
     const under = keep(new MeshBasicMaterial({ map: keep(shadeTexture()), transparent: true, depthWrite: false, toneMapped: false, color: "#1d150c" }));
     // Light gets under a table top.
     const faint = keep(under.clone());
-    faint.opacity = 0.35;
+    faint.opacity = 0.75;
     for (const { rect, item } of this.pinned)
       add(this.root, new PlaneGeometry(rect.w + 2 * SHADE_MM, rect.h + 2 * SHADE_MM).rotateX(-Math.PI / 2).translate(rect.x + rect.w / 2, 2, rect.y + rect.h / 2), item && kindOf(item.spec) === "desk" ? faint : under, false).receiveShadow = false;
     for (const body of this.pinned)
@@ -412,7 +417,7 @@ export class RoomModel {
           const over = blanketOf(plan, body.rect);
           // It hangs a little over the mattress, and its upper end is folded back.
           for (const [id, r, material, wide, from, to] of over ? ([["k", over.cover, blanket, 36, body.high * 0.36, body.high + 34], ["f", over.fold, soft, 44, body.high * 0.44, body.high + 62]] as const) : [])
-            add(this.root, boardGeometry({ id: `${body.id}${id}`, w: r.w + wide, h: to - from, d: r.h + (id === "k" ? wide : 0), grain: "x" }, 44).translate(r.x + r.w / 2, (from + to) / 2, r.y + r.h / 2), material);
+            add(this.root, boardGeometry({ id: `${body.id}${id}`, w: r.w + wide, h: to - from, d: r.h + (id === "k" ? wide : 0), grain: "x" }, 60).translate(r.x + r.w / 2, (from + to) / 2, r.y + r.h / 2), material);
           for (const [i, pillow] of pillowsOf(plan, body.rect).entries())
             add(this.root, boardGeometry({ id: `${body.id}p${i}`, w: pillow.w, h: 110, d: pillow.h, grain: "x" }, 48).translate(pillow.x + pillow.w / 2, body.high + 45, pillow.y + pillow.h / 2), soft);
           continue;

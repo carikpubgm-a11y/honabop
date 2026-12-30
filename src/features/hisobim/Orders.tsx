@@ -188,7 +188,10 @@ function Current({ order, children }: { order: PublicOrder; children: ReactNode 
   return (
     <div className="grid gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-y-8">
       <div>
-        <p className="mb-1 text-graphite-soft lg:text-lg">{text.number(order.number)}</p>
+        <p className="mb-1 flex gap-4 lg:text-lg">
+          <span className="font-semibold">{t.hisobim.metaTitle}</span>
+          <span className="text-graphite-soft">{text.number(order.number)}</span>
+        </p>
         <h1 id="orders" className={TITLE}>
           {text.now[order.status](t.konstruktor.kinds[kindOf(order.spec)])}
         </h1>

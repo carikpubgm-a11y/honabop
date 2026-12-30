@@ -15,9 +15,10 @@ import { usePrices } from "@/lib/projects/usePrices";
 import { designPath } from "@/lib/share";
 import { HOME_MAKER_SLUG, ORDER_PATH } from "@/lib/site";
 import { Compare } from "./Compare";
-import { copied, loadPieces, putBack, type Piece } from "./logic";
+import { copied, loadPieces, putBack, sizeOf, type Piece } from "./logic";
 import { Orders, useOrders } from "./Orders";
 import { Rooms } from "./Rooms";
+import { useScreenWidth } from "./useScreenWidth";
 import { EmptyWall, Wall } from "./Wall";
 
 const text = t.hisobim;
@@ -42,8 +43,11 @@ function Title({ empty, count, under = false }: { empty: boolean; count: number 
   const Heading = under ? "h2" : "h1";
   return (
     <header className={cx("page-x flex flex-wrap items-end justify-between gap-x-10 gap-y-3 pb-5 lg:pb-9", empty && "lg:grid lg:grid-cols-2 lg:gap-x-16", under ? "border-t border-line pt-10 lg:pt-12" : "pt-5 lg:pt-10")}>
-      <div className={cx(empty && "contents")}>
-        <Heading className={under ? "text-title" : "text-poster"}>{empty ? text.emptyTitle : text.title}</Heading>
+      <div className={cx(empty ? "contents" : "lg:min-w-0 lg:flex-1")}>
+        <div>
+          {under ? null : <p className="mb-1 font-semibold lg:text-lg">{text.metaTitle}</p>}
+          <Heading className={under ? "text-title" : "text-poster"}>{empty ? text.emptyTitle : text.title}</Heading>
+        </div>
         <div>
         <p className="mt-3 max-w-[60ch] lg:text-lg">
           {empty ? text.emptyText : text.scale}{" "}
@@ -60,8 +64,11 @@ function Title({ empty, count, under = false }: { empty: boolean; count: number 
         </div>
       </div>
       {count === null || empty ? null : (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 max-lg:w-full max-lg:justify-between">
-          <p className="text-graphite-soft">{text.count(count, MAX_PROJECTS)}</p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 max-lg:w-full">
+          <p className="text-graphite-soft max-lg:basis-full">{text.count(count, MAX_PROJECTS)}</p>
+          <span className="max-lg:order-last lg:-ml-2">
+            <SamplePriceTag />
+          </span>
           <ButtonLink href={ORDER_PATH} tone="secondary">
             {text.newOne}
           </ButtonLink>
@@ -107,6 +114,8 @@ function Mine() {
     setMarked(marked.filter((id) => id !== project.id));
   };
 
+  const narrow = useScreenWidth() < 1024;
+  const rename = (name: string) => keep((all) => all.map((one) => (one.id === chosen?.id ? { ...one, name, updatedAt: new Date().toISOString() } : one)));
   const panel = chosen ? (
     <Chosen
       key={chosen.id}
@@ -114,7 +123,8 @@ function Mine() {
       calm={ordered}
       total={priceOf(chosen.design)?.total ?? null}
       full={loadProjects().length >= MAX_PROJECTS}
-      onRename={(name) => keep((all) => all.map((one) => (one.id === chosen.id ? { ...one, name, updatedAt: new Date().toISOString() } : one)))}
+      narrow={narrow}
+      onRename={rename}
       onCopy={() => {
         const next = copied(loadProjects(), chosen.id);
         if (next && keep(() => next.projects)) setPicked(next.id);
@@ -131,24 +141,10 @@ function Mine() {
     <>
       {ordered ? <Orders orders={orders} first /> : null}
       <Title empty={pieces.length === 0} count={pieces.length} under={ordered} />
-      {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} panel={panel} />}
+      {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} panel={panel} priceOf={({ design }) => priceOf(design)?.total ?? null} field={chosen ? <NameField key={chosen.id} piece={chosen} onRename={rename} /> : null} />}
       <div className="page-x">
         <div aria-live="polite">
-          {/* The table stands further down: this says that it is there. */}
-          {compared.length > 0 ? (
-            <p className="flex min-h-11 flex-wrap items-center gap-x-4 py-1.5 font-medium">
-              {compared.length === 1 ? (
-                text.compare.one
-              ) : (
-                <>
-                  {text.compare.chosen(compared.length)}
-                  <a href="#yonma-yon" className="min-h-11 content-center font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
-                    {text.compare.show} ↓
-                  </a>
-                </>
-              )}
-            </p>
-          ) : null}
+          {compared.length === 1 ? <p className="py-3 font-medium">{text.compare.one}</p> : compared.length > 1 ? <p className="sr-only">{text.compare.chosen(compared.length)}</p> : null}
           {failed ? (
             <Message tone="warning" className="mt-5">
               {failed}
@@ -192,6 +188,8 @@ function Mine() {
 
 interface ChosenProps {
   piece: Piece;
+  /** On a phone the name stands in the list above. */
+  narrow: boolean;
   /** The main button of the page is somewhere else. */
   calm: boolean;
   total: number | null;
@@ -202,36 +200,40 @@ interface ChosenProps {
   onRemove: () => void;
 }
 
+function NameField({ piece: { name, project }, large = false, onRename }: { piece: Piece; large?: boolean; onRename: (name: string) => void }) {
+  if (!project) return <h2 className={cx("truncate py-1", large ? "text-head" : "text-xl")}>{name}</h2>;
+  return (
+    <input
+      key={name}
+      aria-label={text.piece.name}
+      defaultValue={name}
+      maxLength={80}
+      onBlur={(event) => {
+        const next = event.target.value.trim();
+        if (next === "") event.target.value = name;
+        else if (next !== name) onRename(next);
+      }}
+      onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+      className={cx("w-full rounded-md border border-graphite-soft bg-white py-1.5 hover:border-graphite", large ? "display mt-1 px-3 text-head" : "px-2 font-semibold")}
+    />
+  );
+}
+
 /** What can be done with the piece that is picked on the wall. */
-function Chosen({ piece, calm, total, full, onRename, onCopy, onSave, onRemove }: ChosenProps) {
+function Chosen({ piece, narrow, calm, total, full, onRename, onCopy, onSave, onRemove }: ChosenProps) {
   const { name, design, project } = piece;
   return (
     <section aria-label={name} className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-5 pt-1 lg:pb-9 lg:pt-7">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4 max-lg:w-full">
-        <div className="w-full lg:w-88">
+        <div className="lg:w-88 max-lg:hidden">
           <p className="flex justify-between gap-4 text-sm text-graphite-soft">
             <span>{project ? text.piece.name : text.unfinished}</span>
             {project ? <span>{text.piece.changed(formatDate(todayIso(new Date(project.updatedAt))))}</span> : null}
           </p>
-          {project ? (
-            <input
-              key={name}
-              aria-label={text.piece.name}
-              defaultValue={name}
-              maxLength={80}
-              onBlur={(event) => {
-                const next = event.target.value.trim();
-                if (next === "") event.target.value = name;
-                else if (next !== name) onRename(next);
-              }}
-              onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-              className="display mt-1 w-full rounded-md border border-graphite-soft bg-white px-3 py-1.5 text-head hover:border-graphite"
-            />
-          ) : (
-            <h2 className="py-1 text-head">{name}</h2>
-          )}
+          {narrow ? null : <NameField piece={piece} large onRename={onRename} />}
         </div>
-        <p className="flex items-baseline gap-3">
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          {narrow ? <span className="mb-1 basis-full text-sm text-graphite-soft">{sizeOf(design)} mm{project ? `, ${text.piece.changed(formatDate(todayIso(new Date(project.updatedAt)))).toLowerCase()}` : ""}</span> : null}
           <span className="display text-5xl lg:text-[3.375rem]" data-testid="piece-total">
             {total === null ? "..." : formatNumber(total)} <span className="text-xl">{t.common.som}</span>
           </span>

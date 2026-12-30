@@ -66,9 +66,9 @@ function Knees({ build }: { build: FurnitureBuild }) {
     <g>
       <defs>
         <linearGradient id={`${uid}knees`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1d150c" stopOpacity="0.5" />
-          <stop offset="0.5" stopColor="#1d150c" stopOpacity="0.3" />
-          <stop offset="1" stopColor="#1d150c" stopOpacity="0.36" />
+          <stop offset="0" stopColor="#1d150c" stopOpacity="0.42" />
+          <stop offset="0.3" stopColor="#1d150c" stopOpacity="0.16" />
+          <stop offset="1" stopColor="#1d150c" stopOpacity="0.1" />
         </linearGradient>
       </defs>
       {free.map(({ x, w }) => (
@@ -194,7 +194,7 @@ function Faces({ build, selection, open }: { build: FurnitureBuild; selection: D
         </linearGradient>
         {faces.map(({ part, finish }) =>
           MATERIALS[finish as MaterialId].look === "wood" ? (
-            <pattern key={part.id} id={`${uid}${part.id}`} width="620" height="2600" patternUnits="userSpaceOnUse" patternTransform={`translate(${Math.round(hash01(part.id) * 620)} ${Math.round(hash01(`${part.id}y`) * 2600)})`}>
+            <pattern key={part.id} id={`${uid}${part.id}`} width="620" height="2600" patternUnits="userSpaceOnUse" patternTransform={`translate(${Math.round(part.x - hash01(part.id) * Math.max(0, 620 - part.w))} ${Math.round(H - part.y - part.h - hash01(`${part.id}y`) * Math.max(0, 2600 - part.h))})`}>
               <image href={`/textures/${finish}.webp`} width="620" height="2600" preserveAspectRatio="none" />
             </pattern>
           ) : null,

@@ -113,6 +113,7 @@ export function ProblemList({ room, problems, nameOf, onSelect }: ProblemListPro
     setStuck(same ? id : null);
     if (!same) room.edit(() => next);
   };
+  const all = [...room.plan.items, ...room.plan.taken].map(({ id }) => id);
   // The way out of the first mistake is the next thing to do.
   const first = problems.findIndex(({ level, code }) => level === "error" && code !== "too-high");
   return (
@@ -124,6 +125,11 @@ export function ProblemList({ room, problems, nameOf, onSelect }: ProblemListPro
           <li key={i} className="flex items-start gap-3 py-3">
             <span aria-hidden className={cx("mt-1 size-4 shrink-0 border-2", problem.level === "error" ? "border-danger bg-danger" : HATCH)} />
             <div className="min-w-0 grow">
+              <span aria-hidden className="float-left mr-1.5 flex gap-1">
+                {problem.bodies.slice(0, problem.code === "overlap" ? 2 : 1).map((one) => (
+                  <Badge key={one} n={all.indexOf(one) + 1} className="size-5! text-xs!" />
+                ))}
+              </span>
               {onSelect && id ? (
                 <button type="button" onClick={() => onSelect(id)} className="block text-left font-semibold leading-snug hover:underline">
                   {title}
@@ -154,6 +160,9 @@ export function Verdict({ room, nameOf, onSelect }: Omit<ProblemListProps, "prob
   const { problems, plan } = room;
   const errors = problems.filter(({ level }) => level === "error").length;
   const door = plan.openings.some(({ kind }) => kind === "door");
+  // The tightest place in front of a piece, measured to the next thing, the wall or the door.
+  const fronts = problems.length > 0 ? [] : plan.items.map(({ id, turn }) => gapsOf(plan, id)[(["down", "left", "up", "right"] as const)[turn / 90]!]);
+  const free = fronts.length > 0 ? Math.min(...fronts) : null;
   return (
     <section aria-live="polite">
       <h2 className={cx("flex items-center gap-3 text-head", errors > 0 && "text-danger")}>
@@ -161,7 +170,7 @@ export function Verdict({ room, nameOf, onSelect }: Omit<ProblemListProps, "prob
         {problems.length === 0 ? text.problems.good : text.problems.count(errors, problems.length - errors)}
       </h2>
       {problems.length === 0 ? (
-        <p className="mt-1 text-graphite-soft max-lg:text-sm">{door ? text.problems.goodText : text.problems.goodNoDoor}</p>
+        <p className="mt-1 text-graphite-soft max-lg:text-sm">{!door ? text.problems.goodNoDoor : free === null ? text.problems.goodDoor : text.problems.goodText(formatNumber(free))}</p>
       ) : (
         <div className="mt-2 lg:mt-3">
           <ProblemList room={room} problems={problems} nameOf={nameOf} onSelect={onSelect} />
@@ -200,14 +209,13 @@ export function BodyList({ room, priceOf, onSelect }: ListProps) {
   );
   return (
     <div>
-      <p aria-hidden className="flex justify-between gap-4 pb-1.5 text-sm text-graphite-soft">
+      <p aria-hidden className="flex max-lg:hidden justify-between gap-4 pb-1.5 text-sm text-graphite-soft">
         <span className="whitespace-nowrap pl-[7.25rem]">{text.list.sizes}</span>
         <span className="whitespace-nowrap">
-          <span className="max-lg:hidden">{text.list.price}</span>
-          <span className="lg:hidden">{t.common.som}</span>
+          {text.list.price}
         </span>
       </p>
-      <ul aria-label={text.list.title} className="divide-y divide-line border-y border-line">
+      <ul aria-label={text.list.title} className="divide-y divide-line border-b border-line lg:border-t">
       {plan.items.map((item, i) => {
         const quote = priceOf(item);
         return row(item.id, i + 1, <Mini spec={item.spec} selection={item.selection} className="h-14 w-16" />, item.name, sizeIn(item.spec), quote ? formatNumber(quote.total) : <span className="opacity-45">...</span>);
@@ -314,16 +322,12 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
           {text.edit.done}
         </Button>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 max-lg:text-[15px]">
-        <Button tone="secondary" onClick={() => edit((old) => turnRound(old, id))} className="px-4">
-          {text.edit.turn}
-        </Button>
-        {item ? (
-          <Link href={`${designPath(item)}&xona=1`} onClick={() => room.leave(id)} className="min-h-11 content-center font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
-            {text.edit.constructor}
-          </Link>
-        ) : null}
-      </div>
+      {item ? (
+        <p className="-mt-1 flex flex-wrap items-baseline justify-between gap-x-4 lg:-mt-3">
+          <span>{sizeText(item)}</span>
+          <span className="font-semibold">{price ? `${formatNumber(price.total)} ${t.common.som}` : null}</span>
+        </p>
+      ) : null}
       {mine.length > 0 ? <ProblemList room={room} problems={mine} nameOf={nameOf} /> : null}
 
       <fieldset className="min-w-0">
@@ -340,12 +344,7 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
         </div>
       </fieldset>
 
-      {item ? (
-        <p className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <span>{sizeText(item)}</span>
-          <span className="font-semibold">{price ? `${formatNumber(price.total)} ${t.common.som}` : null}</span>
-        </p>
-      ) : taken ? (
+      {taken ? (
         <fieldset className="flex gap-4">
           <legend className="sr-only">{text.edit.size}</legend>
           {(["width", "depth", "height"] as const).map((axis) => (
@@ -366,7 +365,16 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
           ))}
         </fieldset>
       ) : null}
-      <div className="flex items-center gap-x-6 text-graphite-soft">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 lg:gap-y-3">
+        {item ? (
+          <Link href={`${designPath(item)}&xona=1`} onClick={() => room.leave(id)} className="min-h-11 grow content-center rounded-md bg-graphite px-4 text-center font-semibold text-paper hover:bg-graphite-deep">
+            {text.edit.constructor}
+          </Link>
+        ) : null}
+        <Button tone="secondary" onClick={() => edit((old) => turnRound(old, id))} className="px-5">
+          {text.edit.turn}
+        </Button>
+        <span className="basis-full" />
         <TextButton
           onClick={() => {
             const next = copyOf(plan, id);
@@ -377,6 +385,7 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
         >
           {text.edit.copy}
         </TextButton>
+        <span className="ml-auto text-graphite-soft">
         <TextButton
           onClick={() => {
             onSelect(null);
@@ -385,6 +394,7 @@ export function BodyEditor({ room, id, n, nameOf, price, onSelect }: EditorProps
         >
           {text.edit.remove}
         </TextButton>
+        </span>
       </div>
       <p className="text-sm text-graphite-soft max-lg:hidden">{text.stage.keys}</p>
     </section>
