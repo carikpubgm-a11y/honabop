@@ -37,6 +37,8 @@ export const maker = {
   weekdaysShort: ["Dush", "Sesh", "Chor", "Pay", "Jum", "Shan", "Yak"],
   months: ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"],
   monthsShort: ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avg", "sen", "okt", "noy", "dek"],
+  /** "2027-01-08" -> "8-yan" */
+  shortDate: (iso: string): string => `${Number(iso.slice(8, 10))}-${maker.monthsShort[Number(iso.slice(5, 7)) - 1]}`,
   today: "Bugun",
   undo: "Qaytarish",
   moved: (number: string, status: string) => `${number}: “${status}”`,
@@ -98,6 +100,8 @@ export const maker = {
     },
     samples: {
       note: "Namuna buyurtma: haqiqiy mijoz emas.",
+      person: (name: string) => `${name}, namuna`,
+      address: "Toshkent, namuna manzil",
       here: (count: number) => `${count} ta namuna buyurtma bor. Ular haqiqiy mijoz emas.`,
       remove: "Namunalarni olib tashlash",
       removed: "Namuna buyurtmalar olib tashlandi.",
@@ -125,6 +129,8 @@ export const maker = {
     back: "Orqaga",
     backLabel: (number: string, status: string) => `${number}: “${status}” bosqichiga qaytarish`,
     nextLabel: (number: string, action: string) => `${number}: ${action}`,
+    markAs: (status: string) => `${status} deb belgilash`,
+    planned: (day: string, time: string | null, kind: string) => [day, time, kind.toLowerCase()].filter(Boolean).join(" "),
     drag: (number: string) => `${number}: boshqa bosqichga surish`,
     showAll: (count: number) => `Yana ${count} ta`,
     movedElsewhere: (number: string, status: string) =>

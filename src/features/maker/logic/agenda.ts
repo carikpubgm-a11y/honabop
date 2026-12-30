@@ -33,10 +33,10 @@ const isPlanned = (events: CalendarEvent[], order: Order, kinds: CalendarEvent["
 
 /** What needs a day in the calendar and has none yet. */
 export function waitingForDay(orders: Order[], events: CalendarEvent[], today: string): { order: Order; kind: "measure" | "delivery" }[] {
-  return [...orders].sort(byWantedDate).flatMap((order) => {
-    if (order.status === "accepted" && !order.siteMeasured) return isPlanned(events, order, ["measure"], today) ? [] : [{ order, kind: "measure" as const }];
+  return [...orders].sort(byWantedDate).flatMap((order): { order: Order; kind: "measure" | "delivery" }[] => {
+    if (order.status === "accepted" && !order.siteMeasured) return isPlanned(events, order, ["measure"], today) ? [] : [{ order, kind: "measure" }];
     if (order.status === "accepted" || order.status === "cut" || order.status === "assembled")
-      return isPlanned(events, order, ["delivery", "install"], today) ? [] : [{ order, kind: "delivery" as const }];
+      return isPlanned(events, order, ["delivery", "install"], today) ? [] : [{ order, kind: "delivery" }];
     return [];
   });
 }
