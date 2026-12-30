@@ -11,6 +11,9 @@ import type { Box, Thing, ThingKind } from "./types";
 export function furnish(build: FurnitureBuild, random: Random): Thing[] {
   const { spec } = build;
   switch (kindOf(spec)) {
+    case "chest":
+      // Next to a bed stands a lamp.
+      return spec.width > 600 ? [] : [thing("lamp", random, { x: 30, y: spec.height, z: spec.depth / 2 - 115, w: 230, h: 420, d: 230 })];
     case "tv":
       return living(build, spec as SpecOf<"tv">, random);
     case "desk":
@@ -60,16 +63,18 @@ function study(build: FurnitureBuild, random: Random): Thing[] {
   const desk = build.parts.find((part) => part.name === "worktop");
   if (!desk) return [];
   const y = top(desk);
-  // Under a hutch there is less room for the lamp.
-  const above = build.parts.filter((part) => part.y > y + 60).reduce((low, part) => Math.min(low, part.y), Infinity);
-  const middle = desk.x + desk.w / 2;
+  // A hutch takes the back of the desk, everything else stands in front of it.
+  const hutch = build.parts.filter((part) => part.y >= y);
+  const back = Math.max(desk.z, ...hutch.map(front));
   const near = front(desk);
+  const middle = desk.x + desk.w / 2;
+  const deep = Math.min(300, near - back - 20);
   const out = [
-    thing("laptop", random, { x: middle - 165, y, z: near - 380, w: 330, h: 225, d: 300 }),
-    thing("mug", random, { x: middle + 235, y, z: near - 270, w: 118, h: 92, d: 84 }),
-    thing("pencils", random, { x: desk.x + 95, y, z: desk.z + 130, w: 84, h: 190, d: 84 }),
+    thing("laptop", random, { x: middle - 165, y, z: near - 40 - deep, w: 330, h: 225, d: deep }),
+    thing("mug", random, { x: middle + 235, y, z: near - 200, w: 118, h: 92, d: 84 }),
+    thing("pencils", random, { x: desk.x + 95, y, z: back + 60, w: 84, h: 190, d: 84 }),
   ];
-  if (above - y > 520) {
+  if (hutch.length === 0) {
     out.push(thing("lamp", random, { x: desk.x + desk.w - 330, y, z: desk.z + 60, w: 250, h: 450, d: 250 }));
     if (desk.w >= 1700) out.push(thing("book-stack", random, { x: desk.x + 260, y, z: desk.z + 110, w: 240, h: 95, d: 180 }));
   }
@@ -92,8 +97,10 @@ function kitchen(build: FurnitureBuild, spec: SpecOf<"kitchen">, random: Random)
   const out: Thing[] = [];
   const busy: [number, number][] = [];
   const xs = starts(spec.lower);
-  const fronts = parts.filter((part) => (part.name === "door" || part.name === "drawer-front") && top(part) <= y);
+  const fronts = parts.filter((part) => ["door", "drawer-front", "filler"].includes(part.name) && top(part) <= y);
   const face = Math.max(...fronts.map(front), spec.depth - 20);
+  // Machines stand between the boards: only their face, in line with the doors, is seen.
+  const body = Math.max(...parts.filter((part) => part.name === "side" && top(part) <= y).map(front), face - 22);
   const foot = parts.find((part) => part.name === "plinth");
   const floor = foot ? top(foot) : 100;
 
@@ -119,7 +126,7 @@ function kitchen(build: FurnitureBuild, spec: SpecOf<"kitchen">, random: Random)
         if (low - from > best[1] - best[0]) best = [from, low];
         from = Math.max(from, high);
       }
-      if (best[1] - best[0] > 350) out.push(thing(type, random, { x: x + 3, y: best[0] + 3, z: 60, w: width - 6, h: best[1] - best[0] - 6, d: face - 60 }));
+      if (best[1] - best[0] > 350) out.push(thing(type, random, { x: x + 3, y: best[0] + 3, z: body, w: width - 6, h: best[1] - best[0] - 6, d: face - body }));
     }
   }
 
@@ -132,18 +139,28 @@ function kitchen(build: FurnitureBuild, spec: SpecOf<"kitchen">, random: Random)
     out.push(thing("hood", random, { x: x + 4, y: low - 58, z: 25, w: width - 8, h: 57, d: spec.upperDepth + 60 }));
   }
 
-  // On the worktop, against the wall, between sink and hob.
-  const back = board.z + 45;
-  const wanted: [ThingKind, number, number, number][] = random.chance(0.5)
-    ? [["boards", 330, 400, 130], ["jars", 330, 210, 100], ["kettle", 250, 240, 190], ["fruit", 280, 130, 280], ["plant", 210, 270, 210]]
-    : [["kettle", 250, 240, 190], ["boards", 330, 400, 130], ["fruit", 280, 130, 280], ["jars", 330, 210, 100], ["plant", 210, 270, 210]];
-  let x = board.x + 60;
+  // On the worktop, against the wall: each free stretch gets what fits it, big things first.
   const end = worktops.reduce((far, part) => Math.max(far, part.x + part.w), 0) - 50;
-  for (const [kind, w, h, d] of wanted) {
-    for (const [from, to] of busy) if (x + w > from && x < to) x = to;
-    if (x + w > end) break;
-    out.push(thing(kind, random, { x, y, z: back, w, h, d }));
-    x += w + random.between(70, 240);
+  const stretches: [number, number][] = [];
+  let from = board.x + 50;
+  for (const [low, high] of [...busy.sort((a, b) => a[0] - b[0]), [end, end] as [number, number]]) {
+    if (low - from > 200) stretches.push([from, low]);
+    from = Math.max(from, high);
+  }
+  const wanted: [ThingKind, number, number, number][] = [["boards", 330, 400, 130], ["kettle", 250, 240, 190], ["fruit", 280, 130, 280], ["jars", 330, 210, 100], ["plant", 210, 270, 210]];
+  if (random.chance(0.5)) wanted.reverse();
+  for (const [low, high] of stretches.sort((a, b) => b[1] - b[0] - (a[1] - a[0]))) {
+    let x = low + 10;
+    for (let i = 0; i < wanted.length; ) {
+      const [kind, w, h, d] = wanted[i]!;
+      if (x + w > high) {
+        i++;
+        continue;
+      }
+      out.push(thing(kind, random, { x, y, z: board.z + 45, w, h, d }));
+      wanted.splice(i, 1);
+      x += w + random.between(40, 130);
+    }
   }
   return out;
 }

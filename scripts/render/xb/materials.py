@@ -98,6 +98,10 @@ class Nodes:
         return self
 
 
+#: How much of their colour woods keep, see `wood`. The ember stage shows colours as they are.
+TONE = 0.88
+
+
 @lru_cache(None)
 def wood(name, roughness=0.5, coat=0.0, relief=0.12, bump_from=None):
     """Any grain texture. Each board brings its own piece of it through its UVs."""
@@ -105,9 +109,10 @@ def wood(name, roughness=0.5, coat=0.0, relief=0.12, bump_from=None):
     uv = n.uv()
     color = n.image(name, uv)
     height = n.image(f"{bump_from or name}-height", uv, color=False)
-    # No two boards of a batch have exactly the same tone.
+    # No two boards of a batch have exactly the same tone. Warm light on oak turns
+    # orange in a photo long before it does to the eye, so the wood starts greyer.
     one = n.add("ObjectInfo").outputs["Random"]
-    color = n.add("HueSaturation", {"Color": color, "Value": n.range(one, 0, 1, 0.95, 1.04), "Saturation": n.range(one, 0, 1, 1.03, 0.97)}).outputs[0]
+    color = n.add("HueSaturation", {"Color": color, "Value": n.range(one, 0, 1, 0.97, 1.06), "Saturation": n.range(one, 0, 1, TONE * 1.03, TONE * 0.97)}).outputs[0]
     rough = n.range(height, 0, 1, min(1, roughness + 0.22), roughness - 0.03)
     n.set(Base_Color=color, Roughness=rough, Coat_Weight=coat, Coat_Roughness=0.25, Specular_IOR_Level=0.45)
     return n.bump(height, relief).material
