@@ -9,6 +9,8 @@ import { FOOTER_GROUPS, HEADER_LINKS, PAGES } from "@/lib/site-map";
 
 const text = t.common.nav;
 
+const isIn = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+
 interface SiteHeaderProps {
   /** Colour of what lies under it: "dark" gives light letters. */
   over?: "light" | "dark";
@@ -37,7 +39,7 @@ export function SiteHeader({ over = "light", floating = false }: SiteHeaderProps
   const menu = (
     <>
       {links.map(({ href, label }) => (
-        <Link key={href} href={href} prefetch={false} aria-current={path === href || path.startsWith(`${href}/`) ? "page" : undefined} className={link}>
+        <Link key={href} href={href} prefetch={false} aria-current={isIn(path, href) || (href === PAGES.catalog.href && isIn(path, PAGES.samples.href)) ? "page" : undefined} className={link}>
           {label}
         </Link>
       ))}

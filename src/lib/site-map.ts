@@ -30,7 +30,7 @@ export type PageKey = keyof typeof PAGES;
 
 const ready = (...keys: PageKey[]): PageLink[] => keys.map((key) => PAGES[key]).filter((page) => page.ready);
 
-export const HEADER_LINKS = ready("catalog", "samples", "materials", "room", "makers");
+export const HEADER_LINKS = ready("catalog", "materials", "room", "makers");
 export const FOOTER_GROUPS = [
   { title: nav.groups.customers, links: ready("build", "catalog", "samples", "materials", "room", "measure", "account") },
   { title: nav.groups.makers, links: ready("makers", "cabinet") },
