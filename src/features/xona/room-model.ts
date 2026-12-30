@@ -335,9 +335,16 @@ export class RoomModel {
         foot.position.copy(leaf.position);
         foot.rotation.copy(leaf.rotation);
         add(foot, box(x0, 0, -20, door.width - 12, STUB_MM, 40), trim, false);
+        // The leaf itself is seen through, so that it hides nothing behind it.
+        const ghost = keep(new MeshStandardMaterial({ color: LOOK.trim, transparent: true, opacity: 0.38, depthWrite: false }));
+        add(foot, box(x0, STUB_MM, -20, door.width - 12, door.height - STUB_MM, 40), ghost, false).receiveShadow = false;
+        add(foot, box(way > 0 ? door.width - 130 : -door.width + 20, 1000, -52, 110, 18, 104), paint("#3a3d41", 0.4), false);
         stub.add(foot);
         if (swing !== "out") {
-          const arc = new RingGeometry(door.width - 14, door.width + 8, 48, 1, way > 0 ? -Math.PI / 2 : Math.PI, Math.PI / 2).rotateX(-Math.PI / 2);
+          // Dashed, as on the plan.
+          const dash = Math.PI / 2 / 21;
+          const from = way > 0 ? -Math.PI / 2 : Math.PI;
+          const arc = mergeGeometries(Array.from({ length: 11 }, (_, i) => new RingGeometry(door.width - 16, door.width + 8, 4, 1, from + 2 * i * dash, dash)))!.rotateX(-Math.PI / 2);
           add(frame, arc.translate(at, 3, 0), cut, false);
         }
         const casing = [box(door.offset - 60, 0, -WALL_MM - 8, 60, door.height + 60, WALL_MM + 20), box(door.offset + door.width, 0, -WALL_MM - 8, 60, door.height + 60, WALL_MM + 20), box(door.offset, door.height, -WALL_MM - 8, door.width, 60, WALL_MM + 20)];
@@ -384,8 +391,8 @@ export class RoomModel {
       if (!body.item) {
         // A bed is known to have a mattress; of the rest only the size is known.
         const bed = body.name === t.xona.taken.kinds.bed && body.high >= 300;
-        if (bed) add(this.root, boardGeometry({ id: `${body.id}m`, w: body.rect.w - 60, h: body.high * 0.55, d: body.rect.h - 60, grain: "x" }, 70).translate(body.rect.x + body.rect.w / 2, body.high * 0.725, body.rect.y + body.rect.h / 2), own);
-        add(this.root, boardGeometry({ id: body.id, w: body.rect.w, h: bed ? body.high * 0.42 : body.high, d: body.rect.h, grain: "x" }, 30).translate(body.rect.x + body.rect.w / 2, bed ? body.high * 0.21 : body.high / 2, body.rect.y + body.rect.h / 2), bed ? frame : own);
+        if (bed) add(this.root, boardGeometry({ id: `${body.id}m`, w: body.rect.w - 60, h: body.high * 0.55, d: body.rect.h - 60, grain: "x" }, 36).translate(body.rect.x + body.rect.w / 2, body.high * 0.725, body.rect.y + body.rect.h / 2), own);
+        add(this.root, boardGeometry({ id: body.id, w: body.rect.w, h: bed ? body.high * 0.42 : body.high, d: body.rect.h, grain: "x" }, 10).translate(body.rect.x + body.rect.w / 2, bed ? body.high * 0.21 : body.high / 2, body.rect.y + body.rect.h / 2), bed ? frame : own);
         const inset = bed ? 210 : 24;
         const top = new PlaneGeometry(body.rect.w - inset, body.rect.h - inset);
         const uv = top.getAttribute("uv");

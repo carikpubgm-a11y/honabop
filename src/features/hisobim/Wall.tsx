@@ -1,37 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FlatFront } from "@/features/viewer3d/room-flat";
-import { topOf } from "@/features/viewer3d/room-shape";
-import { buildOf } from "@/features/konstruktor/logic/edit";
-import { KIND_SLUGS, type Design } from "@/lib/contracts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { KIND_SLUGS } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { specForSelection } from "@/lib/engine";
 import { t } from "@/lib/i18n";
+import { Front } from "./Front";
 import { KINDS, sizeOf, startOf, type Piece } from "./logic";
+import { useScreenWidth } from "./useScreenWidth";
 
 const text = t.hisobim;
-
-const coveredOf = ({ spec, selection }: Design) => buildOf(specForSelection(spec, selection));
-export const heightOf = (design: Design) => topOf(coveredOf(design));
-
-/** The front with one metre as long as `scale`, standing on its bottom edge. */
-export function Front({ design, scale, open = false, className }: { design: Design; scale: string; /** Without its doors. */ open?: boolean; className?: string }) {
-  const build = useMemo(() => coveredOf(design), [design]);
-  const top = topOf(build);
-  const { width, height } = design.spec;
-  return (
-    <svg
-      aria-hidden
-      viewBox={`0 ${height - top} ${width} ${top}`}
-      className={cx("block overflow-visible", className)}
-      style={{ width: `calc(${scale} * ${width / 1000})`, height: `calc(${scale} * ${top / 1000})` }}
-    >
-      <FlatFront build={build} selection={design.selection} doors={open ? "off" : "closed"} />
-    </svg>
-  );
-}
 
 /** A plain wall with the floor in front of it, and paper under both for the words. `--m` is one metre, `--words` the height of the paper. */
 const SCENE = "relative isolate [--m:4.75rem] lg:[--m:7.25rem]";
@@ -65,6 +43,19 @@ function Floor() {
   );
 }
 
+const METRE = 116;
+const GAP = 48;
+/** On a wide screen a row that is only a little too long is drawn a little smaller, so that it ends at the margin like everything else. */
+function metreFor(pieces: Piece[], screen: number): number {
+  const wide = pieces.map(({ design }) => design.spec.width / 1000);
+  // `page-x`: its padding on both sides, and never wider than 96rem.
+  const free = Math.min(screen, 1536) - 2 * Math.min(64, Math.max(20, screen * 0.04)) - GAP * (pieces.length - 1);
+  // A narrow piece takes as much as its words.
+  const fits = (metre: number) => wide.reduce((sum, w) => sum + Math.max(144, w * metre), 0) <= free;
+  for (let metre = METRE; metre >= METRE * 0.84; metre -= 1) if (fits(metre)) return metre;
+  return METRE;
+}
+
 interface WallProps {
   pieces: Piece[];
   selected: string | null;
@@ -75,8 +66,9 @@ interface WallProps {
 
 /** Everything the customer has made, side by side at one scale, as it would stand in a room. */
 export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) {
+  const screen = useScreenWidth();
   return (
-    <Row className="[--words:7.25rem] lg:[--words:8rem]">
+    <Row className="[--words:7.25rem] lg:[--words:8rem]" metre={screen >= 1024 ? metreFor(pieces, screen) : undefined}>
       {pieces.map((piece) => {
         const on = piece.id === selected;
         return (
@@ -92,7 +84,7 @@ export function Wall({ pieces, selected, onSelect, marked, onMark }: WallProps) 
             </button>
             <div className={cx("grid w-full min-w-36 content-start justify-items-center text-center", FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
               <p className="max-w-44 truncate font-semibold">{piece.name}</p>
-              <p className="text-sm tabular-nums text-graphite-soft">{piece.project ? sizeOf(piece.design) : text.unfinished}</p>
+              <p className="text-sm tabular-nums text-graphite-soft">{piece.project ? `${sizeOf(piece.design)} mm` : text.unfinished}</p>
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
                 <input type="checkbox" checked={marked.includes(piece.id)} onChange={() => onMark(piece.id)} aria-label={`${piece.name}: ${text.compare.add}`} className="size-5 accent-graphite" />
                 {text.compare.mark}
@@ -115,7 +107,7 @@ export function EmptyWall() {
             <Front design={startOf(kind)} scale="var(--m)" className={SHADOW} />
             <span className={cx("grid min-w-28 content-start text-center font-semibold lg:text-lg", FEET)} style={{ height: `calc(var(--words) + 2.5rem)` }}>
               {t.konstruktor.kinds[kind]}
-              <span className="text-sm font-normal tabular-nums text-graphite-soft">{sizeOf(startOf(kind))}</span>
+              <span className="text-sm font-normal tabular-nums text-graphite-soft">{sizeOf(startOf(kind))} mm</span>
               <span className="mt-1 text-base underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-graphite">{text.choose}</span>
             </span>
           </Link>
@@ -126,7 +118,7 @@ export function EmptyWall() {
 }
 
 /** Things along the wall. What does not fit on the screen is reached by a swipe or by the arrows. */
-function Row({ className, children }: { className: string; children: ReactNode }) {
+function Row({ className, metre, children }: { className: string; metre?: number; children: ReactNode }) {
   const strip = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState({ left: false, right: false });
   const look = () => {
@@ -144,7 +136,7 @@ function Row({ className, children }: { className: string; children: ReactNode }
   }, []);
   const go = (way: 1 | -1) => strip.current?.scrollBy({ left: way * strip.current.clientWidth * 0.7, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   return (
-    <div className={cx(SCENE, className)}>
+    <div className={cx(SCENE, className)} style={metre ? { ["--m" as string]: `${metre}px` } : undefined}>
       <div aria-hidden className={PAINT} />
       <div ref={strip} onScroll={look} className="overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
         <div className="relative min-w-max">
@@ -159,7 +151,7 @@ function Row({ className, children }: { className: string; children: ReactNode }
             type="button"
             aria-label={text.scroll[side]}
             onClick={() => go(side === "left" ? -1 : 1)}
-            className={cx("absolute top-[38%] grid max-lg:hidden size-12 place-items-center rounded-full bg-paper text-graphite shadow-[0_2px_10px_rgb(35_30_20/0.3)] hover:bg-white", side === "left" ? "left-2 lg:left-4" : "right-2 lg:right-4")}
+            className={cx("absolute top-[38%] grid size-11 lg:size-12 place-items-center rounded-full bg-paper text-graphite shadow-[0_2px_10px_rgb(35_30_20/0.3)] hover:bg-white", side === "left" ? "left-2 lg:left-4" : "right-2 lg:right-4")}
           >
             <svg aria-hidden viewBox="0 0 24 24" className={cx("size-6", side === "left" && "-scale-x-100")} fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="m9 5 7 7-7 7" />

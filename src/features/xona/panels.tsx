@@ -95,6 +95,9 @@ export function wordsOf({ code, bodies, has = 0, needs = 0, text: own }: Problem
   }
 }
 
+/** A warning is hatched, as its place in the plan is. */
+const HATCH = "bg-[repeating-linear-gradient(-45deg,var(--color-danger)_0_2px,transparent_2px_5px)]";
+
 interface ProblemListProps {
   room: RoomState;
   problems: Problem[];
@@ -117,7 +120,7 @@ export function ProblemList({ room, problems, nameOf, onSelect }: ProblemListPro
         const id = problem.mover ?? problem.bodies[0];
         return (
           <li key={i} className="flex items-start gap-3 py-3">
-            <span aria-hidden className={cx("mt-1 size-4 shrink-0 border-2 border-danger", problem.level === "error" ? "bg-danger" : "bg-[repeating-linear-gradient(-45deg,var(--color-danger)_0_2px,transparent_2px_5px)]")} />
+            <span aria-hidden className={cx("mt-1 size-4 shrink-0 border-2 border-danger", problem.level === "error" ? "bg-danger" : HATCH)} />
             <div className="min-w-0 grow">
               {onSelect && id ? (
                 <button type="button" onClick={() => onSelect(id)} className="block text-left font-semibold leading-snug hover:underline">
@@ -172,7 +175,8 @@ interface ListProps {
 }
 export function BodyList({ room, priceOf, onSelect }: ListProps) {
   const { plan, problems } = room;
-  const wrong = new Set(problems.flatMap(({ code, bodies }) => (code === "overlap" ? bodies : bodies.slice(0, 1))));
+  const wrong = new Map<string, Problem["level"]>();
+  for (const { code, bodies, level } of problems) for (const id of code === "overlap" ? bodies : bodies.slice(0, 1)) if (wrong.get(id) !== "error") wrong.set(id, level);
   const row = (id: string, n: number, picture: ReactNode, name: string, size: string, price: ReactNode) => (
     <li key={id}>
       <button type="button" onClick={() => onSelect(id)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-paper-deep">
@@ -181,7 +185,7 @@ export function BodyList({ room, priceOf, onSelect }: ListProps) {
         <span className="min-w-0 grow">
           <span className="flex items-center gap-2 font-semibold leading-snug">
             <span className="truncate">{name}</span>
-            {wrong.has(id) ? <span aria-hidden className="size-2.5 shrink-0 bg-danger" /> : null}
+            {wrong.has(id) ? <span aria-hidden className={cx("size-3.5 shrink-0 border-2 border-danger", wrong.get(id) === "error" ? "bg-danger" : HATCH)} /> : null}
           </span>
           <span className="block text-sm tabular-nums text-graphite-soft">{size}</span>
         </span>
@@ -192,8 +196,11 @@ export function BodyList({ room, priceOf, onSelect }: ListProps) {
   return (
     <div>
       <p aria-hidden className="flex justify-between gap-4 pb-1.5 text-sm text-graphite-soft">
-        <span className="whitespace-nowrap pl-[7.75rem]">{text.list.sizes}</span>
-        <span className="whitespace-nowrap max-lg:hidden">{text.list.price}</span>
+        <span className="whitespace-nowrap pl-[7.25rem]">{text.list.sizes}</span>
+        <span className="whitespace-nowrap">
+          <span className="max-lg:hidden">{text.list.price}</span>
+          <span className="lg:hidden">{t.common.som}</span>
+        </span>
       </p>
       <ul aria-label={text.list.title} className="divide-y divide-line border-y border-line">
       {plan.items.map((item, i) => {

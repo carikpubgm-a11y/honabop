@@ -62,7 +62,7 @@ export function PrintSheet({ plan, problems, priceOf, total }: PrintSheetProps) 
         <p className="display text-[18pt]">{t.common.brand}</p>
       </div>
       <p className="mt-1.5">
-        {words.room(`${plan.width} × ${plan.length}`)}, {words.ceiling(String(plan.height))}. <strong>{words.scale(scale)}</strong>. {words.date(formatDate(todayIso()))}.
+        {words.room(`${plan.width} × ${plan.length}`)}, {words.ceiling(String(plan.height))}. <strong>{words.scale(scale)}</strong>. {words.date(formatDate(todayIso()), todayIso().slice(0, 4))}.
       </p>
       <svg viewBox={`${-edge} ${-edge} ${w} ${h}`} style={{ width: `${w / scale}mm`, height: `${h / scale}mm` }} className="mx-auto mb-5 mt-1 block">
         <Drawing plan={plan} u={u} mode="print" problems={problems} />
@@ -117,7 +117,7 @@ export function PrintSheet({ plan, problems, priceOf, total }: PrintSheetProps) 
       </table>
       <div className="mt-3 flex items-start justify-between gap-8">
         <div>
-          <p className="font-semibold">{problems.length === 0 ? text.problems.good : text.problems.count(problems.filter(({ level }) => level === "error").length, problems.filter(({ level }) => level === "warning").length)}</p>
+          <p className="display text-[14pt]">{problems.length === 0 ? text.problems.good : text.problems.count(problems.filter(({ level }) => level === "error").length, problems.filter(({ level }) => level === "warning").length)}</p>
           {problems.map((problem, i) => {
             const { title, more } = wordsOf(problem, nameOf);
             return (

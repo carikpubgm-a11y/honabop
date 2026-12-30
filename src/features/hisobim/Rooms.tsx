@@ -8,6 +8,7 @@ import { Drawing } from "@/features/xona/Drawing";
 import { problemsOf } from "@/features/xona/logic/issues";
 import { samplePlan } from "@/features/xona/logic/start";
 import { t } from "@/lib/i18n";
+import { useScreenWidth } from "./useScreenWidth";
 import { MAX_ROOMS, loadRooms, removeRoom, saveRoom, split, type Plan } from "@/lib/projects";
 
 const text = t.hisobim.rooms;
@@ -24,26 +25,44 @@ function Picture({ plan, u }: { plan: Plan; u: number }) {
   );
 }
 
+/** Four walls with a door and a window, not drawn yet. */
+const Bare = () => (
+  <svg aria-hidden viewBox="-60 -60 3120 3120" className="col-start-1 row-start-1 max-lg:hidden" style={{ width: "calc(var(--metre) * 3.12)", height: "calc(var(--metre) * 3.12)" }}>
+    <rect width="3000" height="3000" fill="#fff" />
+    <path d="M900 0H0V3000H600M1500 3000H3000V0H2100M900 0H2100M600 3000v-900a900 900 0 0 1 900 900" fill="none" stroke="var(--color-graphite-soft)" strokeWidth="1.6" strokeDasharray="8 6" vectorEffect="non-scaling-stroke" />
+    <path d="M900 -40H2100V40H900z" fill="#fff" stroke="var(--color-graphite-soft)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+  </svg>
+);
+
 export function Rooms() {
   const [plans, setPlans] = useState(() => loadRooms());
   const [gone, setGone] = useState<Plan | null>(null);
   const drawn = plans.map((plan) => split(plan).plan);
-  const u = Math.max(drawn.length > 0 ? 10 : 7.4, ...drawn.map(({ width, length }) => Math.max(width / LARGEST.w, length / LARGEST.h)));
+  const wide = Math.max(drawn.length > 0 ? 10 : 7.4, ...drawn.map(({ width, length }) => Math.max(width / LARGEST.w, length / LARGEST.h)));
   const most = Math.max(...drawn.map(({ width }) => width + 2 * EDGE), 4420) / 1000;
+  // On a phone the plans are drawn smaller, but not the words on them.
+  const screen = useScreenWidth();
+  const u = 1000 / Math.min(1000 / wide, (screen - 40) / most);
   const example = useMemo(() => (plans.length === 0 ? samplePlan(t.xona.sampleName) : null), [plans.length]);
+  const title = (
+    <h2 id="rooms" className="text-title">
+      {text.title}
+    </h2>
+  );
   return (
     <section aria-labelledby="rooms" className="bg-white">
-      <div className="mm-paper [--metre:min(var(--wide),(100vw-2.5rem)/var(--most))] [--mm:calc(var(--metre)/10)]!" style={{ ["--wide" as string]: `${1000 / u}px`, ["--most" as string]: most }}>
+      <div className="mm-paper [--mm:calc(var(--metre)/10)]!" style={{ ["--metre" as string]: `${1000 / u}px` }}>
         <div className="page-x py-12 lg:py-20">
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-            <h2 id="rooms" className="text-title">
-              {text.title}
-            </h2>
-            {plans.length >= MAX_ROOMS ? <p>{text.full(MAX_ROOMS)}</p> : null}
-          </div>
+          {example ? null : (
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+              {title}
+              {plans.length >= MAX_ROOMS ? <p>{text.full(MAX_ROOMS)}</p> : null}
+            </div>
+          )}
           {example ? (
-            <div className="mt-4 grid items-start gap-x-16 gap-y-8 lg:-mt-10 lg:grid-cols-[auto_auto] lg:justify-start lg:gap-x-24">
-              <div className="grid justify-items-start gap-5 lg:pt-12">
+            <div className="grid items-center gap-x-16 gap-y-8 lg:grid-cols-[auto_auto] lg:justify-start lg:gap-x-24">
+              <div className="grid justify-items-start gap-5">
+                {title}
                 <p className="max-w-[40ch] text-lg">{text.empty}</p>
                 <ButtonLink href="/xona" tone="secondary">{text.start}</ButtonLink>
               </div>
@@ -53,7 +72,7 @@ export function Rooms() {
               </Link>
             </div>
           ) : (
-            <ul className="mt-8 flex flex-wrap items-end gap-x-12 gap-y-10">
+            <ul className="mt-8 flex flex-wrap items-end gap-x-12 lg:mt-12 gap-y-10">
               {drawn.map((plan) => {
                 const errors = problemsOf(plan).filter(({ level }) => level === "error").length;
                 return (
@@ -87,12 +106,13 @@ export function Rooms() {
                 );
               })}
               {plans.length < MAX_ROOMS ? (
-                <li className="grow self-end max-lg:w-full lg:pb-26">
+                <li className="self-end max-lg:w-full lg:pb-26">
                   <Link
                     href="/xona?reja=yangi"
-                    className="grid min-h-13 place-content-center border-2 border-dashed border-graphite-soft bg-white text-lg font-semibold hover:border-graphite hover:bg-paper lg:h-[calc(var(--metre)*3.6)] lg:min-w-60"
+                    className="group grid min-h-13 place-content-center text-lg font-semibold max-lg:border-2 max-lg:border-dashed max-lg:border-graphite-soft max-lg:bg-white"
                   >
-                    {text.more}
+                    <Bare />
+                    <span className="col-start-1 row-start-1 place-self-center bg-white px-2 underline-offset-4 group-hover:underline">+ {text.more}</span>
                   </Link>
                 </li>
               ) : null}

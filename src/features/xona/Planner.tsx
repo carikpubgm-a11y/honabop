@@ -101,13 +101,14 @@ export function Planner() {
       )}
       {(
         [
-          [text.add.taken, () => setSheet("own")],
+          [wide ? text.add.taken : text.add.takenShort, () => setSheet("own")],
           [text.add.door, () => addWall("door")],
           [text.add.window, () => addWall("window")],
         ] as const
-      ).filter(([label]) => !empty || label !== text.add.taken).map(([label, onClick]) => (
+      ).slice(empty ? 1 : 0).map(([label, onClick]) => (
         <button key={label} type="button" onClick={onClick} className="min-h-11 rounded-md bg-paper-deep px-2.5 font-semibold hover:bg-line min-[380px]:px-3 lg:min-h-12 lg:bg-paper lg:px-4 lg:outline lg:outline-line lg:hover:bg-white">
-          {empty ? `+ ${label}` : label}
+          <span aria-hidden className="max-lg:hidden">+ </span>
+          {label}
         </button>
       ))}
     </fieldset>
@@ -141,7 +142,7 @@ export function Planner() {
           </div>
 
           <div className="flex min-h-0 grow flex-col lg:w-[27.5rem] lg:shrink-0 lg:grow-0 lg:border-l lg:border-line">
-            <div key={chosen ?? "room"} className="grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain px-4 py-3.5 lg:gap-7 lg:px-7 lg:py-6">
+            <div key={chosen ?? "room"} className="grid min-h-0 grow grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain px-4 py-3.5 lg:gap-5 lg:px-7 lg:py-5">
               <Notices room={room} />
               {opening ? (
                 <OpeningEditor room={room} opening={opening} onSelect={setSelected} />
@@ -161,7 +162,7 @@ export function Planner() {
                 </>
               )}
               {/* What goes on below fades out instead of being cut. */}
-              <div aria-hidden className="pointer-events-none sticky -bottom-3.5 -mx-1 -mb-3.5 h-8 bg-gradient-to-t from-paper lg:-bottom-6 lg:-mb-6 lg:h-12" />
+              <div aria-hidden className="pointer-events-none sticky -bottom-3.5 -mx-1 -mb-3.5 h-5 bg-gradient-to-t from-paper lg:-bottom-5 lg:-mb-5 lg:h-5" />
             </div>
 
             {empty ? null : (

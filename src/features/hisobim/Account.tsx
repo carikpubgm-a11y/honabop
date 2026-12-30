@@ -48,10 +48,13 @@ function Title({ empty, count }: { empty: boolean; count: number | null }) {
             {text.deviceMore}
           </Link>
         </p>
+        {empty && count !== null ? (
+          <ButtonLink href={ORDER_PATH} className="mt-5">
+            {text.first}
+          </ButtonLink>
+        ) : null}
       </div>
-      {count === null ? null : empty ? (
-        <ButtonLink href={ORDER_PATH}>{text.first}</ButtonLink>
-      ) : (
+      {count === null || empty ? null : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <p className="text-graphite-soft">{text.count(count, MAX_PROJECTS)}</p>
           <ButtonLink href={ORDER_PATH} tone="secondary">
@@ -102,6 +105,21 @@ function Mine() {
       {pieces.length === 0 ? <EmptyWall /> : <Wall pieces={pieces} selected={chosen?.id ?? null} onSelect={setPicked} marked={marked} onMark={mark} />}
       <div className="page-x">
         <div aria-live="polite">
+          {/* The table stands further down: this says that it is there. */}
+          {compared.length > 0 ? (
+            <p className="flex min-h-11 flex-wrap items-center gap-x-4 border-b border-line py-1 font-medium">
+              {compared.length === 1 ? (
+                text.compare.one
+              ) : (
+                <>
+                  {text.compare.chosen(compared.length)}
+                  <a href="#yonma-yon" className="min-h-11 content-center font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
+                    {text.compare.show} ↓
+                  </a>
+                </>
+              )}
+            </p>
+          ) : null}
           {failed ? (
             <Message tone="warning" className="mt-5">
               {failed}
@@ -155,7 +173,6 @@ function Mine() {
         ))}
       </div>
       {compared.length >= 2 ? <Compare pieces={compared} quotes={compared.map(({ design }) => priceOf(design))} onClear={() => setMarked([])} /> : null}
-      {compared.length === 1 ? <p className="page-x pb-6 text-lg font-medium">{text.compare.one}</p> : null}
       <Orders />
       <Rooms />
     </>

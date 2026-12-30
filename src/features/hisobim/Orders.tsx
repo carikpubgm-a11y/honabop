@@ -11,6 +11,7 @@ import { getRepository } from "@/lib/data";
 import { addWorkingDays } from "@/lib/engine";
 import { formatDate, formatSom, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { sizeOf } from "./logic";
 import { forgetOrder, orderLinks, rememberOrder, tokenFrom, type OrderLink } from "@/lib/projects";
 
 const text = t.hisobim.orders;
@@ -108,7 +109,10 @@ function OrderRow({ order }: { order: PublicOrder }) {
         <div className="min-w-0">
           <p className="display text-[1.75rem] tabular-nums">{order.number}</p>
           <p className="mt-1.5 text-sm">
-            {t.konstruktor.kinds[kindOf(spec)]}, {formatSom(order.quote.total)} <SamplePriceTag />
+            {t.konstruktor.kinds[kindOf(spec)]}, {sizeOf(order)} mm
+          </p>
+          <p className="text-sm">
+            {formatSom(order.quote.total)} <SamplePriceTag />
           </p>
           <p className="truncate text-sm text-graphite-soft">{text.maker(order.makerName)}</p>
         </div>

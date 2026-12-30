@@ -2,15 +2,31 @@
 
 import { SamplePriceTag } from "@/components/ui";
 import { TextButton } from "@/features/konstruktor/controls";
-import { Mini } from "@/features/konstruktor/panels";
-import type { PublicQuote } from "@/lib/contracts";
+import { MATERIALS, VARIANTS, isWardrobe, type Design, type PublicQuote } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { rowsOf, type Piece } from "./logic";
-import { Front, heightOf } from "./Wall";
+import { Front, hasDoors, heightOf } from "./Front";
+import { useScreenWidth } from "./useScreenWidth";
 
 const text = t.hisobim.compare;
+
+/** Between the closed and the open picture of one piece, mm. */
+const BETWEEN = 220;
+
+/** The surface of the front as it is, with the body behind it where that is another one. */
+function Colour({ design: { spec, selection } }: { design: Design }) {
+  const { body, front, door } = VARIANTS[selection.tier][selection.variant];
+  const seen = isWardrobe(spec) ? (door ?? front) : front;
+  return (
+    <span aria-hidden className="mb-2 mt-1 flex h-9 w-24 overflow-hidden rounded-sm outline outline-line lg:mb-0 lg:mr-4 lg:mt-0 lg:inline-flex lg:align-middle">
+      {[...new Set([seen, body])].map((id, i) => (
+        <span key={id} className={i === 0 ? "grow" : "w-7"} style={{ backgroundColor: MATERIALS[id].color, backgroundImage: MATERIALS[id].look === "wood" ? `url(/textures/${id}.webp)` : undefined, backgroundSize: "6rem auto" }} />
+      ))}
+    </span>
+  );
+}
 
 /** Two or three pieces measured against each other: drawn at one scale, then row by row. */
 export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: (PublicQuote | null)[]; onClear: () => void }) {
@@ -21,11 +37,13 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
   const widest = Math.max(...designs.map(({ spec }) => spec.width));
   const tallest = Math.max(...designs.map(heightOf));
   const three = pieces.length === 3;
+  // Two pieces on a wide screen leave room for each of them twice: closed and open.
+  const twice = useScreenWidth() >= 1024 && !three && designs.some(hasDoors);
   // One metre in a column: the widest fits beside the others, the tallest is no higher than the picture.
-  const metre = `min(${(1000 / widest) * 100}cqw, ${1000 / tallest} * var(--tall))`;
+  const metre = `min(${(1000 / (twice ? 2 * widest + BETWEEN : widest)) * 100}cqw, ${1000 / tallest} * var(--tall))`;
   const label = "max-lg:hidden w-40 pr-6 text-left align-baseline font-normal text-graphite-soft";
   return (
-    <section aria-labelledby="compare" className="page-x py-12 lg:py-20">
+    <section aria-labelledby="compare" className="page-x scroll-mt-4 py-12 lg:py-20" id="yonma-yon">
       <div className="flex items-end justify-between gap-6">
         <h2 id="compare" className="text-title">
           {text.title}
@@ -41,7 +59,14 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                 <th key={id} scope="col" className="pr-3 text-left align-bottom font-normal lg:px-4">
                   <span className="block [--tall:11rem] lg:[--tall:21rem]">
                     <span className="@container grid h-(--tall) items-end justify-items-start">
-                      <Front design={design} scale={metre} open />
+                      {twice && hasDoors(design) ? (
+                        <span className="flex items-end" style={{ gap: `calc(${metre} * ${BETWEEN / 1000})` }}>
+                          <Front design={design} scale={metre} />
+                          <Front design={design} scale={metre} doors="open" />
+                        </span>
+                      ) : (
+                        <Front design={design} scale={metre} doors="some" />
+                      )}
                     </span>
                   </span>
                 </th>
@@ -84,7 +109,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                   {values.map((value, i) => (
                     <td key={pieces[i]!.id} className="py-3 pr-3 align-baseline tabular-nums max-lg:text-[15px] lg:px-4">
                       <span className="block text-sm text-graphite-soft lg:hidden">{name}</span>
-                      {fronts ? <Mini {...designs[i]!} className="mb-2 mt-1 h-16 max-w-full lg:float-left lg:mb-0 lg:mr-4" /> : null}
+                      {fronts ? <Colour design={designs[i]!} /> : null}
                       {/* What is the same everywhere does not help to choose. */}
                       <span className={same ? "text-graphite-soft" : "font-semibold"}>{value}</span>
                       {notes?.[i] ? <span className="ml-2 text-sm font-semibold">{notes[i]}</span> : null}

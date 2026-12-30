@@ -300,11 +300,11 @@ export function Drawing({ plan, u, mode = "screen", problems = [], selected = nu
       <Walls plan={plan} wall={wall} u={u} print={print} />
 
       <g pointerEvents="none">
-        {small ? null : problems.map((problem, i) => (problem.area ? <Wrong key={i} area={problem.area} fill={`url(#${uid}wrong)`} u={u} soft={problem.level === "warning"} /> : null))}
+        {small ? null : problems.map((problem, i) => (problem.area ? <Wrong key={i} area={problem.area} fill={`url(#${uid}wrong)`} u={u} soft={problem.level === "warning"} tight={problem.code === "passage" ? problem.has : undefined} /> : null))}
         {lines.map(({ axis, at }) => (
           <path key={`${axis}${at}`} d={axis === "x" ? `M${at} 0V${L}` : `M0 ${at}H${W}`} stroke={BLUE} strokeWidth={1.4 * u} strokeDasharray={`${5 * u} ${4 * u}`} />
         ))}
-        {small ? bodies.map((body) => <Name key={body.id} body={body} u={u} />) : (
+        {small ? bodies.map((body) => <Name key={body.id} body={body} u={u} plate={body.item !== null && body.high > HANGS_MM && HANGING.has(kindOf(body.item.spec))} />) : (
           <>
             {bodies.map((body) => (
               <Label key={body.id} body={body} n={number.get(body.id)!} u={u} print={print} words={!print && body.id !== selected} wrong={wrong.has(body.id)} />
@@ -402,16 +402,18 @@ function Walls({ plan, wall, u, print }: { plan: Plan; wall: number; u: number; 
 }
 
 /** Thin problems, like one centimetre of overlap, still have to be seen. */
-function Wrong({ area, fill, u, soft }: { area: Rect; fill: string; u: number; soft: boolean }) {
+function Wrong({ area, fill, u, soft, tight = 0 }: { area: Rect; fill: string; u: number; soft: boolean; /** Width of the passage, mm. */ tight?: number }) {
   const least = 12 * u;
   const w = Math.max(area.w, least);
   const h = Math.max(area.h, least);
   const x = area.x - (w - area.w) / 2;
   const y = area.y - (h - area.h) / 2;
+  const across = Math.abs(area.w - tight) < Math.abs(area.h - tight);
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} fill={PAPER} fillOpacity="0.55" />
       <rect x={x} y={y} width={w} height={h} fill={fill} fillOpacity={soft ? 0.55 : 1} stroke={RED} strokeWidth={1.6 * u} />
+      {tight > 0 ? across ? <Dimension chip axis="x" at={area.y + area.h * 0.7} from={area.x} to={right(area)} u={u} value={tight} /> : <Dimension chip axis="y" at={area.x + area.w * 0.7} from={area.y} to={bottom(area)} u={u} value={tight} /> : null}
     </g>
   );
 }
@@ -456,15 +458,22 @@ function Label({ body, n, u, print, words, wrong }: { body: Body; n: number; u: 
 
 /** What is free in front of every piece, for the sheet that a maker takes to the room. */
 export function Fronts({ plan, u }: { plan: Plan; u: number }) {
-  return bodiesOf(plan).map(({ id, item, rect }) => {
+  const bodies = bodiesOf(plan);
+  return bodies.map(({ id, item, rect }) => {
     if (!item) return null;
     const gaps = gapsOf(plan, id);
     const side = (["down", "left", "up", "right"] as const)[item.turn / 90]!;
     const value = gaps[side];
     if (value < 100) return null;
     const flat = side === "left" || side === "right";
-    // Off the middle, where the number of the piece behind it may stand.
-    const at = flat ? rect.y + rect.h * 0.3 : rect.x + rect.w * 0.3;
+    // Off the middle, where the number of the piece behind it may stand, and where the line meets what it measures to.
+    const start = flat ? rect.y : rect.x;
+    const length = flat ? rect.h : rect.w;
+    const end = side === "down" ? bottom(rect) + value : side === "up" ? rect.y - value : side === "left" ? rect.x - value : right(rect) + value;
+    const meets = (at: number) =>
+      end <= 0 || end >= (flat ? plan.width : plan.length) ||
+      bodies.some(({ id: other, rect: r }) => other !== id && (flat ? r.y < at && bottom(r) > at && (r.x === end || right(r) === end) : r.x < at && right(r) > at && (r.y === end || bottom(r) === end)));
+    const at = [0.3, 0.7, 0.5, 0.15, 0.85, 0.05, 0.95].map((share) => start + length * share).find(meets) ?? start + length * 0.3;
     const [from, to] = side === "down" ? [bottom(rect), bottom(rect) + value] : side === "up" ? [rect.y - value, rect.y] : side === "left" ? [rect.x - value, rect.x] : [right(rect), right(rect) + value];
     return <Dimension key={id} chip axis={flat ? "x" : "y"} at={at} from={from} to={to} u={u} value={value} />;
   });
@@ -537,7 +546,7 @@ export function RoomLines({ plan, u, near, letter, dark = false }: { plan: Plan;
       {places.map(([x, y], i) => (
         <g key={i}>
           {dark ? <circle cx={x} cy={y} r={8.5 * u} fill="#fff" stroke={INK} strokeWidth={1.5 * u} /> : null}
-          <text x={x} y={y} dy="0.355em" textAnchor="middle" fontSize={11 * u} fontWeight="700" fill={dark ? INK : "#fff"}>
+          <text x={x} y={y} dy="0.355em" textAnchor="middle" fontSize={(dark ? 11 : 13) * u} fontWeight="700" fill={dark ? INK : "#fff"}>
             {t.xona.walls[i]}
           </text>
         </g>
