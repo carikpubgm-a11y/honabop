@@ -45,6 +45,8 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
   const fits = new Set(found.map((card) => card.slug));
   const list = found.length > 0 ? found.map((card) => ({ card, misses: [] as Miss[] })) : close;
 
+  const chosen = Object.values(filter).filter((value) => value !== null).length;
+
   const own = isFiltered(filter) ? [] : Object.keys(featured);
   const stand = (slug: string) => ({ featured: own.includes(slug), flip: own.indexOf(slug) % 2 === 1, drawing: own.includes(slug) ? featured[slug] : null });
 
@@ -55,9 +57,9 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
         <div className="sticky top-15 z-20 -mx-5 overflow-x-auto bg-paper px-5 py-3 [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0">
           <FilterBar cards={cards} filter={filter} onChange={change} />
         </div>
-        <div className="mt-1 flex min-h-11 flex-wrap items-center gap-x-6">
+        <div className={cx("mt-1 flex min-h-11 flex-wrap items-center gap-x-6", kind && chosen < 3 && "min-[90rem]:relative min-[90rem]:z-20 min-[90rem]:-mt-[3.6rem] min-[90rem]:mb-2 min-[90rem]:ml-auto min-[90rem]:w-fit")}>
           <p role="status" className="text-lg">
-            {found.length > 0 ? text.filter.found(found.length) : <strong>{text.filter.none}</strong>}
+            {found.length > 0 ? (chosen > 0 ? text.filter.found : text.samples)(found.length) : <strong>{text.filter.none}</strong>}
           </p>
           {isFiltered(filter) ? (
             <button type="button" onClick={() => change(NO_FILTER)} className="min-h-11 font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
@@ -86,9 +88,6 @@ const share = (ratio: number): CSSProperties => ({ flexGrow: ratio * 100, flexBa
 /** Shape of the pictures that stand two in a row on a phone. */
 const PAIR = 1.2;
 
-/** LDSP and MDF stay capital. */
-const lower = (name: string) => (/^.[A-Z]/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1));
-
 function Card({ card, misses, picture, label, featured, flip, drawing, last, lead }: { last: boolean; /** Takes a whole row on a phone. */ lead: boolean; card: CardFacts; misses: Miss[]; picture: ReactNode; label: string; featured: boolean; /** Picture on the right. */ flip: boolean; drawing: ReactNode }) {
   // Two equal columns on a phone; what would be cut in one of them takes both.
   const wide = lead || card.ratio > PAIR;
@@ -104,12 +103,20 @@ function Card({ card, misses, picture, label, featured, flip, drawing, last, lea
       </div>
       <div className="flex grow flex-col">
         {drawing ? (
-          <div aria-hidden className="order-last mt-auto hidden max-w-32 pt-6 lg:max-w-56 md:block [&_svg]:h-auto [&_svg]:w-full">
+          <div aria-hidden className="display order-last mt-auto hidden max-w-36 grid-cols-[1fr_auto] gap-2.5 pt-6 text-[1.2rem] text-measure md:grid lg:max-w-68 [&_svg]:h-auto [&_svg]:w-full">
             {drawing}
-            <span className="mt-2.5 block border-x-2 border-measure text-measure">
-              <span className="display relative block text-center text-[1.2rem] before:absolute before:inset-x-0 before:top-1/2 before:h-0.5 before:bg-measure">
-                <span className="relative bg-paper px-1.5">{formatNumber(card.width)}</span>
+            {/* The drawing of a TV unit also holds the screen, so its height is not that of the furniture. */}
+            {card.kind === "tv" ? <span /> : (
+              <span className="flex flex-col items-center gap-1.5 border-y-2 border-measure">
+                <i className="w-0.5 flex-1 bg-measure" />
+                <span className="rotate-180 [writing-mode:vertical-rl]">{formatNumber(card.top ?? card.height)}</span>
+                <i className="w-0.5 flex-1 bg-measure" />
               </span>
+            )}
+            <span className="flex items-center gap-1.5 border-x-2 border-measure">
+              <i className="h-0.5 flex-1 bg-measure" />
+              {formatNumber(card.width)}
+              <i className="h-0.5 flex-1 bg-measure" />
             </span>
           </div>
         ) : null}
@@ -124,7 +131,7 @@ function Card({ card, misses, picture, label, featured, flip, drawing, last, lea
         <span className="whitespace-nowrap">{text.size(card.width, card.height, card.depth)}</span> {t.common.mm}
         {card.top === null ? null : `, ${text.card.withTop(formatNumber(card.top))}`}
         <span className="block">
-          {text.card.tier(t.configurator.budget.tiers[card.tier].title)}, {lower(t.engine.materials[card.front])}{card.open ? `, ${text.card.open}` : null}
+          {t.engine.materials[card.front]}{card.open ? `, ${text.card.open}` : null}
         </span>
       </p>
       <p className={cx("flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-2", !featured && "mt-auto")}>

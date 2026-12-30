@@ -61,10 +61,11 @@ export function ApartPicture({ id, drawing, spec, selection, alt, children }: Ap
             tabIndex={large ? 0 : undefined}
             className={cx(
               "mx-auto max-w-[60rem] md:[&_svg]:max-h-[80svh] md:[&_svg]:w-full [&_svg]:h-auto max-md:[&_.to-letter]:hidden max-md:[&_[data-letter]]:hidden",
-              large ? "max-md:-mx-5 max-md:overflow-x-auto max-md:px-5 max-md:[&_svg]:w-[40rem] max-md:[&_svg]:max-w-none" : "max-md:-mx-3 max-md:[&_.bubble]:hidden max-md:[&_.to-no]:hidden",
+              large ? "max-md:-mx-5 max-md:overflow-x-auto max-md:px-5 max-md:[mask-image:linear-gradient(90deg,transparent,#000_9%,#000_88%,transparent)] max-md:[&_svg]:w-[40rem] max-md:[&_svg]:max-w-none" : "max-md:-mx-3 max-md:[&_.bubble]:hidden max-md:[&_.to-no]:hidden",
             )}
             dangerouslySetInnerHTML={{ __html: drawing }}
           />
+          {large ? <p className="mt-3 text-paper/85 md:hidden">{text.slide}</p> : null}
           <button type="button" onClick={() => setLarge(!large)} className="mt-3 min-h-11 font-semibold underline decoration-paper/50 decoration-2 underline-offset-4 focus-visible:outline-paper md:hidden">
             {large ? text.whole : text.numbered}
           </button>

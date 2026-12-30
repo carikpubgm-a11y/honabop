@@ -33,7 +33,7 @@ export function KindPage({ kind }: { kind: FurnitureKind }) {
             <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-5">
               {cheapest ? (
                 <p className="flex items-center gap-3">
-                  <span className="display text-head">{text.from(formatSom(cheapest.quote.total))}</span>
+                  <span className="display text-[1.7rem]">{text.from(formatSom(cheapest.quote.total))}</span>
                   <SamplePriceTag />
                 </p>
               ) : null}

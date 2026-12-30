@@ -56,7 +56,7 @@ function Top({ facts }: { facts: SampleFacts }) {
   return (
     <section className="lg:grid lg:grid-cols-[1fr_minmax(24rem,28rem)] lg:border-t lg:border-line">
       <SampleStage spec={sample.spec} selection={sample.selection} room={sample.room} title={sample.title} views={viewsOf(facts)} className="lg:h-[calc(100svh-3.75rem)] lg:max-h-[56rem] lg:min-h-[38rem]" />
-      <div className="flex flex-col px-5 pb-10 pt-5 md:px-10 lg:justify-between lg:gap-8 lg:py-8">
+      <div className="flex flex-col px-5 pb-10 pt-5 md:px-10 lg:pr-[clamp(1.25rem,4vw,4rem)] lg:justify-between lg:gap-8 lg:py-8">
         <div>
           <Link href={`/katalog/${KIND_SLUGS[kind]}`} className="inline-flex min-h-11 items-center text-graphite-soft underline decoration-line decoration-2 underline-offset-4 hover:text-graphite">
             {t.katalog.kinds[kind].short}
@@ -312,13 +312,14 @@ function Budgets({ facts }: { facts: SampleFacts }) {
   const has = (name: PartName) => facts.build.parts.some((part) => part.name === name);
   const moving = `${has("door") ? "doors" : ""}${has("drawer-front") ? "drawers" : ""}` as keyof typeof text.moving;
   const words = text.moving[moving];
+  const sameBody = new Set(all.map(({ selection }) => VARIANTS[selection.tier][selection.variant].body)).size === 1;
   return (
     <section aria-labelledby="budgets" className="page-x pb-16 pt-16 md:pb-24 md:pt-24">
       <div className="grid items-end gap-x-12 gap-y-3 md:grid-cols-[1.4fr_1fr]">
         <h2 id="budgets" className="text-poster">
           {text.budgets}
         </h2>
-        <p className="max-w-[44ch] pb-1 text-lg">{words.differs}</p>
+        <p className="max-w-[44ch] pb-1 text-lg">{words.differs}{sameBody ? null : ` ${text.bodyToo}`}</p>
       </div>
       <ol className="mt-10 divide-y divide-line border-y border-line lg:mt-14 lg:grid lg:grid-cols-3 lg:divide-x lg:divide-y-0 lg:border-y-0">
         {all.map(({ selection, build, quote: price, own }) => {
