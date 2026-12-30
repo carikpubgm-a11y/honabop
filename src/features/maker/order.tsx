@@ -384,19 +384,21 @@ function Customer({ order: { customer, images, token, spec } }: { order: Order }
   ] as const;
   return (
     <section aria-label={text.customerTitle} className="grid gap-x-14 gap-y-6 lg:grid-cols-2 print:hidden">
-      <dl className={cx("border-b border-line", !images.length && "lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-x-14")}>
+      <div className={cx("border-b border-line", !images.length && "lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-x-14")}>
+        <dl className="contents">
         {details.map(([name, value]) => (
           <div key={name} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 border-t border-line py-2.5">
             <dt className="text-graphite-soft">{name}</dt>
             <dd className="whitespace-pre-line break-words">{value}</dd>
           </div>
         ))}
+        </dl>
         <div className="border-t border-line">
           <Link href={`/b/${token}`} className="inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4">
             {text.customerLink}
           </Link>
         </div>
-      </dl>
+      </div>
       {images.length ? (
         <div>
           <p className="mb-2 text-graphite-soft">{text.photos}</p>
