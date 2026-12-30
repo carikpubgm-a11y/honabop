@@ -1,5 +1,4 @@
 import type { Drawing, DrawingLabel } from "@/lib/contracts";
-import { formatNumber } from "@/lib/format";
 
 /**
  * One unit of every drawing is one millimetre of paper, so "letters of 2.5 mm"
@@ -24,7 +23,8 @@ export const textWidth = (text: string, size = FONT) => [...text].reduce((sum, c
 export const n = (value: number) => String(Math.round(value * 100) / 100);
 export const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const path = (points: readonly (readonly [number, number])[], close = true) => `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}${close ? "Z" : ""}`;
-export const mm = (value: number) => formatNumber(value);
+/** "2300", as makers write it and as it is typed in the constructor. Only money has spaces. */
+export const mm = (value: number) => String(Math.round(value));
 
 /** Collects shapes and every word on the paper. */
 export class Sheet {

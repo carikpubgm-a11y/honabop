@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Button, Segmented, Slider } from "@/components/ui";
 import { kindOf, type ExplodePlan, type FurnitureBuild, type MaterialCutPlan, type TierSelection } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { drawings, partCard } from "@/lib/drawing";
+import { drawings, mm, partCard } from "@/lib/drawing";
 import { planCutting } from "@/lib/engine";
 import { explode } from "@/lib/explode";
 import { formatNumber } from "@/lib/format";
@@ -103,6 +103,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
   const table = useMemo(() => tableOf(build, own, cutting), [build, own, cutting]);
   const input = useMemo(() => ({ build, selection: own, parts: table.rows.map((row) => row.item) }), [build, own, table]);
   const wide = useWide();
+  const lists = useRef<HTMLDivElement>(null);
 
   const [tab, setTab] = useState<Tab>("parts");
   const [selected, setSelected] = useState<number | null>(null);
@@ -139,6 +140,8 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
   );
   const change = (next: Tab) => {
     setTab(next);
+    // Another list starts from its top, under the picture.
+    if (!wide) lists.current?.scrollIntoView({ block: "start" });
     if (next === "steps") {
       setSelected(null);
       goTo(step);
@@ -159,7 +162,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
 
   const { spec } = build;
   const kind = t.engine.kinds[kindOf(spec)];
-  const size = [spec.width, spec.height, spec.depth].map(formatNumber).join(" × ");
+  const size = [spec.width, spec.height, spec.depth].map(mm).join(" × ");
   const file = orderRef ?? kind.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
   const apart = share.value > 0.5;
   const drawCard = useCallback((no: number) => ({ drawing: partCard(input, no).svg, edge: bandText(input, table.rows[no - 1]!) }), [input, table]);
@@ -179,12 +182,12 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
             onHardware={pickHardware}
             labels={tab === "hardware" ? "hardware" : tab === "steps" || share.value > 0.6}
             onReady={onReady}
-            inset={wide ? { top: tab === "steps" ? 168 : 136, right: 72, bottom: 104, left: 32 } : { top: 84, right: 18, bottom: 56, left: 18 }}
+            inset={wide ? { top: tab === "steps" ? 168 : 152, right: 72, bottom: 104, left: 32 } : { top: 90, right: 14, bottom: 58, left: 14 }}
             zoomButtons={wide || big}
             tools={wide ? null : <ViewButton name={big ? text.smaller : text.bigger} path={big ? "M7 2v5H2M11 16v-5h5" : "M10 3h5v5M8 15H3v-5M15 3l-5 5M3 15l5-5"} onClick={() => setBig(!big)} />}
             className="h-full"
           />
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 bg-linear-to-b from-ember-night/85 via-ember-night/55 to-transparent pb-10 text-paper lg:from-ember-night/45 lg:via-ember-night/20 lg:p-8">
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 bg-linear-to-b from-ember-night/90 from-75% to-transparent pb-4 text-paper lg:from-ember-night/45 lg:from-0% lg:via-ember-night/20 lg:p-8">
             <div>
               <h1 className="whitespace-nowrap text-[1.75rem] lg:text-title">{kind}</h1>
               <p className="display mt-1 text-[1.125rem] lg:mt-2 lg:text-[1.75rem]">{size}</p>
@@ -211,7 +214,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
               </button>
             </div>
           </div>
-          <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-4 pb-2 text-paper max-lg:bg-linear-to-t max-lg:from-ember-night/70 max-lg:to-transparent lg:px-8 lg:pb-7">
+          <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-4 pb-2 text-paper max-lg:bg-linear-to-t max-lg:from-ember-night/90 max-lg:from-60% max-lg:to-transparent lg:px-8 lg:pb-7">
             {tab === "steps" ? (
               <StepButtons step={step} all={plan.steps.length} goTo={goTo} />
             ) : (
@@ -234,7 +237,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
           </div>
         </div>
 
-        <div className="flex flex-col lg:h-full lg:min-h-0">
+        <div ref={lists} className="flex flex-col max-lg:scroll-mt-(--stage) lg:h-full lg:min-h-0">
           <Segmented<Tab>
             label={text.tabs.label}
             hideLabel
@@ -327,10 +330,10 @@ const Parts = memo(function Parts({ rows, selected, onSelect, onHardware, drawCa
   const row = rows.find((own) => own.no === selected);
   return (
     <>
-      {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="shrink-0 px-6 pb-4" /> : null}
+      {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="min-h-0 px-6 pb-3 lg:overflow-y-auto" /> : null}
       {row ? null : <p className="px-4 pb-3 text-graphite-soft lg:px-6">{rows.length > (wide ? MANY : FEW) ? `${text.list.hint} ${text.closer}` : text.list.hint}</p>}
-      <div ref={list} className={SCROLL} onKeyDown={walk}>
-        <div aria-hidden data-head="" className={cx(LINE, "sticky top-0 z-[1] bg-paper py-1.5 text-sm text-graphite-soft max-lg:static")}>
+      <div ref={list} className={cx(SCROLL, row && "lg:min-h-[8.75rem]! lg:shrink-0 lg:basis-[8.75rem]")} onKeyDown={walk}>
+        <div aria-hidden hidden={row !== undefined && wide} data-head="" className={cx(LINE, "sticky top-0 z-[1] bg-paper py-1.5 text-sm text-graphite-soft max-lg:static")}>
           <span>{text.list.no}</span>
           <span>{text.list.name}</span>
           <span className="text-right">{text.list.cut}</span>
@@ -458,8 +461,10 @@ const Steps = memo(function Steps({ plan, table, step, goTo, wide }: { plan: Exp
       </div>
       <div ref={list} className={SCROLL} onKeyDown={walk}>
         <ol>
-          {plan.steps.map(({ no, title, unit }) => (
-            <li key={no} data-on={no === step ? "" : undefined} className={cx("border-t border-line first:lg:border-t-0", no === step && "max-lg:hidden")}>
+          {plan.steps.map(({ no, title, unit }, i) => (
+            <Fragment key={no}>
+            {unit !== plan.steps[i - 1]?.unit ? <li className="border-t border-line bg-paper-deep px-4 py-1.5 font-semibold first:lg:border-t-0 lg:px-6">{unit ?? text.assembly.whole}</li> : null}
+            <li data-on={no === step ? "" : undefined} className={cx("border-t border-line first:lg:border-t-0", no === step && "max-lg:hidden")}>
               <button
                 type="button"
                 data-row={no}
@@ -468,12 +473,10 @@ const Steps = memo(function Steps({ plan, table, step, goTo, wide }: { plan: Exp
                 className={cx("grid min-h-12 w-full grid-cols-[2.25rem_minmax(0,1fr)] items-baseline gap-x-3 px-4 py-2 text-left leading-snug focus-visible:-outline-offset-3 lg:px-6", no === step ? "bg-measure text-white focus-visible:outline-white" : "hover:bg-paper-deep")}
               >
                 <span className={cx("display text-[1.5rem]", no !== step && "text-measure")}>{no}</span>
-                <span>
-                  {unit ? <span className="font-semibold">{`${unit}. `}</span> : null}
-                  {title}
-                </span>
+                <span>{title}</span>
               </button>
             </li>
+            </Fragment>
           ))}
         </ol>
       </div>
@@ -493,7 +496,7 @@ export function Needed({ step, table, children }: { step: ExplodePlan["steps"][n
       {rows.map(({ row, count }) => (
         <li key={row.no} className="flex items-center gap-1.5">
           <Num>{row.no}</Num>
-          {`${row.name}, ${text.pieces(count)}`}
+          {[row.name, row.place, text.pieces(count)].filter(Boolean).join(", ")}
         </li>
       ))}
       {step.hardware.map(({ key, qty }) => {

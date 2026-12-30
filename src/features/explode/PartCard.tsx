@@ -26,18 +26,18 @@ export function PartCard({ row, drawing, edge, onHardware, bare, className }: Pa
   return (
     <div data-card={no} className={className}>
       {bare ? null : (
-        <h2 className="flex items-baseline gap-3 text-[2rem]">
-          <span className="text-[3.5rem] leading-none text-measure">{no}</span>
+        <h2 className="flex items-baseline gap-3 text-[1.75rem]">
+          <span className="text-[3rem] leading-none text-measure">{no}</span>
           <span>
             {name}
             {place ? <span className="text-graphite-soft">{`, ${place}`}</span> : null}
           </span>
         </h2>
       )}
-      <div className={cx("flex items-end justify-between gap-4", bare ? "" : "mt-2")}>
+      <div className={cx("flex items-end justify-between gap-4", bare ? "" : "mt-1.5")}>
         <p>
           <span className="block text-sm text-graphite-soft">{metal ? text.card.bought : text.card.cut}</span>
-          <span className="display mt-1 block whitespace-nowrap text-[3.25rem]">{row.cut}</span>
+          <span className="display mt-0.5 block whitespace-nowrap text-[3rem]">{row.cut}</span>
         </p>
         <p className="text-right">
           <span className="block text-sm text-graphite-soft">{text.card.qty}</span>
@@ -45,17 +45,25 @@ export function PartCard({ row, drawing, edge, onHardware, bare, className }: Pa
         </p>
       </div>
       <div className="mt-3 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: drawing }} />
-      <dl className="mt-2 grid grid-cols-2 gap-x-6 text-[0.9375rem]">
+      <dl className="mt-2 grid grid-cols-6 gap-x-4 text-[0.9375rem]">
         {metal ? null : <Fact name={text.card.finished}>{`${row.finished} mm`}</Fact>}
         <Fact name={metal ? text.card.diameter : text.card.thickness}>{formatMm(item.thickness)}</Fact>
-        <Fact name={text.card.material}>{row.material}</Fact>
-        <Fact name={text.card.sheet}>{sheet}</Fact>
+        <Fact name={text.card.sheet}>
+          {sheet.split(", ").map((one, i, all) => (
+            <span key={one} className="mr-1 inline-block whitespace-nowrap">
+              {i < all.length - 1 ? `${one},` : one}
+            </span>
+          ))}
+        </Fact>
+        <Fact wide name={text.card.material}>
+          {row.material}
+        </Fact>
         {metal ? null : (
           <Fact wide name={text.card.edge}>
             {edge}
           </Fact>
         )}
-        <div className="col-span-2 border-t border-line py-1.5">
+        <div className="col-span-6 border-t border-line py-1.5">
           <dt className="text-graphite-soft">
             {row.fasteners.length > 0 ? `${text.card.fasteners}, ${t.engine.rulesUnconfirmed}` : text.card.fasteners}
           </dt>
@@ -81,10 +89,10 @@ export function PartCard({ row, drawing, edge, onHardware, bare, className }: Pa
   );
 }
 
-/** Two to a line, name above value. `wide` ones have the line to themselves. */
+/** Three to a line, name above value. `wide` ones have the line to themselves. */
 function Fact({ name, wide, children }: { name: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className={cx("border-t border-line py-1.5", wide && "col-span-2 flex items-baseline justify-between gap-6")}>
+    <div className={cx("border-t border-line py-1.5", !wide ? "col-span-2" : "col-span-6 flex items-baseline justify-between gap-6")}>
       <dt className={cx("text-graphite-soft", !wide && "text-sm")}>{name}</dt>
       <dd className="font-semibold tabular-nums">{children}</dd>
     </div>

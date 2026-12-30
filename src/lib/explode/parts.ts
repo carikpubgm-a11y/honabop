@@ -237,7 +237,9 @@ export function partMoves(build: FurnitureBuild): Map<string, Move> {
   }
   // How far floors go down where something hangs in front of them, also in front of the next carcass.
   const near = units.size > 2 && build.parts.some((p) => p.name === "drawer-front") ? 800 : 380;
-  for (const list of units.values()) unitMoves(list, moves, near);
+  // Cabinets on the wall have no drawers in front of them: their floors stay close.
+  const foot = Math.min(...build.parts.map((p) => p.y));
+  for (const list of units.values()) unitMoves(list, moves, Math.min(...list.map((p) => p.y)) > foot + 1000 ? 380 : near);
   const all = boxOf(build.parts);
   const height = all.y1 - all.y0;
   const depth = all.z1 - all.z0;

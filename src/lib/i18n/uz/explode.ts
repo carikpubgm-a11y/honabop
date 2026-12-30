@@ -63,6 +63,7 @@ export const explode = {
     again: "Qayta koʻrsat",
     parts: "Shu qadamda",
     all: "Hamma qadamlar",
+    whole: "Hammasi birga",
   },
   csv: { place: "Joyi", thickness: "Qalinligi, mm", sheets: "Kesish listi", letter: "Belgi", fastener: "Mahkamlagich", size: "Oʻlchami", where: "Qayerda", note: "Izoh" },
   files: { csv: "Excel jadvali (CSV)", svg: "Chizma (SVG)", csvName: (name: string) => `${name}-detallar.csv`, svgName: (name: string) => `${name}-chizma.svg` },

@@ -113,7 +113,7 @@ const TOGETHER = 4;
 export const part: Drawings["part"] = (input, no) => drawPart(input, no, [0, TOGETHER], { width: PAPER.width, rest: true });
 
 /** For a narrow card on screen: the first pattern only, 96 mm of paper wide. */
-export const partCard = (input: DrawingInput, no: number): Drawing => drawPart(input, no, [0, 1], { width: 96, height: 31, small: true });
+export const partCard = (input: DrawingInput, no: number): Drawing => drawPart(input, no, [0, 1], { width: 96, height: 27, small: true });
 
 interface Format {
   width: number;
@@ -204,10 +204,9 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   band(bands.right, ox + w + 0.9, y0, ox + w + 0.9, oy);
 
   for (const m of marks) {
-    const r = Math.max(small ? 0.4 : 0.55, (m.diameter * s) / 2);
+    const r = Math.max(small ? 0.55 : 0.7, (m.diameter * s) / 2);
     if (m.from === "near" || m.from === "far") {
-      const dash = m.from === "far" ? ` stroke-dasharray=".6 .5"` : "";
-      sheet.add(`<circle data-hole="" cx="${n(X(m.u))}" cy="${n(Y(m.v))}" r="${n(r)}" fill="${m.through ? INK : "#fff"}" stroke="${INK}" stroke-width="${HAIR + 0.07}"${dash}/>`);
+      sheet.add(sign(m, X(m.u), Y(m.v), r, ` data-hole=""`));
     } else {
       const deep = m.depth * s;
       const [x, y] = [X(m.u), Y(m.v)];
@@ -271,22 +270,56 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   return bottom + 6;
 }
 
+/**
+ * One hole seen from above. At this scale a pilot hole and a dowel hole are both a dot, and the wrong drill
+ * spoils the board: so the shape says the diameter, filled is through, dashed is a blind one in the other face.
+ */
+function sign({ diameter, through, from }: Pick<Mark, "diameter" | "through" | "from">, x: number, y: number, r: number, data = ""): string {
+  const at = (dx: number, dy: number) => `${n(x + dx * r)} ${n(y + dy * r)}`;
+  const circle = `M${at(-1, 0)}A${n(r)} ${n(r)} 0 1 1 ${at(1, 0)}A${n(r)} ${n(r)} 0 1 1 ${at(-1, 0)}Z`;
+  const shape =
+    diameter <= 3
+      ? `M${at(0, -1.15)}L${at(1.1, 0.8)}L${at(-1.1, 0.8)}Z`
+      : diameter <= 4
+        ? `M${at(0, -1.25)}L${at(1.25, 0)}L${at(0, 1.25)}L${at(-1.25, 0)}Z`
+        : diameter <= 6
+          ? circle
+          : diameter <= 7
+            ? `M${at(-0.95, -0.95)}H${n(x + 0.95 * r)}V${n(y + 0.95 * r)}H${n(x - 0.95 * r)}Z`
+            : `${circle}M${at(-1, 0)}L${at(1, 0)}M${at(0, -1)}L${at(0, 1)}`;
+  return `<path${data} d="${shape}" fill="${through ? INK : "#fff"}" stroke="${INK}" stroke-width="${HAIR + 0.07}"${from === "far" && !through ? ` stroke-dasharray=".6 .5"` : ""}/>`;
+}
+
 /** On a small card only what the signs mean. */
 function signs(sheet: Sheet, marks: Mark[], x: number, y: number, page: number): number {
   const of = (m: Mark) => (m.through ? "through" : m.from === "near" ? "blind" : m.from === "far" ? "far" : "edge");
-  const found = new Set(marks.map(of));
+  const found = new Map<string, Set<number>>();
+  for (const m of marks) found.set(of(m), (found.get(of(m)) ?? new Set()).add(m.diameter));
   let [cx, cy] = [x, y];
   for (const kind of ["through", "blind", "far", "edge"] as const) {
     if (!found.has(kind)) continue;
-    const wide = textWidth(text.signs[kind]) + 4;
+    // One sign for each diameter, then what is common to them.
+    const signs = [...found.get(kind)!].sort((a, b) => a - b).map((d) => ({ d, words: `Ø${mmHalf(d)}` }));
+    const wide = (kind === "edge" ? 3.4 : signs.reduce((sum, { words }) => sum + textWidth(words) + 4.4, 0)) + textWidth(text.signs[kind]) + 1;
     if (cx > x && cx + wide > page) [cx, cy] = [x, cy + 4.6];
-    if (kind === "edge") sheet.add(`<rect x="${n(cx)}" y="${n(cy - 0.7)}" width="2.4" height="1.4" fill="#fff" stroke="${INK}" stroke-width=".18" stroke-dasharray=".8 .4"/>`);
-    else sheet.add(`<circle cx="${n(cx + 1.1)}" cy="${n(cy)}" r=".9" fill="${kind === "through" ? INK : "#fff"}" stroke="${INK}" stroke-width=".25"${kind === "far" ? ` stroke-dasharray=".6 .5"` : ""}/>`);
-    sheet.text(text.signs[kind], cx + 3.2, cy, { anchor: "start", color: "#565b61", weight: 520 });
-    cx += wide + 2;
+    if (kind === "edge") {
+      sheet.add(edgeSign(20, cx, cy));
+      cx += 3.4;
+    } else
+      for (const { d, words } of signs) {
+        sheet.add(sign({ diameter: d, through: kind === "through", from: kind === "far" ? "far" : "near" }, cx + 1.1, cy, 0.95));
+        sheet.text(words, cx + 2.9, cy, { anchor: "start", color: "#565b61", weight: 640 });
+        cx += textWidth(words) + 4.4;
+      }
+    sheet.text(text.signs[kind], cx - 0.4, cy, { anchor: "start", color: "#565b61", weight: 520 });
+    cx += textWidth(text.signs[kind]) + 3.4;
   }
   return cy + 1.5;
 }
+
+/** A hole in the edge, lying down: a deep one is longer. */
+const edgeSign = (depth: number, x: number, y: number) =>
+  `<rect x="${n(x)}" y="${n(y - 0.7)}" width="${n(Math.min(2.8, Math.max(1.4, depth / 12)))}" height="1.4" fill="#fff" stroke="${INK}" stroke-width=".18" stroke-dasharray=".8 .4"/>`;
 
 /** What to drill: diameter, depth and how many, in the signs used on the board. */
 function legend(sheet: Sheet, marks: Mark[], x: number, y: number, page: number): number {
@@ -306,8 +339,8 @@ function legend(sheet: Sheet, marks: Mark[], x: number, y: number, page: number)
     const wide = textWidth(words) + 4;
     if (cx > x && cx + wide > page) [cx, cy] = [x, cy + 4.6];
     if (from === "near" || from === "far")
-      sheet.add(`<circle cx="${n(cx + 1.1)}" cy="${n(cy)}" r="1" fill="${through ? INK : "#fff"}" stroke="${INK}" stroke-width=".25"${from === "far" ? ` stroke-dasharray=".6 .5"` : ""}/>`);
-    else sheet.add(`<rect x="${n(cx)}" y="${n(cy - 0.7)}" width="2.4" height="1.4" fill="#fff" stroke="${INK}" stroke-width=".18" stroke-dasharray=".8 .4"/>`);
+      sheet.add(sign(mark, cx + 1.1, cy, 1));
+    else sheet.add(edgeSign(depth, cx, cy));
     sheet.text(words, cx + 3.2, cy, { anchor: "start", weight: 560 });
     cx += wide + 4;
   }

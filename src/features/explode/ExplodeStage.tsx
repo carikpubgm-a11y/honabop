@@ -31,7 +31,7 @@ export interface ExplodeStageProps {
   onReady?: () => void;
   /** Room for words over the picture, px. */
   inset?: Partial<Inset>;
-  /** More buttons beside those that zoom. */
+  /** More buttons beside those that zoom. With them the row lies in the lower corner of a phone. */
   tools?: ReactNode;
   /** false: only fingers zoom, the picture has no room for the buttons. */
   zoomButtons?: boolean;
@@ -39,7 +39,7 @@ export interface ExplodeStageProps {
 }
 
 /** Numbers that fit between fingers on a phone. Closer up there is room for more. */
-export const FEW = 8;
+export const FEW = 13;
 /** More than this hides a kitchen behind its own numbers. The rest come closer up or when they are chosen. */
 export const MANY = 22;
 /** Name and size of the furniture, over the picture in the upper left corner. */
@@ -93,9 +93,9 @@ export function ExplodeStage(props: ExplodeStageProps) {
     const rows = at === null ? parts : parts.map((row) => ({ ...row, partIds: row.partIds.filter((id) => fresh.has(id)) })).filter((row) => row.partIds.length > 0);
     const area = { x: 6, y: free.top * 0.92, w: width - 6 - Math.max(6, free.right - 4), h: height - free.top * 0.92 - free.bottom - 6 };
     const [box, own] = [buttons.current?.getBoundingClientRect(), element.getBoundingClientRect()];
-    const avoid = box && { x: box.x - own.x, y: box.y - own.y, w: box.width, h: box.height };
+    const avoid = [...(box ? [{ x: box.x - own.x, y: box.y - own.y, w: box.width, h: box.height }] : []), ...(width < 640 ? [] : [{ x: 0, y: 0, ...WORDS }])];
     const extra = at === null ? [] : (plan.steps[at - 1]?.hardware ?? []).map(({ key: name, placeIds }) => ({ key: name, placeIds }));
-    setBubbles(labelsFor(w, { build, parts: rows, extra, mode: kind, step: at !== null, chosen: kind === "hardware" ? key : no, few: at === null ? few : 40, area, ...(avoid && { avoid }) }));
+    setBubbles(labelsFor(w, { build, parts: rows, extra, mode: kind, step: at !== null, chosen: kind === "hardware" ? key : no, few: at === null ? few : 40, area, avoid }));
   }, [build, parts, plan]);
 
   const again = useRef(() => {});
@@ -276,13 +276,13 @@ export function ExplodeStage(props: ExplodeStageProps) {
           {ways.map(([x1, y1, x2, y2], i) => (
             <path key={i} d={`M${x1} ${y1}L${x2} ${y2}`} strokeWidth="1.5" strokeDasharray="5 4" className="stroke-paper" />
           ))}
-          {bubbles.map(({ key, x, y, target, hardware: item }) =>
+          {bubbles.map(({ key, x, y, target, behind, hardware: item }) =>
             target ? (
               <g key={key} className={cx("transition-opacity", chosen !== null && key !== chosen && "opacity-45")}>
                 <path d={`M${x} ${y}L${end(x, y, target, item ? 7 : 0)}`} strokeWidth="4" className="stroke-paper" />
                 <circle cx={target.x} cy={target.y} r={item ? 7 : 4.5} strokeWidth="4" className={item ? "stroke-paper" : "fill-paper"} />
                 <path d={`M${x} ${y}L${end(x, y, target, item ? 7 : 0)}`} strokeWidth="1.5" className="stroke-measure" />
-                <circle cx={target.x} cy={target.y} r={item ? 7 : 3} strokeWidth="1.5" className={item ? "stroke-measure" : "fill-measure"} />
+                <circle cx={target.x} cy={target.y} r={item ? 7 : 3} strokeWidth="1.5" {...(behind && { strokeDasharray: "3 2.5" })} className={item ? "stroke-measure" : "fill-measure"} />
               </g>
             ) : null,
           )}
@@ -298,12 +298,12 @@ export function ExplodeStage(props: ExplodeStageProps) {
               if (no !== undefined) onSelect(no === selected ? null : no);
               else onHardware?.(item === hardware ? null : item!);
             }}
-            style={{ left: x, top: y, width: radius * 2, height: radius * 2 }}
+            style={{ left: x, top: y, width: radius * 2, height: radius * 2, fontSize: `${radius * (key === chosen ? 1.26 : 1.28)}px` }}
             className={cx(
               "display pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2",
               "transition-opacity after:absolute after:-inset-2",
                             // Quiet, not see-through: the line behind must not strike the number out.
-              chosen !== null && key !== chosen ? "border-paper/60 bg-[color-mix(in_oklab,var(--color-measure)_35%,#75605a)] text-[1.125rem] text-white hover:bg-measure" : key === chosen ? "border-paper bg-measure text-[1.5rem] text-white" : item ? "border-measure bg-paper text-[1.125rem] text-measure" : "border-paper bg-measure text-[1.125rem] text-white",
+              chosen !== null && key !== chosen ? "border-paper/60 bg-[color-mix(in_oklab,var(--color-measure)_35%,#75605a)] text-white hover:bg-measure" : key === chosen ? "border-paper bg-measure text-white" : item ? "border-measure bg-paper text-measure" : "border-paper bg-measure text-white",
             )}
           >
             {name}
@@ -313,7 +313,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
       <div
         ref={buttons}
         style={{ "--tools": `${bottom}px` } as React.CSSProperties}
-        className="absolute right-3 flex gap-1.5 max-lg:bottom-(--tools) lg:top-1/2 lg:-translate-y-1/2 lg:flex-col"
+        className={cx("absolute flex gap-1.5 lg:right-3 lg:top-1/2 lg:-translate-y-1/2 lg:flex-col", props.tools === undefined ? "max-lg:right-2 max-lg:top-1/2 max-lg:-translate-y-1/2 max-lg:flex-col" : "max-lg:bottom-(--tools) max-lg:right-3")}
         onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}
       >
         {zoomButtons ? (

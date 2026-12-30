@@ -95,7 +95,7 @@ const MEASURE = "#2b59e0";
 const BEECH = "#c99a62";
 /** Screws that fly out towards the eye at the end: where they stop on the picture (-1..1) and how they lie. */
 const NEAR = [
-  { at: [-0.93, -0.74], lean: [0.5, 0.75, 0.35], size: 0.17 },
+  { at: [-0.28, 0.83], lean: [0.8, 0.45, 0.35], size: 0.12 },
   { at: [0.84, -0.6], lean: [0.35, 0.9, -0.3], size: 0.17 },
 ] as const;
 
@@ -148,11 +148,11 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const studio = environment(renderer);
   free.push(studio);
   scene.environment = studio.texture;
-  scene.environmentIntensity = 0.52;
+  scene.environmentIntensity = 0.4;
   const { min, max } = plan.bounds;
   const middle = new Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
   const reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 + 50;
-  const lamp = new DirectionalLight("#fffaf3", 2.7);
+  const lamp = new DirectionalLight("#fffaf3", 3.1);
   lamp.position.copy(middle).add(new Vector3(-0.6, 0.95, 0.5).multiplyScalar(reach * 2));
   lamp.target.position.copy(middle);
   lamp.castShadow = true;
@@ -168,7 +168,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   // Close by, so every board is brighter at the end that is nearer to it: flat white would look like paper.
   const near = new PointLight("#fff7ec", 1.15, 0, 0);
   near.position.set(min[0] - reach * 0.1, max[1] + reach * 0.12, max[2] + reach * 0.1);
-  scene.add(near, lamp, lamp.target, rim, rim.target, new AmbientLight("#fbf8f4", 0.3));
+  scene.add(near, lamp, lamp.target, rim, rim.target, new AmbientLight("#fbf8f4", 0.2));
 
   /* Boards: one batch per finish, so fifty boards are a handful of draw calls. */
   const surfaces = createSurfaces({ lite, onChange });
@@ -188,9 +188,9 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const white = new Color("#ffffff");
   /** What is not the subject now: boards that stand already in a step. */
   const quiet = new Color("#d2cec9");
+  /** Behind the fasteners the boards lose their colour: wood made only darker looks like mud. */
+  const fade = { value: 0 };
   /** The thin back is raw board: darker than the white ones, as on paper. */
-  /** Behind the fasteners when those are the subject. */
-  const dim = new Color("#aca39c");
   const raw = new Color("#d3c5b2");
   const tint = new Color();
   const slotOf = new Map<BatchedMesh, Slot[]>();
@@ -201,6 +201,13 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     const vertices = shapes.reduce((sum, g) => sum + g.getAttribute("position").count, 0);
     const indices = shapes.reduce((sum, g) => sum + g.getIndex()!.count, 0);
     const material = surfaces.get(own[0]!.finish);
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.fade = fade;
+      shader.fragmentShader = `uniform float fade;\n${shader.fragmentShader}`.replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))) * vec3(.62, .6, .58) + vec3(.12, .115, .11), fade);",
+      );
+    };
     const batch = new BatchedMesh(own.length, vertices, indices, material);
     batch.castShadow = !material.transparent;
     batch.receiveShadow = true;
@@ -298,6 +305,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   };
 
   function place() {
+    fade.value = state.fasteners ? 0.85 : 0;
     const line = rims.geometry.getAttribute("position") as BufferAttribute;
     for (const [n, slot] of slots.entries()) {
       const { piece, batch, index, centre } = slot;
@@ -307,7 +315,6 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
       batch.setVisibleAt(index, o !== null && !lit);
       tint.copy(piece.part.role === "back" ? raw : white);
       if (state.step !== null && together.stepOf.get(piece.part.id) !== state.step) tint.multiply(quiet);
-      if (state.fasteners) tint.multiply(dim);
       batch.setColorAt(index, tint);
       if (o) batch.setMatrixAt(index, matrix.makeTranslation(centre.x + o[0], centre.y + o[1], centre.z + o[2]));
       if (lit && !slot.lit) {
@@ -343,6 +350,23 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     renderer.shadowMap.needsUpdate = true;
   }
 
+  /** Is there a board between the eye and this point? */
+  function covered(p: Vec3): boolean {
+    const eye = camera.position.toArray() as Vec3;
+    return slots.some(({ piece: { part } }) => {
+      const o = offset(part.id);
+      if (!o) return false;
+      let [near, far] = [0, 0.998];
+      for (const [i, from, size] of [[0, part.x, part.w], [1, part.y, part.h], [2, part.z, part.d]] as const) {
+        const way = p[i] - eye[i];
+        const [a, b] = [(from + o[i] - eye[i]) / way, (from + size + o[i] - eye[i]) / way];
+        near = Math.max(near, Math.min(a, b));
+        far = Math.min(far, Math.max(a, b));
+      }
+      return near < far;
+    });
+  }
+
   /** In a step: ways from the pieces that wait to where they go, as pixels. */
   function ways(): [number, number, number, number][] {
     const fresh = state.step === null ? undefined : plan.steps[state.step - 1];
@@ -351,8 +375,19 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     const add = (at: Vec3, id: string) => {
       const [now, home] = [together.at(id, fresh.no, state.t), together.at(id, fresh.no, 0)];
       if (!now || !home || Math.hypot(now[0] - home[0], now[1] - home[1], now[2] - home[2]) < 40) return;
-      const [a, b] = [now, home].map((o) => project([at[0] + o[0], at[1] + o[1], at[2] + o[2]])) as [[number, number], [number, number]];
-      out.push([...a, ...b]);
+      const [a, b] = [now, home].map((o): Vec3 => [at[0] + o[0], at[1] + o[1], at[2] + o[2]]) as [Vec3, Vec3];
+      // Only the stretches nothing stands in front of: a line across a board reads as a crack in it.
+      const parts = 24;
+      const point = (k: number): Vec3 => [a[0] + ((b[0] - a[0]) * k) / parts, a[1] + ((b[1] - a[1]) * k) / parts, a[2] + ((b[2] - a[2]) * k) / parts];
+      let from: number | null = null;
+      for (let k = 0; k <= parts; k++) {
+        const open = k < parts && !covered(point(k + 0.5));
+        if (open) from ??= k;
+        else if (from !== null) {
+          out.push([...project(point(from)), ...project(point(k))]);
+          from = null;
+        }
+      }
     };
     for (const { piece } of slots) {
       const { id, name, x, y, z, w, h, d } = piece.part;
@@ -444,7 +479,10 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
         if (!words || !all || goal.zoom === 1) break;
         const [left, right, top] = [cx + goal.zoom * all.l + goal.x, cx + goal.zoom * Math.max(r, all.r) + goal.x, cy + goal.zoom * all.t + goal.y];
         const push = words.w - left;
-        if (top > words.h || push <= 0) break;
+        // What stands around it stays below the buttons too.
+        if (top > words.h) break;
+        if (top < inset.top * 0.5) continue;
+        if (push <= 0) break;
         // Beside the words, if there is room for all of it.
         if (right + push < width - inset.right) {
           goal.x += push;

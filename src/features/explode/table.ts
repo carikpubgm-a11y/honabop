@@ -1,11 +1,10 @@
 import type { DrawingInput, FurnitureBuild, HardwareItem, MaterialCutPlan, NumberedPart, Part, TierSelection } from "@/lib/contracts";
 import { toCsv } from "@/features/maker/csv";
 import { formatDecimal } from "@/features/maker/describe";
-import { edgeText, materialName, pairText } from "@/features/maker/parts";
-import { drillingPlans } from "@/lib/drawing";
+import { edgeText, materialName } from "@/features/maker/parts";
+import { drillingPlans, mm } from "@/lib/drawing";
 import { numberParts } from "@/lib/engine";
 import { letterOf } from "@/lib/explode/shapes";
-import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 const text = t.explode;
@@ -81,7 +80,7 @@ export function tableOf(build: FurnitureBuild, selection: TierSelection, plans: 
 
   const rows = numbered.map((item): Row => {
     const ids = new Set(item.partIds);
-    const size = (a: number, b: number) => (b > 0 ? pairText(a, b) : formatNumber(a));
+    const size = (a: number, b: number) => (b > 0 ? `${mm(a)} × ${mm(b)}` : mm(a));
     return {
       no: item.no,
       item,
