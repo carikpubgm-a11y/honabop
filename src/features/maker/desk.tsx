@@ -259,6 +259,7 @@ function Week({ orders, events, today }: Omit<DeskProps, "reload">) {
     const order = orders.find(({ id }) => id === event.orderId);
     return order ? `${t.maker.eventKinds[event.kind].toLowerCase()}, ${order.number}, ${order.customer.name}` : event.title;
   };
+  const open = orders.filter(({ status }) => status !== "installed");
   return (
     <section>
       <h2 className="text-head">
@@ -292,6 +293,14 @@ function Week({ orders, events, today }: Omit<DeskProps, "reload">) {
           );
         })}
       </div>
+      {open.length ? (
+        <dl className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-4">
+          <dt>{text.openTotal(open.length)}</dt>
+          <dd>
+            <Price amount={open.reduce((sum, { quote }) => sum + quote.total, 0)} sample={open.some(({ quote }) => quote.isSample)} className="font-semibold" />
+          </dd>
+        </dl>
+      ) : null}
     </section>
   );
 }

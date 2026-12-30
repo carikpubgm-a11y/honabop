@@ -52,6 +52,7 @@ export const maker = {
     tasks: "Navbatdagi ishlar",
     noTasks: "Hammasi oʻz vaqtida. Yangi buyurtma yoki kalendardagi ish shu yerda chiqadi.",
     week: "Shu hafta",
+    openTotal: (count: number) => `${count} ta ochiq buyurtma, jami`,
     free: "ish yoʻq",
     due: (number: string) => `${number} topshirish kuni`,
     late: (days: number) => `${days} kun kechikdi`,
