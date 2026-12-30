@@ -1,0 +1,25 @@
+/** Ustalar sahifasi va usta maʼlumotlari ombori matnlari. */
+export const ustalar = {
+  data: {
+    badInput: "Kiritilgan maʼlumotda xato bor. Tekshirib, qayta saqlang.",
+    badMaterial: "Materialni roʻyxatdan tanlang.",
+    badRemnantSize: "Boʻlak oʻlchami 1 dan 4000 mm gacha butun son boʻlsin.",
+    badQty: "Soni 1 dan 100 gacha butun son boʻlsin.",
+    badNote: "Izoh juda uzun. Qisqaroq yozing.",
+    badDate: "Kunni tanlang.",
+    badTime: "Vaqtni shunday yozing: 09:30.",
+    badTitle: "Nima qilinishini yozing, 120 ta belgidan oshmasin.",
+    badName: "Ismingizni yozing, kamida 2 ta harf.",
+    badPhone: "Telefon raqami toʻliq emas. Masalan: +998 90 123 45 67.",
+    badCity: "Shahar nomi juda uzun.",
+    badHeadline: "Sarlavha 80 ta belgidan oshmasin.",
+    badAbout: "Matn 1000 ta belgidan oshmasin.",
+    badAccent: "Rangni tanlang.",
+    badLogo: "Logotip qabul qilinmadi. 200 KB gacha JPG, PNG yoki WebP rasm yuklang.",
+    badSamples: "Namunalar roʻyxatida xato bor. Koʻpi bilan 24 ta namuna tanlang.",
+    badHours: "Ish vaqti 80 ta belgidan oshmasin.",
+    badTelegram: "Telegram nomi notoʻgʻri. Masalan: @akmal_mebel.",
+    notFound: "Bu yozuv topilmadi. U oʻchirilgan boʻlishi mumkin, sahifani yangilang.",
+    storageFull: "Bu qurilmada joy tugadi, maʼlumot saqlanmadi.",
+  },
+} as const;

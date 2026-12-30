@@ -28,6 +28,10 @@ export const hardwareTypeSchema = z.enum([
   "unit-bolt",
   /** Holds a worktop or desk top from below. */
   "worktop-screw",
+  /** Face to face: a drawer front to its box, 4×30. */
+  "board-screw",
+  /** Holds a kitchen plinth to a front leg. */
+  "plinth-clip",
 ]);
 export type HardwareType = z.infer<typeof hardwareTypeSchema>;
 export const HARDWARE_TYPES = hardwareTypeSchema.options;
@@ -131,6 +135,8 @@ export const hardwareRulesSchema = z.object({
   wallBrackets: z.object({ fromHeightMm: mm(600, 2700), maxStepMm: mm(300, 1500), min: count(1, 4), screwsPerBracket: count(2, 6) }),
   unitBolts: z.object({ perJoint: count(2, 8) }),
   worktopScrews: z.object({ perStretcher: count(1, 4) }),
+  /** Two boards lying face to face. */
+  boardScrews: z.object({ perJoint: count(2, 8) }),
   /** false until a maker has checked them: "tasdiqlanmagan" is shown next to every list. */
   confirmed: z.boolean(),
 });
@@ -161,5 +167,6 @@ export const DEFAULT_HARDWARE_RULES: HardwareRules = {
   wallBrackets: { fromHeightMm: 1200, maxStepMm: 900, min: 2, screwsPerBracket: 2 },
   unitBolts: { perJoint: 4 },
   worktopScrews: { perStretcher: 2 },
+  boardScrews: { perJoint: 4 },
   confirmed: false,
 };

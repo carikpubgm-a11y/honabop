@@ -79,6 +79,8 @@ export const engine = {
     "wall-bracket-screw": "Burchak vinti",
     "unit-bolt": "Korpuslarni tortuvchi vint",
     "worktop-screw": "Stol usti vinti",
+    "board-screw": "Taxta vinti",
+    "plinth-clip": "Sokol qisqichi",
   } satisfies Record<HardwareType, string>,
   metal: "Metall",
   /** Next to every hardware list until the maker confirms the rules. */
@@ -155,6 +157,34 @@ export const engine = {
     shelfSpan: {
       message: (width: string, max: string) => `Tokcha uzunligi ${width}, ${max} dan uzuni vaqt oʻtib egiladi`,
       fix: "Boʻlim qoʻshing",
+    },
+    interiorInvalid: {
+      message: "Boʻlimlarning qoʻlda berilgan oʻlchamlari toʻliq emas",
+      fix: "Oʻzgartirishni bekor qiling yoki boʻlimlarni teng boʻling",
+    },
+    sectionWidth: (section: number, min: string, max: string) => ({
+      message: `${section}-boʻlim eni ${min} dan ${max} gacha boʻlishi kerak`,
+      fix: `${min} va ${max} orasidagi oʻlchamni tanlang`,
+    }),
+    widthsSum: (sum: string, inner: string) => ({
+      message: `Boʻlimlar eni jami ${sum}, shkaf ichi esa ${inner}`,
+      fix: `Boʻlimlar enini qoʻshganda ${inner} chiqsin`,
+    }),
+    tooManyDrawers: (section: number, max: number) => ({
+      message: `${section}-boʻlimga koʻpi bilan ${max} ta tortma sigʻadi`,
+      fix: `Tortmalar sonini ${max} tagacha kamaytiring yoki shkafni balandroq qiling`,
+    }),
+    shelfGap: (section: number, min: string) => ({
+      message: `${section}-boʻlimda tokcha juda yaqin: orasida kamida ${min} ochiq joy qolishi kerak`,
+      fix: `Tokchani qoʻshnisidan, tagidan va tepasidan kamida ${min} uzoqroq qoʻying`,
+    }),
+    railGap: (section: number, min: string) => ({
+      message: `${section}-boʻlimda kiyim osishga joy qolmadi, kamida ${min} balandlik kerak`,
+      fix: "Tokchalarni kamaytiring yoki suring",
+    }),
+    noRoomForHardware: {
+      message: (name: string) => `${name} uchun joy yetmadi: detallar bir-biriga juda yaqin`,
+      fix: "Tokchalarni siyraklashtiring, oʻlchamni kattalashtiring yoki mahkamlagich qoidasini oʻzgartiring",
     },
     preliminary: {
       message: "Bu dastlabki oʻlcham. Usta joyida oʻlchamaguncha kesish boshlanmaydi",
