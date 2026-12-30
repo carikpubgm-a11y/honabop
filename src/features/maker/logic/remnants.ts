@@ -142,8 +142,8 @@ export interface ShelfStore {
   deleteRemnant(id: string): Promise<void>;
 }
 
-/** Takes sawn pieces off the shelf and puts new ones on it. Reads the shelf first: it may have changed in another window. */
-export async function updateShelf(store: ShelfStore, used: Remnant[], added: NewOffcut[], note: string): Promise<void> {
+/** Takes sawn pieces off the shelf and puts new ones on it. Reads the shelf first: it may have changed in another window. Gives back what it added. */
+export async function updateShelf(store: ShelfStore, used: Remnant[], added: NewOffcut[], note: string): Promise<Remnant[]> {
   const taken = new Map<string, number>();
   for (const { id } of used) taken.set(id, (taken.get(id) ?? 0) + 1);
   for (const [id, count] of taken) {
@@ -152,5 +152,21 @@ export async function updateShelf(store: ShelfStore, used: Remnant[], added: New
     if (now.qty > count) await store.saveRemnant({ id, material: now.material, a: now.a, b: now.b, note: now.note, qty: now.qty - count });
     else await store.deleteRemnant(id);
   }
-  for (const { material, a, b, qty } of added) await store.saveRemnant({ material, a, b, qty, note });
+  const saved: Remnant[] = [];
+  for (const { material, a, b, qty } of added) saved.push(await store.saveRemnant({ material, a, b, qty, note }));
+  return saved;
+}
+
+/** The way back: what was sawn stands on the shelf again and the new pieces are gone. False: somebody used the new ones already, nothing is touched. */
+export async function restoreShelf(store: ShelfStore, used: Remnant[], added: Remnant[]): Promise<boolean> {
+  const shelf = await store.listRemnants();
+  if (!added.every(({ id, qty }) => shelf.find((r) => r.id === id)?.qty === qty)) return false;
+  for (const { id } of added) await store.deleteRemnant(id);
+  const back = new Map<string, Remnant>();
+  for (const remnant of used) back.set(remnant.id, { ...remnant, qty: (back.get(remnant.id)?.qty ?? 0) + 1 });
+  for (const { id, material, a, b, note, qty } of back.values()) {
+    const now = shelf.find((r) => r.id === id);
+    await store.saveRemnant(now ? { id, material, a: now.a, b: now.b, note: now.note, qty: now.qty + qty } : { material, a, b, note, qty });
+  }
+  return true;
 }

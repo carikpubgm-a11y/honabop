@@ -39,20 +39,23 @@ export function groupByMaterials(orders: Order[]): Order[][] {
 /** A, B, … Z, AA */
 export const letterOf = (index: number): string => (index >= 26 ? letterOf(Math.floor(index / 26) - 1) : "") + String.fromCharCode(65 + (index % 26));
 
-export interface BatchWork {
-  lists: { order: Order; rows: PartRow[] }[];
+/** What cutting has to know of an order. */
+export type CutOrder = Pick<Order, "id" | "number" | "spec" | "selection">;
+
+export interface BatchWork<T extends CutOrder = Order> {
+  lists: { order: T; rows: PartRow[] }[];
   /** Every order on its own sheets. */
   alone: number;
   /** All together, new sheets only. */
   joined: number;
   /** Piece id of a joint plan to its order and its number in that order's list. */
-  pieces: Map<string, { order: Order; no: number }>;
+  pieces: Map<string, { order: T; no: number }>;
   plans: ReturnType<typeof planCutting>;
 }
 
 const sheetCount = (plans: ReturnType<typeof planCutting>) => plans.reduce((sum, { nest }) => sum + nest.sheets.length, 0);
 
-export function batchOf(orders: Order[], rules?: HardwareRules): BatchWork {
+export function batchOf<T extends CutOrder>(orders: T[], rules?: HardwareRules): BatchWork<T> {
   const built = orders.map((order) => ({ order, build: buildFurniture(order.spec, rules) }));
   const lists = built.map(({ order, build }) => ({ order, rows: partRows(build, order.selection) }));
   const items = built.map(({ order, build }) => ({

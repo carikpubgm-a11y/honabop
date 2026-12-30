@@ -13,7 +13,7 @@ const MARGIN = { top: 130, left: 130 };
 const DIGIT = 0.46;
 
 /** A fill for every order cut together. Kept pale: the numbers on top are what is read. */
-export const ORDER_TINTS = ["#ffffff", "#cbd5e1", "#e0d3e8", "#f0dcc0", "#cfe0cf", "#efcfc6"] as const;
+export const ORDER_TINTS = ["#ffffff", "#cbd5e1", "#f0dcc0", "#cfe0cf", "#efcfc6", "#dcd8cc"] as const;
 export const tintOf = (index: number) => ORDER_TINTS[index % ORDER_TINTS.length]!;
 
 export interface MapPiece {

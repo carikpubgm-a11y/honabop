@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { Button, ButtonLink, Message } from "@/components/ui";
-import { DataError, MATERIALS, type NestPlacement, type Order, type Remnant } from "@/lib/contracts";
+import { samples } from "@/content/samples";
+import { DataError, MATERIALS, type NestPlacement, type Order, type Remnant, type Repository, type WorkshopRepository } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
+import { specForSelection } from "@/lib/engine";
 import { formatDate, todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { batchOf, batchSheets, blockedBy, groupByBody, groupByMaterials, isStale, letterOf, offcutKey, withShelf, type ShelfWork } from "./batch-work";
 import { downloadCsv } from "./csv";
 import { sizeText, variantName } from "./describe";
-import { updateShelf } from "./logic/remnants";
+import { restoreShelf, updateShelf } from "./logic/remnants";
+import { MEASURE_ANCHOR, orderPath } from "./next-step";
 import type { PlanSheet } from "./order-work";
 import { pairText, partsCsv } from "./parts";
 import { PartsLegend, PartsTable } from "./parts-table";
@@ -23,9 +26,7 @@ import { useAction, useData } from "./use-data";
 
 const text = t.maker.batch;
 /** So many offcuts are listed at once. */
-const SHOWN_OFFCUTS = 5;
-/** So many shelf pieces that do not help this time. */
-const SHOWN_IDLE = 3;
+const SHOWN_OFFCUTS = 3;
 const LINK = "min-h-11 font-semibold underline underline-offset-4";
 const CHECK = "size-6 shrink-0 accent-graphite";
 
@@ -37,30 +38,61 @@ export function MakerBatchCutting() {
       return { orders, shelf };
     }, [repo, workshop]),
   );
-  const [done, setDone] = useState<{ numbers: string; stored: number } | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
+  const undoing = useAction();
 
   if (error && !data) return <Page><Message tone="error">{error}</Message></Page>;
   if (!data) return <Page><Loading /></Page>;
   const accepted = data.orders.filter((order) => order.status === "accepted");
+  const undo = (work: Done) =>
+    void undoing.run(async () => {
+      try {
+        await undoCut(repo, workshop, work);
+        setDone(null);
+      } finally {
+        await reload();
+      }
+    });
   const finished = done ? (
+    <div className="grid gap-2 print:hidden">
     <div role="status" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md bg-graphite px-5 py-3 text-paper print:hidden">
       <span>
-        <b className="font-semibold">{text.finished(done.numbers)}.</b> {text.finishedStore(done.stored)}
+        <b className="font-semibold">{text.finished(done.orders.map(({ number }) => number).join(", "))}.</b> {text.finishedStore(done.stored.reduce((sum, { qty }) => sum + qty, 0))}
       </span>
-      <Link href="/usta/qoldiqlar" className={cx(LINK, "flex items-center focus-visible:outline-paper")}>
-        {text.seeStore}
-      </Link>
+      <span className="flex flex-wrap gap-x-6">
+        <button type="button" disabled={undoing.busy} onClick={() => undo(done)} className={cx(LINK, "focus-visible:outline-paper")}>
+          {t.maker.undo}
+        </button>
+        <Link href="/usta/qoldiqlar" className={cx(LINK, "flex items-center focus-visible:outline-paper")}>
+          {text.seeStore}
+        </Link>
+      </span>
+    </div>
+    {undoing.error ? <Message tone="error">{undoing.error}</Message> : null}
     </div>
   ) : null;
   if (!accepted.length)
     return (
-      <Page className="grid justify-items-start gap-6">
+      <Page className="grid grid-cols-[minmax(0,1fr)] gap-6">
         {finished}
-        <PageHeading title={text.emptyTitle} intro={text.emptyText} />
-        <ButtonLink href="/usta/buyurtmalar">{text.toOrders}</ButtonLink>
+        <EmptyBatch />
       </Page>
     );
   return <Batch orders={groupByMaterials(accepted).flat()} shelf={data.shelf} notice={finished} reload={reload} onDone={setDone} />;
+}
+
+interface Done {
+  orders: { id: string; number: string }[];
+  used: Remnant[];
+  stored: Remnant[];
+}
+
+/** Everything one press did, taken back: the orders and the shelf together, or nothing at all. */
+async function undoCut(repo: Repository, workshop: WorkshopRepository, { orders, used, stored }: Done) {
+  const now = await repo.listOrders();
+  if (!orders.every(({ id }) => now.find((order) => order.id === id)?.status === "cut")) throw new DataError("conflict", text.toolate);
+  if (!(await restoreShelf(workshop, used, stored))) throw new DataError("conflict", text.toolate);
+  for (const { id } of orders) await repo.setOrderStatus(id, "accepted");
 }
 
 interface BatchProps {
@@ -69,7 +101,7 @@ interface BatchProps {
   shelf: Remnant[];
   notice: React.ReactNode;
   reload: () => Promise<void>;
-  onDone: (done: { numbers: string; stored: number }) => void;
+  onDone: (done: Done) => void;
 }
 
 function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
@@ -79,6 +111,7 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
   const [banned, setBanned] = useState<ReadonlySet<string>>(new Set());
   const [thrown, setThrown] = useState<ReadonlySet<string>>(new Set());
   const [allShelf, setAllShelf] = useState(false);
+  const [listed, setListed] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const action = useAction();
 
@@ -101,8 +134,11 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
   const sheets = useMemo(() => (work ? batchSheets(work.plans) : []), [work]);
 
   const isUsed = ({ id }: Remnant) => Boolean(work?.used.some((remnant) => remnant.id === id));
-  const idle = fitting.filter((remnant) => !isUsed(remnant)).sort((p, q) => q.a * q.b - p.a * p.b);
-  const place = new Map(orders.map(({ id }, i) => [id, i]));
+  // Those that change something can be ticked off, the rest only stand on the shelf.
+  const choices = fitting.filter((remnant) => isUsed(remnant) || banned.has(remnant.id));
+  const idle = fitting.filter((remnant) => !choices.includes(remnant)).sort((p, q) => q.a * q.b - p.a * p.b);
+  // Letters go to what can be cut: they are what stands on the pieces.
+  const place = new Map(usable.map(({ id }, i) => [id, i]));
   const pieceOf = ({ id }: NestPlacement): MapPiece => {
     const found = batch?.pieces.get(id);
     const at = found ? place.get(found.order.id)! : 0;
@@ -121,10 +157,9 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
         const stale = isStale(chosen, work.used, await repo.listOrders(), await workshop.listRemnants());
         if (stale) throw new DataError("conflict", stale === "orders" ? text.changed : text.changedShelf);
         for (const { id } of chosen) await repo.setOrderStatus(id, "cut");
-        const numbers = chosen.map(({ number }) => number).join(", ");
         const kept = work.offcuts.filter((offcut) => !thrown.has(offcutKey(offcut)));
-        await updateShelf(workshop, work.used, kept, numbers);
-        onDone({ numbers, stored: kept.reduce((sum, { qty }) => sum + qty, 0) });
+        const stored = await updateShelf(workshop, work.used, kept, chosen.map(({ number }) => number).join(", "));
+        onDone({ orders: chosen.map(({ id, number }) => ({ id, number })), used: work.used, stored });
         window.scrollTo({ top: 0 });
       } finally {
         await reload();
@@ -151,36 +186,47 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
         <PageHeading title={text.title} intro={text.intro} />
       </div>
       {batch && work ? <Figures alone={batch.alone} joined={batch.joined} work={work} several={chosen.length > 1} /> : null}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 px-4 pb-12 pt-7 sm:px-8 xl:grid-cols-[17.5rem_minmax(0,1fr)] lg:px-10 lg:pt-10 print:block print:p-0">
-        <aside className="grid content-start gap-7 print:hidden">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 px-4 pb-28 pt-7 sm:px-8 lg:pb-12 xl:grid-cols-[17.5rem_minmax(0,1fr)] lg:px-10 lg:pt-10 print:block print:p-0">
+        <aside className="flex flex-col gap-7 print:hidden">
           <section>
             <h2 className="text-[1.6rem]">{text.orders}</h2>
             <div className="mt-3 border-b border-line">
-              {orders.map((order, i) => (
-                <OrderRow key={order.id} order={order} index={i} blocked={blocked.get(order.id) ?? null} checked={selected.has(order.id)} onChange={() => setPicked(flip(selected, order.id))} />
+              {orders.map((order) => (
+                <OrderRow key={order.id} order={order} index={place.get(order.id) ?? null} blocked={blocked.get(order.id) ?? null} checked={selected.has(order.id)} onChange={() => setPicked(flip(selected, order.id))} />
               ))}
             </div>
           </section>
           {work ? (
             <section>
               <h2 className="text-[1.6rem]">{text.shelf}</h2>
-              {fitting.length ? (
+              {choices.length ? (
                 <div className="mt-3 border-b border-line">
-                  {[...fitting.filter(isUsed), ...idle.slice(0, allShelf ? undefined : SHOWN_IDLE)].map((remnant) => (
+                  {choices.map((remnant) => (
                     <ShelfRow key={remnant.id} remnant={remnant} work={work} checked={!banned.has(remnant.id)} onChange={() => setBanned((now) => flip(now, remnant.id))} />
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-graphite-soft">{text.shelfEmpty}</p>
+                <p className="mt-2 text-graphite-soft">{idle.length ? text.shelfNone : text.shelfEmpty}</p>
               )}
-              {!allShelf && idle.length > SHOWN_IDLE ? (
-                <button type="button" className={LINK} onClick={() => setAllShelf(true)}>
-                  {text.otherShelf(idle.length - SHOWN_IDLE)}
+              {idle.length ? (
+                <button type="button" aria-expanded={allShelf} className={LINK} onClick={() => setAllShelf(!allShelf)}>
+                  {text.otherShelf(idle.length)}
                 </button>
+              ) : null}
+              {allShelf ? (
+                <ul className="border-b border-line">
+                  {idle.map(({ id, a, b, qty, material }) => (
+                    <li key={id} className="border-t border-line py-2 text-[15px] leading-tight text-graphite-soft">
+                      <span className="display mr-2 text-[1.35rem] text-graphite">{pairText(a, b)}</span>
+                      {qty > 1 ? `${t.maker.remnants.pieces(qty)}, ` : null}
+                      {t.engine.materials[material]}. {text.shelfIdle}
+                    </li>
+                  ))}
+                </ul>
               ) : null}
             </section>
           ) : null}
-          <div className="hidden xl:block">{finishing}</div>
+          <div className="sticky top-8 hidden xl:block">{finishing}</div>
         </aside>
         {batch && work ? (
           <div className="grid min-w-0 content-start gap-12 print:block">
@@ -204,8 +250,11 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
               </section>
             ))}
             <section className="border-t-4 border-graphite pt-5 xl:hidden print:hidden">{finishing}</section>
-            <Section title={t.maker.parts.title} className="print:break-before-page">
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-10 print:block">
+            <Section title={text.partsOf(chosen.map(({ number }) => number).join(", "))} className="print:break-before-page">
+              <button type="button" aria-expanded={listed} onClick={() => setListed(!listed)} className={cx(LINK, "print:hidden")}>
+                {listed ? t.maker.calendar.less : t.maker.open}
+              </button>
+              <div className={cx("mt-4 grid-cols-[minmax(0,1fr)] gap-10 print:block", listed ? "grid" : "hidden")}>
                 {batch.lists.map(({ order, rows }) => (
                   <div key={order.id} className="print:mb-8">
                     <h3 className="mb-3 flex items-center gap-3 text-lg tabular-nums print:break-after-avoid">
@@ -215,16 +264,22 @@ function Batch({ orders, shelf, notice, reload, onDone }: BatchProps) {
                     <PartsTable rows={rows} />
                   </div>
                 ))}
-              </div>
-              <div className="mt-5">
                 <PartsLegend />
               </div>
             </Section>
           </div>
         ) : (
-          <p className="text-lg">{text.pick}</p>
+          <Nothing blocked={usable.length ? [] : orders.filter(({ siteMeasured }) => !siteMeasured)} />
         )}
       </div>
+      {work ? (
+        <div className="fixed inset-x-0 bottom-16 z-20 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 border-t border-line bg-paper px-4 py-2.5 sm:px-8 lg:hidden print:hidden">
+          <span className="display text-[1.6rem]">{text.bar(work.sheets)}</span>
+          <Button className="min-h-13 text-lg" disabled={action.busy} onClick={finish}>
+            {text.finish}
+          </Button>
+        </div>
+      ) : null}
       <SheetViewer sheets={sheets} open={open} onOpen={setOpen} pieceOf={pieceOf} />
     </>
   );
@@ -264,11 +319,11 @@ function Figures({ alone, joined, work, several }: { alone: number; joined: numb
   );
 }
 
-function OrderRow({ order, index, blocked, checked, onChange }: { order: Order; index: number; blocked: string | null; checked: boolean; onChange: () => void }) {
+function OrderRow({ order, index, blocked, checked, onChange }: { order: Order; index: number | null; blocked: string | null; checked: boolean; onChange: () => void }) {
   return (
     <label className="grid min-h-22 cursor-pointer grid-cols-[1.75rem_auto_minmax(0,1fr)_auto] items-center gap-2.5 border-t border-line py-2.5 has-disabled:cursor-not-allowed">
       <input type="checkbox" className={CHECK} checked={!blocked && checked} disabled={blocked !== null} onChange={onChange} />
-      <Letter index={index} />
+      {index === null ? <span /> : <Letter index={index} />}
       <span className="min-w-0">
         <span className="display text-[1.5rem]">{order.number}</span>
         <span className="mt-0.5 block break-words text-[15px] leading-tight text-graphite-soft">
@@ -314,7 +369,19 @@ function Finish({ work: { offcuts }, thrown, onThrow, busy, error, onFinish, onC
   const shown = all ? offcuts : offcuts.slice(0, SHOWN_OFFCUTS);
   return (
     <>
-      <h2 className="text-[1.6rem]">{text.toStore}</h2>
+      {error ? <Message tone="error" className="mb-3">{error}</Message> : null}
+      <Button className="hidden min-h-14 w-full text-lg lg:flex" disabled={busy} onClick={onFinish}>
+        {text.finish}
+      </Button>
+      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+        <Button tone="secondary" className="min-h-13 px-2" onClick={() => window.print()}>
+          {text.printTitle}
+        </Button>
+        <Button tone="secondary" className="min-h-13 px-2" onClick={onCsv}>
+          {text.csv}
+        </Button>
+      </div>
+      <h2 className="mt-7 text-[1.6rem]">{text.toStore}</h2>
       {offcuts.length ? (
         <div className="mt-3 border-b border-line">
           {shown.map((offcut) => (
@@ -336,19 +403,75 @@ function Finish({ work: { offcuts }, thrown, onThrow, busy, error, onFinish, onC
           {text.moreOffcuts(offcuts.length - shown.length)}
         </button>
       ) : null}
-      {error ? <Message tone="error" className="mt-3">{error}</Message> : null}
-      <Button className="mt-3 min-h-14 w-full text-lg" disabled={busy} onClick={onFinish}>
-        {text.finish}
-      </Button>
-      <div className="mt-2.5 grid gap-2.5">
-        <Button tone="secondary" className="min-h-13" onClick={() => window.print()}>
-          {text.printTitle}
-        </Button>
-        <Button tone="secondary" className="min-h-13" onClick={onCsv}>
-          {t.maker.parts.csv}
-        </Button>
-      </div>
     </>
+  );
+}
+
+/** Nothing to draw: either nothing is ticked, or everything waits for a tape measure. */
+function Nothing({ blocked }: { blocked: Order[] }) {
+  if (!blocked.length) return <p className="text-lg">{text.pick}</p>;
+  return (
+    <div className="grid content-start justify-items-start gap-4">
+      <h2 className="text-head">{text.waitTitle(blocked.map(({ number }) => number).join(", "))}</h2>
+      <p className="max-w-md text-lg text-graphite-soft">{text.waitText}</p>
+      <div className="flex flex-wrap items-end gap-6">
+        {blocked.map((order) => (
+          <Furniture key={order.id} spec={order.spec} selection={order.selection} scale="0.09" shadow="light" />
+        ))}
+      </div>
+      <div className="mt-2 grid gap-2.5 sm:flex sm:flex-wrap">
+        {blocked.map(({ id, number }) => (
+          <ButtonLink key={id} href={`${orderPath(id)}#${MEASURE_ANCHOR}`} className="min-h-13">
+            {text.waitAction(number)}
+          </ButtonLink>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const EXAMPLE = ["bolalar-shkafi", "eman-yotoqxona-shkafi"] as const;
+
+/** No accepted order: the page shows on two sample wardrobes what it is for. */
+function EmptyBatch() {
+  const example = useMemo(() => {
+    const pair = EXAMPLE.map((slug) => samples.find((sample) => sample.slug === slug)!).map(({ spec, selection }, i) => ({ id: String(i), number: letterOf(i), spec: specForSelection(spec, selection), selection }));
+    const batch = batchOf(pair);
+    // The sheet that explains it best: pieces of both.
+    const orderOf = ({ id }: NestPlacement) => batch.pieces.get(id)!;
+    const sheets = batchSheets(withShelf(batch, []).plans);
+    const sheet = sheets.find(({ placements }) => new Set(placements.map((piece) => orderOf(piece).order.id)).size > 1) ?? sheets[0]!;
+    const pieceOf = (piece: NestPlacement): MapPiece => ({ no: `${orderOf(piece).order.number}${orderOf(piece).no}`, order: Number(orderOf(piece).order.id) });
+    return { pair, batch, sheet, pieceOf };
+  }, []);
+  const { pair, batch, sheet, pieceOf } = example;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-14">
+      <div className="grid content-start justify-items-start gap-6">
+        <PageHeading title={text.emptyTitle} intro={text.emptyText} />
+        <ButtonLink href="/usta/buyurtmalar" className="min-h-13">{text.toOrders}</ButtonLink>
+      </div>
+      <figure className="min-w-0 rounded-md bg-paper-deep p-4 sm:p-7">
+        <span className="rounded-sm bg-paper px-2 py-0.5 text-sm">{text.sampleTag}</span>
+        <div aria-hidden className="mb-6 mt-5 flex items-end justify-center gap-8 sm:gap-14">
+          {pair.map(({ id, spec, selection }, i) => (
+            <span key={id} className="flex items-end gap-3">
+              <Letter index={i} />
+              <Furniture spec={spec} selection={selection} scale="0.052" shadow="light" />
+            </span>
+          ))}
+        </div>
+        <SheetMap
+          sheet={sheet.sheet}
+          placements={sheet.placements}
+          offcuts={sheet.offcuts}
+          grain={MATERIALS[sheet.material].grain}
+          pieceOf={pieceOf}
+          title={`${text.sampleTag}. ${t.engine.materials[sheet.material]}`}
+        />
+        <figcaption className="mt-4 text-lg">{text.sampleText(batch.alone, batch.joined)}</figcaption>
+      </figure>
+    </div>
   );
 }
 
