@@ -13,3 +13,4 @@ export { stepDrawing } from "./exploded";
 export { generalSheet } from "./general";
 export { titleBlock, titleLine, type DocumentInfo } from "./title-block";
 export { explodedSheet } from "./exploded";
+export { PAPER } from "./svg";

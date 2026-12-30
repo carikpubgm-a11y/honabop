@@ -1,4 +1,6 @@
 import type { FurnitureBuild, HardwareItem, HardwarePlace, HardwareType } from "@/lib/contracts";
+import { drillHoles } from "@/lib/engine";
+import { boxesOf } from "@/lib/explode/shapes";
 import { INK, n, path } from "./svg";
 
 /**
@@ -8,11 +10,14 @@ import { INK, n, path } from "./svg";
 export const LENS = 12;
 
 /** Joints worth a closer look, the most telling first. */
-export const JOINTS: readonly HardwareType[] = ["confirmat", "wall-bracket", "shelf-pin", "dowel", "back-nail", "unit-bolt", "worktop-screw"];
+export const JOINTS: readonly HardwareType[] = ["confirmat", "wall-bracket", "hinge", "slide-pair", "shelf-pin", "cam", "dowel", "back-nail", "unit-bolt", "worktop-screw"];
 
 const STEEL = "#767d83";
 const BEECH = "#c08a4c";
+const PALE = "#b9bfc4";
 const BOARD = "#f3ead9";
+/** Half of what has to be seen around fittings that are not a plain screw, mm. */
+const FIELD: Partial<Record<HardwareType, number>> = { hinge: 48, "slide-pair": 30, cam: 30 };
 
 type P2 = readonly [number, number];
 
@@ -24,19 +29,20 @@ export function jointLens(build: FurnitureBuild, item: HardwareItem, among: Read
     const own = place.joins.flatMap((a) => (a.kind === "part" && boards.has(a.id) ? [boards.get(a.id)!] : []));
     const bracket = item.type === "wall-bracket";
     if (own.length < (bracket ? 1 : 2) && item.type !== "shelf-pin") continue;
-    const along = bracket ? 2 : axisOf(place);
+    const along = bracket || item.type === "hinge" ? 2 : axisOf(place);
     // Cut across the thin side of the board that is met end on.
     const across = ([0, 1, 2] as const).filter((i) => i !== along);
     const thin = (i: 0 | 1 | 2) => Math.min(...own.map((p) => p[sizes[i]]));
-    const cross = bracket || item.type === "shelf-pin" ? 1 : across.reduce((a, b) => (thin(b) < thin(a) ? b : a));
+    const cross = bracket || item.type === "shelf-pin" || item.type === "slide-pair" ? 1 : item.type === "hinge" ? 0 : across.reduce((a, b) => (thin(b) < thin(a) ? b : a));
     const depth = ([0, 1, 2] as const).find((i) => i !== along && i !== cross)!;
-    const { box } = place;
+    // Of a pair of runners the one on the wall of the carcass.
+    const box = item.type === "slide-pair" ? boxesOf(item, place).reduce((a, b) => (gap(b, own) < gap(a, own) ? b : a)) : place.box;
     const middle = [box.x + box.w / 2, box.y + box.h / 2, box.z + box.d / 2] as const;
     // Height stays up. Seen from the front, from the right or from above.
     const [h, v] = along === 1 || cross === 1 ? ([along === 1 ? cross : along, 1] as const) : ([Math.min(along, cross), Math.max(along, cross)] as const);
     const flat = (at: readonly number[]): P2 => [h === 2 ? middle[2] - at[2]! : at[h]! - middle[h]!, v === 1 ? middle[1] - at[1]! : at[v]! - middle[v]!];
 
-    const reach = bracket ? 40 : item.length / 2 + 4;
+    const reach = bracket ? 40 : (FIELD[item.type] ?? item.length / 2 + 4);
     const denominator = [1, 2, 2.5, 4, 5].find((s) => LENS * s >= reach) ?? 5;
     const half = LENS * denominator;
     const line = 0.22 * denominator;
@@ -60,6 +66,37 @@ export function jointLens(build: FurnitureBuild, item: HardwareItem, among: Read
       svg += `<path d="${path([[l, t], [r, t], [r, b], [r - 2.5, b], [r - 2.5, t + 2.5], [l, t + 2.5]])}" fill="${STEEL}" stroke="${INK}" stroke-width="${n(line * 0.7)}"/>`;
       for (const other of build.hardwareItems.filter((one) => one.type === "wall-bracket-screw"))
         for (const screw of other.places) if (screw.joins.some((a) => a.kind === "place" && a.id === place.id)) svg += fastener(other, flat(screw.at), turnOf(screw), line);
+    } else if (item.type === "hinge") {
+      // Cup in the door, arm, plate on the side.
+      const [door, side] = [own.find((p) => p.name === "door"), own.find((p) => p.name !== "door")];
+      const cup = door && drillHoles(build, door.id).filter((hole) => hole.diameter === 35).sort((a, b) => Math.abs(a.at[1] - middle[1]) - Math.abs(b.at[1] - middle[1]))[0];
+      if (!door || !side || !cup) continue;
+      const left = side.x + side.w / 2 < box.x;
+      const [face, k] = left ? [side.x + side.w, 1] : [side.x, -1];
+      const bar = (x1: number, x2: number, z1: number, z2: number, fill: string) => box2([Math.min(x1, x2), 0, z1], [Math.max(x1, x2), 0, z2], fill);
+      svg += bar(face, face + 3 * k, box.z, box.z + 36, STEEL) + bar(cup.at[0] - 17.5, cup.at[0] + 17.5, door.z, door.z + 12, STEEL) + bar(face + 3 * k, face + 11 * k, box.z + 5, door.z, PALE) + bar(face + 3 * k, cup.at[0] + 10 * k, door.z - 6, door.z, PALE);
+    } else if (item.type === "slide-pair") {
+      // The half on the wall is darker than the half on the drawer.
+      const wall = own.find((p) => p.name !== "drawer-side");
+      const outer = !!wall && wall.x + wall.w / 2 < box.x + box.w / 2;
+      const [x1, xm, x2] = [box.x, box.x + box.w / 2, box.x + box.w];
+      const [t, b] = [box.y + box.h, box.y];
+      svg += box2([x1, b, 0], [xm, t, 0], outer ? STEEL : PALE) + box2([xm, b, 0], [x2, t, 0], outer ? PALE : STEEL);
+      const drawn = new Set<string>();
+      for (const other of build.hardwareItems.filter((one) => one.type === "slide-screw"))
+        for (const screw of other.places) {
+          const at = flat(screw.at);
+          if (!screw.joins.some((a) => a.kind === "place" && a.id === place.id) || Math.abs(at[0]) > 20 || drawn.has(String(screw.axis))) continue;
+          drawn.add(String(screw.axis));
+          svg += fastener(other, at, turnOf(screw), line);
+        }
+    } else if (item.type === "cam") {
+      // The disc is turned in the face of one board and pulls the bolt that stands in the other.
+      const up = place.axis[along]! > 0 ? 1 : -1;
+      const at = (a: number, off: number) => flat([0, 1, 2].map((i) => (i === along ? place.at[i]! + up * a : i === cross ? middle[i]! + off : middle[i]!)));
+      const poly = (list: P2[], fill: string) => `<path d="${path(list)}" fill="${fill}" stroke="${INK}" stroke-width="${n(line * 0.8)}" stroke-linejoin="round"/>`;
+      const deep = [box.w, box.h, box.d][cross]! / 2;
+      svg += poly([at(0, -3), at(item.length + 11, -3), at(item.length + 11, 3), at(0, 3)], PALE) + poly([at(-7.5, -deep), at(7.5, -deep), at(7.5, deep), at(-7.5, deep)], STEEL);
     } else svg += fastener(item, flat(place.at), turnOf(place), line);
 
     const ring = half - line;
@@ -77,6 +114,9 @@ export function jointLens(build: FurnitureBuild, item: HardwareItem, among: Read
   }
   return null;
 }
+
+/** Between a runner and the nearest board of the carcass. */
+const gap = (box: HardwarePlace["box"], own: FurnitureBuild["parts"]) => Math.min(...own.filter((p) => p.name !== "drawer-side").map((p) => Math.min(Math.abs(p.x + p.w - box.x), Math.abs(box.x + box.w - p.x))));
 
 /** Side view of a screw, a nail, a pin or a dowel, from its head along its way. */
 function fastener({ type, diameter, length }: HardwareItem, [x, y]: P2, [ux, uy]: P2, line: number): string {

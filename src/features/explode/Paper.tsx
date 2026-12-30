@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import type { Drawing, DrawingInput, ExplodePlan, MaterialCutPlan, NumberedPart } from "@/lib/contracts";
-import { drawings, drillingPlans, explodedSheet, generalSheet, partPatterns, stepDrawing, titleLine, variantsOf, type DocumentInfo } from "@/lib/drawing";
+import { drawings, drillingPlans, explodedSheet, generalSheet, partPatterns, PAPER, stepDrawing, titleLine, variantsOf, type DocumentInfo } from "@/lib/drawing";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { HardwareIcon } from "./HardwareIcon";
 import { Letter, Num } from "./PartCard";
-import { Needed } from "./ExplodeView";
+import { Needed, neededWords } from "./ExplodeView";
 import { grainText } from "@/features/maker/parts";
 import { rowsOf } from "./rows";
 import type { Row, Table } from "./table";
@@ -69,8 +69,8 @@ export function Paper({ input, plan, cutting, table, title, size, about }: Paper
       {stepPages({ ...input, plan }, plan.steps.filter((step) => !skipped.has(step.no)), table, twinsOf).map((own) => (
         <Page key={own[0]!.step.no} {...head} name={text.paper.steps}>
           <ol className="paper-steps">
-            {own.map(({ step, drawing }) => (
-              <li key={step.no}>
+            {own.map(({ step, wide, drawing }) => (
+              <li key={step.no} data-wide={wide ? "" : undefined}>
                 <p className="paper-step">
                   <b className="display">{step.no}</b>
                   <span>
@@ -127,13 +127,40 @@ type Step = ExplodePlan["steps"][number];
 /** Height of a page below its head, what a step has over its picture, one line of its list and the air between rows, mm. */
 const PAGE = { height: 258, over: 12, line: 7.3, gap: 3.5, note: 6 } as const;
 
-/** Steps two by two on pages. What a page has left over goes to its pictures. */
-function stepPages(input: DrawingInput & { plan: ExplodePlan }, steps: Step[], table: Table, twinsOf: ReadonlyMap<number, Step[]>): { step: Step; drawing: Drawing }[][] {
-  const all = steps.map((step) => {
+/** So much larger must a picture get to have all of the page for itself. */
+const WORTH = 1.4;
+
+/** Steps two by two on pages. Wide furniture has a line for itself. What a page has left over goes to its pictures. */
+function stepPages(input: DrawingInput & { plan: ExplodePlan }, steps: Step[], table: Table, twinsOf: ReadonlyMap<number, Step[]>): { step: Step; wide: boolean; drawing: Drawing }[][] {
+  const drawn = steps.map((step) => {
     const height = step.unit ? 53 : 70;
-    return { step, height, drawing: stepDrawing(input, step.no, { width: 90, height }), below: lines(step, table) * PAGE.line + (twinsOf.has(step.no) ? PAGE.note : 0) };
+    const half = { step, height, wide: false, drawing: stepDrawing(input, step.no, { width: 90, height }) };
+    const all = step.unit ? null : { step, height: 86, wide: true, drawing: stepDrawing(input, step.no, { width: PAPER.width, height: 86 }) };
+    return { half, all, gain: all ? all.drawing.scale / half.drawing.scale : 0 };
   });
-  const rows = all.flatMap((own, i) => (i % 2 === 0 ? [all.slice(i, i + 2)] : [])).map((own) => ({ own, tall: Math.max(...own.map(({ drawing, below }) => drawing.height + below)) }));
+  // Most of them wide: then all, or lonely halves stand between them.
+  const whole = drawn.filter((own) => own.all);
+  const broad = whole.filter((own) => own.gain >= WORTH).length * 2 > whole.length;
+  const all = drawn.map(({ half, all, gain }) => {
+    const own = all && (broad || gain >= WORTH) ? all : half;
+    return { ...own, half, below: 0 };
+  });
+  // A half with nothing beside it leaves half a line empty: the wide one before it makes room.
+  if (!broad)
+    for (let i = 0; i < all.length; ) {
+      let end = i;
+      while (all[end] && !all[end]!.wide) end++;
+      if ((end - i) % 2 === 1 && i > 0 && !all[i - 1]!.step.unit) Object.assign(all[i - 1]!, all[i - 1]!.half);
+      i = Math.max(end, i) + 1;
+    }
+  for (const own of all) own.below = lines(own.step, table, input, own.wide ? PAPER.width : 90) * PAGE.line + (twinsOf.has(own.step.no) ? PAGE.note : 0);
+  const rows: { own: typeof all; tall: number }[] = [];
+  for (let i = 0; i < all.length; i++) {
+    const [own, next] = [all[i]!, all[i + 1]];
+    const line = own.wide || !next || next.wide ? [own] : [own, next];
+    i += line.length - 1;
+    rows.push({ own: line, tall: Math.max(...line.map(({ drawing, below }) => drawing.height + below)) });
+  }
   const pages: (typeof rows)[] = [];
   let used = Infinity;
   for (const row of rows) {
@@ -148,41 +175,43 @@ function stepPages(input: DrawingInput & { plan: ExplodePlan }, steps: Step[], t
   return pages.map((page) => {
     const spare = Math.min(55, (PAGE.height - page.reduce((sum, row) => sum + PAGE.over + row.tall + PAGE.gap, 0)) / page.length);
     return page.flatMap(({ own, tall }) =>
-      own.map(({ step, height, drawing, below }) => {
+      own.map(({ step, height, wide, drawing, below }) => {
         // Beside a long list the picture may be taller too.
         const more = Math.min(60, spare + tall - drawing.height - below);
-        return { step, drawing: more > 3 ? stepDrawing(input, step.no, { width: 90, height: height + more }) : drawing };
+        return { step, wide, drawing: more > 3 ? stepDrawing(input, step.no, { width: wide ? PAPER.width : 90, height: height + more }) : drawing };
       }),
     );
   });
 }
 
 /** Lines that the list under a picture takes, near enough. */
-function lines(step: Step, table: Table): number {
-  const ids = new Set(step.partIds);
-  const words = [
-    ...table.rows.filter((row) => row.item.partIds.some((id) => ids.has(id))).map((row) => 9 + 1.5 * (row.name.length + (row.item.qty > 1 ? 24 : 8))),
-    ...step.hardware.map(({ key }) => table.lines.find((own) => own.item.key === key)).map((line) => (line ? 16 + 1.5 * (line.name.length + line.size.length + 8) : 0)),
-  ];
+function lines(step: Step, table: Table, input: DrawingInput, room: number): number {
+  const { boards, fittings } = neededWords({ step, table, input });
+  const words = [...boards.map((own) => 9 + 1.25 * own.words.length), ...fittings.map((own) => 17 + 1.25 * own.words.length)];
   let [count, x] = [1, 0];
   for (const width of words) {
-    if (x > 0 && x + width > 90) [count, x] = [count + 1, 0];
+    if (x > 0 && x + width > room) [count, x] = [count + 1, 0];
     x += width + 2.5;
   }
   return count;
 }
 
-/** Two halves share a line, so a half that would stay alone goes to the next one of its kind. */
-function inPairs<T extends { half: boolean }>(patterns: T[]): T[] {
-  const [out, rest] = [[] as T[], [...patterns]];
-  while (rest.length > 0) {
-    const own = rest.shift()!;
-    out.push(own);
-    if (!own.half) continue;
-    const next = rest.findIndex((other) => other.half);
-    if (next >= 0) out.push(...rest.splice(next, 1));
+/** Boards stay in the order of their numbers. Two halves share a line, left and right of one board always the same one. */
+function inPairs<T extends { row: Row; half: boolean; drawing: Drawing; whole: () => Drawing }>(patterns: T[]): T[] {
+  const out: T[] = [];
+  for (let i = 0; i < patterns.length; i++) {
+    const [own, next, after] = [patterns[i]!, patterns[i + 1], patterns[i + 2]];
+    const splits = next && after?.half && next.row === after.row && own.row !== next.row && countOf(next.row) % 2 === 0;
+    if (own.half && next?.half && !splits) {
+      out.push(own, next);
+      i++;
+    } else out.push(own.half ? { ...own, half: false, drawing: own.whole() } : own);
   }
   return out;
+
+  function countOf(row: Row) {
+    return patterns.filter((one) => one.row === row).length;
+  }
 }
 
 /** Carcasses built in the same steps from the same boards and fasteners are explained once. */

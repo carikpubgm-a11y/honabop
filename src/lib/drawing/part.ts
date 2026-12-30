@@ -141,14 +141,15 @@ const HALF = { width: 90, height: 40 };
 const SMALLEST = 15;
 
 /** Every pattern of holes on a drawing of its own, without words above it: small boards on half the width of the page. */
-export function partPatterns(input: DrawingInput, no: number): { variants: Variant[]; half: boolean; drawing: Drawing }[] {
+export function partPatterns(input: DrawingInput, no: number): { variants: Variant[]; half: boolean; drawing: Drawing; /** On all of the page, when nothing stands beside it. */ whole: () => Drawing }[] {
   const row = input.parts.find((p) => p.no === no);
   if (!row || row.role === "metal") return [];
   const { plans, variants } = named(input, row);
   // Left and right of a pair are compared: both on half a page, or both on all of it.
   const half = plans.every((plan) => scaleFor([plan.U, plan.V], [HALF.width - sidesOf(plan), HALF.height]) <= SMALLEST);
   return plans.map((plan, i) => {
-    return { variants: variants[i]!, half, drawing: drawPart(input, no, [i, i + 1], { width: half ? HALF.width : PAPER.width, height: half ? HALF.height : crowd(plan) ? 50 : 39.8, alone: true }) };
+    const draw = (own: boolean) => drawPart(input, no, [i, i + 1], { width: own ? HALF.width : PAPER.width, height: own ? HALF.height : crowd(plan) ? 50 : 39.8, alone: true });
+    return { variants: variants[i]!, half, drawing: draw(half), whole: () => draw(false) };
   });
 }
 /** Signs that run into each other at the usual height of a drawing: this board gets more paper. */

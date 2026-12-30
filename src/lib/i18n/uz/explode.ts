@@ -144,7 +144,9 @@ export const explode = {
       `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
     signs: { through: "teshib oʻtadi", blind: "chuqurcha", far: "orqa yuzidan", edge: "chetidan" },
     behind: "Orqadan",
-    everyAlike: "hammasida shunday",
+    /** One door stands for all: only the fitting is alike, not the side it is on. */
+    everyAlike: "petlya hammasida shunday, tomoni eshik chizmasida",
+    oneEach: (count: number) => `Har xilidan bittasi, jami ${count} ta`,
     alike: (count: number) => `${count} tasi bir xil`,
     grain: (arrow: string) => `naqsh ${arrow}`,
     handles: (size: string, count: number) => `Tutqich ${size}: ${count} ta`,

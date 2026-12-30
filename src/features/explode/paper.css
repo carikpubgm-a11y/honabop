@@ -146,6 +146,9 @@
     border-top: 0.3mm solid #17191c;
     padding-top: 2mm;
   }
+  .paper-steps > [data-wide] {
+    grid-column: span 2;
+  }
   .paper-step {
     display: flex;
     gap: 2.5mm;

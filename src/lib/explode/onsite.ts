@@ -65,14 +65,38 @@ function boxesAside(build: FurnitureBuild, stepOf: ReadonlyMap<string, number>):
   return away;
 }
 
+/** The same for a few pieces shown alone: from each fitting to the board it holds, where that board is now. */
+export function waysAmong(build: FurnitureBuild, together: Assembly, no: number, only: ReadonlySet<string>): [Vec3, Vec3][] {
+  return build.hardwareItems.flatMap((item) =>
+    item.places.flatMap(({ id, box, joins }): [Vec3, Vec3][] => {
+      const board = joins.flatMap((a) => (a.kind === "part" && only.has(a.id) ? [a.id] : []))[0];
+      // The middle of a pair of runners is between them: their screws show the way.
+      const [now, there] = [only.has(id) && item.type !== "slide-pair" ? together.at(id, no, 1) : null, board ? together.at(board, no, 1) : null];
+      if (!now || !there || Math.hypot(now[0] - there[0], now[1] - there[1], now[2] - there[2]) < 60) return [];
+      const at = [box.x + box.w / 2, box.y + box.h / 2, box.z + box.d / 2];
+      return [[[at[0]! + now[0], at[1]! + now[1], at[2]! + now[2]], [at[0]! + there[0], at[1]! + there[1], at[2]! + there[2]]]];
+    }),
+  );
+}
+
+/** Nearer than this a way ends on a board, mm. */
+const TOUCH = 24;
+
 /** Ways of the pieces of a step from where they wait to where they go, as pairs of points. */
 export function waysOf(build: FurnitureBuild, plan: ExplodePlan, together: Assembly, no: number, t: number): [Vec3, Vec3][] {
   const fresh = plan.steps[no - 1];
   if (!fresh) return [];
   const out: [Vec3, Vec3][] = [];
+  // Where the boards are now: a way that ends in the air, because what it leads to waits as well, says nothing.
+  const boards = build.parts.flatMap((p) => {
+    const o = together.at(p.id, no, t);
+    return o ? [{ id: p.id, lo: [p.x + o[0], p.y + o[1], p.z + o[2]], hi: [p.x + p.w + o[0], p.y + p.h + o[1], p.z + p.d + o[2]] }] : [];
+  });
+  const meets = (p: Vec3, id: string) => boards.some((own) => own.id !== id && p.every((v, i) => v >= own.lo[i]! - TOUCH && v <= own.hi[i]! + TOUCH));
   const add = (at: Vec3, id: string) => {
     const [now, home] = [together.at(id, no, t), together.at(id, no, 0)];
     if (!now || !home || Math.hypot(now[0] - home[0], now[1] - home[1], now[2] - home[2]) < 40) return;
+    if (!meets([at[0] + home[0], at[1] + home[1], at[2] + home[2]], id)) return;
     out.push([[at[0] + now[0], at[1] + now[1], at[2] + now[2]], [at[0] + home[0], at[1] + home[1], at[2] + home[2]]]);
   };
   const ids = new Set(fresh.partIds);

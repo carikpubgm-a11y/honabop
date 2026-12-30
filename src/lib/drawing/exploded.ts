@@ -1,6 +1,6 @@
 import { MATERIALS, offsetAt, type Drawing, type Drawings, type HardwareItem, type HardwarePlace, type NumberedPart, type Part, type Vec3 } from "@/lib/contracts";
 import { VIEW } from "@/lib/explode/parts";
-import { onsite, openWays, waysOf } from "@/lib/explode/onsite";
+import { onsite, openWays, waysAmong, waysOf } from "@/lib/explode/onsite";
 import { boxesOf, isRound, letterOf } from "@/lib/explode/shapes";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -84,54 +84,71 @@ export function stepDrawing(input: Input, no: number, page: { width: number; hei
   // Hinges are on the side nobody sees from the front.
   const turned = doors;
   const names = new Map(turned ? own.flatMap((p) => (/\d$/.test(nameOf.get(p.id) ?? "0") ? [] : [[p.id, nameOf.get(p.id)!] as const])) : []);
+  const lenses = lensesOf(input, no).slice(0, 1).map((own) => lensDrawing([own], false));
   const say = (count: number) => [turned ? text.behind : "", count > 1 ? text.alike(count) : ""].filter(Boolean).join(", ");
 
   if (doors && kinds.size > 3) {
     // Many doors: all of them with their numbers, and one from behind for what is screwed on.
     const reach = [...things.values()].map((thing) => heldBy(input, no, thing)).reduce((best, one) => (keysOf(input, one).size > keysOf(input, best).size ? one : best));
+    const mine = new Set(input.parts.map((row) => String(row.no)));
+    const words = `${text.behind}: ${text.everyAlike}`;
+    if (page.width > PAPER.width / 2) {
+      // All the page wide: beside each other.
+      const right = 58;
+      const whole = drawStep(input, no, { width: page.width - right - 4, height: page.height }, { mute: keysOf(input, reach) });
+      const one = drawStep(input, no, { width: right, height: Math.max(40, whole.height - HEAD - LENS * 2 - 6) }, { only: reach, turned, mute: mine });
+      const x = page.width - right;
+      const [first, second] = [`${text.behind}: ${text.everyAlike.split(", ")[0]},`, text.everyAlike.split(", ")[1]!];
+      return compose(page.width, [{ drawing: whole, x: 0, y: 0 }, { drawing: one, x, y: HEAD + 4 }, ...lenses.map((drawing) => ({ drawing, x, y: HEAD + 4 + one.height }))], [{ words: first, x, y: 3 }, { words: second, x, y: 7.8 }]);
+    }
     const whole = drawStep(input, no, page, { mute: keysOf(input, reach) });
-    const one = drawStep(input, no, { width: page.width, height: 46 }, { only: reach, turned, mute: new Set(input.parts.map((row) => String(row.no))) });
-    return compose(page.width, [{ drawing: whole, x: 0, y: 0 }, { drawing: one, x: 0, y: whole.height + HEAD }], [{ words: `${text.behind}, ${text.everyAlike}`, y: whole.height + 3 }]);
+    const one = drawStep(input, no, { width: page.width, height: 46 }, { only: reach, turned, mute: mine });
+    return compose(page.width, [{ drawing: whole, x: 0, y: 0 }, { drawing: one, x: 0, y: whole.height + HEAD }], [{ words, y: whole.height + 3 }]);
   }
   const main = drawStep(input, no, { width: page.width - INSET - 2, height: page.height - HEAD }, { only: heldBy(input, no, [...kinds.values()].flat()), turned, names });
   const small = drawStep(input, no, { width: INSET, height: page.height - HEAD }, { bare: true });
-  const words = say(alike ? things.size : 1);
+  const words = !alike && !doors && things.size > kinds.size ? text.oneEach(things.size) : say(alike ? things.size : 1);
   const top = words ? HEAD : 0;
-  const height = Math.max(main.height, small.height);
-  return compose(page.width, [{ drawing: main, x: 0, y: top }, { drawing: small, x: page.width - INSET, y: top + height - small.height, quiet: true }], words ? [{ words, y: 3 }] : []);
+  const height = Math.max(main.height, small.height + (lenses[0]?.height ?? 0) - (lenses[0] ? top : 0));
+  return compose(page.width, [{ drawing: main, x: 0, y: top }, ...lenses.map((drawing) => ({ drawing, x: page.width - LENS * 2, y: 0 })), { drawing: small, x: page.width - INSET, y: top + height - small.height, quiet: true }], words ? [{ words, y: 3 }] : []);
 }
 
 /** The first time a kind of joint comes up it is drawn large as well, cut open. */
-function withLenses(input: Input, no: number, page: { width: number; height: number }): Drawing {
-  const { build, plan } = input;
+function lensesOf({ build, plan }: Input, no: number) {
   const before = new Set(plan.steps.slice(0, no - 1).flatMap((step) => step.hardware.map((line) => line.type)));
   const lines = plan.steps[no - 1]?.hardware ?? [];
-  const lenses = JOINTS.filter((type) => !before.has(type)).flatMap((type) => {
+  return JOINTS.filter((type) => !before.has(type)).flatMap((type) => {
     const line = lines.find((own) => own.type === type);
     const at = build.hardwareItems.findIndex((item) => item.key === line?.key);
     const lens = line && jointLens(build, build.hardwareItems[at]!, new Set(line.placeIds));
     return lens ? [{ ...lens, letter: letterOf(at) }] : [];
   });
-  const room = LENS * 2 + 3;
-  const own = lenses.slice(0, page.height >= 2 * (LENS * 2 + 8) ? 2 : 1);
-  if (own.length === 0) return drawStep(input, no, page);
-  // Beside the picture or under it: wherever that leaves the picture larger.
-  const [tall, row] = [own.length * (LENS * 2 + 7), LENS * 2 + 4];
-  const beside = drawStep(input, no, { ...page, width: page.width - room });
-  const over = drawStep(input, no, { ...page, height: page.height - row });
-  const under = over.scale > beside.scale;
-  const main = under ? over : beside;
-  const height = under ? main.height + row : Math.max(main.height, tall);
+}
+
+/** Circles in a column with their scale below, or in a row with the scale beside. */
+function lensDrawing(own: ReturnType<typeof lensesOf>, row: boolean): Drawing {
   const sheet = new Sheet();
+  const [across, down] = [LENS * 2 + 18, LENS * 2 + 7];
   own.forEach(({ svg, denominator, letter }, i) => {
-    const [x, y] = under ? [i * (LENS * 2 + 18), main.height + 1] : [page.width - LENS * 2, i * (LENS * 2 + 7)];
+    const [x, y] = row ? [i * across, 0] : [0, i * down];
     sheet.add(svg.replace('x="0" y="0"', `x="${n(x)}" y="${n(y)}"`));
     sheet.bubble(letter, x + 3.4, y + 3.4, BUBBLE * 0.9, { tone: "hardware", label: {}, data: ` data-lens-letter="${letter}"` });
-    if (under) sheet.text(scaleText(denominator), x + LENS * 2 + 1.5, y + LENS * 2 - 2, { anchor: "start", color: "#565b61", weight: 560 });
-    else sheet.text(scaleText(denominator), page.width - 1, y + LENS * 2 + 2.6, { anchor: "end", color: "#565b61", weight: 560 });
+    if (row) sheet.text(scaleText(denominator), x + LENS * 2 + 1.5, y + LENS * 2 - 2, { anchor: "start", color: "#565b61", weight: 560 });
+    else sheet.text(scaleText(denominator), LENS * 2 - 1, y + LENS * 2 + 2.6, { anchor: "end", color: "#565b61", weight: 560 });
   });
-  const lens: Drawing = { ...sheet.done(page.width, height, main.scale, ""), minText: main.minText };
-  return compose(page.width, [{ drawing: main, x: 0, y: under ? 0 : height - main.height }, { drawing: lens, x: 0, y: 0 }], []);
+  return sheet.done(row ? own.length * across : LENS * 2, row ? LENS * 2 : own.length * down, 1, "");
+}
+
+function withLenses(input: Input, no: number, page: { width: number; height: number }): Drawing {
+  const own = lensesOf(input, no).slice(0, page.height >= 2 * (LENS * 2 + 8) ? 2 : 1);
+  if (own.length === 0) return drawStep(input, no, page);
+  // Beside the picture or under it: wherever that leaves the picture larger.
+  const row = LENS * 2 + 4;
+  const beside = drawStep(input, no, { ...page, width: page.width - LENS * 2 - 3 });
+  const over = drawStep(input, no, { ...page, height: page.height - row });
+  if (over.scale > beside.scale) return compose(page.width, [{ drawing: over, x: 0, y: 0 }, { drawing: lensDrawing(own, true), x: 0, y: over.height + 1 }], []);
+  const column = lensDrawing(own, false);
+  return compose(page.width, [{ drawing: beside, x: 0, y: Math.max(0, column.height - beside.height) }, { drawing: column, x: page.width - LENS * 2, y: 0 }], []);
 }
 
 /** Width of the small picture beside the large one, and height of the words over them, mm. */
@@ -157,14 +174,14 @@ function heldBy({ build, plan }: Input, no: number, boards: Part[]): Set<string>
 const keysOf = ({ build }: Input, ids: ReadonlySet<string>) => new Set(build.hardwareItems.filter((item) => item.places.some((p) => ids.has(p.id))).map((item) => item.key));
 
 /** Several drawings as one, each at its own scale. `quiet`: only a picture, nothing in it is counted. */
-function compose(width: number, pieces: { drawing: Drawing; x: number; y: number; quiet?: boolean }[], lines: { words: string; y: number }[]): Drawing {
+function compose(width: number, pieces: { drawing: Drawing; x: number; y: number; quiet?: boolean }[], lines: { words: string; x?: number; y: number }[]): Drawing {
   const height = Math.max(...pieces.map(({ drawing, y }) => y + drawing.height));
   const sheet = new Sheet();
   for (const { drawing, x, y, quiet } of pieces) {
     sheet.add(nested(drawing, x, y, quiet));
     for (const label of drawing.labels) sheet.labels.push({ ...label, x: label.x + x, y: label.y + y, ...(label.target && { target: { x: label.target.x + x, y: label.target.y + y } }) });
   }
-  for (const { words, y } of lines) sheet.text(words, 1, y, { anchor: "start", weight: 720 });
+  for (const { words, x = 1, y } of lines) sheet.text(words, x, y, { anchor: "start", weight: 720 });
   const [first] = pieces;
   return { ...sheet.done(width, height, first!.drawing.scale, first!.drawing.svg.match(/aria-label="([^"]*)"/)?.[1] ?? ""), minText: Math.min(...pieces.map(({ drawing }) => drawing.minText)) };
 }
@@ -197,7 +214,7 @@ function drawStep(input: Input, no: number, page: { width: number; height: numbe
       parts: parts.map((row) => ({ ...row, partIds: row.partIds.filter(here) })).filter((row) => row.partIds.length > 0),
       plan: { ...plan, moves: Object.fromEntries(Object.entries(plan.moves).map(([id, move]) => [id, { ...move, offset: at(id, no, 1) ?? move.offset, from: 0, to: 1 }])) },
     },
-    { now, eye: together.view(no), ways: only || how.bare || plan.steps[no - 1]?.hardware.some((line) => line.type === "unit-bolt") ? [] : waysOf(build, plan, together, no, 1), ...how },
+    { now, eye: together.view(no), ways: how.bare || (only && how.turned) || plan.steps[no - 1]?.hardware.some((line) => line.type === "unit-bolt") ? [] : only ? waysAmong(build, together, no, only) : waysOf(build, plan, together, no, 1), ...how },
     page,
   );
 }

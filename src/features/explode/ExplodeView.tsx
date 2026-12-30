@@ -275,7 +275,7 @@ export function ExplodeView({ build, selection, plans, orderRef, about, back }: 
           </div>
         </div>
 
-        <div ref={lists} className="flex flex-col max-lg:scroll-mt-(--stage) lg:h-full lg:min-h-0">
+        <div ref={lists} className="flex flex-col max-lg:scroll-mt-[calc(var(--stage)-4.5rem)] lg:h-full lg:min-h-0">
           <Segmented<Tab>
             label={text.tabs.label}
             hideLabel
@@ -349,8 +349,8 @@ function walk(event: KeyboardEvent<HTMLElement>) {
   if (next.getAttribute("aria-expanded") !== "true") next.click();
 }
 
-/** Rows stop right under the picture, which stays at the top of a phone. */
-const UNDER_STAGE = "max-lg:scroll-mt-(--stage)";
+/** Rows stop right under the picture, which stays at the top of a phone. The page itself keeps 4.5rem free for the menu, and there is none here. */
+const UNDER_STAGE = "max-lg:scroll-mt-[calc(var(--stage)-4.5rem)]";
 const SCROLL = "lg:min-h-0 lg:grow lg:overflow-y-auto lg:overscroll-contain lg:border-t lg:border-line lg:pb-20 lg:[mask-image:linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)]";
 
 interface PartsProps {
@@ -492,7 +492,7 @@ const Steps = memo(function Steps({ build, plan, table, step, goTo, wide }: { bu
   const close = (no: number) => all || (no >= step - 1 && no <= step + 3);
   return (
     <>
-      <div ref={card} className="scroll-mt-[calc(var(--stage)+4.75rem)] px-4 pb-5 lg:px-6 lg:pt-4" aria-live="polite">
+      <div ref={card} className="scroll-mt-[calc(var(--stage)+0.25rem)] px-4 pb-5 lg:px-6 lg:pt-4" aria-live="polite">
         <p className="flex items-end gap-3">
           <span className="display text-[5rem] leading-[0.8] text-measure">{step}</span>
           <span className="text-graphite-soft">{[text.assembly.of(plan.steps.length), now.unit].filter(Boolean).join(". ")}</span>
@@ -531,8 +531,8 @@ const Steps = memo(function Steps({ build, plan, table, step, goTo, wide }: { bu
   );
 });
 
-/** Boards and fasteners to take in hand for one step. The same on screen and on paper. */
-export function Needed({ step, table, input, children }: { step: ExplodePlan["steps"][number]; table: Table; input: Pick<DrawingInput, "build">; children?: ReactNode }) {
+/** What a step needs, in words: its boards, then its fittings. */
+export function neededWords({ step, table, input }: { step: ExplodePlan["steps"][number]; table: Table; input: Pick<DrawingInput, "build"> }) {
   const ids = new Set(step.partIds);
   const rows = table.rows.flatMap((row) => {
     const count = row.item.partIds.filter((id) => ids.has(id)).length;
@@ -548,26 +548,35 @@ export function Needed({ step, table, input, children }: { step: ExplodePlan["st
     const where = here.length > 1 ? whereabouts(input.build, here.map((own) => own.ids), { unit: false }) : [];
     return here.map((own, i) => [own.name, where[i]].filter(Boolean).join(" ")).join(", ");
   };
+  return {
+    boards: rows.map(({ row, count }) => ({ no: row.no, words: [row.name, named(row, count) || (step.unit ? "" : row.place), text.pieces(count)].filter(Boolean).join(", ") })),
+    fittings: step.hardware.flatMap(({ key, qty }) => {
+      const line = table.lines.find((own) => own.item.key === key);
+      return line ? [{ key, line, words: `${line.name} ${line.size}, ${text.pieces(qty)}` }] : [];
+    }),
+  };
+}
+
+/** Boards and fasteners to take in hand for one step. The same on screen and on paper. */
+export function Needed({ step, table, input, children }: { step: ExplodePlan["steps"][number]; table: Table; input: Pick<DrawingInput, "build">; children?: ReactNode }) {
+  const { boards, fittings } = neededWords({ step, table, input });
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[0.9375rem] print:mt-1 print:gap-x-2.5 print:gap-y-0.5 print:text-[8pt]">
-      {rows.map(({ row, count }) => (
-        <li key={row.no} className="flex items-center gap-1.5">
-          <Num>{row.no}</Num>
-          {[row.name, named(row, count) || (step.unit ? "" : row.place), text.pieces(count)].filter(Boolean).join(", ")}
+      {boards.map(({ no, words }) => (
+        <li key={no} className="flex items-center gap-1.5">
+          <Num>{no}</Num>
+          {words}
         </li>
       ))}
-      {step.hardware.map(({ key, qty }) => {
-        const line = table.lines.find((own) => own.item.key === key);
-        return line ? (
-          <li key={key} className="flex items-center gap-1.5">
-            <Letter>{line.letter}</Letter>
-            <span className="[&_svg]:h-5 [&_svg]:w-11 print:[&_svg]:h-3 print:[&_svg]:w-7">
-              <HardwareIcon item={line.item} />
-            </span>
-            {`${line.name} ${line.size}, ${text.pieces(qty)}`}
-          </li>
-        ) : null;
-      })}
+      {fittings.map(({ key, line, words }) => (
+        <li key={key} className="flex items-center gap-1.5">
+          <Letter>{line.letter}</Letter>
+          <span className="[&_svg]:h-5 [&_svg]:w-11 print:[&_svg]:h-3 print:[&_svg]:w-7">
+            <HardwareIcon item={line.item} />
+          </span>
+          {words}
+        </li>
+      ))}
       {children}
     </ul>
   );
