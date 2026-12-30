@@ -3,7 +3,7 @@ import { MATERIALS } from "@/lib/contracts";
 import { drillHoles } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { colorOf, isPanel } from "./exploded";
-import { HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, path, scaleFor, scaleText, spread, textWidth } from "./svg";
+import { FONT, HAIR, INK, LINE, MEASURE, PAPER, Sheet, mm, n, path, scaleFor, scaleText, spread, textWidth, WHOLE } from "./svg";
 import { whereabouts } from "./where";
 
 const text = t.explode.drawing;
@@ -153,22 +153,37 @@ export function partPatterns(input: DrawingInput, no: number): { variants: Varia
   const row = input.parts.find((p) => p.no === no);
   if (!row || row.role === "metal") return [];
   const { plans, variants } = named(input, row);
-  // Left and right of a pair are compared: both on half a page, or both on all of it.
+  // Left and right of a pair are compared: at one scale, in one line, with their words at one place,
+  // both on half a page or both on all of it.
+  const common = commonOf(plans);
   const half = plans.every((plan) => {
-    const scale = scaleFor([plan.U, plan.V], [HALF.width - sidesOf(plan), HALF.height]);
-    return scale <= SMALLEST && clustersOf(plan, 1 / scale, 0).length === 0;
+    const scale = scaleFor([plan.U, plan.V], [HALF.width - common.sides, HALF.height]);
+    return scale <= SMALLEST && clustersOf(plan, 1 / scale, 0).length === 0 && !collide(plan, 1 / scale);
   });
+  const height = plans.some((plan) => crowd(plan, common.sides)) ? 50 : 39.8;
   return plans.map((plan, i) => {
-    const draw = (own: boolean) => drawPart(input, no, [i, i + 1], { width: own ? HALF.width : PAPER.width, height: own ? HALF.height : crowd(plan) ? 50 : 39.8, alone: true });
+    const draw = (own: boolean) => drawPart(input, no, [i, i + 1], { width: own ? HALF.width : PAPER.width, height: own ? HALF.height : height, alone: true, common });
     return { variants: variants[i]!, half, drawing: draw(half), whole: () => draw(false) };
   });
 }
 /** Signs that run into each other at the usual height of a drawing: this board gets more paper. */
-function crowd(plan: Plan): boolean {
-  const s = 1 / scaleFor([plan.U, plan.V], [PAPER.width - sidesOf(plan), 39.8]);
+function crowd(plan: Plan, sides: number): boolean {
+  const s = 1 / scaleFor([plan.U, plan.V], [PAPER.width - sides, 39.8]);
   const flat = plan.marks.filter((m) => m.from === "near" || m.from === "far");
   return flat.some((a, i) => flat.slice(i + 1).some((b) => Math.hypot(a.u - b.u, a.v - b.v) * s < 1.25));
 }
+/** What the drawings of one board have in common: room for words and numbers around it, from the pattern that needs most. */
+interface Common {
+  left: number;
+  sides: number;
+  /** Of the numbers right of the board. */
+  wide: number;
+}
+const commonOf = (plans: readonly Plan[]): Common => {
+  const left = Math.max(...plans.map(leftOf));
+  const wide = Math.max(0, ...plans.map((plan) => (distances(plan).vs.length > 0 ? longest(distances(plan).vs) + 1.6 : 0)));
+  return { left, wide, sides: Math.max(...plans.map((plan) => sidesOf(plan) - leftOf(plan))) + left };
+};
 /** Words and numbers left and right of a board that has the page for itself, mm. Heights stand in two columns. */
 const sidesOf = (plan: Pick<Plan, "marks">) => leftOf(plan) + 8.4 + 2 * Math.max(4, longest(distances(plan).vs)) + 1.6 + (distances(plan).farVs.length > 0 ? NAME : 0);
 const LEFT = 19;
@@ -231,6 +246,7 @@ interface Format {
   tight?: boolean;
   /** One pattern under a head of its own. */
   alone?: boolean;
+  common?: Common;
 }
 
 function drawPart(input: DrawingInput, no: number, [from, to]: readonly [number, number], format: Format = { width: PAPER.width }): Drawing {
@@ -255,8 +271,9 @@ function drawPart(input: DrawingInput, no: number, [from, to]: readonly [number,
   const several = variants.flat().length > 1 && !format.small && !format.alone;
   // Without places of holes on the right a small drawing may take that room.
   const bare = format.small && crowdedCard(plans[0]!);
-  const more = Math.max(...plans.map(leftOf)) - LEFT;
-  const width = page - (several ? 47 + more : format.alone ? sidesOf(plans[0]!) : bare || plans[0]!.marks.length === 0 ? 24 : 38 + more);
+  const common = format.common ?? commonOf(plans);
+  const more = common.left - LEFT;
+  const width = page - (several ? 47 + more : format.alone ? common.sides : bare || plans[0]!.marks.length === 0 ? 24 : 38 + more);
   let room = format.height ?? (plans.length === 1 ? 92 : plans.length === 2 ? 78 : 36);
   // Many patterns of one board share the page: smaller until all of them fit.
   for (;;) {
@@ -264,7 +281,7 @@ function drawPart(input: DrawingInput, no: number, [from, to]: readonly [number,
     const s = format.small ? Math.min(width / plans[0]!.U, room / plans[0]!.V) : 1 / scaleFor([plans[0]!.U, plans[0]!.V], [width, room]);
     const sheet = new Sheet();
     let y = 0;
-    for (const [i, plan] of plans.entries()) y = board(sheet, plan, row, s, y, several ? variants[from + i]! : [], { ...format, crowded: plans.length > 3, tight: plans.length > 3 });
+    for (const [i, plan] of plans.entries()) y = board(sheet, plan, row, s, y, several ? variants[from + i]! : [], { ...format, common, crowded: plans.length > 3, tight: plans.length > 3 });
     if (format.rest && all.length > to) {
       sheet.text(text.morePatterns(all.length - to), 0, y + 3, { anchor: "start", weight: 720 });
       y += 5;
@@ -318,24 +335,54 @@ function clustersOf({ marks }: Pick<Plan, "marks">, s: number, gap: number): Mar
   }
   return out;
 }
+const isFlat = (m: Mark) => m.from === "near" || m.from === "far";
+/** A hole in the edge as it lies on paper: from its edge inwards, along `u` and `v`. */
+function lying(m: Mark, { U, V }: Pick<Plan, "U" | "V">, s: number): [u1: number, u2: number, v1: number, v2: number] {
+  const [r, deep] = [signOf(m.diameter, s), depthOf(m, s)];
+  const [u, v] = [m.u * s, m.v * s];
+  if (m.from === "u-") return [0, deep, v - r, v + r];
+  if (m.from === "u+") return [U * s - deep, U * s, v - r, v + r];
+  return m.from === "v-" ? [u - r, u + r, 0, deep] : [u - r, u + r, V * s - deep, V * s];
+}
+/** Lying down also where it is drawn small: a square would be a hole in the face. */
+const depthOf = (m: Mark, s: number) => Math.max(m.depth * s, m.diameter >= 8 ? 2.2 : 0);
+/** Signs of holes in an edge that lie over another sign at this scale, though the holes themselves do not meet. */
+function collide(plan: Plan, s: number): boolean {
+  const { marks } = plan;
+  // A cam sits at the end of the hole for its bolt: these two always meet.
+  const real = (a: Mark, b: Mark) => isFlat(b) && Math.min(Math.abs(a.u - b.u), Math.abs(a.v - b.v)) < 1 && (a.from[0] === "u" ? Math.min(b.u, plan.U - b.u) : Math.min(b.v, plan.V - b.v)) - b.diameter / 2 < a.depth;
+  return marks.some((a, i) => {
+    if (isFlat(a)) return false;
+    const [u1, u2, v1, v2] = lying(a, plan, s);
+    return marks.some((b, k) => {
+      if (isFlat(b)) {
+        const r = signOf(b.diameter, s) * 1.25;
+        return !real(a, b) && Math.hypot(Math.max(0, u1 - b.u * s, b.u * s - u2), Math.max(0, v1 - b.v * s, b.v * s - v2)) < r;
+      }
+      if (k <= i) return false;
+      const [p1, p2, q1, q2] = lying(b, plan, s);
+      return p1 < u2 && u1 < p2 && q1 < v2 && v1 < q2;
+    });
+  });
+}
 /** Free paper between two signs, mm. Less on a board that has only half of the page: there it gets the whole page first. */
 const CLEAR = 0.4;
 /** Paper for a place drawn large, beside the board. */
 const DETAIL = { width: 34, height: 26 };
 
-function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: number, variants: Variant[], { width: page, small, crowded, tight, alone }: Format): number {
+function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: number, variants: Variant[], { width: page, small, crowded, tight, alone, common }: Format): number {
   const { U, V, marks, ends, bands } = plan;
   const several = variants.length > 0;
   // A card on screen shows where the holes are; their places are on paper when there are many.
   const none = { us: [], vs: [], lefts: [], tops: [], farUs: [], farVs: [] };
   const { us, vs, lefts, tops, farUs, farVs } = small && crowdedCard(plan) ? none : distances(plan);
   const [w, h] = [U * s, V * s];
-  const ox = lefts.length + farVs.length > 0 ? leftOf(plan) : LEFT;
+  const ox = small ? (lefts.length + farVs.length > 0 ? leftOf(plan) : LEFT) : (common?.left ?? leftOf(plan));
   /** Room for the numbers of the upper edge, between the board and its size. */
   const crest = tops.length + farUs.length > 0 ? 3.6 + (tops.length > 0 ? longest(tops) + 1.4 : 0) + (farUs.length > 0 ? longest(farUs) + 1.4 : 0) : 0;
   // The ends of a wide board are named on the line of its size, those of a narrow one over it.
-  const level = alone === true && w > 2 * Math.max(textWidth(`${ends.left} ←`), textWidth(`→ ${ends.right}`)) + textWidth(mm(U)) + 9;
-  let y0 = top + (level ? 9.2 : alone ? 11.6 : 12) + crest;
+  const level = alone === true && w > 2 * Math.max(textWidth(`${ends.left} ←`), textWidth(`→ ${ends.right}`)) + textWidth(mm(U), WHOLE) + 9;
+  let y0 = top + (level ? 9.7 : alone ? 11.6 : 12) + crest;
   if (several) {
     const words = variants.map((own) => text.variant(own.name, own.partIds.length, own.where, own.mirrored)).join("  ·  ");
     const note = fold(words, page - 16);
@@ -358,13 +405,13 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   band(bands.left, ox - 0.9, y0, ox - 0.9, oy);
   band(bands.right, ox + w + 0.9, y0, ox + w + 0.9, oy);
 
-  for (const m of marks) {
+  // What is seen on the face lies over what is hidden in the board.
+  for (const m of [...marks].sort((a, b) => Number(isFlat(a)) - Number(isFlat(b)))) {
     const r = small ? Math.max(0.55, (m.diameter * s) / 2) : signOf(m.diameter, s);
     if (m.from === "near" || m.from === "far") {
       sheet.add(sign(m, X(m.u), Y(m.v), r, ` data-hole=""`));
     } else {
-      // Lying down also where it is drawn small: a square would be a hole in the face.
-      const deep = Math.max(m.depth * s, m.diameter >= 8 ? 2.2 : 0);
+      const deep = depthOf(m, s);
       const [x, y] = [X(m.u), Y(m.v)];
       const box = m.from === "u-" ? [ox, y - r, deep, 2 * r] : m.from === "u+" ? [ox + w - deep, y - r, deep, 2 * r] : m.from === "v-" ? [x - r, oy - deep, 2 * r, deep] : [x - r, y0, 2 * r, deep];
       sheet.add(edge(m.diameter, box as [number, number, number, number], ` data-hole=""`));
@@ -398,15 +445,15 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   }
 
   // Overall sizes above and on the left, places of holes below and on the right, all from one corner.
-  sheet.dimension(ox, ox + w, y0 - crest - 5, U);
-  sheet.dimension(y0, oy, LEFT - 6, V, { upright: true });
+  sheet.dimension(ox, ox + w, y0 - crest - 5, U, { strong: !small });
+  sheet.dimension(y0, oy, LEFT - 6, V, { upright: true, strong: !small });
   sheet.text(`← ${ends.left}`, level ? ox + 1.4 : ox - 1, y0 - crest - (level ? 7.6 : 10.2), { anchor: "start", color: soft, weight: 520 });
   sheet.text(`${ends.right} →`, level ? ox + w - 1.4 : ox + w + 1, y0 - crest - (level ? 7.6 : 10.2), { anchor: "end", color: soft, weight: 520 });
   // Several boards on one page: heights in two columns, so they take half the room.
   const columns = several || alone ? 2 : 1;
   const apart = STEP / columns;
   const right = spread(vs.map(Y), apart, y0 - 2, Math.max(oy + 2, y0 - 2 + (vs.length - 1) * apart));
-  const wide = Math.max(0, ...vs.map((v) => textWidth(mmHalf(v)))) + 1.6;
+  const wide = longest(vs) + 1.6;
   let bottom = oy + 3;
   if (us.length > 0) {
     const capacity = Math.floor((page - ox) / STEP);
@@ -459,7 +506,7 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
     sheet.text(edges ? text.andEdges(plan.seen) : plan.seen, 0, oy + 8.6, { anchor: "start", color: MEASURE, weight: 640 });
   }
   // Clear of the turned size beside them: on a low board that is longer than the board is high.
-  const own = textWidth(mm(V)) / 2 + 1.7;
+  const own = textWidth(mm(V), small ? FONT : WHOLE) / 2 + 1.7;
   sheet.text(`${ends.top} ↑`, 0, Math.min(y0 + 2, y0 + h / 2 - own), { anchor: "start", color: soft, weight: 520 });
   if (oy - 2 >= y0 + h / 2 + own) sheet.text(`${ends.bottom} ↓`, 0, oy - 2, { anchor: "start", color: soft, weight: 520 });
   if (small) {
@@ -470,7 +517,9 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   const beyond = ox + w + 7.2 + (vs.length > 0 ? columns * wide : 0);
   const clusters = tight ? [] : clustersOf(plan, s, page > HALF.width ? CLEAR : 0);
   const room = page - beyond - 3;
-  const inside = (alone || (several && !crowded)) && page - beyond - 5 >= 58;
+  // Beside every board of one number, or under every one of them.
+  const reach = small ? beyond : Math.max(beyond, ox + w + 7.2 + columns * (common?.wide ?? 0));
+  const inside = (alone || (several && !crowded)) && page - reach - 5 >= 58;
   /** Under each other beside the board, or beside each other under it. */
   const large = (x: number, y: number, width: number, row = false) => {
     let [at, low] = [y, y];
@@ -483,7 +532,7 @@ function board(sheet: Sheet, plan: Plan, row: NumberedPart, s: number, top: numb
   };
   if (clusters.length > 0 && !inside && room >= 24) bottom = Math.max(bottom, large(beyond + 3, y0 - 4, room));
   // A short board leaves half of the line free: what to drill stands there, and the page holds more boards.
-  const wx = beyond + 5;
+  const wx = reach + 5;
   if (inside) {
     let y = y0 + 1;
     if (marks.length > 0) y = legend(sheet, marks, wx, y, wx + 58) + 4;

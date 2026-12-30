@@ -10,18 +10,16 @@ Topshiriq: `docs/XONABOP_V2_PROMPT.md`. Har modul alohida oynada, lead hammasini
 |---|---|---|
 | A | Audit, shartnomalar, dizayn tizimi, menyu | Tayyor. Lint, typecheck, 293 unit, 42 brauzer testi, build o'tdi. Dizayn tanqidchisi hali ko'rmagan: sahifalar C to'lqinda qayta quriladi |
 | B | 1 engine | Qo'shildi. Mahkamlagich sonlarini usta tasdiqlamagan (`docs/v2/engine.md` 7) |
-| B | 2 explode | Qo'shildi. Baho 7,86, darvozadan o'tmagan: kontakt soya, oshxona kichik telefonda. Detallar joylashuvi muzlatilgan (bosh sahifa kadrlari unga bog'liq) |
-| B | 3 render | 79 tadan 15 tasi qo'shildi, qolgani chizilmoqda. Baho 7,7, o'tmagan |
-| B | 4 konstruktor | Qo'shildi. Uch ko'rinish bilan 8,0; "Detallar" bilan 7,7, explode'dan keyin qayta baholanadi |
-| C | 5 bosh sahifa | Ishlanmoqda (PR 13) |
-| C | 6 katalog | Qo'shildi. /katalog 8,0, namuna 8,1; /namunalar 7,6 va /materiallar 7,4 o'tmagan, rasmlar kelgach qayta baholanadi |
-| C | 7 usta kabineti | Qo'shildi, 8,0 dan 8,4 gacha |
-| C | 8 xona va hisobim | Ishlanmoqda |
+| B | 2 explode va chizmalar | Qo'shildi, 8,1. Detallar joylashuvi muzlatilgan (bosh sahifa kadrlari unga bog'liq) |
+| B | 3 render | 106 rasm, 7,86, 8 ga yetguncha davom etadi. Past mebelning tik naqshi uchun 4 namuna qayta chiziladi |
+| B | 4 konstruktor | O'z oynasida 8,14 va boshlanish sahifasi 8,00, oxirgi testlar va PR kutilmoqda |
+| C | 5 bosh sahifa | O'z oynasida 8,07, xona tasvirlari chizilmoqda (PR 13) |
+| C | 6 katalog | Qo'shildi, 8,1 dan 8,3 gacha |
+| C | 7 usta kabineti | Qo'shildi, 8,0 dan 8,4 gacha. Hujjatlar 7,7, chizma tuzatishlaridan keyin qayta baholanmoqda |
+| C | 8 xona va hisobim | Qo'shildi, 8,0 |
 | C | 9 ustalar va matnlar | Qo'shildi, 8,0 dan 8,1 gacha |
-| C | Jahon mahsulotlari bilan solishtirish | Ishlanmoqda, ro'yxatlar sahifa egalariga beriladi |
-| D | 10 tanqidchi, 11 QA, tuzatish | Kutmoqda. 8 dan o'tmagan modul ochiq turadi |
-
-Eslatma: bosh sahifada divan hali turibdi, C to'lqinda olinadi.
+| C | Jahon mahsulotlari bilan solishtirish | Tugadi: `docs/v2/solishtirish/` |
+| D | 10 tanqidchi, 11 QA, tuzatish | Boshlandi: `tests/e2e/site.spec.ts` hamma havola va accessibility'ni tekshiradi. To'liq QA hamma modul qo'shilgach |
 
 ---
 
