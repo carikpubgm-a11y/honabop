@@ -35,9 +35,9 @@ export interface ExplodeStageProps {
 }
 
 /** Numbers that fit between fingers on a phone. Closer up there is room for more. */
-const FEW = 8;
+export const FEW = 8;
 /** More than this hides a kitchen behind its own numbers. The rest come closer up or when they are chosen. */
-const MANY = 22;
+export const MANY = 22;
 /** Thin edges of far boards break into dashes at one point per pixel, so a computer always draws two. */
 const ratio = () => (isLite() ? Math.min(window.devicePixelRatio || 1, 1.75) : 2);
 /** Phones and small computers get a lighter picture: no blur, simpler screws. */
@@ -64,6 +64,9 @@ export function ExplodeStage(props: ExplodeStageProps) {
   // The newest props for code that runs outside of React.
   const now = useRef({ t, selected, hardware, step, labels, mode, inset: { top, right, bottom, left } });
   const frame = useRef(0);
+  const lastFrame = useRef(0);
+  const slow = useRef(0);
+  const coarse = useRef(false);
   const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const label = useCallback(async () => {
@@ -79,7 +82,8 @@ export function ExplodeStage(props: ExplodeStageProps) {
     const fresh = new Set(at === null ? [] : plan.steps[at - 1]?.partIds);
     const rows = at === null ? parts : parts.map((row) => ({ ...row, partIds: row.partIds.filter((id) => fresh.has(id)) })).filter((row) => row.partIds.length > 0);
     const area = { x: 6, y: free.top * 0.85, w: width - 6 - Math.max(6, free.right - 4), h: height - free.top * 0.85 - free.bottom - 6 };
-    setBubbles(labelsFor(w, { build, parts: rows, mode: kind, chosen: kind === "hardware" ? key : no, few, area }));
+    const extra = at === null ? [] : (plan.steps[at - 1]?.hardware ?? []).map(({ key: name, placeIds }) => ({ key: name, placeIds }));
+    setBubbles(labelsFor(w, { build, parts: rows, extra, mode: kind, chosen: kind === "hardware" ? key : no, few, area }));
   }, [build, parts, plan]);
 
   /** One picture at the next frame, however often it is asked for. */
@@ -91,8 +95,16 @@ export function ExplodeStage(props: ExplodeStageProps) {
     }, 140);
     if (frame.current) return;
     root.current?.setAttribute("data-moving", "");
-    frame.current = requestAnimationFrame(() => {
+    frame.current = requestAnimationFrame((time) => {
       frame.current = 0;
+      // Six slow frames in a row: this computer has no real graphics card, so it draws fewer points from now on.
+      const gap = time - lastFrame.current;
+      lastFrame.current = time;
+      slow.current = gap > 55 && gap < 1000 ? slow.current + 1 : 0;
+      if (slow.current === 6 && coarse.current === false && root.current) {
+        coarse.current = true;
+        world.current?.resize(root.current.clientWidth, root.current.clientHeight, 1, now.current.inset);
+      }
       const { t: share, selected: no, hardware: key, step: at, mode: kind } = now.current;
       if (world.current && eye.current) world.current.draw({ t: share, selected: no, hardware: key, step: at, fasteners: kind === "hardware" }, eye.current);
     });
@@ -112,7 +124,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
     const watch = new ResizeObserver(() => fit());
     const fit = () => {
       if (!made) return;
-      made.resize(element.clientWidth, element.clientHeight, ratio(), now.current.inset);
+      made.resize(element.clientWidth, element.clientHeight, coarse.current ? 1 : ratio(), now.current.inset);
       redraw();
     };
     const lost = () => alive && setStatus("flat");
@@ -145,7 +157,7 @@ export function ExplodeStage(props: ExplodeStageProps) {
   useEffect(() => {
     const element = root.current;
     if (!element || !world.current) return;
-    world.current.resize(element.clientWidth, element.clientHeight, ratio(), { top, right, bottom, left });
+    world.current.resize(element.clientWidth, element.clientHeight, coarse.current ? 1 : ratio(), { top, right, bottom, left });
     redraw();
   }, [top, right, bottom, left, redraw]);
 
@@ -269,8 +281,8 @@ export function ExplodeStage(props: ExplodeStageProps) {
             className={cx(
               "display pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2",
               "transition-opacity after:absolute after:-inset-2",
-              chosen !== null && key !== chosen && "opacity-45 hover:opacity-100",
-              key === chosen ? "border-paper bg-measure text-[1.5rem] text-white" : item ? "border-measure bg-paper text-[1.125rem] text-measure" : "border-paper bg-measure text-[1.125rem] text-white",
+                            // Quiet, not see-through: the line behind must not strike the number out.
+              chosen !== null && key !== chosen ? "border-paper/60 bg-[color-mix(in_oklab,var(--color-measure)_35%,#a88f86)] text-[1.125rem] text-white hover:bg-measure" : key === chosen ? "border-paper bg-measure text-[1.5rem] text-white" : item ? "border-measure bg-paper text-[1.125rem] text-measure" : "border-paper bg-measure text-[1.125rem] text-white",
             )}
           >
             {name}

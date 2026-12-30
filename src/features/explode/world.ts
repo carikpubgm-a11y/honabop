@@ -208,8 +208,8 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     return made;
   };
   const blue = new Color("#4f7dff");
-  const dark = new Color("#4d5156");
-  const steelGrey = new Color("#a9adb2");
+  const dark = new Color("#6f747a");
+  const steelGrey = new Color("#ccd0d4");
   const kinds = hardwareGroups(build, selection, { lite }).map((group) => {
     const mesh = new InstancedMesh(group.geometry, metal(group.finish), group.copies.length);
     mesh.castShadow = !lite;
@@ -229,9 +229,12 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   close.environmentIntensity = 0.9;
   const closeLamp = new DirectionalLight("#fff1e0", 3.2);
   closeLamp.position.set(-1, 1.2, 1);
-  close.add(closeLamp, new AmbientLight("#ffd0b0", 0.3));
+  // The room itself is orange, and metal shows it.
+  const glow = new DirectionalLight("#ff6a2a", 2.6);
+  glow.position.set(1, -0.7, 0.4);
+  close.add(closeLamp, glow, new AmbientLight("#ffd0b0", 0.3));
   const nearby = pickNear(kinds.map((k) => k.group)).map((one, i) => {
-    const steel = new MeshStandardMaterial({ color: "#8f959b", metalness: 1, roughness: 0.2, envMap: studio.texture, envMapIntensity: 1.1 });
+    const steel = new MeshStandardMaterial({ color: "#9298a0", metalness: 1, roughness: 0.17, envMap: studio.texture, envMapIntensity: 1.2 });
     free.push(steel);
     const mesh = new Mesh(one.group.geometry, steel);
     mesh.visible = false;
@@ -374,7 +377,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
 
   /** Flies the chosen screws from their holes to the front of the picture. */
   function placeNear(look: Look): number {
-    const come = blur && state.step === null && state.hardware === null && look.zoom < 1.05 ? smooth((state.t - 0.6) / 0.4) : 0;
+    const come = blur && state.step === null && !state.fasteners && state.selected === null && look.zoom < 1.05 ? smooth((state.t - 0.6) / 0.4) : 0;
     for (const { group, index, mesh, home: spot } of nearby) {
       const instanced = kinds.find((k) => k.group === group)!.mesh;
       mesh.visible = come > 0;

@@ -39,6 +39,8 @@ export const explode = {
   pieces: (count: number) => `${count} ta`,
   ends: { wall: "Devor", floor: "Pol", left: "chap", right: "oʻng", low: "past", high: "tepa" },
   fromLeft: (range: string) => `chapdan ${range}`,
+  closer: "Yaqinlashtirsangiz, qolgan raqamlar ham chiqadi.",
+  live: "3D tasvir",
   inUnit: (list: string) => `${list}-korpus`,
   inSection: (list: string) => `${list}-boʻlim`,
   hardwareList: {

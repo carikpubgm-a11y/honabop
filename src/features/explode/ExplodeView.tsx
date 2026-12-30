@@ -12,7 +12,7 @@ import { explode } from "@/lib/explode";
 import { formatNumber } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { downloadCsv } from "@/features/maker/csv";
-import { ExplodeStage } from "./ExplodeStage";
+import { ExplodeStage, FEW, MANY } from "./ExplodeStage";
 import { downloadDrawing } from "./files";
 import { HardwareIcon } from "./HardwareIcon";
 import { Paper } from "./Paper";
@@ -184,7 +184,7 @@ export function ExplodeView({ build, selection, plans, orderRef, back }: Explode
             <div>
               <h1 className="whitespace-nowrap text-[1.75rem] lg:text-title">{kind}</h1>
               <p className="display mt-1 text-[1.125rem] lg:mt-2 lg:text-[1.75rem]">{size}</p>
-              <p className="mt-1.5 max-lg:hidden">{text.partCount(table.parts)}</p>
+              <p className="mt-1.5 max-lg:hidden">{`${text.partCount(table.parts)}, ${text.live}`}</p>
             </div>
             <div className="pointer-events-auto flex gap-2">
               {back ? (
@@ -277,7 +277,14 @@ function useFollow(key: string | number | null, wide: boolean) {
       // The line before it stays in sight, whole.
       const above = row.previousElementSibling?.getBoundingClientRect().height ?? 0;
       const head = list.current.querySelector<HTMLElement>("[data-head]")?.offsetHeight ?? 0;
-      if (own.top < box.top + head || own.bottom > box.bottom - 32) list.current.scrollBy({ top: own.top - box.top - head - above, behavior: smooth });
+      if (own.top < box.top + head || own.bottom > box.bottom - 32) {
+        // Always from the top of a line, near the end of the list too.
+        const { scrollTop, scrollHeight, clientHeight } = list.current;
+        const last = scrollHeight - parseFloat(getComputedStyle(list.current).paddingBottom) - clientHeight;
+        const tops = [...row.parentElement!.children].map((one) => one.getBoundingClientRect().top - box.top - head + scrollTop);
+        const wish = own.top - box.top - head - above + scrollTop;
+        list.current.scrollTo({ top: wish <= last ? wish : (tops.find((top) => top >= last) ?? wish), behavior: smooth });
+      }
     } else row.scrollIntoView({ block: "start", behavior: smooth });
   }, [key, wide]);
   return list;
@@ -298,7 +305,7 @@ function walk(event: KeyboardEvent<HTMLElement>) {
 
 /** Rows stop right under the picture, which stays at the top of a phone. */
 const UNDER_STAGE = "max-lg:scroll-mt-[max(46svh,19rem)]";
-const SCROLL = "lg:min-h-0 lg:grow lg:overflow-y-auto lg:overscroll-contain lg:border-t lg:border-line lg:pb-6 lg:[mask-image:linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)]";
+const SCROLL = "lg:min-h-0 lg:grow lg:overflow-y-auto lg:overscroll-contain lg:border-t lg:border-line lg:pb-20 lg:[mask-image:linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)]";
 
 interface PartsProps {
   rows: Row[];
@@ -316,7 +323,7 @@ const Parts = memo(function Parts({ rows, selected, onSelect, onHardware, drawCa
   return (
     <>
       {row && card && wide ? <PartCard row={row} {...card} onHardware={onHardware} className="shrink-0 px-6 pb-4" /> : null}
-      {row ? null : <p className="px-4 pb-3 text-graphite-soft lg:px-6">{text.list.hint}</p>}
+      {row ? null : <p className="px-4 pb-3 text-graphite-soft lg:px-6">{rows.length > (wide ? MANY : FEW) ? `${text.list.hint} ${text.closer}` : text.list.hint}</p>}
       <div ref={list} className={SCROLL} onKeyDown={walk}>
         <div aria-hidden data-head="" className={cx(LINE, "sticky top-0 z-[1] bg-paper py-1.5 text-sm text-graphite-soft max-lg:static")}>
           <span>{text.list.no}</span>
