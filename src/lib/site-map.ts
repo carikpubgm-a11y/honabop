@@ -12,9 +12,9 @@ interface PageLink {
 
 /** Every public page. The one list behind the header, the footer and sitemap.xml. */
 export const PAGES = {
-  catalog: { href: "/katalog", label: nav.catalog, ready: false },
-  samples: { href: "/namunalar", label: nav.samples, ready: false },
-  materials: { href: "/materiallar", label: nav.materials, ready: false },
+  catalog: { href: "/katalog", label: nav.catalog, ready: true },
+  samples: { href: "/namunalar", label: nav.samples, ready: true },
+  materials: { href: "/materiallar", label: nav.materials, ready: true },
   room: { href: "/xona", label: nav.room, ready: false },
   measure: { href: "/olchash", label: nav.measure, ready: false },
   makers: { href: "/ustalar", label: nav.makers, ready: false },
