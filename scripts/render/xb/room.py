@@ -586,7 +586,7 @@ def throw(x, top, edge, w, lie, drop, material, rng):
     def at(i, j):
         t, u = i / (rows - 1) * (lie + drop), j / (cols - 1)
         xx = x + u * w + 6 * math.sin(t / 90 + phase)
-        wave = math.sin(u * 11 + phase) * 6 + math.sin(u * 23 + phase * 2) * 2
+        wave = math.sin(u * 9 + phase + 0.8 * math.sin(t / 130)) * 9 + math.sin(u * 21 + phase * 2) * 4
         end = edge(xx)
         if t < lie:
             return (xx, top + 5 + 0.25 * abs(wave), end - (lie - t))
@@ -598,7 +598,7 @@ def throw(x, top, edge, w, lie, drop, material, rng):
 
     obj = grid("throw", rows, cols, at, material, (w, lie + drop))
     m = obj.modifiers.new("thick", "SOLIDIFY")
-    m.thickness = 5 * MM
+    m.thickness = 9 * MM
     m.offset = 1
     return subdivide(obj, 1)
 

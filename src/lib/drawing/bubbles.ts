@@ -33,6 +33,10 @@ const crosses = (a: Point, b: Point, c: Point, d: Point) => {
 interface Options {
   gap?: number;
   minSpot?: number;
+  /** Gets its place before all others. */
+  lead?: string;
+  /** Longest line worth drawing for a number that may also be left out. */
+  longest?: number;
   /** These should all find a place; the others only if there is room. */
   must?: (key: string) => boolean;
 }
@@ -45,7 +49,7 @@ interface Options {
  */
 export function placeBubbles(seen: Seen, wishes: BubbleWish[], options: Options = {}): { bubbles: Bubble[]; hidden: string[] } {
   // A number that found no way out gets the first choice in the next round.
-  const first: string[] = [];
+  const first: string[] = options.lead === undefined ? [] : [options.lead];
   let best = place(seen, wishes, options, first);
   for (let round = 0; round < 5 && best.stuck.length > 0; round++) {
     first.unshift(...best.stuck.filter((key) => !first.includes(key)));
@@ -127,6 +131,19 @@ function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string
       if (id[i] === 0 && room[i]! >= smallest) paper.push({ x: xOf(i), y: yOf(i), room: room[i]! });
     }
 
+  /** Length of the part of a line that lies on other wanted things. */
+  const over = (own: string[], [ax, ay]: Point, [bx, by]: Point, length: number) => {
+    const steps = Math.ceil(length / (cell * 2));
+    let hits = 0;
+    for (let k = 1; k < steps; k++) {
+      const c = Math.floor((ax + ((bx - ax) * k) / steps - x0) / cell);
+      const r = Math.floor((ay + ((by - ay) * k) / steps - y0) / cell);
+      const there = id[r * columns + c]!;
+      if (there > 0 && index[there - 1] && !own.includes(seen.ids[there - 1]!)) hits++;
+    }
+    return (hits / steps) * length;
+  };
+
   for (const { wish, spots } of later) {
     let best: { bubble: Bubble; cost: number } | null = null;
     const need = wish.radius + gap * 0.5;
@@ -140,10 +157,14 @@ function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string
         const clear = bubbles.every(
           (b) => toSegment(b.x, b.y, from, target) >= b.radius + gap && (!b.target || crossed || !crosses(from, target, [b.x, b.y], [b.target.x, b.target.y])),
         );
-        if (clear) best = { cost: length - bonus, bubble: { key: wish.key, id: spot.id, x: at.x, y: at.y, radius: wish.radius, target: { x: target[0], y: target[1] } } };
+        if (!clear) continue;
+        // A line that runs over other numbered things reads as theirs: a longer way around, or another copy, is better.
+        const cost = length - bonus + over(wish.ids, from, target, length) * 1.6;
+        if (!best || cost < best.cost) best = { cost, bubble: { key: wish.key, id: spot.id, x: at.x, y: at.y, radius: wish.radius, target: { x: target[0], y: target[1] } } };
       }
     }
-    if (best) bubbles.push(best.bubble);
+    const far = best?.bubble.target && !options.must?.(wish.key) && distance(best.bubble.x, best.bubble.y, best.bubble.target.x, best.bubble.target.y) > (options.longest ?? Infinity);
+    if (best && !far) bubbles.push(best.bubble);
     else {
       hidden.push(wish.key);
       if (options.must?.(wish.key)) stuck.push(wish.key);

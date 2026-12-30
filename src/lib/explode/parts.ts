@@ -88,7 +88,10 @@ function unitMoves(parts: Part[], moves: Map<string, Move>, near: number) {
   const spans = (p: Part) => planes.filter((x) => x > p.x && x + 16 < p.x + p.w).length > 0;
   const inside = parts.filter((p) => !UPRIGHT.has(p.name) && !["top", "bottom", "plinth", "back", "door", "worktop", "backsplash", "filler", "modesty"].includes(p.name));
   const hasLiner = (opening: number) => inside.some((p) => p.name === "drawer-liner" && openingOf(p) === opening);
-  const gaps = planes.map((_, i) => (hasLiner(i) ? GAP.section + GAP.liner : GAP.section));
+  const hasDrawers = (opening: number) => inside.some((p) => p.drawer !== undefined && openingOf(p) === opening);
+  // The back of a narrow drawer is seen past the drawers beside it only from further away.
+  const crowded = (opening: number) => planes[opening]! - planes[opening - 1]! < 340 && hasDrawers(opening) && (hasDrawers(opening - 1) || hasDrawers(opening + 1));
+  const gaps = planes.map((_, i) => (hasLiner(i) ? GAP.section + GAP.liner : GAP.section) + (crowded(i) ? 70 : 0));
 
   // Opening i lies between planes i - 1 and i. The first and the last are outside the carcass.
   const planeX = [0];
@@ -158,7 +161,6 @@ function unitMoves(parts: Part[], moves: Map<string, Move>, near: number) {
   const lift = height * 0.1 + 90;
   // Low carcasses: the doors in front would hide a floor that stays close.
   const drop = lowest - height * 0.06 - ((parts[0]!.unit !== undefined || doorsOver(parts)) && height < 1100 ? near : 150);
-  const doorZ = Math.max(width * 0.95 + depth, drawerZ + DRAWER.front + depth * 0.5 + 350);
   const row = (list: Part[], gap: number, place: (p: Part, x: number) => void) => {
     const columns = [...new Set(list.map((p) => p.x))].sort((a, b) => a - b);
     for (const p of list) place(p, (columns.indexOf(p.x) - (columns.length - 1) / 2) * gap);
@@ -175,9 +177,19 @@ function unitMoves(parts: Part[], moves: Map<string, Move>, near: number) {
   // Seen from the right, doors that come forward slide to the left. Drawers are all small different
   // boards, so the doors go on until the leftmost drawer is in the open; further than that they turn left.
   const drawers = parts.filter((p) => p.name === "drawer-front");
+  const span = doors.length > 0 ? Math.max(...doors.map((p) => p.x + p.w)) - Math.min(...doors.map((p) => p.x)) : width;
+  const covered = drawers.some((q) => doors.some((p) => p.x < q.x + q.w && q.x < p.x + p.w));
+  const doorZ = Math.max(span * 0.95 + depth, drawers.length > 0 ? drawerZ + DRAWER.front + (covered ? depth * 0.5 + 350 : 0) : depth + 480);
+  // Doors only to the right of the drawers would slide across them: they step out on their own side.
+  if (doors.length > 0 && drawers.length > 0 && Math.min(...doors.map((p) => p.x)) >= Math.max(...drawers.map((p) => p.x + p.w)) - 1) {
+    const ahead = depth + 180;
+    const beside = box.x1 + shift - Math.min(...doors.map((p) => p.x)) + ahead * Math.tan(VIEW.yaw) + ((columns - 1) / 2) * GAP.door + 60;
+    row(doors, GAP.door, (p, x) => set(p, "door", x + beside, 0, ahead));
+    doors.length = 0;
+  }
   // Side by side with others the doors stay close, or they hide the floor of the next carcass.
   let [z, aside] = [parts[0]!.unit !== undefined && drawers.length === 0 ? Math.min(doorZ, depth + 480) : doorZ, 0];
-  if (doors.length > 0 && drawers.length > 0) {
+  if (doors.length > 0 && drawers.length > 0 && (covered || Math.min(...doors.map((p) => p.x)) > Math.min(...drawers.map((p) => p.x)))) {
     const [sin, cos] = [Math.sin(VIEW.yaw), Math.cos(VIEW.yaw)];
     const drawerLeft = Math.min(...drawers.map((p) => (p.x + moves.get(p.id)!.offset[0]) * cos - (p.z + p.d + moves.get(p.id)!.offset[2]) * sin));
     const doorsRight = Math.max(...doors.map((p) => (p.x + p.w + ((columns - 1) / 2) * GAP.door) * cos - (p.z + z) * sin));

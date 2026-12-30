@@ -37,6 +37,9 @@ function clearHeights(flats: Pick<Flat, "v" | "h">[]): [number, number][] {
   return gaps;
 }
 
+/** Two views with a heading fill one page. */
+const ROOM = 127;
+
 /** From the floor to the highest board: a desk may carry a shelf over its own height. */
 const heightOf = (build: DrawingInput["build"]) => Math.max(build.spec.height, ...build.parts.map((p) => p.y + p.h));
 
@@ -45,7 +48,7 @@ export const front: Drawings["front"] = ({ build, parts }, options = {}): Drawin
   const { width: W } = build.spec;
   const H = heightOf(build);
   const rows = rowsById(parts);
-  const s = 1 / scaleFor([W, H], [PAPER.width - LEFT - 6, 150 - TOP - BOTTOM]);
+  const s = 1 / scaleFor([W, H], [PAPER.width - LEFT - 6, ROOM - TOP - BOTTOM]);
   const [ox, oy] = [LEFT, TOP + H * s];
   const width = LEFT + W * s + 6;
   const height = oy + BOTTOM;
@@ -105,7 +108,7 @@ export const side: Drawings["side"] = ({ build, parts }, options = {}): Drawing 
   const right = uprights[section + 1] ?? build.spec.width;
   // Two doors meet exactly in the middle of a section, so the cut passes a little beside it.
   const cut = (left + 16 + right) / 2 + 7;
-  const s = 1 / scaleFor([D, H], [80, 150 - TOP - BOTTOM]);
+  const s = 1 / scaleFor([D, H], [80, ROOM - TOP - BOTTOM]);
   const heights = 11;
   const [ox, oy] = [LEFT, TOP + H * s];
   const width = Math.max(LEFT + D * s + heights + 6, 46);
@@ -136,8 +139,10 @@ export const side: Drawings["side"] = ({ build, parts }, options = {}): Drawing 
   sheet.dimension(ox, ox + D * s, TOP - 5, D);
   sheet.dimension(oy - H * s, oy, LEFT - 5, H, { upright: true });
   sheet.add(`<path d="M${n(ox - 4)} ${n(oy)}H${n(x(0) + 4)}" stroke="${INK}" stroke-width="${LINE}"/>`);
-  sheet.text(t.explode.drawing.ends.front, ox + 4, oy + 3, { anchor: "end", color: "#565b61", weight: 560 });
-  sheet.text(t.explode.drawing.ends.back, x(0) - 4, oy + 3, { anchor: "start", color: "#565b61", weight: 560 });
+  // Shallow furniture: the words step aside rather than touch.
+  const inset = Math.min(4, (D * s - 1.5) / 2);
+  sheet.text(t.explode.drawing.ends.front, ox + inset, oy + 3, { anchor: "end", color: "#565b61", weight: 560 });
+  sheet.text(t.explode.drawing.ends.back, x(0) - inset, oy + 3, { anchor: "start", color: "#565b61", weight: 560 });
   sheet.text(scaleText(1 / s), width, height - 2, { anchor: "end", color: "#565b61", weight: 560 });
   return sheet.done(width, height, s, t.explode.drawing.side(section + 1));
 };

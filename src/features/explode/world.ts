@@ -2,12 +2,16 @@ import {
   AmbientLight,
   BackSide,
   BatchedMesh,
+  BufferAttribute,
+  BufferGeometry,
   Color,
   CylinderGeometry,
   DirectionalLight,
   Group,
   InstancedMesh,
   LinearFilter,
+  LineBasicMaterial,
+  LineSegments,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -27,11 +31,11 @@ import {
   Vector3,
   WebGLRenderer,
   WebGLRenderTarget,
-  type BufferGeometry,
   type Object3D,
 } from "three";
 import { offsetAt, type ExplodePlan, type FurnitureBuild, type TierSelection, type Vec3 } from "@/lib/contracts";
 import { VIEW } from "@/lib/explode/parts";
+import { assembly } from "@/lib/explode/assembly";
 import { boardGeometry, centreOf } from "@/features/viewer3d/boards";
 import { hardwareGroups, type HardwareGroup } from "@/features/viewer3d/hardware";
 import { piecesOf, type Piece } from "@/features/viewer3d/pieces";
@@ -47,6 +51,8 @@ export interface WorldState {
   hardware: string | null;
   /** 1-based step of the assembly: earlier pieces stand, those of this step come in with `t`, later ones are away. */
   step: number | null;
+  /** Fasteners are the subject: they turn dark, to stand out from the boards. */
+  fasteners: boolean;
 }
 
 /** Turned by hand. `zoom` 1 shows everything, `pan` is in shares of the picture. */
@@ -73,9 +79,8 @@ const MEASURE = "#2b59e0";
 const BEECH = "#c99a62";
 /** Screws that fly out towards the eye at the end: where they stop on the picture (-1..1) and how they lie. */
 const NEAR = [
-  { at: [-0.9, -0.66], lean: [0.5, 0.75, 0.35], size: 0.2 },
-  { at: [0.9, 0.86], lean: [-0.75, 0.55, 0.2], size: 0.15 },
-  { at: [0.8, -0.8], lean: [0.35, 0.9, -0.3], size: 0.17 },
+  { at: [-0.93, -0.74], lean: [0.5, 0.75, 0.35], size: 0.17 },
+  { at: [0.84, -0.6], lean: [0.35, 0.9, -0.3], size: 0.17 },
 ] as const;
 
 export interface World {
@@ -126,19 +131,20 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   const { min, max } = plan.bounds;
   const middle = new Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
   const reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 + 50;
-  const lamp = new DirectionalLight("#fffaf3", 3.1);
-  lamp.position.copy(middle).add(new Vector3(-0.62, 0.72, 0.66).multiplyScalar(reach * 2));
+  const lamp = new DirectionalLight("#fffaf3", 3.5);
+  lamp.position.copy(middle).add(new Vector3(-0.6, 0.95, 0.5).multiplyScalar(reach * 2));
   lamp.target.position.copy(middle);
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(lite ? 1024 : 2048);
-  lamp.shadow.radius = lite ? 2 : 3;
+  lamp.shadow.radius = lite ? 2 : 4;
+  lamp.shadow.intensity = 0.72;
   lamp.shadow.bias = -0.0006;
   lamp.shadow.normalBias = lite ? 14 : 8;
   Object.assign(lamp.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: reach * 4 });
-  const rim = new DirectionalLight("#ffe0cc", 0.7);
+  const rim = new DirectionalLight("#fff6ee", 1);
   rim.position.copy(middle).add(new Vector3(1.4, 0.25, -0.5).multiplyScalar(reach));
   rim.target.position.copy(middle);
-  scene.add(lamp, lamp.target, rim, rim.target, new AmbientLight("#fff0e8", 0.3));
+  scene.add(lamp, lamp.target, rim, rim.target, new AmbientLight("#fbf8f4", 0.3));
 
   /* Boards: one batch per finish, so fifty boards are a handful of draw calls. */
   const surfaces = createSurfaces({ lite, onChange });
@@ -155,6 +161,12 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     lit?: Mesh;
   }
   const slots: Slot[] = [];
+  const white = new Color("#ffffff");
+  /** What is not the subject now: boards that stand already in a step. */
+  const quiet = new Color("#d2cec9");
+  /** The thin back is raw board: darker than the white ones, as on paper. */
+  const raw = new Color("#d3c5b2");
+  const tint = new Color();
   const slotOf = new Map<BatchedMesh, Slot[]>();
   const chosen = new MeshStandardMaterial({ color: MEASURE, roughness: 0.42, emissive: MEASURE, emissiveIntensity: 0.28 });
   free.push(chosen);
@@ -177,6 +189,11 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   }
 
   /* Fasteners: one instanced mesh per shape. */
+  /* Thin dark lines along the edges: white boards before white boards stay apart. */
+  const rims = boardLines(pieces.length);
+  scene.add(rims);
+  free.push(rims.geometry, rims.material);
+
   const metalOf = new Map<HardwareGroup["finish"], MeshStandardMaterial>();
   const metal = (finish: HardwareGroup["finish"]) => {
     let made = metalOf.get(finish);
@@ -190,8 +207,9 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     }
     return made;
   };
-  const white = new Color("#ffffff");
   const blue = new Color("#4f7dff");
+  const dark = new Color("#6f747a");
+  const steelGrey = new Color("#ccd0d4");
   const kinds = hardwareGroups(build, selection, { lite }).map((group) => {
     const mesh = new InstancedMesh(group.geometry, metal(group.finish), group.copies.length);
     mesh.castShadow = !lite;
@@ -200,7 +218,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     group.copies.forEach((_, i) => mesh.setColorAt(i, white));
     scene.add(mesh);
     free.push(mesh, group.geometry);
-    return { group, mesh, marked: false };
+    return { group, mesh, shade: white };
   });
 
   /* A few real screws come close to the eye and are out of focus there. */
@@ -211,9 +229,14 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   close.environmentIntensity = 0.9;
   const closeLamp = new DirectionalLight("#fff1e0", 3.2);
   closeLamp.position.set(-1, 1.2, 1);
-  close.add(closeLamp, new AmbientLight("#ffd0b0", 0.3));
+  // The room itself is orange, and metal shows it.
+  const glow = new DirectionalLight("#ff6a2a", 2.6);
+  glow.position.set(1, -0.7, 0.4);
+  close.add(closeLamp, glow, new AmbientLight("#ffd0b0", 0.3));
   const nearby = pickNear(kinds.map((k) => k.group)).map((one, i) => {
-    const mesh = new Mesh(one.group.geometry, metal(one.group.finish));
+    const steel = new MeshStandardMaterial({ color: "#9298a0", metalness: 1, roughness: 0.17, envMap: studio.texture, envMapIntensity: 1.2 });
+    free.push(steel);
+    const mesh = new Mesh(one.group.geometry, steel);
     mesh.visible = false;
     mesh.matrixAutoUpdate = false;
     close.add(mesh);
@@ -226,15 +249,12 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
   scene.add(ground);
   free.push(ground.geometry, ground.material);
 
-  const stepOf = new Map<string, number>();
-  for (const step of plan.steps) {
-    for (const id of step.partIds) stepOf.set(id, step.no);
-    for (const line of step.hardware) for (const id of line.placeIds) stepOf.set(id, step.no);
-  }
+  const together = assembly(build, plan);
+  const lowest = build.parts.reduce((a, b) => (b.y < a.y ? b : a));
 
   let size = { width: 1, height: 1, inset: { top: 0, right: 0, bottom: 0, left: 0 } };
   let shown = "";
-  let state: WorldState = { t: 0, selected: null, hardware: null, step: null };
+  let state: WorldState = { t: 0, selected: null, hardware: null, step: null, fasteners: false };
   const matrix = new Matrix4();
   const shift = new Matrix4();
   const hidden = new Matrix4().makeScale(0, 0, 0);
@@ -244,17 +264,20 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
     const move = plan.moves[id];
     if (!move) return [0, 0, 0];
     if (state.step === null) return offsetAt(move, state.t);
-    const own = stepOf.get(id) ?? 1;
-    if (own > state.step) return null;
-    return own < state.step ? [0, 0, 0] : offsetAt({ offset: move.offset, from: 0, to: 1 }, state.t);
+    return together.at(id, state.step, state.t);
   };
 
   function place() {
-    for (const slot of slots) {
+    const line = rims.geometry.getAttribute("position") as BufferAttribute;
+    for (const [n, slot] of slots.entries()) {
       const { piece, batch, index, centre } = slot;
       const o = offset(piece.part.id);
+      drawBox(line, n, piece.part, o);
       const lit = o !== null && piece.no === state.selected;
       batch.setVisibleAt(index, o !== null && !lit);
+      tint.copy(piece.part.role === "back" ? raw : white);
+      if (state.step !== null && together.stepOf.get(piece.part.id) !== state.step) tint.multiply(quiet);
+      batch.setColorAt(index, tint);
       if (o) batch.setMatrixAt(index, matrix.makeTranslation(centre.x + o[0], centre.y + o[1], centre.z + o[2]));
       if (lit && !slot.lit) {
         slot.lit = new Mesh(shapeOf(piece), chosen);
@@ -268,20 +291,22 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
         if (o) slot.lit.position.set(centre.x + o[0], centre.y + o[1], centre.z + o[2]);
       }
     }
+    line.needsUpdate = true;
     for (const kind of kinds) {
       const { group, mesh } = kind;
-      const mark = group.key === state.hardware;
+      const shade = group.key === state.hardware ? blue : group.finish === "beech" ? white : state.fasteners ? dark : steelGrey;
       group.copies.forEach(({ placeId, matrix: own }, i) => {
         const o = offset(placeId);
         mesh.setMatrixAt(i, o ? matrix.multiplyMatrices(shift.makeTranslation(o[0], o[1], o[2]), own) : hidden);
-        if (mark !== kind.marked) mesh.setColorAt(i, mark ? blue : white);
+        if (shade !== kind.shade) mesh.setColorAt(i, shade);
       });
-      if (mark !== kind.marked) mesh.instanceColor!.needsUpdate = true;
-      kind.marked = mark;
+      if (shade !== kind.shade) mesh.instanceColor!.needsUpdate = true;
+      kind.shade = shade;
       mesh.instanceMatrix.needsUpdate = true;
     }
-    ground.visible = state.t < 0.4 || state.step !== null;
-    ground.material.opacity = state.step !== null ? 1 : 1 - smooth(state.t / 0.35);
+    const stands = state.step !== null && together.stepOf.get(lowest.id)! < state.step;
+    ground.material.opacity = stands ? 1 : 1 - smooth(state.t / 0.35);
+    ground.visible = ground.material.opacity > 0;
     renderer.shadowMap.needsUpdate = true;
   }
 
@@ -352,14 +377,14 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
 
   /** Flies the chosen screws from their holes to the front of the picture. */
   function placeNear(look: Look): number {
-    const come = blur && state.step === null && state.hardware === null && look.zoom < 1.05 ? smooth((state.t - 0.6) / 0.4) : 0;
+    const come = blur && state.step === null && !state.fasteners && state.selected === null && look.zoom < 1.05 ? smooth((state.t - 0.6) / 0.4) : 0;
     for (const { group, index, mesh, home: spot } of nearby) {
       const instanced = kinds.find((k) => k.group === group)!.mesh;
       mesh.visible = come > 0;
       if (come === 0) continue;
       instanced.getMatrixAt(index, from);
       from.decompose(position, turnNow, scale);
-      const d = distance * 0.42;
+      const d = Math.max(distance * 0.42, camera.near * 1.25);
       const half = Math.tan((FOV * Math.PI) / 360) * d;
       const length = group.geometry.boundingBox?.max.y ?? 50;
       home
@@ -443,7 +468,7 @@ export function createWorld(canvas: HTMLCanvasElement, build: FurnitureBuild, se
 const shapeOf = ({ part }: Piece): BufferGeometry =>
   part.name === "rail" ? new CylinderGeometry(part.h / 2, part.h / 2, part.w, 28).rotateZ(Math.PI / 2) : boardGeometry(part);
 
-/** Three long screws from different places, the biggest kind first. */
+/** Two long screws from different places, the biggest kind first. */
 function pickNear(groups: HardwareGroup[]): { group: HardwareGroup; index: number }[] {
   const long = groups
     .filter((g) => ["confirmat", "board-screw", "handle-screw", "worktop-screw", "unit-bolt"].includes(g.type))
@@ -453,7 +478,6 @@ function pickNear(groups: HardwareGroup[]): { group: HardwareGroup; index: numbe
   const [first, second] = long;
   if (first) out.push({ group: first, index: 0 });
   if (second) out.push({ group: second, index: 0 });
-  if (first && first.copies.length > 2) out.push({ group: first, index: first.copies.length - 1 });
   return out;
 }
 
@@ -470,7 +494,7 @@ function environment(renderer: WebGLRenderer) {
   const wall = new SphereGeometry(10, 24, 16);
   const pane = new PlaneGeometry(1, 1);
   things.push(wall, pane);
-  group.add(new Mesh(wall, glow("#a08a80", 0.85)));
+  group.add(new Mesh(wall, glow("#a19a94", 0.85)));
   const light = (color: string, strength: number, at: [number, number, number], w: number, h: number) => {
     const material = new MeshBasicMaterial({ color: new Color(color).multiplyScalar(strength), side: 2 });
     things.push(material);
@@ -491,6 +515,30 @@ function environment(renderer: WebGLRenderer) {
   generator.dispose();
   for (const thing of things) thing.dispose();
   return target;
+}
+
+/** Corners of the twelve edges of a box, two by two. */
+const EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7] as const;
+
+function boardLines(count: number) {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(count * EDGES.length * 3), 3));
+  const material = new LineBasicMaterial({ color: "#3a2a22", transparent: true, opacity: 0.42, depthWrite: false });
+  // A little nearer to the eye than the board, or the two fight for the same point.
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position.z -= 0.0006 * gl_Position.w;");
+  };
+  const lines = new LineSegments(geometry, material);
+  lines.frustumCulled = false;
+  return lines;
+}
+
+function drawBox(to: BufferAttribute, index: number, { x, y, z, w, h, d }: Piece["part"], o: Vec3 | null) {
+  EDGES.forEach((corner, i) => {
+    const at = index * EDGES.length + i;
+    if (o) to.setXYZ(at, x + o[0] + (corner & 1 ? w : 0), y + o[1] + (corner & 2 ? h : 0), z + o[2] + (corner & 4 ? d : 0));
+    else to.setXYZ(at, 0, 0, 0);
+  });
 }
 
 function floorShadow(width: number, depth: number): Mesh<PlaneGeometry, ShaderMaterial & { opacity: number }> {
@@ -525,11 +573,15 @@ function createBlur(renderer: WebGLRenderer) {
     vertexShader: "varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }",
     fragmentShader: `varying vec2 at; uniform sampler2D picture; uniform vec2 step;
       void main(){
-        vec4 sum = texture2D(picture, at) * .16;
-        for (int i = 0; i < 8; i++) { float a = float(i) * .7853981; vec2 d = vec2(cos(a), sin(a)) * step; sum += texture2D(picture, at + d) * .065 + texture2D(picture, at + d * .5) * .04; }
-        gl_FragColor = sum;
+        vec4 sum = vec4(0.);
+        // Points on a sunflower: an even disc without rings or stairs.
+        for (int i = 0; i < 40; i++) { float a = float(i) * 2.39996; sum += texture2D(picture, at + vec2(cos(a), sin(a)) * step * sqrt((float(i) + .5) / 40.)); }
+        sum /= 40.;
+        // Colours are bent without their transparency, or a red rim grows around the soft edge.
+        gl_FragColor = vec4(sum.rgb / max(sum.a, 1e-4), sum.a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        gl_FragColor.rgb *= sum.a;
       }`,
   });
   const quad = new Mesh(new PlaneGeometry(2, 2), material);
@@ -541,7 +593,7 @@ function createBlur(renderer: WebGLRenderer) {
   return {
     resize(width: number, height: number) {
       size = { width, height };
-      target.setSize(Math.ceil(width / 1.6), Math.ceil(height / 1.6));
+      target.setSize(Math.ceil(width), Math.ceil(height));
     },
     draw(scene: Scene, camera: PerspectiveCamera, amount: number) {
       renderer.setRenderTarget(target);

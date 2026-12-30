@@ -1,4 +1,4 @@
-import type { AssemblyStep, FurnitureBuild, Part, PartName } from "@/lib/contracts";
+import type { AssemblyStep, FurnitureBuild, HardwareType, Part, PartName } from "@/lib/contracts";
 import { t } from "@/lib/i18n";
 
 const text = t.explode.steps;
@@ -42,8 +42,12 @@ const PER_UNIT = new Set<Stage>(["base", "dividers", "top", "back", "stand", "ru
 export function assemblySteps(build: FurnitureBuild): AssemblyStep[] {
   const units = [...new Set(build.parts.flatMap((p) => (p.unit === undefined ? [] : [p.unit])))];
   const several = units.length > 1;
+  // A shelf standing on a desk top is built after the top is on.
+  const cover = build.parts.find((p) => p.name === "worktop");
+  const onTop = new Set(cover ? units.filter((unit) => Math.min(...build.parts.filter((p) => p.unit === unit).map((p) => p.y)) === cover.y + cover.h) : []);
   const rank = (stage: Stage, unit: string | undefined) => {
     const s = STAGES.indexOf(stage);
+    if (unit !== undefined && onTop.has(unit) && PER_UNIT.has(stage)) return 1000 + STAGES.indexOf("cover") + (s + 1) / 100;
     if (!several || !PER_UNIT.has(stage)) return 1000 + s;
     return (unit === undefined ? units.length : units.indexOf(unit)) * STAGES.length + s - 1000 * units.length;
   };
@@ -64,7 +68,8 @@ export function assemblySteps(build: FurnitureBuild): AssemblyStep[] {
 
   const at = new Map<string, Spot>();
   for (const part of build.parts) {
-    const stage = STAGE_OF[part.name];
+    // One plinth under several cabinets goes on when they stand together.
+    const stage = several && part.unit === undefined && part.name === "plinth" ? "panels" : STAGE_OF[part.name];
     at.set(part.id, { stage, unit: part.unit });
     slot(stage, part.unit).parts.push(part);
   }
@@ -104,7 +109,7 @@ export function assemblySteps(build: FurnitureBuild): AssemblyStep[] {
     .sort(([a], [b]) => a - b)
     .map(([, { stage, unit, parts, hardware }], i) => ({
       no: i + 1,
-      title: titleOf(stage, parts),
+      title: titleOf(stage, parts, new Set([...hardware.keys()].map((key) => items.get(key)!.type))),
       ...(unit !== undefined && { unit: t.explode.unit(String(units.indexOf(unit) + 1)) }),
       partIds: parts.map((p) => p.id),
       hardware: [...hardware.values()].map(({ key, placeIds }) => {
@@ -114,7 +119,12 @@ export function assemblySteps(build: FurnitureBuild): AssemblyStep[] {
     }));
 }
 
-function titleOf(stage: Stage, parts: Part[]): string {
+function titleOf(stage: Stage, parts: Part[], types: ReadonlySet<HardwareType>): string {
+  if (stage === "stand") return !types.has("wall-bracket") ? text.legs : !types.has("leg") ? text.brackets : text.stand;
+  if (stage === "inside") {
+    const [shelves, rails] = [parts.some((p) => p.name === "shelf"), parts.some((p) => p.name === "rail")];
+    return shelves && rails ? text.inside : shelves ? text.shelves : text.rails;
+  }
   if (stage === "base") return parts.some((p) => p.name === "plinth") ? text.base : text.baseOnly;
   if (stage === "boxes") {
     const boxes = new Set(parts.map((p) => `${p.unit ?? ""}/${p.section ?? ""}/${p.drawer ?? ""}`)).size;

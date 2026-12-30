@@ -82,7 +82,8 @@ def normals_out(obj):
 
 def garment(name, x, top, z, length, material, rng, sleeves, thick=20, half=205):
     """A shirt or coat on its hanger, edge towards the viewer. `x`: its middle."""
-    rows, cols = 26, 44
+    rows, cols = 30, 84
+    ribs = [(rng.choice([5, 6, 7]), rng.uniform(0, 6.28), rng.uniform(2.5, 4.5)), (rng.choice([11, 13]), rng.uniform(0, 6.28), rng.uniform(1.2, 2.4))]
     phase = [rng.uniform(0, 6.28) for _ in range(6)]
     lean = rng.uniform(-0.03, 0.03)
     drop = rng.uniform(60, 85)
@@ -99,19 +100,22 @@ def garment(name, x, top, z, length, material, rng, sleeves, thick=20, half=205)
         # Slopes from the collar, then rounds over into the sleeve.
         far = min(1.0, abs(dz) / half)
         shoulder = -drop * (0.72 * far + 0.28 * far**6) - max(0, 38 - abs(dz)) * 0.45
-        y = shoulder * (1 - t) - length * t + 6 * math.sin(a * 2 + phase[3]) * t
-        return (x + body * wide + fold + lean * y, top + y, z + dz)
+        y = shoulder * (1 - t) - length * t + (6 * math.sin(a * 2 + phase[3]) + 5 * math.sin(a * 5 + phase[4])) * t * t
+        # Cloth hangs in uneven pleats that open towards the hem, on the edge you look at too.
+        pleat = sum(size * math.sin(count * a + turn + 1.1 * math.sin(t * 2.2 + turn)) for count, turn, size in ribs) * min(1, t * 1.4)
+        return (x + body * wide + fold + pleat * (0.5 + abs(s)) + lean * y, top + y, z + dz + 1.8 * pleat * abs(c))
 
     out = [normals(grid(name, rows, cols, at, material, (2 * half * 2.1, length)))]
     if sleeves:
         long = min(length * 0.92, rng.uniform(540, 600)) if rng.random() < 0.8 else 230
         for side in (1, -1):
             sway, turn = rng.uniform(-10, 10), rng.uniform(0, 6)
+            pace, crush, pinch = rng.uniform(6, 13), rng.uniform(1.5, 3.4), rng.uniform(1.8, 3.6)
 
-            def arm(i, j, side=side, sway=sway, turn=turn):
+            def arm(i, j, side=side, sway=sway, turn=turn, pace=pace, crush=crush, pinch=pinch):
                 t = i / 19
                 a = 2 * math.pi * j / 19
-                r = (46 - 21 * t) * min(1, 0.55 + t * 5) + 4.5 * math.sin(t * 15 + turn) * min(1, t * 3) + 2.5 * math.sin(3 * a + t * 9 + turn)
+                r = (46 - 21 * t) * min(1, 0.55 + t * 5) + crush * math.sin(t * pace + turn + 0.9 * math.sin(a + turn)) * min(1, t * 3) + pinch * math.sin(3 * a + t * 5 + turn)
                 squash = 0.4 + 0.3 * t
                 cz = z + side * (half - 14 + 24 * math.sin(min(1, t * 1.5) * 1.3))
                 return (x + sway * t + math.cos(a) * r * squash, top - drop * 0.82 - long * t + 5 * math.sin(a), cz + math.sin(a) * r)
@@ -149,7 +153,7 @@ def clothes(thing, palette, extra):
     coats = longest > 850
     while x < x0 + w - 24:
         share = (x - x0) / max(1, w)
-        long = coats and share < 0.45
+        long = coats and share < 0.28
         length = longest * rng.uniform(0.86, 1.0) if long else min(longest, rng.uniform(640, 760))
         thick = rng.uniform(20, 27) if long else rng.uniform(13, 20)
         # People buy the same few colours: neighbours repeat them.
@@ -163,13 +167,16 @@ def clothes(thing, palette, extra):
 def layer(name, x, z, w, d, under, over, material, seed, double):
     """One folded shirt or towel between two uneven surfaces: a round fold towards
     the viewer, a crease where it is folded twice, ends that are never quite straight."""
-    along, around = 36, 30
+    along, around, cap = 36, 30, 4
 
     def wave(a, b, c=0.0):
         return noise.noise(Vector((a, b, seed * 3.7 + c)))
 
     def at(i, j):
-        s, u = i / (along - 1) * 2 - 1, j / around * 2 * math.pi
+        # The first and last rows close the ends: they shrink to the middle line.
+        inside = max(0, cap - i, i - (along - 1) - cap)
+        s, u = min(along - 1, max(0, i - cap)) / (along - 1) * 2 - 1, j / around * 2 * math.pi
+        close = 1 - inside / cap
         # Plan with soft corners.
         slim = max(0.0, 1 - abs(s) ** 14) ** (1 / 3)
         cu, su = math.cos(u), math.sin(u)
@@ -183,9 +190,15 @@ def layer(name, x, z, w, d, under, over, material, seed, double):
         lift = math.copysign(abs(su) ** 0.62, su)
         if double:
             qz -= front * 8 * math.exp(-((lift / 0.13) ** 2))
+        if inside:
+            # Folded edges show at the side: two soft rolls with a crease between them.
+            lift *= close
+            qz = z + d / 2 + (qz - z - d / 2) * (0.9 + 0.1 * close if inside < cap else 0.9)
+            roll = 5 * math.sin(math.pi * min(1.0, abs(lift) * 1.15)) - 3 * math.exp(-((lift / 0.2) ** 2))
+            qx += math.copysign(1, s) * (roll + 2.5 * wave(qz / 60, 4.2))
         return (qx, (low + high) / 2 + lift * half * (0.72 + 0.28 * slim), qz)
 
-    obj = grid(name, along, around + 1, at, material, (w, 2 * d))
+    obj = grid(name, along + 2 * cap, around + 1, at, material, (w, 2 * d))
     normals_out(obj)
     return subdivide(obj, 1)
 

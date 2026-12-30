@@ -31,3 +31,13 @@ Javob kelguncha saytda "tasdiqlanmagan" yozuvi turadi.
 21. Televizor tumbasi devorga osilsa, qaysi mahkamlagich va eng katta yuk qancha?
 22. Shkafning devor burchagi alohida pul bo'lsinmi?
 23. Yozuv stoli ustki taxtasi 16 mm yetadimi yoki 32 mm (ikki qavat) kerakmi?
+24. Narxda material butun list bilan hisoblanadi. Shuning uchun kichik mebelda ikki xil taxta (oq korpus, yog'och old tomon) butunlay yog'ochdan qimmatroq chiqadi (TV zona: 2,69 va 1,94 mln, namuna narxda). Shundaymi yoki qoldiq list mijozdan olinmasinmi?
+25. Tokcha eni ochiq joyga aynan teng hisoblanadi (712 va 712). Amalda 1-2 mm kichik kesasizmi?
+
+## Aloqa va huquqiy sahifalar (V2)
+26. **Aloqa uchun telefon, Telegram va manzil.** Hozir `/aloqa` da "tasdiqlangach chiqadi" deb turibdi.
+27. **Sayt egasi kim?** Yuridik nom (YaTT yoki MChJ), STIR. `/shartlar` va `/maxfiylik` da faqat "Xonabop" yozilgan.
+28. **Yurist ko'rigi.** Ikkala sahifada "Yurist tekshirsin" belgisi turibdi, ko'rilmaguncha olinmaydi.
+29. **Usta uchun dastur narxi.** `/ustalar` da "narxi hali e'lon qilinmagan" deyilgan. Narx qanday bo'ladi?
+30. **Demo so'rovi va savollarga kim javob beradi, qancha vaqtda?** Serverda ular saqlanadi, lekin xabar yuborilmaydi: kimdir bazani ochib qarashi kerak.
+31. **So'rovlar qancha saqlansin?** Buyurtma kabi ular ham o'zi o'chmaydi (11-savol).

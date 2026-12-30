@@ -90,9 +90,11 @@ export function hardwareMoves(build: FurnitureBuild, parts: ReadonlyMap<string, 
           const board = joined[0];
           return make(either, board ? outOf(place.box, board, item.length / 2 + CLEAR) : along(length + CLEAR));
         }
+        // In front of the face it is on, though its screws come from the board behind.
         case "handle":
+          return make(onPart(named("door", "drawer-front")) ?? either, along(2 * CLEAR));
         case "wall-bracket":
-          return make(either, along(item.type === "handle" ? 90 : 120));
+          return make(either, along(120));
         default:
           return make(either, along((head.kind === "place" || tip.kind === "place" ? length * 0.4 : length) + CLEAR));
       }
