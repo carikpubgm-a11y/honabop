@@ -20,6 +20,9 @@ const SIZES: Partial<Record<ThingKind, readonly [Range, Range, Range]>> = {
   lamp: [[240, 300], [420, 520], [240, 300]],
   candle: [[65, 85], [85, 130], [65, 85]],
   suitcase: [[480, 620], [210, 250], [340, 420]],
+  plates: [[230, 270], [70, 150], [230, 270]],
+  glasses: [[150, 330], [105, 135], [80, 170]],
+  jars: [[200, 330], [150, 220], [90, 110]],
   tray: [[300, 380], [35, 45], [200, 260]],
 };
 
@@ -27,10 +30,10 @@ const MENU: Record<FurnitureKind, { low: ThingKind[]; middle: ThingKind[]; high:
   wardrobe: { low: ["box", "basket", "folded"], middle: ["folded", "folded", "basket", "folded"], high: ["box", "suitcase", "basket"], top: ["basket", "box"] },
   "walk-in": { low: ["box", "basket"], middle: ["folded", "folded", "basket"], high: ["suitcase", "box", "basket"], top: [] },
   chest: { low: ["basket", "folded", "box"], middle: ["book-stack", "basket", "vase"], high: ["books"], top: ["branches", "book-stack", "lamp", "candle", "bowl", "frame", "tray"] },
-  tv: { low: ["book-stack", "basket", "box"], middle: ["books", "vase", "book-stack", "bowl", "candle"], high: ["books", "plant", "vase"], top: ["branches", "book-stack", "candle", "bowl"] },
+  tv: { low: ["book-stack", "basket", "box"], middle: ["books", "vase", "book-stack", "bowl", "candle"], high: ["book-stack", "candle", "bowl", "books", "book-stack"], top: ["branches", "book-stack", "candle", "bowl", "vase"] },
   bookcase: { low: ["basket", "books", "box"], middle: ["books", "books", "vase", "frame", "book-stack", "plant", "bowl", "books"], high: ["books", "box", "vase", "books"], top: ["plant", "branches", "book-stack"] },
   desk: { low: ["books", "basket", "box"], middle: ["books", "book-stack", "plant"], high: ["books", "vase"], top: [] },
-  kitchen: { low: [], middle: ["plates", "glasses", "jars"], high: ["plates", "glasses", "jars"], top: [] },
+  kitchen: { low: [], middle: ["plates", "glasses", "jars"], high: ["plates", "glasses", "jars", "bowl"], top: [] },
 };
 
 const MARGIN = 18;
@@ -119,7 +122,8 @@ export function dress(build: FurnitureBuild, cells: Cell[], visible: (cell: Cell
   const loose = free.flatMap((cell) => {
     if (cell.rail) return hanging(cell, random);
     if (cell.open) return reach && menu.top.length > 0 ? shelf(cell, menu.top, random, 0.75) : [];
-    const list = menu[zone(cell)];
+    // The top of a low cabinet with something hung high above it.
+    const list = cell.h > 700 && menu.top.length > 0 ? menu.top : menu[zone(cell)];
     return list.length > 0 && cell.h >= 110 ? shelf(cell, list, random, 0.3) : [];
   });
   return [...fixed, ...loose];

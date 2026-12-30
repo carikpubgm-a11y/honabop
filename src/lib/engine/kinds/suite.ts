@@ -13,11 +13,12 @@ const SELECTIONS: TierSelection[] = [
 /** What every kind must pass before it may take orders: see `readyKinds`. */
 export function kindSuite(kind: Exclude<FurnitureKind, "wardrobe">, { accepted: least }: { accepted: number }) {
   describe(`random orders: ${kind}`, () => {
-    it("10 000: exact size, nothing overlaps, nothing is loose, no face is pierced, refusals say why", () => {
-      const random = seeded(4242);
+    // 10 000 orders in four parts, so that none comes near the time limit on a slow machine.
+    it.each([4242, 5242, 6242, 7242])("2 500 from %i: exact size, nothing overlaps, nothing is loose, no face is pierced, refusals say why", (seed) => {
+      const random = seeded(seed);
       const defects: unknown[] = [];
       let accepted = 0;
-      for (let i = 0; i < 10_000; i++) {
+      for (let i = 0; i < 2_500; i++) {
         const spec = ANY_ORDER[kind](random);
         const build = buildFurniture(spec);
         if (!build.ok) {
@@ -31,7 +32,7 @@ export function kindSuite(kind: Exclude<FurnitureKind, "wardrobe">, { accepted: 
         if (found) defects.push({ spec, found });
       }
       expect(defects.slice(0, 5)).toEqual([]);
-      expect(accepted).toBeGreaterThan(least);
+      expect(accepted).toBeGreaterThan(least / 4);
     });
 
     it("holds under any rules a maker can set, or says what has no room", () => {

@@ -5,6 +5,12 @@ export const explode = {
   apart: "Ajratilgan",
   slider: "Qancha ajratilgan",
   percent: (value: number) => `${value} foiz ajratilgan`,
+  stage: (parts: number) => `Mebel 3D koʻrinishda, ${parts} ta detal. Detallar roʻyxati yonida.`,
+  zoomIn: "Yaqinlashtirish",
+  zoomOut: "Uzoqlashtirish",
+  turnLeft: "Chapga burish",
+  turnRight: "Oʻngga burish",
+  resetView: "Boshlangʻich koʻrinish",
   steps: {
     base: "Yon devor, tagi va tsokolni birlashtirib, korpus asosini yigʻing.",
     baseOnly: "Asosiy taxtalarni birlashtirib, korpusni yigʻing.",
@@ -30,6 +36,9 @@ export const explode = {
     part: (no: number, name: string) => `${no}-detal: ${name}`,
     sheet: (material: string, sheet: number) => `${material}, ${sheet}-list`,
     ends: { left: "chap", right: "oʻng", down: "past", up: "tepa", back: "orqa", front: "old" },
+    hole: (diameter: string, depth: string | null, count: number, side: "near" | "far" | "edge") =>
+      `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
+    morePatterns: (count: number) => `Teshigi boshqacha yana ${count} xili bor, ular alohida varaqlarda.`,
     pieces: (count: number) => `${count} dona shunday`,
     mirrored: (count: number) => `${count} dona koʻzgudagidek teskari`,
     band: (thickness: string) => `qalin chiziq: kromka ${thickness} mm`,

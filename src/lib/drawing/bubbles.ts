@@ -47,15 +47,20 @@ export function placeBubbles(seen: Seen, wishes: BubbleWish[], options: Options 
   // A number that found no way out gets the first choice in the next round.
   const first: string[] = [];
   let best = place(seen, wishes, options, first);
-  for (let round = 0; round < 4 && best.stuck.length > 0; round++) {
+  for (let round = 0; round < 5 && best.stuck.length > 0; round++) {
     first.unshift(...best.stuck.filter((key) => !first.includes(key)));
     const next = place(seen, wishes, options, first);
+    if (next.stuck.length < best.stuck.length) best = next;
+  }
+  // Crossed lines are better than a missing number.
+  if (best.stuck.length > 0) {
+    const next = place(seen, wishes, options, first, true);
     if (next.stuck.length < best.stuck.length) best = next;
   }
   return { bubbles: best.bubbles, hidden: best.hidden };
 }
 
-function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string[]) {
+function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string[], crossed = false) {
   const gap = options.gap ?? 0.6;
   const minSpot = options.minSpot ?? 0.2;
   const { columns, rows, cell, x0, y0, id, room } = seen;
@@ -133,7 +138,7 @@ function place(seen: Seen, wishes: BubbleWish[], options: Options, first: string
         if ((best && length - bonus >= best.cost) || at.room < need || length < wish.radius + 1.5 || !free(at.x, at.y, wish.radius)) continue;
         const from: Point = [at.x, at.y];
         const clear = bubbles.every(
-          (b) => toSegment(b.x, b.y, from, target) >= b.radius + gap && (!b.target || !crosses(from, target, [b.x, b.y], [b.target.x, b.target.y])),
+          (b) => toSegment(b.x, b.y, from, target) >= b.radius + gap && (!b.target || crossed || !crosses(from, target, [b.x, b.y], [b.target.x, b.target.y])),
         );
         if (clear) best = { cost: length - bonus, bubble: { key: wish.key, id: spot.id, x: at.x, y: at.y, radius: wish.radius, target: { x: target[0], y: target[1] } } };
       }
