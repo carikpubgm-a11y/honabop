@@ -115,6 +115,7 @@ export const explode = {
       `Ø${diameter}${depth === null ? " teshib oʻtadi" : `, ${depth} mm chuqur`}${{ near: "", far: ", orqa yuzidan", edge: ", chetidan" }[side]}: ${count} ta`,
     signs: { through: "teshib oʻtadi", blind: "chuqurcha", far: "orqa yuzidan", edge: "chetidan" },
     grain: (arrow: string) => `naqsh ${arrow}`,
+    handles: (size: string, count: number) => `Tutqich ${size}: ${count} ta`,
     morePatterns: (count: number) => `Teshigi boshqacha yana ${count} xili bor, ular alohida varaqlarda.`,
     pieces: (count: number) => `${count} dona shunday`,
     mirrored: (count: number) => `${count} dona koʻzgudagidek teskari`,

@@ -140,6 +140,23 @@ describe("drawing of a step", () => {
 });
 
 describe("front view and section", () => {
+  it("shows every handle once, where it is on the furniture", () => {
+    let seen = 0;
+    for (const input of cases) {
+      const own = input.build.hardwareItems.filter((item) => item.type === "handle").flatMap((item) => item.places);
+      const drawing = drawings.front(input, { doors: true });
+      const drawn = [...drawing.svg.matchAll(/<rect x="[^"]+" y="[^"]+" width="([^"]+)" height="([^"]+)" data-place="([^"]+)"/g)];
+      expect(drawn.map((m) => m[3]).sort()).toEqual(own.map((p) => p.id).sort());
+      for (const [, w, h, id] of drawn) {
+        const { box } = own.find((p) => p.id === id)!;
+        expect(Math.abs(Number(w) / drawing.scale - box.w)).toBeLessThan(0.02 / drawing.scale);
+        expect(Math.abs(Number(h) / drawing.scale - box.h)).toBeLessThan(0.02 / drawing.scale);
+      }
+      seen += drawn.length;
+    }
+    expect(seen).toBeGreaterThan(200);
+  });
+
   it("keep one scale on both axes and never overlap a word", () => {
     for (const input of cases) {
       const { build, parts } = input;
