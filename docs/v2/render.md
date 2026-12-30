@@ -101,6 +101,9 @@ Darvoza 8, demak modul o'tmagan. Quyidagilar bahodan **keyin** tuzatildi, qayta 
 - Idish yuvish mashinasi va havo tortgichda tirqish, tugma va ekran bor. Noutbuk ekrani qora emas.
 - Ajratilgan ko'rinishda to'ldiruvchi nur kuchaydi.
 
+- Material rasmlari katalog modulining bahosida ham past edi (6): kesik to'qimaga o'xshardi, tolasi xira, har biri mavhum tasma. Endi hammasi bitta eshik burchagi, bitta kamera, tutqich va oldida ikkita kesilgan bo'lak. DSP kesigida har xil o'lchamli qirindi, ikki yuzga yaqin joyi mayda. Yaqindan tola va teshikchalar ko'rinadi. Qirra tasmasining naqshi qirra bo'ylab yuradi.
+- Deraza panjarasi kesishgan joydagi qora nuqta yo'q.
+
 Qolgan ma'lum kamchiliklar:
 - Ajratilgan oshxonaning o'ng pastida tortmalar zich turadi.
 - Oshxonada devor ramkasi osma shkafga yaqin tugaydi.

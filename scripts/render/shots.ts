@@ -59,7 +59,7 @@ export function allShots(): Shot[] {
   for (const sample of samples) {
     add(`namuna-${sample.slug}`, (id) => roomScene({ id, design: sample, shape: SHAPES.wide, room: sample.room, ...STAGING[sample.slug] }));
     // Kitchens are long: with the whole way of every board they would be small in the picture.
-    add(`namuna-${sample.slug}-ajratilgan`, ember(sample, 1, kindOf(sample.spec) === "kitchen" ? { spread: [0.55, 0.35, 0.75] } : {}));
+    add(`namuna-${sample.slug}-ajratilgan`, ember(sample, 1, kindOf(sample.spec) === "kitchen" ? { spread: [0.55, 0.35, 0.75] } : { reach: 1300 }));
   }
 
   for (const kind of FURNITURE_KINDS) {

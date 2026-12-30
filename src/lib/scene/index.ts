@@ -272,6 +272,8 @@ export interface EmberOptions extends Common {
   pitch?: number;
   /** Share of the way the boards fly. The order stays, wide furniture stays bigger in the picture. */
   spread?: Vec3;
+  /** Past this many mm towards the viewer the way counts for less. The order stays, the gap before the doors shrinks. */
+  reach?: number;
   /** Keep the camera of the fully exploded picture, so a sequence does not jump. */
   steady?: boolean;
 }
@@ -284,11 +286,12 @@ export function emberScene(options: EmberOptions): Scene {
   const { id, design, shape, plan, t } = options;
   const build = madeOf(design);
   const seed = options.seed ?? seedOf(id);
-  const spread = options.spread ?? [1, 1, 1];
+  const { spread = [1, 1, 1], reach = Infinity } = options;
   const at = (key: string, when: number): Vec3 => {
     const move = plan.moves[key];
     const [x, y, z] = move ? offsetAt(move, when) : STILL;
-    return [x * spread[0], y * spread[1], z * spread[2]];
+    const forward = z * spread[2];
+    return [x * spread[0], y * spread[1], forward > reach ? Math.round(reach + (forward - reach) * 0.52) : forward];
   };
   const offset = (key: string) => at(key, t);
   const farthest = Math.max(...build.parts.map((part) => Math.max(...offset(part.id).map(Math.abs))));
