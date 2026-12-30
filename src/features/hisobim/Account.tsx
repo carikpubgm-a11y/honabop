@@ -50,7 +50,7 @@ function Title({ empty, count, under = false }: { empty: boolean; count: number 
         </div>
         <div>
         <p className="mt-3 max-w-[60ch] lg:text-lg">
-          {empty ? text.emptyText : text.scale}{" "}
+          {empty ? text.emptyText : <span className="max-lg:hidden">{text.scale}</span>}{" "}
           {text.device}{" "}
           <Link href="/maxfiylik" className="whitespace-nowrap font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite">
             {text.deviceMore}
@@ -65,9 +65,9 @@ function Title({ empty, count, under = false }: { empty: boolean; count: number 
       </div>
       {count === null || empty ? null : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 max-lg:w-full">
-          <div className="text-graphite-soft max-lg:basis-full lg:text-right">
-            <p>{text.count(count, MAX_PROJECTS)}</p>
-            <p className="mt-1">
+          <div className="text-graphite-soft max-lg:order-last lg:text-right">
+            <p className="max-lg:hidden">{text.count(count, MAX_PROJECTS)}</p>
+            <p className="lg:mt-1 max-lg:text-sm">
               {text.prices} <SamplePriceTag />
             </p>
           </div>
@@ -238,7 +238,7 @@ function Chosen({ piece, narrow, calm, total, full, onRename, onCopy, onSave, on
         <div className="lg:w-88 max-lg:hidden">
           <p className="flex justify-between gap-4 text-sm text-graphite-soft">
             <span>{project ? text.piece.name : text.unfinished}</span>
-            {project ? <span>{text.piece.changed(formatDate(todayIso(new Date(project.updatedAt))))}</span> : null}
+            {project ? <span>{text.piece.changedShort(formatDate(todayIso(new Date(project.updatedAt))))}</span> : null}
           </p>
           {narrow ? null : <NameField piece={piece} large onRename={onRename} />}
         </div>
@@ -252,7 +252,7 @@ function Chosen({ piece, narrow, calm, total, full, onRename, onCopy, onSave, on
           </span>
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 max-lg:w-full lg:gap-x-5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 max-lg:w-full lg:gap-x-3">
         <ButtonLink href={designPath(design)} tone={calm ? "light" : "primary"} className={cx("max-lg:grow max-lg:px-3", calm && "bg-graphite! text-paper! hover:bg-graphite-deep!")}>
           {text.piece.openIn}
         </ButtonLink>
@@ -261,9 +261,11 @@ function Chosen({ piece, narrow, calm, total, full, onRename, onCopy, onSave, on
         </ButtonLink>
         {project ? (
           <>
-            <TextButton onClick={onCopy} disabled={full}>
-              {text.piece.copy}
-            </TextButton>
+            <span className="lg:ml-5">
+              <TextButton onClick={onCopy} disabled={full}>
+                {text.piece.copy}
+              </TextButton>
+            </span>
             <span className="font-normal text-graphite-soft max-lg:ml-auto lg:ml-5">
               <TextButton onClick={onRemove}>{text.piece.remove}</TextButton>
             </span>

@@ -56,7 +56,8 @@ export function Rooms() {
   // On a phone the plans are drawn smaller.
   const screen = useScreenWidth();
   const u = 1000 / Math.min(1000 / wide, (screen - 40 - LINES) / most);
-  const names = 1;
+  // The names are a touch smaller there, so that they still stand on their pieces: 13 px.
+  const names = screen < 1024 ? 0.93 : 1;
   const example = useMemo(() => (plans.length === 0 ? samplePlan(t.xona.sampleName) : null), [plans.length]);
   const title = (
     <h2 id="rooms" className="text-title">
@@ -84,7 +85,7 @@ export function Rooms() {
                 <ol className="w-full max-w-md border-t border-line">
                   {text.checks.map((check, i) => (
                     <li key={check} className="flex items-baseline gap-4 border-b border-line py-2.5 font-medium lg:py-3.5 lg:text-lg">
-                      <span aria-hidden className="display w-4 text-xl text-measure lg:text-2xl">{i + 1}</span>
+                      <span aria-hidden className="display w-4 text-xl lg:text-2xl">{i + 1}</span>
                       {check}
                     </li>
                   ))}

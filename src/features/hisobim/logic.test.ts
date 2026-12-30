@@ -35,6 +35,16 @@ describe("account", () => {
     expect(insideOf(startOf("desk").spec)).toBe("Oddiy oyoq, tortma");
   });
 
+  it("says what each of two has more of, and only between two of one kind", () => {
+    const one = startOf("wardrobe");
+    const wide = { ...one, spec: { ...one.spec, width: one.spec.width + 200, height: one.spec.height + 100 } };
+    const [size, inside] = rowsOf([one, wide], [null, null]);
+    expect(size!.notes).toEqual([null, "200\u00a0mm keng, 100\u00a0mm baland"]);
+    expect(inside!.notes).toHaveLength(2);
+    expect(rowsOf([one, startOf("chest")], [null, null])[0]!.notes).toBeUndefined();
+    expect(rowsOf([startOf("wardrobe"), startOf("wardrobe"), wide], [null, null, null])[0]!.notes).toBeUndefined();
+  });
+
   it("compares by the engine's sizes and marks the fastest only when they differ", () => {
     const quote = (leadDays: number) => ({ leadDays }) as Parameters<typeof rowsOf>[1][number];
     const [size, , , days] = rowsOf(three, [quote(7), quote(10), quote(10)]);

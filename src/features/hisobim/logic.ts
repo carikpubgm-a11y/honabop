@@ -53,12 +53,19 @@ export function counted(list: string): string {
 }
 
 const COUNTED = [["rail", "rail"], ["shelf", "shelf"], ["drawer-front", "drawer"]] as const;
+const boardsOf = (spec: Design["spec"]) => {
+  const { parts } = buildOf(spec);
+  return COUNTED.map(([part, word]) => [parts.filter(({ name }) => name === part).length, text.compare.parts[word]] as const);
+};
+/** Of two pieces of one kind: what this one has more of, "+2 tokcha, +4 tortma". */
+function moreInside(one: Design["spec"], other: Design["spec"]): string | null {
+  const than = boardsOf(other);
+  return boardsOf(one).flatMap(([n, word], i) => (n > than[i]![0] ? [text.compare.plus(n - than[i]![0], word)] : [])).join(", ") || null;
+}
 /** What is inside, counted on the engine's own boards; of a desk, a kitchen or a bookcase the constructor's words say more. */
 export function insideOf(spec: Design["spec"]): string {
   if (!["wardrobe", "walk-in", "chest", "tv"].includes(kindOf(spec))) return counted(insideText(spec));
-  const { parts } = buildOf(spec);
-  const said = COUNTED.map(([part, word]) => [parts.filter(({ name }) => name === part).length, text.compare.parts[word]] as const).filter(([n]) => n > 0);
-  return said.map(([n, word]) => text.compare.several(n, word)).join(", ");
+  return boardsOf(spec).filter(([n]) => n > 0).map(([n, word]) => text.compare.several(n, word)).join(", ");
 }
 
 export interface Row {
@@ -76,9 +83,13 @@ export function rowsOf(designs: readonly Design[], quotes: readonly (PublicQuote
   const fastest = Math.min(...days.map((value) => value ?? Infinity));
   const second = Math.min(...days.map((value) => (value === null || value === fastest ? Infinity : value)));
   const differ = new Set(days).size > 1 && !days.includes(null);
+  // The difference is said only between two of one kind: a wardrobe is not "wider" than a desk.
+  const pair = designs.length === 2 && kindOf(designs[0]!.spec) === kindOf(designs[1]!.spec) ? designs.map(({ spec }) => spec) : null;
+  const versus = (say: (one: Design["spec"], other: Design["spec"]) => string | null) => (pair ? [say(pair[0]!, pair[1]!), say(pair[1]!, pair[0]!)] : undefined);
+  const said = (spec: Design["spec"]) => ["wardrobe", "walk-in", "chest", "tv"].includes(kindOf(spec));
   return [
-    { name: compare.size, values: designs.map(sizeOf) },
-    { name: compare.inside, values: designs.map(({ spec }) => insideOf(spec)) },
+    { name: compare.size, values: designs.map(sizeOf), notes: versus((one, other) => [one.width > other.width ? compare.wider(formatNumber(one.width - other.width)) : "", one.height > other.height ? compare.taller(formatNumber(one.height - other.height)) : ""].filter(Boolean).join(", ") || null) },
+    { name: compare.inside, values: designs.map(({ spec }) => insideOf(spec)), notes: versus((one, other) => (said(one) ? moreInside(one, other) : null)) },
     { name: compare.material, values: designs.map(({ spec, selection }) => lookName(spec, selection)), fronts: true },
     { name: compare.days, values: days.map((value) => (value === null ? "" : t.konstruktor.price.days(value))), notes: days.map((value) => (differ && value === fastest ? (designs.length > 2 ? compare.fastest : compare.faster(second - fastest)) : null)) },
   ];

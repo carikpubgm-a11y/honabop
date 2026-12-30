@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, ButtonLink, SamplePriceTag, TextField } from "@/components/ui";
 import { TextButton } from "@/features/konstruktor/controls";
+import { useWeakDevice } from "@/features/konstruktor/useDevice";
 import { Mini } from "@/features/konstruktor/panels";
 import { RoomStage } from "@/features/viewer3d/room-stage";
 import { ORDER_STATUSES, kindOf, type PublicOrder } from "@/lib/contracts";
@@ -139,10 +140,11 @@ export function Orders({ orders: { state, current, again }, first }: { orders: O
 
 const localDay = (at: string) => todayIso(new Date(at));
 
+const dayOf = ({ createdAt, quote }: Pick<PublicOrder, "createdAt" | "quote">) => formatDate(addWorkingDays(localDay(createdAt), quote.leadDays));
 /** When it will be ready, or since when it stands. */
 function whenOf({ status, createdAt, quote }: PublicOrder): string {
   if (status === "installed") return text.since(formatDate(localDay(createdAt)));
-  return (status === "new" ? text.about : text.ready)(formatDate(addWorkingDays(localDay(createdAt), quote.leadDays)));
+  return (status === "new" ? text.about : text.ready)(dayOf({ createdAt, quote }));
 }
 
 /** Six stages, the ones behind filled. A phone has room for the names of this one and the next. */
@@ -151,7 +153,7 @@ function Track({ order, large = false }: { order: PublicOrder; large?: boolean }
   const next = ORDER_STATUSES[reached + 1];
   return (
     <div>
-      <ol aria-label={text.step(reached + 1, ORDER_STATUSES.length)} className="grid grid-cols-6 gap-1">
+      <ol aria-label={text.step(reached + 1, ORDER_STATUSES.length)} className="grid grid-cols-6 gap-1 lg:gap-2.5">
         {ORDER_STATUSES.map((status, i) => (
           <li key={status} aria-current={i === reached ? "step" : undefined}>
             <span aria-hidden className={cx("block rounded-full", large ? "h-2" : "h-1.5", i <= reached ? "bg-graphite" : "bg-line")} />
@@ -181,6 +183,7 @@ const Facts = ({ order }: { order: PublicOrder }) => (
 /** The order that is being made now: how far it is, what it is and what comes next. */
 function Current({ order, children }: { order: PublicOrder; children: ReactNode }) {
   const narrow = useScreenWidth() < 1024;
+  const weak = useWeakDevice();
   const [open, setOpen] = useState(false);
   const { spec, selection } = order;
   const build = useMemo(() => coveredOf({ spec, selection }), [spec, selection]);
@@ -195,15 +198,18 @@ function Current({ order, children }: { order: PublicOrder; children: ReactNode 
         <h1 id="orders" className={TITLE}>
           {text.now[order.status](what)}
         </h1>
-        <p className="mt-3 lg:text-xl">{whenOf(order)}.</p>
-        {dataMode === "demo" ? <p className="mt-2 font-semibold">{text.trial}</p> : null}
+        {/* First that it is a trial: a date after that word promises nothing. */}
+        <p className="mt-2 lg:mt-4 lg:text-xl">
+          {dataMode === "demo" ? <span className="font-semibold lg:block">{text.trial} </span> : null}
+          {dataMode === "demo" && order.status === "new" ? text.trialAbout(dayOf(order)) : `${whenOf(order)}.`}
+        </p>
       </div>
       {/* In the same room as in the constructor. A finger over it scrolls the page, a mouse turns it. */}
-      <div className="relative h-80 overflow-hidden rounded-md bg-paper-deep max-lg:-mx-5 max-lg:rounded-none lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:h-auto lg:min-h-144">
-        <RoomStage build={build} selection={selection} style="sage" doors={open ? "open" : "closed"} pad={narrow ? { x: 160, top: 160, bottom: 200 } : { x: 200, top: 220, bottom: 260 }} lite={narrow} turnable={!narrow} label={text.picture(what, sizeOf(order))} className="absolute! inset-0">
-          <span className="pointer-events-none absolute bottom-3 left-3 rounded-sm bg-paper px-2 py-0.5 text-sm">{t.common.render}</span>
+      <div className="relative h-60 overflow-hidden rounded-md bg-paper-deep max-lg:-mx-5 max-lg:rounded-none lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:h-auto lg:min-h-144">
+        <RoomStage build={build} selection={selection} style="sage" doors={open ? "open" : "closed"} pad={narrow ? { x: 160, top: 160, bottom: 200 } : { x: 200, top: 220, bottom: 260 }} inset={{ top: 0, right: 0, bottom: 0, left: narrow ? 70 : 0 }} lite={weak} turnable={!narrow} label={text.picture(what, sizeOf(order))} className="absolute! inset-0">
+          <span className="pointer-events-none absolute left-3 top-3 rounded-sm lg:left-4 lg:top-4 bg-paper px-2 py-0.5 text-sm">{t.common.render}</span>
           {hasDoors(order) ? (
-            <button type="button" onClick={() => setOpen(!open)} className="absolute bottom-3 right-3 min-h-11 rounded-md bg-paper px-4 font-semibold hover:bg-white lg:bottom-auto lg:right-4 lg:top-4">
+            <button type="button" onClick={() => setOpen(!open)} className="absolute bottom-3 left-3 min-h-11 rounded-md bg-paper px-4 font-semibold hover:bg-white lg:bottom-4 lg:left-4">
               {open ? t.konstruktor.stage.close : t.konstruktor.stage.open}
             </button>
           ) : null}

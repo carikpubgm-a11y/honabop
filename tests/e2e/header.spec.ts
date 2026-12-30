@@ -1,6 +1,6 @@
 import { expect, test } from "./helpers";
 
-const PAGES = ["/", "/katalog", "/katalog/shkaf", "/namunalar", "/namunalar/mat-yashil-shkaf", "/materiallar", "/konstruktor", "/ustalar", "/olchash", "/savollar"];
+const PAGES = ["/", "/katalog", "/katalog/shkaf", "/namunalar", "/namunalar/mat-yashil-shkaf", "/materiallar", "/konstruktor", "/ustalar", "/olchash", "/savollar", "/hisobim"];
 
 test("after scrolling the menu and the main button stay on screen, and no page is wider than it", async ({ page }) => {
   test.setTimeout(90_000);

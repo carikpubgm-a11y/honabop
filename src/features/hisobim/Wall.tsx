@@ -21,7 +21,7 @@ const FEET = "pt-13 lg:pt-17";
 const ROW = "page-x flex min-w-max items-end gap-5.5 pt-16 lg:gap-12 lg:pt-18";
 /** On the wall behind, away from the window, and a dark line where the piece meets the floor. */
 const SHADOW = "relative drop-shadow-[5px_1px_6px_rgb(35_30_20/0.28)]";
-const STAND = "relative block before:absolute before:-bottom-2 before:left-0 before:-right-3 before:h-2 before:bg-[linear-gradient(rgb(29_21_12/0.6),rgb(29_21_12/0.05))] before:blur-[1px] before:[clip-path:polygon(0_0,calc(100%-0.75rem)_0,100%_100%,0.5rem_100%)]";
+const STAND = "relative block before:absolute before:-bottom-2 before:left-0 before:-right-3 before:h-2.5 before:bg-[linear-gradient(rgb(29_21_12/0.62),rgb(29_21_12/0))] before:blur-[2px] before:[clip-path:polygon(0_0,calc(100%-0.75rem)_0,100%_100%,0.5rem_100%)]";
 
 /** A line on the floor under the piece that the words below are about. */
 const MARK = "after:absolute after:-inset-x-1 after:-bottom-4 after:h-1 after:rounded-full after:bg-graphite";

@@ -19,7 +19,7 @@ const text = t.hisobim.compare;
 const SCENE =
   "[background-size:100%_calc(100%-46px),100%_100%] bg-no-repeat bg-[linear-gradient(104deg,transparent_22%,rgb(255_250_235/0.32)_22.2%,rgb(255_250_235/0.22)_44%,transparent_44.2%,transparent_47%,rgb(255_250_235/0.22)_47.2%,rgb(255_250_235/0.12)_68%,transparent_68.2%),linear-gradient(to_top,#c6a987_0_17px,#ab8d6c_17px_18px,#cdb495_18px_31px,#b1946f_31px_32px,#c9ae8e_32px_40px,#f4f2ea_40px_46px,#cfcabd_46px)] pb-5";
 /** What this one is better at. */
-const NOTE = "inline-block whitespace-nowrap rounded-sm bg-paper-deep px-2 py-0.5 text-sm font-medium max-lg:mt-1 max-lg:block max-lg:w-fit lg:ml-3";
+const NOTE = "inline-block rounded-sm lg:whitespace-nowrap bg-paper-deep px-2 py-0.5 text-sm font-medium max-lg:mt-1 max-lg:block max-lg:w-fit lg:ml-3";
 /** Between the closed and the open picture of one piece, mm. */
 const BETWEEN = 220;
 
@@ -43,9 +43,9 @@ function bodyOf({ spec, selection }: Design): string | null {
 }
 
 /** One piece drawn twice is still one piece: a word over each picture says which of its two states it is. */
-const State = ({ name, children }: { name: string; children: ReactNode }) => (
-  <span className="block">
-    <span className="mb-2 block text-center text-sm font-medium">{name}</span>
+const State = ({ name, high, children }: { name: string; /** As high as the tallest of them, so that the words stand in one line. */ high: string; children: ReactNode }) => (
+  <span className="flex flex-col justify-between" style={{ height: `calc(${high} + 1.75rem)` }}>
+    <span className="block text-center text-sm font-medium">{name}</span>
     {children}
   </span>
 );
@@ -63,6 +63,7 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
   const twice = useScreenWidth() >= 1024 && !three && designs.some(hasDoors);
   // One metre in a column: the widest fits beside the others, the tallest is no higher than the picture.
   const metre = `min(${(1000 / (twice ? 2 * widest + BETWEEN : widest)) * 95}cqw, ${1000 / tallest} * var(--tall))`;
+  const high = `${metre} * ${tallest / 1000}`;
   // On a phone they stand one above the other: the colour of the doors and what is behind them are both worth seeing.
   const stacked = !twice && !three && designs.every(hasDoors);
   const label = "max-lg:hidden w-40 pr-6 text-left align-baseline font-normal text-graphite-soft";
@@ -82,25 +83,26 @@ export function Compare({ pieces, quotes, onClear }: { pieces: Piece[]; quotes: 
                 {pieces.map(({ id, design }) => (
                   <td key={id} className={cx(SCENE, "overflow-hidden px-2 pt-4 align-bottom")}>
                     <span className="@container block [--tall:11rem]">
-                      <State name={text.closed}><Standing><Front design={design} scale={metre} className={SHADOW} /></Standing></State>
+                      <State high={high} name={text.closed}><Standing><Front design={design} scale={metre} className={SHADOW} /></Standing></State>
                     </span>
                   </td>
                 ))}
               </tr>
             ) : null}
             <tr>
-              <td className="w-40 max-lg:hidden" />
+              {/* The wall goes on over the names of the rows. */}
+              <td className="w-40 bg-[linear-gradient(to_top,#c6a987_0_17px,#ab8d6c_17px_18px,#cdb495_18px_31px,#b1946f_31px_32px,#c9ae8e_32px_40px,#f4f2ea_40px_46px,#cfcabd_46px)] max-lg:hidden" />
               {pieces.map(({ id, design }) => (
                 <th key={id} scope="col" className={cx(SCENE, "overflow-hidden px-2 pt-4 text-left align-bottom font-normal lg:px-4 lg:pt-6")}>
                   <span className="block [--tall:11rem] lg:[--tall:21rem]">
                     <span className="@container grid items-end justify-items-start">
                       {twice && hasDoors(design) ? (
                         <span className="flex items-end" style={{ gap: `calc(${metre} * ${BETWEEN / 1000})` }}>
-                          <State name={text.closed}><Standing><Front design={design} scale={metre} className={SHADOW} /></Standing></State>
-                          <State name={text.open}><Standing><Front design={design} scale={metre} doors="open" full className={SHADOW} /></Standing></State>
+                          <State high={high} name={text.closed}><Standing><Front design={design} scale={metre} className={SHADOW} /></Standing></State>
+                          <State high={high} name={text.open}><Standing><Front design={design} scale={metre} doors="open" full className={SHADOW} /></Standing></State>
                         </span>
                       ) : (
-                        <State name={hasDoors(design) ? text.open : ""}><Standing><Front design={design} scale={metre} doors={hasDoors(design) ? "open" : "closed"} full className={SHADOW} /></Standing></State>
+                        <State high={high} name={hasDoors(design) ? text.open : ""}><Standing><Front design={design} scale={metre} doors={hasDoors(design) ? "open" : "closed"} full className={SHADOW} /></Standing></State>
                       )}
                     </span>
                   </span>
