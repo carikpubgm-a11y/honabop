@@ -100,7 +100,8 @@ class Room:
         box("skirting side", plain + (0 if self.left else t) - (14 if self.left else 0), 0, back + 14, 14, 90, z1 - back, trim, 2)
         if s.get("panels") and not (self.stage["niche"] and self.h > 1300):
             for a, b in gaps:
-                self.mouldings(a, b, wall)
+                # Clear of the furniture, so no frame disappears half behind it.
+                self.mouldings(a + (110 if a > 0 else 0), b - (110 if b <= 0 else 0), wall)
         if self.h < 1300 and s.get("panels"):
             self.mouldings(0, self.w, wall, 1050, "mirror" in self.stage["floor"])
 
