@@ -51,24 +51,42 @@ test("every link of the catalogue opens", async ({ page, request }, info) => {
 test("filter: the address keeps it, back undoes it, the count is said", async ({ page }) => {
   await page.goto("/katalog/shkaf");
   await expect(cards(page)).toHaveCount(9);
-  await page.getByLabel("rangi").selectOption("yogoch");
+  await page.getByRole("button", { name: /^yogʻoch/ }).click();
   await expect(page).toHaveURL(/\?rang=yogoch$/);
   await expect(page.getByRole("status")).toHaveText(/^[1-8] ta namuna topildi$/);
   const wood = await cards(page).count();
   expect(wood).toBeLessThan(9);
-  await page.getByLabel("Joyim eni").selectOption("2000");
+  await page.getByLabel("Eni", { exact: true }).selectOption("2000");
   await expect(page).toHaveURL(/\?joy=2000&rang=yogoch$/);
   await expect.poll(() => cards(page).count()).toBeLessThan(wood);
   const narrow = await cards(page).count();
   await expect(page.getByRole("status")).toHaveText(`${narrow} ta namuna topildi`);
   await page.reload();
   await expect(cards(page)).toHaveCount(narrow);
-  await expect(page.getByLabel("rangi")).toHaveValue("yogoch");
+  await expect(page.getByRole("button", { name: /^yogʻoch/ })).toHaveAttribute("aria-pressed", "true");
   await page.goBack();
   await expect(cards(page)).toHaveCount(wood);
   await page.goBack();
   await expect(cards(page)).toHaveCount(9);
-  await expect(page.getByLabel("rangi")).toHaveValue("");
+  await expect(page.getByRole("button", { name: /^yogʻoch/ })).toHaveAttribute("aria-pressed", "false");
+  await page.getByLabel("Eni", { exact: true }).selectOption("2000");
+  await page.getByRole("button", { name: "Eni, 2 metrgacha: olib tashlash" }).click();
+  await expect(cards(page)).toHaveCount(9);
+  await expect(page).toHaveURL(/\/katalog\/shkaf$/);
+});
+
+test("one row of tabs leads through the whole catalogue, pictures before drawings", async ({ page }) => {
+  await page.goto("/katalog");
+  const tabs = page.getByRole("navigation", { name: "Katalog turlari" });
+  await expect(tabs.getByRole("link")).toHaveCount(kinds.length + 1);
+  await tabs.getByRole("link", { name: "Hammasi" }).click();
+  await expect(page).toHaveURL(/\/namunalar$/);
+  await expect(tabs.getByRole("link", { name: "Hammasi" })).toHaveAttribute("aria-current", "page");
+  const labels = await cards(page).locator("figcaption").allTextContents();
+  expect(labels).toEqual([...labels].sort((a, b) => Number(b === "3D tasvir") - Number(a === "3D tasvir")));
+  await tabs.getByRole("link", { name: "Oshxona" }).click();
+  await expect(page).toHaveURL(/\/katalog\/oshxona$/);
+  await expect(tabs.getByRole("link", { name: "Oshxona" })).toHaveAttribute("aria-current", "page");
 });
 
 test("filter by keyboard; nothing fits: the closest is offered with the reason", async ({ page }, info) => {
@@ -80,7 +98,7 @@ test("filter by keyboard; nothing fits: the closest is offered with the reason",
   await expect(cards(page)).toHaveCount(samples.length);
   await expect(page).toHaveURL(/\/namunalar$/);
   if (info.project.name === "phone") return;
-  await page.getByLabel("uslubi").focus();
+  await page.getByLabel("Uslub", { exact: true }).focus();
   await page.keyboard.press("l");
   await expect(page).toHaveURL(/uslub=loft/);
   await expect.poll(() => cards(page).count()).toBeLessThan(samples.length);
@@ -101,7 +119,7 @@ test("from the catalogue to the constructor with the same furniture", async ({ p
 
 test("a sample can be turned and taken apart", async ({ page }) => {
   await page.goto("/namunalar/yotoq-tumbasi");
-  await page.getByText("3D aylantirish").click();
+  await page.getByText("Aylantirish", { exact: true }).click();
   await expect(page.locator("[data-mode]")).toHaveAttribute("data-mode", /3d|flat/, { timeout: 40_000 });
   await page.getByRole("button", { name: "Oʻzim ajratib koʻraman" }).click();
   await expect(page.locator("[data-stage]")).toHaveAttribute("data-stage", /ready|flat/, { timeout: 40_000 });

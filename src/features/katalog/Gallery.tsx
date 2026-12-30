@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import { ButtonLink, SamplePriceTag } from "@/components/ui";
 import { KIND_SLUGS, type FurnitureKind } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
 import { formatMm, formatNumber, formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { NO_FILTER, choices, countWith, isFiltered, matches, nearest, readFilter, writeFilter, type CardFacts, type Filter, type FilterKey, type Miss } from "./filter";
+import { FilterBar } from "./FilterBar";
+import { NO_FILTER, isFiltered, matches, nearest, readFilter, writeFilter, type CardFacts, type Filter, type Miss } from "./filter";
 
 const text = t.katalog;
 
@@ -49,12 +50,12 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
 
   return (
     <>
-      {wall ? <Wall cards={cards} fits={fits} pictures={wall} height={wallHeight} /> : null}
-      <section className="page-x pb-20 pt-7 md:pb-28 md:pt-9">
-        <div id="filtr" className="scroll-mt-20">
-          <Sentence cards={cards} filter={filter} withKind={!kind} onChange={change} />
+      <section className="page-x pb-20 md:pb-24">
+        {/* Stays under the menu, so a choice can be changed from anywhere in the list. */}
+        <div className="sticky top-15 z-20 -mx-5 overflow-x-auto bg-paper px-5 py-3 [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0">
+          <FilterBar cards={cards} filter={filter} onChange={change} />
         </div>
-        <div className="mt-3 flex min-h-11 max-md:sticky max-md:top-15 max-md:z-20 max-md:-mx-5 max-md:bg-paper max-md:px-5 md:mt-6 flex-wrap items-center gap-x-6 gap-y-1">
+        <div className="mt-1 flex min-h-11 flex-wrap items-center gap-x-6">
           <p role="status" className="text-lg">
             {found.length > 0 ? text.filter.found(found.length) : <strong>{text.filter.none}</strong>}
           </p>
@@ -63,20 +64,18 @@ export function Gallery({ cards, pictures, kind, wall, wallHeight = 2400, large 
               {text.filter.clear}
             </button>
           ) : null}
-          <a href="#filtr" className="ml-auto inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4 md:hidden">
-            {text.filter.toFilter}
-          </a>
         </div>
         {found.length === 0 ? <p className="mt-1 max-w-[56ch] text-graphite-soft">{text.filter.noneText(close.length)}</p> : null}
         <h2 className="sr-only">{text.filter.list}</h2>
-        <ul className={cx("mt-4 flex flex-wrap gap-x-4 gap-y-9 md:mt-8 md:gap-x-6 md:gap-y-12", large ? "[--row:15rem] md:[--row:27rem]" : "[--row:8.4rem] md:[--row:20rem]")}>
-          {list.map(({ card, misses }) => (
-            <Card key={card.slug} card={card} misses={misses} picture={pictures[card.slug]} label={labels[card.slug]!} {...stand(card.slug)} />
+        <ul className={cx("mt-3 flex flex-wrap gap-x-4 gap-y-9 md:mt-4 md:gap-x-6 md:gap-y-12", large ? "[--row:15rem] md:[--row:27rem]" : "[--row:8.4rem] md:[--row:20rem]")}>
+          {list.map(({ card, misses }, i) => (
+            <Card key={card.slug} last={i === list.length - 1} card={card} misses={misses} picture={pictures[card.slug]} label={labels[card.slug]!} {...stand(card.slug)} />
           ))}
           <OwnTile kind={kind} />
         </ul>
         {note && found.length > 0 ? <p className="mt-10 max-w-[70ch] text-graphite-soft">{note}</p> : null}
       </section>
+      {wall ? <Wall cards={cards} fits={fits} pictures={wall} height={wallHeight} /> : null}
     </>
   );
 }
@@ -87,11 +86,12 @@ const share = (ratio: number): CSSProperties => ({ flexGrow: ratio * 100, flexBa
 /** LDSP and MDF stay capital. */
 const lower = (name: string) => (/^.[A-Z]/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1));
 
-function Card({ card, misses, picture, label, featured, flip, drawing }: { card: CardFacts; misses: Miss[]; picture: ReactNode; label: string; featured: boolean; /** Picture on the right. */ flip: boolean; drawing: ReactNode }) {
+function Card({ card, misses, picture, label, featured, flip, drawing, last }: { last: boolean; card: CardFacts; misses: Miss[]; picture: ReactNode; label: string; featured: boolean; /** Picture on the right. */ flip: boolean; drawing: ReactNode }) {
   return (
     <li
-      style={share(card.ratio)}
-      className={cx("group relative flex min-w-37 max-w-full flex-col", featured && "md:my-6 md:grid md:basis-full! md:items-stretch md:gap-x-10", featured && (flip ? "md:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]" : "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]"))}
+      // The last one leaves the rest of its row to the tile beside it instead of growing over it.
+      style={{ ...share(card.ratio), ...(last && { maxWidth: `min(100%, calc(var(--row) * ${card.ratio * 1.2}))` }) }}
+      className={cx("group relative flex min-w-37 max-w-full flex-col", featured && "md:mb-4 md:grid md:basis-full! md:items-stretch md:gap-x-10", featured && (flip ? "md:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]" : "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]"))}
       data-testid="sample-card"
     >
       <div style={{ aspectRatio: card.ratio }} className={cx("overflow-hidden rounded-sm bg-paper-deep max-md:[&_figcaption]:hidden", featured && "md:aspect-[16/9]! md:w-full md:self-start", flip && "md:order-2")}>
@@ -180,74 +180,6 @@ function EmptyPlan() {
       </span>
       <span className="border-2 border-dashed border-measure" />
     </div>
-  );
-}
-
-/** The filter is one sentence. The underlined words are native selects, so keys, screen readers and phones know them. */
-function Sentence({ cards, filter, withKind, onChange }: { cards: CardFacts[]; filter: Filter; withKind: boolean; onChange: (next: Filter) => void }) {
-  const words = text.filter;
-  const offered = choices(cards);
-  const pick = <K extends FilterKey>(key: K, name: string, options: readonly NonNullable<Filter[K]>[], label: (value: NonNullable<Filter[K]>) => string, any: string = words.any[key as keyof typeof words.any]) => (
-    <Pick
-      name={name}
-      any={words.option(any, countWith(cards, filter, key, null))}
-      shown={filter[key] === null ? any : label(filter[key] as NonNullable<Filter[K]>)}
-      chosen={filter[key] !== null}
-      value={filter[key] === null ? "" : String(filter[key])}
-      options={options.map((value) => ({ value: String(value), label: words.option(label(value), countWith(cards, filter, key, value)) }))}
-      onChange={(value) => onChange({ ...filter, [key]: options.find((option) => String(option) === value) ?? null })}
-    />
-  );
-  return (
-    <div role="group" aria-label={words.label} className={cx("display text-balance font-medium leading-[1.42]!", withKind ? "text-[clamp(1.75rem,2.35vw,2.4rem)]" : "text-[clamp(1.75rem,2.9vw,2.8rem)]")}>
-      {withKind ? (
-        <>
-          {words.kind[0]} {pick("kind", words.kind[0], offered.kind, (kind) => text.kinds[kind].short.toLowerCase(), words.anyKind)} {words.kind[1]}{" "}
-        </>
-      ) : null}
-      {words.width} <Kept end=",">{pick("width", words.width, offered.width, words.widths)}</Kept> {words.budget} <Kept end=",">{pick("budget", words.budget, offered.budget, words.budgets)}</Kept> {words.style}{" "}
-      <Kept end=",">{pick("style", words.style, offered.style, (style) => words.styles[style])}</Kept> {words.color} <Kept end=".">{pick("color", words.color, offered.color, (color) => words.colors[color])}</Kept>
-    </div>
-  );
-}
-
-/** A line never starts with a comma. */
-const Kept = ({ children, end }: { children: ReactNode; end: string }) => (
-  <span className="whitespace-nowrap">
-    {children}
-    {end}
-  </span>
-);
-
-interface PickProps {
-  name: string;
-  any: string;
-  shown: string;
-  chosen: boolean;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-}
-
-function Pick({ name, any, shown, chosen, value, options, onChange }: PickProps) {
-  const id = useId();
-  return (
-    <span className="relative inline-block whitespace-nowrap rounded-sm has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-measure">
-      <span aria-hidden className={cx("border-b-3 pb-0.5", chosen ? "border-graphite font-bold" : "border-dashed border-graphite-soft/60 text-graphite-soft")}>
-        {shown}
-        <svg viewBox="0 0 12 8" className="ml-1.5 inline-block w-[0.4em] align-middle" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="m1 1 5 5 5-5" />
-        </svg>
-      </span>
-      <select id={id} aria-label={name} value={value} onChange={(event) => onChange(event.target.value)} className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-paper font-sans text-graphite opacity-0">
-        <option value="">{any}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </span>
   );
 }
 

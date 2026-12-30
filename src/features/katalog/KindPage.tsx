@@ -1,21 +1,19 @@
-import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { ButtonLink, SamplePriceTag } from "@/components/ui";
-import { FURNITURE_KINDS, KIND_SLUGS, type FurnitureKind } from "@/lib/contracts";
-import { readyKinds } from "@/lib/engine";
-import { cx } from "@/lib/cx";
+import { KIND_SLUGS, type FurnitureKind } from "@/lib/contracts";
 import { formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { topOf } from "@/features/viewer3d/room-shape";
 import { cardOf, cheapestOf, factsOf, samplesOf } from "./facts";
 import { FrontDrawing } from "./FrontDrawing";
 import { Gallery } from "./Gallery";
-import { SamplePicture, pictureLabel } from "./SamplePicture";
+import { KindTabs } from "./KindTabs";
+import { SamplePicture, pictureLabel, picturesFirst } from "./SamplePicture";
 
 const text = t.katalog;
 
 export function KindPage({ kind }: { kind: FurnitureKind }) {
-  const all = samplesOf(kind);
+  const all = picturesFirst(samplesOf(kind));
   const cheapest = cheapestOf(kind);
   const pictures = Object.fromEntries(
     all.map((sample) => [sample.slug, <SamplePicture key={sample.slug} sample={sample} ratio={factsOf(sample).ratio} sizes="(min-width: 768px) 50vw, 92vw" />]),
@@ -25,22 +23,8 @@ export function KindPage({ kind }: { kind: FurnitureKind }) {
     <>
       <SiteHeader />
       <main id="main">
-        <nav aria-label={text.kindPage.others} className="overflow-x-auto border-y border-line">
-          <ul className="page-x flex w-max gap-7 md:w-full">
-            {FURNITURE_KINDS.filter((other) => readyKinds.includes(other)).map((other) => (
-              <li key={other}>
-                <Link
-                  href={`/katalog/${KIND_SLUGS[other]}`}
-                  aria-current={other === kind ? "page" : undefined}
-                  className={cx("inline-flex min-h-12 items-center border-b-3 whitespace-nowrap", other === kind ? "border-graphite font-semibold" : "border-transparent text-graphite-soft hover:text-graphite")}
-                >
-                  {text.kinds[other].short}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="page-x grid items-end gap-x-12 gap-y-3 pb-6 pt-5 md:grid-cols-[1.4fr_1fr] md:pb-8 md:pt-6">
+        <KindTabs current={kind} />
+        <div className="page-x grid items-end gap-x-12 gap-y-3 pb-3 pt-5 md:grid-cols-[1.4fr_1fr] md:pb-4 md:pt-6">
           <h1 className="text-mega md:text-[clamp(5rem,9vw,9rem)]">{text.kinds[kind].short}</h1>
           <div className="pb-2">
             <p className="max-w-[42ch] text-lg">{text.kinds[kind].why}</p>

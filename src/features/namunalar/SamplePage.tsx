@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
-import { ButtonLink, SamplePriceTag } from "@/components/ui";
+import { ButtonLink, RenderImage, SamplePriceTag } from "@/components/ui";
 import { findRender } from "@/content/renders";
 import { sampleRender } from "@/content/samples";
 import { KIND_SLUGS, VARIANTS, type PartName, type Sample } from "@/lib/contracts";
@@ -14,9 +14,9 @@ import { designPath } from "@/lib/share";
 import { hasEquipment, insideText } from "@/features/konstruktor/logic/words";
 import { budgetsOf, factsOf, samplesOf, type SampleFacts } from "@/features/katalog/facts";
 import { FrontDrawing } from "@/features/katalog/FrontDrawing";
-import { SamplePicture } from "@/features/katalog/SamplePicture";
+import { SamplePicture, picturesFirst } from "@/features/katalog/SamplePicture";
 import { ApartPicture } from "./ApartPicture";
-import { SampleStage } from "./SampleStage";
+import { SampleStage, type StageView } from "./SampleStage";
 
 const text = t.katalog.sample;
 const names = t.engine;
@@ -30,9 +30,9 @@ export function SamplePage({ sample }: { sample: Sample }) {
       <SiteHeader />
       <main id="main">
         <Top facts={facts} />
-        <Apart facts={facts} />
         <Sizes facts={facts} />
         <Budgets facts={facts} />
+        <Apart facts={facts} />
         <More facts={facts} />
         {/* On a phone the price and the one main button stay in reach on the whole page. */}
         <div className="sticky bottom-0 z-20 flex items-center justify-between gap-3 border-t border-line bg-paper px-5 py-2.5 lg:hidden">
@@ -54,9 +54,7 @@ function Top({ facts }: { facts: SampleFacts }) {
   const { body } = VARIANTS[sample.selection.tier][sample.selection.variant];
   return (
     <section className="lg:grid lg:grid-cols-[1fr_minmax(24rem,28rem)] lg:border-t lg:border-line">
-      <SampleStage spec={sample.spec} selection={sample.selection} room={sample.room} title={sample.title} className="aspect-[5/4] lg:aspect-auto lg:h-[calc(100svh-4.5rem)] lg:max-h-[56rem] lg:min-h-[38rem]">
-        <SamplePicture sample={sample} ratio={1.3} priority sizes="(min-width: 1024px) 70vw, 100vw" />
-      </SampleStage>
+      <SampleStage spec={sample.spec} selection={sample.selection} room={sample.room} title={sample.title} views={viewsOf(facts)} className="lg:h-[calc(100svh-3.75rem)] lg:max-h-[56rem] lg:min-h-[38rem]" />
       <div className="flex flex-col px-5 pb-10 pt-5 md:px-10 lg:justify-between lg:gap-8 lg:py-8">
         <div>
           <Link href={`/katalog/${KIND_SLUGS[kind]}`} className="inline-flex min-h-11 items-center text-graphite-soft underline decoration-line decoration-2 underline-offset-4 hover:text-graphite">
@@ -100,6 +98,45 @@ function Top({ facts }: { facts: SampleFacts }) {
   );
 }
 
+/** The room, what is behind the doors, and the parts: as far as there is something to show. */
+function viewsOf({ sample, build, parts }: SampleFacts): StageView[] {
+  const views: StageView[] = [
+    {
+      key: "photo",
+      label: text.photo,
+      picture: <SamplePicture sample={sample} ratio={1.3} priority sizes="(min-width: 1024px) 70vw, 100vw" />,
+      thumb: <SamplePicture sample={sample} ratio={1.5} sizes="6rem" />,
+    },
+  ];
+  if (hasDoors(build)) {
+    const svg = onScreen(drawings.front({ build, selection: sample.selection, parts }, { doors: false }).svg);
+    const drawing = (className: string) => <div className={cx("mx-auto h-full [&_svg]:h-full [&_svg]:w-full", className)} dangerouslySetInnerHTML={{ __html: svg }} />;
+    views.push({
+      key: "inside",
+      label: text.insideView,
+      picture: (
+        <figure className="mm-paper relative h-full bg-white">
+          <div role="img" aria-label={text.insideAlt(sample.title)} className="h-full">
+            {drawing("p-3 md:p-10")}
+          </div>
+          <figcaption className="absolute bottom-2 right-2 rounded-sm bg-graphite-deep/70 px-2 py-0.5 text-sm text-paper">{t.katalog.drawing}</figcaption>
+        </figure>
+      ),
+      thumb: drawing("bg-white p-1"),
+    });
+  }
+  const { apart } = sampleRender(sample.slug);
+  if (findRender(apart))
+    views.push({
+      key: "apart",
+      label: text.apartView,
+      picture: <RenderImage id={apart} alt={text.apartAlt(sample.title)} sizes="(min-width: 1024px) 70vw, 100vw" cover className="h-full overflow-hidden bg-ember-night" />,
+      thumb: <RenderImage id={apart} alt="" sizes="6rem" cover className="h-full overflow-hidden" />,
+    });
+  return views;
+}
+const hasDoors = (build: SampleFacts["build"]) => build.parts.some((part) => part.name === "door");
+
 /** A wardrobe is told by its sections, the same ones counted together: "Ilgichli 2 boʻlim, tokchali 1 boʻlim". */
 function insideWords(spec: Sample["spec"]): string {
   if (!("sections" in spec)) return insideText(spec);
@@ -134,14 +171,20 @@ function Apart({ facts }: { facts: SampleFacts }) {
       <div className="page-x grid gap-x-16 gap-y-10 py-12 md:py-16 lg:grid-cols-[1fr_1.35fr]">
         <div>
           <p className="max-w-[46ch] text-lg">{text.apartText}</p>
-          <ul className="mt-8 columns-2 gap-x-8">
-            {hardware.map(({ type, qty }) => (
-              <li key={type} className="mb-2.5 flex break-inside-avoid items-baseline gap-3">
-                <span className="display min-w-[1.6em] shrink-0 text-[1.7rem]">{formatNumber(qty)}</span>
-                <span className="leading-tight">{names.hardware[type]}</span>
-              </li>
-            ))}
-          </ul>
+          <details className="group mt-6 border-y border-paper/25">
+            <summary className="flex min-h-14 items-center justify-between gap-4 text-lg font-semibold focus-visible:outline-paper [&::-webkit-details-marker]:hidden">
+              {text.allHardware(formatNumber(hardwareCount))}
+              <Chevron className="group-open:rotate-180" />
+            </summary>
+            <ul className="columns-2 gap-x-8 pb-3 pt-2">
+              {hardware.map(({ type, qty }) => (
+                <li key={type} className="mb-2.5 flex break-inside-avoid items-baseline gap-3">
+                  <span className="display min-w-[1.6em] shrink-0 text-[1.7rem]">{formatNumber(qty)}</span>
+                  <span className="leading-tight">{names.hardware[type]}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
           <p className="mt-5 max-w-[46ch] text-paper/75">{text.unconfirmed}</p>
         </div>
         <div className="min-w-0 self-start">
@@ -151,9 +194,7 @@ function Apart({ facts }: { facts: SampleFacts }) {
             <details className="group">
               <summary className="flex min-h-14 items-center justify-between gap-4 font-semibold group-open:hidden focus-visible:outline-paper [&::-webkit-details-marker]:hidden">
                 {text.restParts(parts.length - SHOWN)}
-                <svg viewBox="0 0 12 8" className="w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-                  <path d="m1 1 5 5 5-5" />
-                </svg>
+                <Chevron />
               </summary>
               <PartsTable rows={parts.slice(SHOWN)} more />
             </details>
@@ -163,6 +204,12 @@ function Apart({ facts }: { facts: SampleFacts }) {
     </section>
   );
 }
+
+const Chevron = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 12 8" className={cx("w-4 shrink-0", className)} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <path d="m1 1 5 5 5-5" />
+  </svg>
+);
 
 /** Enough rows to see what the table is; the rest opens. */
 const SHOWN = 6;
@@ -191,7 +238,7 @@ const PartsTable = ({ rows, more = false }: { rows: SampleFacts["parts"]; /** Go
             {names.parts[row.name]}
             <span className="block text-sm text-paper/70">{row.material ? names.materials[row.material] : names.metal}</span>
           </td>
-          <td className="py-2.5 text-right whitespace-nowrap">{row.b === 0 ? `${row.a}, Ø${row.thickness}` : `${row.a} × ${row.b} × ${row.thickness}`}</td>
+          <td className="py-2.5 text-right whitespace-nowrap">{row.b === 0 ? `${formatNumber(row.a)}, Ø${row.thickness}` : `${formatNumber(row.a)} × ${formatNumber(row.b)} × ${row.thickness}`}</td>
           <td className="display py-2.5 text-right text-[1.25rem]">{row.qty}</td>
         </tr>
       ))}
@@ -214,7 +261,7 @@ function Sizes({ facts }: { facts: SampleFacts }) {
   const input = { build, selection: sample.selection, parts };
   const open = drawings.front(input, { doors: false });
   const side = drawings.side(input, { section: 0 });
-  const doors = build.parts.some((part) => part.name === "door");
+  const doors = hasDoors(build);
   const shown = [
     ...(doors ? [{ name: text.closed, drawing: drawings.front(input, { doors: true }) }] : []),
     { name: doors ? text.opened : text.closed, drawing: open },
@@ -307,7 +354,7 @@ function Budgets({ facts }: { facts: SampleFacts }) {
 }
 
 function More({ facts }: { facts: SampleFacts }) {
-  const all = samplesOf(facts.kind);
+  const all = picturesFirst(samplesOf(facts.kind));
   const at = all.findIndex(({ slug }) => slug === facts.sample.slug);
   // The next ones round the list: every sample leads to every other.
   const next = [1, 2].map((step) => all[(at + step) % all.length]!).filter((item, i, list) => item.slug !== facts.sample.slug && list.indexOf(item) === i);

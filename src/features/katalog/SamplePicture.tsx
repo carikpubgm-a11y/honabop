@@ -19,7 +19,12 @@ interface SamplePictureProps {
 }
 
 /** What the picture of a sample is, for places where the label stands beside it. */
-export const pictureLabel = (sample: Sample) => (findRender(sampleRender(sample.slug).room) ? t.common.render : t.katalog.drawing);
+export const pictureLabel = (sample: Sample) => (hasRender(sample) ? t.common.render : t.katalog.drawing);
+
+export const hasRender = (sample: Sample) => findRender(sampleRender(sample.slug).room) !== null;
+
+/** A drawing never stands before a picture: people look at pictures first. The order is kept otherwise. */
+export const picturesFirst = (samples: readonly Sample[]) => [...samples].sort((a, b) => Number(hasRender(b)) - Number(hasRender(a)));
 
 /**
  * Fills its parent. The rendered picture once it exists, until then the exact

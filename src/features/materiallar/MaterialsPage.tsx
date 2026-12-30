@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink, SamplePriceTag } from "@/components/ui";
 import { BACK_MATERIAL, FRONT_MATERIALS, WORKTOP_MATERIALS, type MaterialText } from "@/content/materials";
 import { NO_FILTER, writeFilter } from "@/features/katalog/filter";
 import { COLORS } from "@/features/katalog/facts";
-import { findSample } from "@/content/samples";
-import { cx } from "@/lib/cx";
+import { formatSom } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { Compare, type MaterialRow } from "./Compare";
-import { DoorCorner, SEEN_IN, Surface, Swatch } from "./Swatch";
+import { Swatch } from "./Swatch";
 import { YARDSTICK, wardrobePrice } from "./facts";
 import { whereUsed } from "./words";
 
@@ -16,21 +15,10 @@ const text = t.katalog.materials;
 const names = t.engine.materials;
 const link = "inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-graphite";
 
-/** Big and small by turns, so that eight boards do not become eight equal cards. */
-const PLACES = [
-  "col-span-2 md:col-span-7 aspect-[4/3] md:aspect-auto md:h-[34rem]",
-  "md:col-span-5 aspect-[4/5] md:aspect-auto md:h-[34rem]",
-  "md:col-span-4 aspect-[4/5] md:aspect-[3/4]",
-  "md:col-span-4 aspect-[4/5] md:aspect-[3/4]",
-  "md:col-span-4 aspect-[4/5] md:aspect-[3/4]",
-  "col-span-2 md:col-span-3 aspect-[4/3] md:aspect-auto md:h-[28rem]",
-  "md:col-span-5 aspect-[4/5] md:aspect-auto md:h-[28rem]",
-  "md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[28rem]",
-];
-
 export function MaterialsPage() {
   const rows: MaterialRow[] = FRONT_MATERIALS.map((item) => ({ ...item, used: whereUsed(item.id), price: wardrobePrice(item.id) }));
-  const pictures = Object.fromEntries(rows.map(({ id }) => [id, <DoorCorner key={id} id={id} sizes="(min-width: 768px) 60vw, 70vw" priority />]));
+  const pictures = Object.fromEntries(rows.map(({ id }) => [id, <Swatch key={id} id={id} sizes="(min-width: 768px) 60vw, 70vw" priority />]));
+  const least = Math.min(...rows.flatMap(({ price }) => price ?? []));
   const { width, height, depth } = YARDSTICK;
   return (
     <>
@@ -46,33 +34,35 @@ export function MaterialsPage() {
           <h2 id="fronts" className="text-poster">
             {text.fronts}
           </h2>
-          <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-12 md:gap-x-6 md:grid-cols-12 md:gap-y-14">
-            {FRONT_MATERIALS.map((item, i) => {
-              const words = PLACES[i]!.split(" ");
-              const seen = findSample(SEEN_IN[item.id] ?? "");
-              const spans = (word: string) => word.includes("col-span");
-              return (
-                <li key={item.id} className={cx("flex flex-col", words.filter(spans).join(" "))}>
-                  <div className={cx("overflow-hidden rounded-sm", words.filter((word) => !spans(word)).join(" "))}>
-                    {i === 0 ? <Swatch id={item.id} sizes="(min-width: 768px) 55vw, 92vw" /> : <Surface id={item.id} sizes="(min-width: 768px) 60vw, 92vw" />}
-                  </div>
-                  <h3 className="mt-4 text-xl leading-tight md:text-2xl">{names[item.id]}</h3>
-                  <p className="mt-1 text-graphite-soft">{whereUsed(item.id)}</p>
-                  <p className="mt-2 max-w-[52ch]">{item.good}</p>
-                  {seen ? <p className="mt-2 text-sm text-graphite-soft">{text.seenIn(seen.title)}</p> : null}
-                  <p className="mt-1 flex flex-wrap gap-x-6">
-                    <Link href={`/materiallar?a=${item.id}&b=${item.id === "ldsp-white" ? "mdf-painted" : "ldsp-white"}#solishtirish`} prefetch={false} className={link}>
-                      {text.choose}
-                      <span className="sr-only">: {names[item.id]}</span>
-                    </Link>
-                    <Link href={`/namunalar${writeFilter({ ...NO_FILTER, color: COLORS[item.id] })}`} prefetch={false} className={link}>
-                      {text.samples}
-                      <span className="sr-only">: {names[item.id]}</span>
-                    </Link>
+          <p className="mt-3 max-w-[60ch] text-lg">{text.frontsText(t.katalog.size(width, height, depth))}</p>
+          {/* One frame for all on purpose: the eye compares surfaces, not pictures. */}
+          <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-10 md:gap-x-6 md:gap-y-14 lg:grid-cols-4">
+            {rows.map((item) => (
+              <li key={item.id} className="flex flex-col">
+                <div className="aspect-square overflow-hidden rounded-sm">
+                  <Swatch id={item.id} sizes="(min-width: 1024px) 24vw, 46vw" />
+                </div>
+                <h3 className="mt-3 text-lg leading-tight md:text-xl">{names[item.id]}</h3>
+                {item.price === null ? null : (
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span className="display text-[1.5rem]">{item.price === least ? text.cheapest : text.dearer(formatSom(item.price - least))}</span>
+                    <SamplePriceTag />
                   </p>
-                </li>
-              );
-            })}
+                )}
+                <p className="mt-2 max-w-[40ch]">{item.good}</p>
+                <p className="mt-1 text-graphite-soft">{item.used}</p>
+                <p className="mt-auto flex flex-wrap gap-x-6 pt-1">
+                  <Link href={`/materiallar?a=${item.id}&b=${item.id === "ldsp-white" ? "mdf-painted" : "ldsp-white"}#solishtirish`} prefetch={false} className={link}>
+                    {text.choose}
+                    <span className="sr-only">: {names[item.id]}</span>
+                  </Link>
+                  <Link href={`/namunalar${writeFilter({ ...NO_FILTER, color: COLORS[item.id] })}`} prefetch={false} className={link}>
+                    {text.samples}
+                    <span className="sr-only">: {names[item.id]}</span>
+                  </Link>
+                </p>
+              </li>
+            ))}
           </ul>
         </section>
 
@@ -90,12 +80,12 @@ export function MaterialsPage() {
           </div>
         </section>
 
-        <section aria-labelledby="back" className="page-x grid gap-x-12 gap-y-6 py-16 md:grid-cols-[1fr_1.4fr] md:items-center md:py-24">
-          <p aria-hidden className="display text-mega">
-            {text.thickness}
-          </p>
+        <section aria-labelledby="back" className="page-x grid gap-x-12 gap-y-6 py-14 md:grid-cols-[1fr_1.4fr] md:items-center md:py-20">
+          <div className="aspect-[3/2] overflow-hidden rounded-sm">
+            <Swatch id={BACK_MATERIAL.id} sizes="(min-width: 768px) 40vw, 92vw" />
+          </div>
           <div>
-            <h2 id="back" className="text-head">
+            <h2 id="back" className="text-title">
               {text.back}: {names[BACK_MATERIAL.id]}
             </h2>
             <p className="mt-3 max-w-[52ch] text-lg">{BACK_MATERIAL.text}</p>
