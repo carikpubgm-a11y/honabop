@@ -35,6 +35,8 @@ export const SHAPES = {
   wide: { width: 1920, height: 1280, widths: [640, 1280, 1920] },
   screen: { width: 1920, height: 1080, widths: [640, 1280, 1920] },
   phone: { width: 1080, height: 1920, widths: [640, 1080] },
+  /** Pictures of samples on a phone. */
+  upright: { width: 1080, height: 1350, widths: [640, 1080] },
   square: { width: 1280, height: 1280, widths: [640, 1280] },
 } as const satisfies Record<string, Shape>;
 
@@ -165,11 +167,15 @@ const outside = ({ spec }: FurnitureBuild): Box => ({ x: 0, y: 0, z: 0, w: spec.
 
 export interface RoomOptions extends Common {
   room: RoomStyle;
-  /** Which doors stand open: none, those of some sections, or all. */
-  doors?: "closed" | "some" | "open";
+  /** Which doors stand open: none, those of one or some sections, or all. */
+  doors?: "closed" | "one" | "some" | "open";
   yaw?: number;
   window?: "left" | "right";
   floor?: RoomStage["floor"];
+  /** The clothes are those of a child. */
+  child?: boolean;
+  /** Share of the width of the picture the furniture takes. */
+  fill?: number;
 }
 
 /** Furniture standing in a lived-in room. */
@@ -187,14 +193,16 @@ export function roomScene(options: RoomOptions): Scene {
   const doors = build.parts.filter((part) => part.name === "door");
   const open = new Set<string>();
   if (options.doors === "open") for (const door of doors) open.add(door.id);
-  if (options.doors === "some") {
+  if (options.doors === "some" || options.doors === "one") {
     // Whole sections, on the far side of the camera: an open leaf then hides nothing.
     const cells = cellsOf(build).filter((cell) => cell.doors.length > 0);
     const starts = [...new Set(cells.sort((a, b) => a.x - b.x).map((cell) => cell.doors.join()))];
     if (yaw < 0) starts.reverse();
-    // Never two neighbours: their leaves would meet.
-    const skip = starts.length > 2 ? 1 : 0;
-    for (let i = skip; i < Math.max(skip + 1, starts.length - (starts.length > 3 ? 1 : 0)); i += 2) for (const door of (starts[i] ?? "").split(",")) open.add(door);
+    // Never two neighbours: their leaves would meet. A bay with a rail goes first, hanging clothes tell most.
+    const hanging = (bay: string) => cells.some((cell) => cell.rail && cell.doors.join() === bay);
+    const skip = starts.length > 2 && !hanging(starts[0]!) ? 1 : 0;
+    const last = options.doors === "one" ? skip + 1 : Math.max(skip + 1, starts.length - (starts.length > 3 ? 1 : 0));
+    for (let i = skip; i < last; i += 2) for (const door of (starts[i] ?? "").split(",")) open.add(door);
     open.delete("");
   }
   // Between walls the outer doors stop at the wall.
@@ -210,6 +218,7 @@ export function roomScene(options: RoomOptions): Scene {
   const { pieces, fittings } = furniture(build, design.selection, { offset: () => STILL, turn: (partId) => turns.get(partId) });
   const seeThrough = new Set(pieces.filter((piece) => piece.finish === "glass-alu").map((piece) => piece.id));
   const things = dress(build, cellsOf(build), (cell) => cell.doors.every((door) => open.has(door) || seeThrough.has(door)), dice);
+  if (options.child) for (const thing of things) if (thing.kind === "clothes") thing.small = true;
 
   const low = height < 1300;
   const box = outside(build);
@@ -223,7 +232,7 @@ export function roomScene(options: RoomOptions): Scene {
     lens: phone ? 30 : 34,
     aspect: shape.width / shape.height,
     // A phone shows a wide piece cut off at the sides rather than tiny between ceiling and floor.
-    fill: phone ? { width: low ? 1.12 : 1.3, height: 0.66 } : { width: kind === "kitchen" ? 0.88 : kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
+    fill: options.fill ? { width: options.fill, height: 0.8 } : phone ? { width: low ? 1.12 : 1.3, height: 0.66 } : { width: kind === "kitchen" ? 0.88 : kind === "tv" ? 0.76 : low ? 0.62 : 0.66, height: 0.8 },
     eye: phone ? (low ? 900 : 1080) : low ? 1120 : 1320,
   });
   const floor = (options.floor ?? defaultFloor(kind, dice.chance(0.5)))
@@ -272,8 +281,11 @@ export interface EmberOptions extends Common {
   pitch?: number;
   /** Share of the way the boards fly. The order stays, wide furniture stays bigger in the picture. */
   spread?: Vec3;
-  /** Past this many mm towards the viewer the way counts for less. The order stays, the gap before the doors shrinks. */
-  reach?: number;
+  /**
+   * Past `from` mm towards the viewer only this share of the way counts, more if the doors would
+   * else stand in front of the drawers. The order stays, the gap before the doors shrinks.
+   */
+  reach?: { from: number; share: number };
   /** Keep the camera of the fully exploded picture, so a sequence does not jump. */
   steady?: boolean;
 }
@@ -286,13 +298,23 @@ export function emberScene(options: EmberOptions): Scene {
   const { id, design, shape, plan, t } = options;
   const build = madeOf(design);
   const seed = options.seed ?? seedOf(id);
-  const { spread = [1, 1, 1], reach = Infinity } = options;
+  const { spread = [1, 1, 1], reach = { from: Infinity, share: 1 }, yaw = -52 } = options;
+  let share = reach.share;
   const at = (key: string, when: number): Vec3 => {
     const move = plan.moves[key];
     const [x, y, z] = move ? offsetAt(move, when) : STILL;
     const forward = z * spread[2];
-    return [x * spread[0], y * spread[1], forward > reach ? Math.round(reach + (forward - reach) * 0.52) : forward];
+    return [x * spread[0], y * spread[1], forward > reach.from ? Math.round(reach.from + (forward - reach.from) * share) : forward];
   };
+  // How far to the right a point is in the picture.
+  const across = (x: number, z: number) => x * Math.cos((yaw * Math.PI) / 180) - z * Math.sin((yaw * Math.PI) / 180);
+  const edges = (name: string, right: 0 | 1) =>
+    build.parts.filter((part) => part.name === name).map((part) => {
+      const [x, , z] = at(part.id, 1);
+      return across(part.x + right * part.w + x, part.z + right * part.d + z);
+    });
+  // The doors are nearer to the lens, which moves them further aside than this counts.
+  while (reach.from < Infinity && share < 1 && Math.min(...edges("door", 0)) < Math.max(...edges("drawer-front", 1)) - 100) share += 0.02;
   const offset = (key: string) => at(key, t);
   const farthest = Math.max(...build.parts.map((part) => Math.max(...offset(part.id).map(Math.abs))));
   if (farthest > FAR) throw new Error(`${id}: a board moves ${farthest} mm, the explode plan is broken`);
@@ -307,7 +329,7 @@ export function emberScene(options: EmberOptions): Scene {
     });
   const tall = shape.width < shape.height;
   const view = {
-    yaw: options.yaw ?? -52,
+    yaw,
     pitch: options.pitch ?? 17,
     lens: 60,
     aspect: shape.width / shape.height,
@@ -376,7 +398,11 @@ function flyPast(fittings: SceneFitting[], boards: Box[], camera: Camera, shape:
     return [dot(right) / depth / half, dot(up) / depth / tall];
   };
   const shadows = boards.map((board) => corners(board).map(seen));
-  const free = NEAR_SPOTS.filter(([u, v]) => !shadows.some((points) => covers(points, u, v, 0.09))).slice(0, 7);
+  // Every picture its own few, uneven: one or two close and very soft, the rest further off. A
+  // screw close to the lens is big, so it needs more air around it to keep the boards in sight.
+  const loose = NEAR_SPOTS.map(([u, v, share], i): [number, number, number] => [u + dice.between(-0.07, 0.07), v + dice.between(-0.07, 0.07), share * (i < 4 && dice.chance(0.4) ? 0.72 : dice.between(1, 1.9))]);
+  const air = (share: number) => 0.03 + 0.5 * 50 / (Math.min(distance, 7000) * share * half);
+  const free = loose.filter(([u, v, share]) => !shadows.some((points) => covers(points, u, v, air(share)))).slice(0, dice.whole(4, 6));
   free.forEach((spot, i) => {
     // Mostly the long screws, they are the ones one recognises.
     const type = kinds.includes("confirmat") && i % 3 !== 2 ? "confirmat" : kinds[i % kinds.length]!;
@@ -425,7 +451,8 @@ export function swatchScene({ id, finish, shape }: { id: string; finish: Materia
   const fittings: SceneFitting[] = door
     ? [{ id: "handle", type: "handle", size: "128 mm", diameter: 10, length: 136, finish: finishOf("handle", finish), at: [x, 230, 0], axis: [0, 0, -1], box: { x: x - 5, y: 162, z: 0, w: 10, h: 136, d: 32 }, offset: STILL }]
     : [];
-  const box: Box = { x: -130, y: -10, z: 0, w: 320, h: 320, d: 255 };
+  // Glass and mirror have no offcuts in front, so the camera comes nearer.
+  const box: Box = finish === "glass-alu" || finish === "mirror" ? { x: -150, y: 5, z: 0, w: 290, h: 300, d: 150 } : { x: -130, y: -10, z: 0, w: 320, h: 320, d: 255 };
   const camera = frame(box, { yaw: 30, pitch: 17, lens: 70, aspect: shape.width / shape.height, fill: { width: 1.02, height: 1.02 }, aperture: 11 });
   return {
     id, kind: null, size: { w: 396, h: 700, d: 260 }, pieces, fittings, holes: [], things: [], stage: { type: "swatch" }, camera, image: { ...shape, samples: 64 }, seed: seedOf(id),

@@ -104,7 +104,21 @@ Darvoza 8, demak modul o'tmagan. Quyidagilar bahodan **keyin** tuzatildi, qayta 
 - Material rasmlari katalog modulining bahosida ham past edi (6): kesik to'qimaga o'xshardi, tolasi xira, har biri mavhum tasma. Endi hammasi bitta eshik burchagi, bitta kamera, tutqich va oldida ikkita kesilgan bo'lak. DSP kesigida har xil o'lchamli qirindi, ikki yuzga yaqin joyi mayda. Yaqindan tola va teshikchalar ko'rinadi. Qirra tasmasining naqshi qirra bo'ylab yuradi.
 - Deraza panjarasi kesishgan joydagi qora nuqta yo'q.
 
-Qolgan ma'lum kamchiliklar:
-- Ajratilgan oshxonaning o'ng pastida tortmalar zich turadi.
-- Oshxonada devor ramkasi osma shkafga yaqin tugaydi.
-- Duxovka oynasi qora, aks kam.
+Shu ro'yxatdagi uch narsa (oshxona tortmalari, devor ramkasi, duxovka oynasi) ham tuzatildi.
+
+### 4-aylanadan keyin: katalog bahosidan kelgan beshta izoh
+
+Katalog moduli shu rasmlar bilan o'z bahosini o'tkazdi (rasm sifati 8,2-8,6) va baholovchi ko'rgan kamchiliklarni yubordi. Hammasi tuzatildi:
+
+| Izoh | Nima qilindi |
+|---|---|
+| Ajratilganda eshiklar juda uzoq, o'rtasi bo'sh | Eshik yo'li qisqardi, lekin tortmalarni to'smaydigan joygacha (test bor) |
+| Qora romli shisha fonda yo'qoladi | Shisha va ko'zgu yorug' derazani aks ettiradi |
+| Telefon uchun tik kadr yo'q | 27 ta `namuna-*-ajratilgan-telefon`, 1080×1350 |
+| Shpon va plyonka bir xil | Shpon to'qroq, uch keng varaq, baland gul |
+| Ko'zgu rasmida faqat fon | Ko'zgu sal orqaga yotadi, unda deraza ko'rinadi |
+| Ochiq bo'limda faqat tokcha | Osma bo'lim birinchi ochiladi: kiyim va tortmalar ko'rinadi, quyosh yuzani oqartirmaydi |
+
+Yo'l-yo'lakay: ajratilgan komod va javonda oyoq kadr chetida kesilardi, endi kadr oyoqni ham hisobga oladi (test bor).
+
+Jami 106 rasm: 27 xona, 27 ajratilgan, 27 ajratilgan (telefon), 7 tur, 7 tur (telefon), 11 material. Bitta rasmni qayta chizish: `npx tsx scripts/render/index.ts <id> --force`. TS o'zgarsa kerakli rasmlar o'zi topiladi; faqat Python o'zgarsa `--force` yoki `LOOK` kerak.

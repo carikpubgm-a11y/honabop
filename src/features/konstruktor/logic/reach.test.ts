@@ -52,11 +52,11 @@ test("a kitchen that stops gets further the way the words say", () => {
 
 test("the least widths of cabinets are the engine's", () => {
   const pictured = picturedSample("kitchen")!.spec as KitchenSpec;
-  // Drawers, sink, dishwasher, oven, hob; over the hob either a hood or open shelves.
-  const at: Record<string, number> = { drawers: 0, door: 0, sink: 1, hob: 4, hood: 4 };
+  // Sink, dishwasher, oven, hob, drawers; over the hob either a hood or open shelves.
+  const at: Record<string, number> = { drawers: 4, door: 4, sink: 0, hob: 3, hood: 3 };
   const ok = (type: string, width: number) => {
     const i = at[type]!;
-    const other = i === 1 ? 0 : 1;
+    const other = i === 4 ? 0 : 4;
     const fit = <M extends { type: string; width: number }>(row: M[]) =>
       row.map((module, k) => (k === i ? { ...module, width } : k === other ? { ...module, width: module.width + row[i]!.width - width } : module));
     const lower = fit(pictured.lower).map((module, k) => (type === "door" && k === i ? { ...module, type } : module));
